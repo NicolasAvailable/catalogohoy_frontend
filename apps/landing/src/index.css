@@ -135,19 +135,17 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 .catalog-nav > div { border-radius: 0 0 1.8rem 1.8rem; }
 .catalog-hero {
   color: #171b34;
-  background: radial-gradient(ellipse at 18% -18%, #95aaff 0, transparent 53%),
-    radial-gradient(ellipse at 86% -24%, #daa8f5 0, transparent 54%), #fbfaf9;
+  background: white url("/hero-glow.webp") center top / max(100%, 45rem) clamp(12rem, 23vw, 21rem) no-repeat;
   padding: clamp(6.5rem, 9vw, 9rem) 1.5rem clamp(3rem, 6vw, 6rem);
 }
 .catalog-spread {
   max-width: 72rem; margin: auto; display: grid;
   grid-template-columns: 1.2fr .85fr; align-items: center; gap: clamp(2rem, 6vw, 6rem);
 }
-.catalog-intro h1, .workflow-intro h2 {
+.workflow-intro h2 {
   font-size: clamp(3.2rem, 5.6vw, 5.6rem); font-weight: 650;
   line-height: .99; letter-spacing: -.063em;
 }
-.catalog-intro h1 em { color: #344bb1; font-family: Georgia, serif; font-weight: 400; }
 .catalog-intro p, .workflow-intro p {
   font-size: clamp(1rem, 1.5vw, 1.24rem); line-height: 1.55;
   max-width: 30rem; margin: 1.6rem 0; color: #42465d;
@@ -157,8 +155,12 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 }
 .hero-actions { flex-wrap: wrap; gap: 1.5rem; }
 .catalog-primary, .catalog-demo { font-weight: 650; }
-.catalog-primary { border-radius: 99px; padding: .9rem 1.35rem; background: #263b9e; color: white; }
-.catalog-primary:hover { background: #192c81; }
+.catalog-primary, .catalog-secondary {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-3 font-semibold transition-colors;
+}
+.catalog-primary { @apply bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary-700; }
+.catalog-secondary { @apply border border-border bg-white text-foreground hover:bg-muted; }
+@media (max-width: 440px) { .hero-actions > a { width: 100%; } }
 .catalog-demo:hover, .catalog-portrait a:hover { text-decoration: underline; }
 .catalog-intro small { display: block; margin-top: 1.7rem; color: #50546a; }
 .catalog-portrait { margin: 0; }
@@ -182,30 +184,31 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
   position: absolute; left: 8.85%; top: 30.2%; width: 38.6%; height: 53.1%;
   border-radius: 3%; object-fit: fill;
 }
-.catalog-examples { padding: 2rem 0 4rem; color: #171b34; background: #fbfaf9; }
-.brand-band { display: flex; align-items: center; gap: .5rem; padding: 0 1rem; }
-.brand-mask { flex: 1; min-width: 0; overflow: hidden; mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent); }
-.brand-track, .brand-track ul { width: max-content; display: flex; align-items: center; }
-.brand-track { animation: brand-drift 48s linear infinite; }
-.brand-track li { margin-right: clamp(2rem, 5vw, 6rem); color: #656781; font-size: clamp(1.15rem, 2vw, 1.85rem); font-weight: 750; letter-spacing: -.045em; }
-.brand-track li:nth-child(3n) { font-family: Georgia, serif; font-style: italic; }
-@keyframes brand-drift { to { transform: translateX(-50%); } }
-.catalog-examples h2 { margin: clamp(3rem, 6vw, 6rem) 1rem 2.5rem; text-align: center; font-size: clamp(2.4rem, 5vw, 5rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 650; }
-.catalog-examples h2 em { font-family: Georgia, serif; font-weight: 400; color: #344bb1; }
-.phone-gallery { margin: auto; max-width: 86rem; display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; position: relative; padding: .75rem 1rem; }
-.phone-gallery > a { flex: 0 0 clamp(13rem, 20vw, 17rem); scroll-snap-align: center; }
+.catalog-examples { padding: 2rem 0 4rem; background: white; }
+.showcase-mask { overflow: clip; mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent); }
+.showcase-track, .showcase-track ul { display: flex; width: max-content; }
+.showcase-track { animation: showcase-drift 65s linear infinite; }
+.showcase-track ul { flex: none; min-width: 100vw; align-items: center; justify-content: space-around; }
+.brand-track li { display: grid; justify-items: center; gap: .45rem; padding-inline: 1.7rem; color: #454855; font-size: .85rem; font-weight: 600; }
+.brand-track img { width: 4rem; height: 4rem; object-fit: contain; border-radius: .5rem; }
+@keyframes showcase-drift { to { transform: translateX(-50%); } }
+.catalog-examples h2 { margin: clamp(3rem, 6vw, 6rem) 1rem 2.5rem; text-align: center; font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.06; letter-spacing: -.045em; font-weight: 750; }
+.phone-row { margin-top: 1.5rem; padding-block: .4rem; }
+.phone-row:last-child .phone-track { animation-direction: reverse; animation-delay: -12s; }
+.phone-track li { width: clamp(10rem, 16vw, 14rem); margin-inline: .8rem; }
+.phone-track a { display: block; }
+.phone-row:focus-within .phone-track { animation-play-state: paused; }
 .phone-frame { position: relative; background: #17171e; border: .38rem solid #24242b; border-radius: 2.3rem; overflow: hidden; box-shadow: 0 2px 0 2px #b9b8c2; }
 .phone-frame::after { content: ''; position: absolute; top: .32rem; left: 50%; transform: translateX(-50%); width: 24%; height: .6rem; border-radius: 1rem; background: #17171e; }
 .phone-frame img { width: 100%; height: auto; }
 .phone-label { padding: .9rem .25rem 0; }
 .phone-label span { font-size: .8rem; color: #54576b; }
 .phone-label strong { display: flex; align-items: center; justify-content: space-between; }
-.gallery-controls { display: flex; justify-content: center; gap: .65rem; margin-top: 1rem; }
-.gallery-controls button, .brand-pause { border: 1px solid #cbcbd6; padding: .7rem; border-radius: 50%; }
-@media (min-width: 1420px) { .gallery-controls { display: none; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .brand-track { animation: none; }
-  .brand-track ul[aria-hidden="true"], .brand-pause { display: none; }
-  .brand-mask { overflow-x: auto; }
-  .phone-gallery { scroll-behavior: auto; }
+  .showcase-track { animation: none; width: 100%; }
+  .showcase-mask { mask-image: none; }
+  .showcase-track ul { width: 100%; min-width: 0; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+  .showcase-track ul[aria-hidden="true"] { display: none; }
+  .phone-track li { width: min(40vw, 13rem); margin: 0; }
 }

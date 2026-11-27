@@ -4,11 +4,11 @@ const Hero = () => (
   <section className="catalog-hero" aria-labelledby="hero-title">
     <div className="catalog-spread">
       <div className="catalog-intro">
-        <h1 id="hero-title">Tu catálogo digital,<br /><em>listo para vender.</em></h1>
+        <h1 id="hero-title" className="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl md:text-6xl xl:text-[4.2rem]">Crea tu catálogo<br />digital en <span className="text-primary">minutos</span></h1>
         <p>Reúne tus productos en un enlace. Tus clientes eligen lo que quieren y tú recibes su pedido por WhatsApp.</p>
         <div className="hero-actions">
-          <a className="catalog-primary" href="https://auth.catalogohoy.com/signup">Crear mi catálogo gratis <ArrowRight size={18} /></a>
-          <a className="catalog-demo" href="#how-it-works"><Play size={15} /> Ver cómo funciona</a>
+          <a className="catalog-primary" href="https://auth.catalogohoy.com/signup">Comenzar gratis <ArrowRight size={18} /></a>
+          <a className="catalog-secondary" href="#how-it-works"><Play size={15} /> Ver cómo funciona</a>
         </div>
         <small>Más de 5.000 negocios ya usan CatalogoHoy</small>
       </div>
