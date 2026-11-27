@@ -139,21 +139,32 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
   padding: clamp(6.5rem, 9vw, 9rem) 1.5rem clamp(3rem, 6vw, 6rem);
 }
 .catalog-spread {
-  max-width: 72rem; margin: auto; display: grid;
-  grid-template-columns: 1.2fr .85fr; align-items: center; gap: clamp(2rem, 6vw, 6rem);
+  max-width: 60rem; margin: auto; display: grid; justify-items: center; text-align: center;
 }
+.catalog-intro p { margin-inline: auto; }
+.demo-phone { margin: clamp(2rem, 4vw, 3.5rem) auto 0; width: min(76vw, 18.25rem); }
+.demo-phone video {
+  display: block; width: 100%; height: auto; aspect-ratio: 352/590; object-fit: cover; background: white;
+  border: 5px solid #242425; border-radius: 2.45rem;
+  box-shadow: 0 0 0 2px #a7a7ab, 0 18px 38px -12px #26284945;
+}
+.demo-phone figcaption a { display: inline-flex; align-items: center; gap: .4rem; margin-top: 1.2rem; color: #50525a; font-size: .85rem; }
+.proof-logos { display: flex; padding-left: .5rem; }
+.proof-logos img { width: 2rem; height: 2rem; margin-left: -.5rem; border-radius: 50%; border: 2px solid white; object-fit: contain; background: white; filter: grayscale(1); }
+.business-proof { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .65rem; margin-top: 2.75rem; font-size: .98rem; color: #54545c; }
+.business-proof strong { color: #28282c; }
 .workflow-intro h2 {
   font-size: clamp(3.2rem, 5.6vw, 5.6rem); font-weight: 650;
   line-height: .99; letter-spacing: -.063em;
 }
 .catalog-intro p, .workflow-intro p {
   font-size: clamp(1rem, 1.5vw, 1.24rem); line-height: 1.55;
-  max-width: 30rem; margin: 1.6rem 0; color: #42465d;
+  max-width: 30rem; margin: 1.4rem auto; color: #42465d;
 }
 .hero-actions, .catalog-primary, .catalog-demo, .catalog-portrait figcaption, .catalog-portrait a {
   display: flex; align-items: center; gap: .65rem;
 }
-.hero-actions { flex-wrap: wrap; gap: 1.5rem; }
+.hero-actions { flex-wrap: wrap; justify-content: center; gap: .75rem; }
 .catalog-primary, .catalog-demo { font-weight: 650; }
 .catalog-primary, .catalog-secondary {
   @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-3 font-semibold transition-colors;
@@ -171,7 +182,7 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 .workflow-intro h2 { font-size: clamp(2.45rem, 4.5vw, 4rem); }
 .workflow-intro p { max-width: 21rem; margin: 0; }
 @media (max-width: 760px) {
-  .catalog-spread { grid-template-columns: 1fr; gap: 2.2rem; }
+
   .catalog-portrait { width: min(100%, 27rem); justify-self: center; }
   .workflow-intro { display: grid; gap: 1rem; }
   .hero-actions { gap: 1rem; }
@@ -185,11 +196,11 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 .showcase-track { animation: showcase-drift 65s linear infinite; }
 .showcase-track ul { flex: none; min-width: 100vw; align-items: center; justify-content: space-around; }
 .brand-track li { display: grid; justify-items: center; gap: .45rem; padding-inline: 1.7rem; color: #454855; font-size: .85rem; font-weight: 600; }
-.brand-track img { width: 4rem; height: 4rem; object-fit: contain; border-radius: .5rem; }
+.brand-track img { filter: grayscale(1) contrast(1.12); width: 4rem; height: 4rem; object-fit: contain; border-radius: .5rem; }
 @keyframes showcase-drift { to { transform: translateX(-50%); } }
-.catalog-examples h2 { margin: clamp(3rem, 6vw, 6rem) 1rem 2.5rem; text-align: center; font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.06; letter-spacing: -.045em; font-weight: 750; }
+.catalog-examples h2 { margin: clamp(3rem, 6vw, 6rem) 1rem 2.5rem; text-align: center; font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.06; letter-spacing: -.048em; font-weight: 500; text-wrap: balance; }
 .phone-row { margin-top: 1.5rem; padding-block: .4rem; }
-.phone-row:last-child .phone-track { animation-direction: reverse; animation-delay: -12s; }
+
 .phone-track li { width: clamp(10rem, 16vw, 14rem); margin-inline: .8rem; }
 .phone-track a { display: block; }
 .phone-row:focus-within .phone-track { animation-play-state: paused; }

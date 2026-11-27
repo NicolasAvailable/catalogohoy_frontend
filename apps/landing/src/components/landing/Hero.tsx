@@ -1,4 +1,43 @@
+import { useFeaturedCatalogs } from "@/lib/featured-catalogs";
+import { useEffect, useRef } from "react";
 import { ArrowRight, Play } from "lucide-react";
+
+function DemoPhone() {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      if (motion.matches) video.pause();
+      else void video.play().catch(() => {});
+    };
+    update();
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  }, []);
+  return (
+    <figure className="demo-phone">
+      <video ref={ref} muted playsInline loop controls preload="metadata"
+        width="352" height="590" poster="/comercializadora-ds.webp"
+        aria-label="Compra en Comercializadora DS, desde la selección de una gorra hasta el resumen del pedido"
+        src="/demo-pedido-ds.mp4" />
+      <figcaption><a href="https://comercializadora-ds.catalogohoy.com/">Visitar Comercializadora DS <ArrowRight size={14} /></a></figcaption>
+    </figure>
+  );
+}
+
+function BusinessProof() {
+  const { data: stores } = useFeaturedCatalogs();
+  return (
+    <div className="business-proof">
+      <div className="proof-logos" aria-hidden="true">
+        {stores?.slice(0, 4).map(store => <img key={store.slug} src={`/brands/${store.slug}.webp`} alt="" width="32" height="32" />)}
+      </div>
+      <p>Más de <strong>5.000 negocios</strong> ya usan CatalogoHoy</p>
+    </div>
+  );
+}
 
 const Hero = () => (
   <section className="catalog-hero" aria-labelledby="hero-title">
@@ -10,12 +49,9 @@ const Hero = () => (
           <a className="catalog-primary" href="https://auth.catalogohoy.com/signup">Comenzar gratis <ArrowRight size={18} /></a>
           <a className="catalog-secondary" href="#how-it-works"><Play size={15} /> Ver cómo funciona</a>
         </div>
-        <small>Más de 5.000 negocios ya usan CatalogoHoy</small>
       </div>
-      <figure className="catalog-portrait">
-        <img src="/hero-catalog.webp" alt="Modelo mostrando el catálogo de Comercializadora DS en su teléfono" fetchPriority="high" width="900" height="889" />
-        <figcaption><span>Comercializadora DS</span><a href="https://comercializadora-ds.catalogohoy.com/">Visitar catálogo <ArrowRight size={16} /></a></figcaption>
-      </figure>
+      <DemoPhone />
+      <BusinessProof />
     </div>
   </section>
 );
