@@ -1,34 +1,18 @@
 import { ArrowUpRight } from "lucide-react";
 
-const stores = [
-  { slug: "comercializadora-ds", name: "Comercializadora DS", sector: "Moda mayorista" },
-  { slug: "delineat-ve", name: "Delineat.ve", sector: "Belleza" },
-  { slug: "rpm-racing", name: "RPM Racing", sector: "Motociclismo" },
-  { slug: "bethel-collection", name: "Bethel Collection", sector: "Joyería" },
-  { slug: "a1-caraudio", name: "A1 Caraudio", sector: "Audio" },
-  { slug: "luana-store", name: "Luana Store", sector: "Manicura" },
-  { slug: "a-toda-escala-chile", name: "A Toda Escala", sector: "Coleccionables" },
-  { slug: "libreria-tauro", name: "Librería Tauro", sector: "Libros y papelería" },
-  { slug: "newcrown", name: "New Crown GL", sector: "Moda masculina" },
-];
-
-const brands = [
-  ["new-crown-gl", "New Crown GL"], ["libreria-tauro", "Librería Tauro"],
-  ["dulce-bella-store", "Dulce Bella Store"], ["detalles-cecy", "Detalles CECY"],
-  ["positivas", "Positivas"], ["regala-siempre-amor", "Regala Siempre Amor"],
-  ["glory-fragance", "Glory Fragance"], ["luana-store", "Luana Store"],
-  ["a1-caraudio", "A1 Caraudio"], ["caleb-accesorios", "Caleb Accesorios"],
-  ["a-toda-escala", "A Toda Escala"],
-];
+import { useFeaturedCatalogs } from "@/lib/featured-catalogs";
 
 export default function CatalogExamples() {
+  const { data: stores } = useFeaturedCatalogs();
+  if (!stores?.length) return null;
+  const middle = Math.ceil(stores.length / 2);
   return (
     <section className="catalog-examples" aria-labelledby="examples-title">
       <div className="showcase-mask">
         <div className="showcase-track brand-track">
           {[false, true].map(copy => (
             <ul key={String(copy)} aria-label="Empresas que usan CatalogoHoy" aria-hidden={copy || undefined}>
-              {brands.map(([slug, name]) => (
+              {stores.map(({slug, name}) => (
                 <li key={slug}><img src={`/brands/${slug}.webp`} alt="" width="64" height="64" /><span>{name}</span></li>
               ))}
             </ul>
@@ -36,7 +20,7 @@ export default function CatalogExamples() {
         </div>
       </div>
       <h2 id="examples-title">Ya has visto nuestros catálogos.<br />Quizá sin saberlo.</h2>
-      {[stores.slice(0, 5), stores.slice(5)].map((row, index) => (
+      {[stores.slice(0, middle), stores.slice(middle)].filter(row => row.length).map((row, index) => (
         <div className="showcase-mask phone-row" key={index}>
           <div className="showcase-track phone-track">
             {[false, true].map(copy => (

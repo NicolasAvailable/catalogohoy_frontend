@@ -164,7 +164,7 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 .catalog-demo:hover, .catalog-portrait a:hover { text-decoration: underline; }
 .catalog-intro small { display: block; margin-top: 1.7rem; color: #50546a; }
 .catalog-portrait { margin: 0; }
-.catalog-portrait img { width: 100%; height: auto; border-radius: 6rem 1.1rem 1.1rem 1.1rem; }
+.catalog-portrait img { width: 100%; height: auto; object-fit: contain; }
 .catalog-portrait figcaption { justify-content: space-between; padding-top: .8rem; font-size: .83rem; }
 .catalog-portrait a { font-weight: 650; }
 .workflow-intro { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-bottom: 2.5rem; }
@@ -178,11 +178,6 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 }
 @media (prefers-reduced-motion: reduce) {
   .catalog-nav { transition: none; }
-}
-.catalog-device { position: relative; }
-.catalog-device .catalog-screen {
-  position: absolute; left: 8.85%; top: 30.2%; width: 38.6%; height: 53.1%;
-  border-radius: 3%; object-fit: fill;
 }
 .catalog-examples { padding: 2rem 0 4rem; background: white; }
 .showcase-mask { overflow: clip; mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent); }

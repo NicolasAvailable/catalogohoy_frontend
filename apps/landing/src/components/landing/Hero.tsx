@@ -13,10 +13,7 @@ const Hero = () => (
         <small>Más de 5.000 negocios ya usan CatalogoHoy</small>
       </div>
       <figure className="catalog-portrait">
-        <div className="catalog-device">
-          <img src="/hero-catalog.webp" alt="Modelo mostrando un catálogo digital en una tableta" fetchPriority="high" width="864" height="1080" />
-          <img className="catalog-screen" src="/comercializadora-ds.webp" alt="Catálogo real de Comercializadora DS, con gorras al por mayor" width="630" height="1185" />
-        </div>
+        <img src="/hero-catalog.webp" alt="Modelo mostrando el catálogo de Comercializadora DS en su teléfono" fetchPriority="high" width="900" height="889" />
         <figcaption><span>Comercializadora DS</span><a href="https://comercializadora-ds.catalogohoy.com/">Visitar catálogo <ArrowRight size={16} /></a></figcaption>
       </figure>
     </div>
