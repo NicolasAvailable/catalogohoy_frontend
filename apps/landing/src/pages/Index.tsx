@@ -1,3 +1,5 @@
+import CatalogExamples from "@/components/landing/CatalogExamples";
+import BlogHighlights from "@/components/landing/BlogHighlights";
 import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
 import HowItWorks from "@/components/landing/HowItWorks";
@@ -28,15 +30,17 @@ const Index = () => {
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen overflow-x-clip bg-background">
       <Navbar />
       <main>
         <Hero />
+        <CatalogExamples />
         <HowItWorks />
-        <Testimonials />
         <Features />
         <AiFeatures />
+        <Testimonials />
         <Pricing />
+        <BlogHighlights />
         <FAQ />
         <Contact />
       </main>

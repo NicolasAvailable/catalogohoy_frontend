@@ -436,9 +436,9 @@ const Features = ({ embedded = false }: { embedded?: boolean }) => {
             id="features-heading"
             className="font-display text-3xl font-extrabold leading-tight tracking-tight text-foreground md:text-4xl lg:text-5xl"
           >
-            Todo lo que tu tienda necesita.
+            Qué incluye CatalogoHoy
             <br />
-            <span className="text-primary">Desde el primer día.</span>
+            
           </h2>
         </motion.div>
 

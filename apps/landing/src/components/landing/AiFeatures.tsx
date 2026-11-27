@@ -171,8 +171,8 @@ const AiFeatures = ({ embedded = false }: { embedded?: boolean }) => {
               id="ai-heading"
               className="font-display font-extrabold text-3xl md:text-4xl lg:text-5xl text-foreground leading-tight"
             >
-              Crea y mejora tus productos
-              <span className="text-primary"> con un solo clic.</span>
+              Prepara tus fotos y descripciones
+              <span className="text-primary"> con IA.</span>
             </h2>
             <p className="mt-4 text-muted-foreground text-lg">
               La IA integrada en el editor te ayuda a tener un catálogo

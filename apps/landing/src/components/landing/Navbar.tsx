@@ -1,12 +1,12 @@
 import logo from "@/assets/logo.svg";
 import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 // Links reales a páginas (crawleables, habilitan sitelinks en Google) +
 // anclas ancladas a la raíz para que funcionen desde cualquier ruta.
 const navLinks = [
-  { href: "/#how-it-works", label: "Demo" },
+  { href: "/#how-it-works", label: "Cómo funciona" },
   { href: "/features", label: "Funciones" },
   { href: "/pricing", label: "Precios" },
   { href: "/blog", label: "Blog" },
@@ -17,8 +17,16 @@ const navLinks = [
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
 
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const update = () => setCompact(window.scrollY > 48);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
   return (
-    <header className="site-header fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
+    <header className={`site-header catalog-nav fixed top-0 left-0 right-0 z-50 ${compact || isOpen ? "is-compact" : ""}`}>
       <nav aria-label="Navegación principal" className="container mx-auto flex items-center justify-between h-16 px-4 max-w-6xl">
         {/* Logo */}
         <a href="/" className="flex items-center" aria-label="CatalogoHoy — Inicio">
@@ -29,7 +37,7 @@ const Navbar = () => {
         </a>
 
         {/* Desktop nav links */}
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-muted-foreground">
+        <div className="hidden lg:flex items-center gap-5 text-sm font-medium text-muted-foreground">
           {navLinks.map((link) => (
             <a key={link.href} href={link.href} className="hover:text-foreground transition-colors">
               {link.label}
@@ -38,7 +46,7 @@ const Navbar = () => {
         </div>
 
         {/* Desktop auth buttons */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           <a
             href="https://auth.catalogohoy.com/signup" target="_blank" rel="noopener noreferrer"
             className="inline-flex items-center justify-center rounded-xl border border-foreground/20 bg-white px-5 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-all"
@@ -55,7 +63,7 @@ const Navbar = () => {
 
         {/* Mobile hamburger button */}
         <button
-          className="md:hidden flex items-center justify-center w-10 h-10 rounded-lg text-foreground hover:bg-muted transition-colors"
+          className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg text-foreground hover:bg-muted transition-colors"
           onClick={() => setIsOpen(!isOpen)}
           aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={isOpen}
@@ -72,7 +80,7 @@ const Navbar = () => {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="md:hidden overflow-hidden bg-background/95 backdrop-blur-md border-b border-border"
+            className="lg:hidden overflow-hidden bg-background/95 backdrop-blur-md border-b border-border"
           >
             <div className="container mx-auto px-4 py-4 flex flex-col gap-1">
               {navLinks.map((link) => (

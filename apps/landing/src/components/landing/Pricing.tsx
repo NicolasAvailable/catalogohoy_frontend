@@ -226,7 +226,7 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
           ? undefined
           : {
               background:
-                "linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #7c3aed 100%)",
+                "#202646",
             }
       }
     >
@@ -252,14 +252,11 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
               página (hero), así no se duplica. */}
           {!embedded && (
             <>
-              <span className="inline-block text-[0.8rem] font-semibold text-white/90 uppercase tracking-[0.05em] mb-2">
-                Planes
-              </span>
               <h2 id="pricing-heading" className="text-[2rem] font-extrabold text-white leading-tight">
-                El plan perfecto para tu negocio
+                Planes y precios
               </h2>
               <p className="text-white/80 mt-2 text-[0.95rem] max-w-[480px] mx-auto">
-                Elige el plan que mejor se adapte y escala cuando lo necesites.
+                Compara las funciones y elige cómo quieres pagar.
               </p>
             </>
           )}

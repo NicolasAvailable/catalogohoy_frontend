@@ -112,3 +112,100 @@ html {
 .has-app-banner .site-header {
   top: 3.5rem;
 }
+
+/* The masthead opens over the cover and condenses as the reader scrolls. */
+.catalog-nav {
+  width: min(calc(100% - 1.5rem), 77rem);
+  margin: .55rem auto 0;
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  transition: max-width .32s ease-out, background-color .25s, box-shadow .25s;
+  max-width: 77rem;
+}
+.catalog-nav.is-compact {
+  max-width: 64rem;
+  background: rgb(255 255 255 / 94%);
+  border-color: #d9daea;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 6px 26px #20295418;
+}
+.catalog-nav.is-compact nav { height: 3.4rem; }
+.catalog-nav:not(.is-compact) { background: rgb(255 255 255 / 94%); }
+body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent; }
+.catalog-nav > div { border-radius: 0 0 1.8rem 1.8rem; }
+.catalog-hero {
+  color: #171b34;
+  background: radial-gradient(ellipse at 18% -18%, #95aaff 0, transparent 53%),
+    radial-gradient(ellipse at 86% -24%, #daa8f5 0, transparent 54%), #fbfaf9;
+  padding: clamp(6.5rem, 9vw, 9rem) 1.5rem clamp(3rem, 6vw, 6rem);
+}
+.catalog-spread {
+  max-width: 72rem; margin: auto; display: grid;
+  grid-template-columns: 1.2fr .85fr; align-items: center; gap: clamp(2rem, 6vw, 6rem);
+}
+.catalog-intro h1, .workflow-intro h2 {
+  font-size: clamp(3.2rem, 5.6vw, 5.6rem); font-weight: 650;
+  line-height: .99; letter-spacing: -.063em;
+}
+.catalog-intro h1 em { color: #344bb1; font-family: Georgia, serif; font-weight: 400; }
+.catalog-intro p, .workflow-intro p {
+  font-size: clamp(1rem, 1.5vw, 1.24rem); line-height: 1.55;
+  max-width: 30rem; margin: 1.6rem 0; color: #42465d;
+}
+.hero-actions, .catalog-primary, .catalog-demo, .catalog-portrait figcaption, .catalog-portrait a {
+  display: flex; align-items: center; gap: .65rem;
+}
+.hero-actions { flex-wrap: wrap; gap: 1.5rem; }
+.catalog-primary, .catalog-demo { font-weight: 650; }
+.catalog-primary { border-radius: 99px; padding: .9rem 1.35rem; background: #263b9e; color: white; }
+.catalog-primary:hover { background: #192c81; }
+.catalog-demo:hover, .catalog-portrait a:hover { text-decoration: underline; }
+.catalog-intro small { display: block; margin-top: 1.7rem; color: #50546a; }
+.catalog-portrait { margin: 0; }
+.catalog-portrait img { width: 100%; height: auto; border-radius: 6rem 1.1rem 1.1rem 1.1rem; }
+.catalog-portrait figcaption { justify-content: space-between; padding-top: .8rem; font-size: .83rem; }
+.catalog-portrait a { font-weight: 650; }
+.workflow-intro { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-bottom: 2.5rem; }
+.workflow-intro h2 { font-size: clamp(2.45rem, 4.5vw, 4rem); }
+.workflow-intro p { max-width: 21rem; margin: 0; }
+@media (max-width: 760px) {
+  .catalog-spread { grid-template-columns: 1fr; gap: 2.2rem; }
+  .catalog-portrait { width: min(100%, 27rem); justify-self: center; }
+  .workflow-intro { display: grid; gap: 1rem; }
+  .hero-actions { gap: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-nav { transition: none; }
+}
+.catalog-device { position: relative; }
+.catalog-device .catalog-screen {
+  position: absolute; left: 8.85%; top: 30.2%; width: 38.6%; height: 53.1%;
+  border-radius: 3%; object-fit: fill;
+}
+.catalog-examples { padding: 2rem 0 4rem; color: #171b34; background: #fbfaf9; }
+.brand-band { display: flex; align-items: center; gap: .5rem; padding: 0 1rem; }
+.brand-mask { flex: 1; min-width: 0; overflow: hidden; mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent); }
+.brand-track, .brand-track ul { width: max-content; display: flex; align-items: center; }
+.brand-track { animation: brand-drift 48s linear infinite; }
+.brand-track li { margin-right: clamp(2rem, 5vw, 6rem); color: #656781; font-size: clamp(1.15rem, 2vw, 1.85rem); font-weight: 750; letter-spacing: -.045em; }
+.brand-track li:nth-child(3n) { font-family: Georgia, serif; font-style: italic; }
+@keyframes brand-drift { to { transform: translateX(-50%); } }
+.catalog-examples h2 { margin: clamp(3rem, 6vw, 6rem) 1rem 2.5rem; text-align: center; font-size: clamp(2.4rem, 5vw, 5rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 650; }
+.catalog-examples h2 em { font-family: Georgia, serif; font-weight: 400; color: #344bb1; }
+.phone-gallery { margin: auto; max-width: 86rem; display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; position: relative; padding: .75rem 1rem; }
+.phone-gallery > a { flex: 0 0 clamp(13rem, 20vw, 17rem); scroll-snap-align: center; }
+.phone-frame { position: relative; background: #17171e; border: .38rem solid #24242b; border-radius: 2.3rem; overflow: hidden; box-shadow: 0 2px 0 2px #b9b8c2; }
+.phone-frame::after { content: ''; position: absolute; top: .32rem; left: 50%; transform: translateX(-50%); width: 24%; height: .6rem; border-radius: 1rem; background: #17171e; }
+.phone-frame img { width: 100%; height: auto; }
+.phone-label { padding: .9rem .25rem 0; }
+.phone-label span { font-size: .8rem; color: #54576b; }
+.phone-label strong { display: flex; align-items: center; justify-content: space-between; }
+.gallery-controls { display: flex; justify-content: center; gap: .65rem; margin-top: 1rem; }
+.gallery-controls button, .brand-pause { border: 1px solid #cbcbd6; padding: .7rem; border-radius: 50%; }
+@media (min-width: 1420px) { .gallery-controls { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .brand-track { animation: none; }
+  .brand-track ul[aria-hidden="true"], .brand-pause { display: none; }
+  .brand-mask { overflow-x: auto; }
+  .phone-gallery { scroll-behavior: auto; }
+}

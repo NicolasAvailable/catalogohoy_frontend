@@ -72,28 +72,10 @@ const HowItWorks = ({ embedded = false }: { embedded?: boolean }) => {
   return (
     <section id="how-it-works" aria-labelledby="how-it-works-heading" className={`py-24 md:py-32 ${embedded ? "" : "bg-white"}`}>
       <div className="container mx-auto max-w-6xl px-6">
-        {/* Encabezado */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto mb-16 max-w-2xl text-center"
-        >
-          <p className="mb-3 text-sm font-bold uppercase tracking-wider text-primary">
-            Demo
-          </p>
-          <h2 id="how-it-works-heading" className="font-display text-3xl font-extrabold leading-tight tracking-tight text-foreground md:text-4xl lg:text-5xl">
-            De tu catálogo a tus clientes,
-            <br />
-            <span className="text-primary">todo en un mismo lugar</span>
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground">
-            Mira en 41 segundos cómo creas tu catálogo, lo compartes y
-            recibes pedidos por WhatsApp — tal cual lo vas a usar.
-          </p>
-        </motion.div>
-
+        <div className="workflow-intro">
+          <h2 id="how-it-works-heading">Del primer producto<br />al primer pedido.</h2>
+          <p>Así se ve el recorrido de una venta en CatalogoHoy. Dale play para verlo en 41 segundos.</p>
+        </div>
         {/* Demo en video */}
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
