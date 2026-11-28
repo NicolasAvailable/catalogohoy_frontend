@@ -8,6 +8,7 @@ import {
   registerErrorSink,
 } from '../error-reporter/error-reporter';
 import { filter } from 'rxjs';
+import { isNativeApp } from '../../constants/tenant.constant';
 
 @Injectable({ providedIn: 'root' })
 export class PosthogService {
@@ -76,7 +77,8 @@ export class PosthogService {
         const isBackoffice =
           url.startsWith('/admin') ||
           url.startsWith('/pos') ||
-          url.startsWith('/onboarding');
+          url.startsWith('/onboarding') ||
+          (isNativeApp() && url.split(/[?#;]/, 1)[0] === '/bienvenida');
 
         if (isBackoffice) {
           this.ngZone.runOutsideAngular(() => {
