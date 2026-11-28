@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { IconComponent } from '@ui';
 import { TopPayer } from '../dashboard/live-metrics.service';
-import { DaysBucket, PaymentFrequency, SignupConversion, TimeToPay } from './business-metrics.model';
+import { AcquisitionChannel, DaysBucket, PaymentFrequency, SignupConversion, TimeToPay } from './business-metrics.model';
 import { BusinessMetricsStore } from './business-metrics.store';
 
 @Component({
@@ -172,7 +172,15 @@ import { BusinessMetricsStore } from './business-metrics.store';
         }
 
         <!-- ══ Conversión registro → pago ══ -->
-        @if (b.conversion; as c) {
+        @if (b.timeToPay?.channels) {
+          <div role="group" aria-label="Canal de adquisición" class="flex gap-2 flex-wrap">
+            @for (tab of channels; track tab.id) {
+              <button type="button" [attr.aria-pressed]="channel() === tab.id"
+                [class]="chipClass(channel() === tab.id)" (click)="selectChannel(tab.id)">{{ tab.label }}</button>
+            }
+          </div>
+        }
+        @if (conversion(); as c) {
           <section class="flex flex-col gap-3">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Conversión registro → pago (últimos {{ c.days }} días)</h2>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -218,15 +226,20 @@ import { BusinessMetricsStore } from './business-metrics.store';
                 <span>hoy</span>
               </div>
               <p class="kpi-sub mt-1">
-                "Ya pagan" = el usuario tiene un catálogo que hoy paga o pagó algún mes. Los registros de días
+                Se cuenta una vez a cada dueño con pago registrado. Los registros de días
                 recientes todavía pueden convertir, así que esos días se ven más bajos.
               </p>
             </div>
+            @if (channel() === 'organic') {
+              <p class="kpi-sub">Registros sin campaña paga de Meta identificada. Incluye {{ report()?.unattributed | number }} sin fuente registrada en este período.</p>
+            } @else if (channel() === 'meta') {
+              <p class="kpi-sub">Registros con fuente de Meta y medio de campaña paga.</p>
+            }
           </section>
         }
 
         <!-- ══ ¿A los cuántos días pagan? (CAT-107) ══ -->
-        @if (b.timeToPay; as t) {
+        @if (report(); as t) {
           @let v = ttpView(t);
           <section class="flex flex-col gap-3" data-testid="time-to-pay">
             <div class="flex items-center justify-between gap-3 flex-wrap">
@@ -255,13 +268,13 @@ import { BusinessMetricsStore } from './business-metrics.store';
                 <div class="kpi-ico bg-indigo-50 text-indigo-600"><ui-icon name="calendar" [size]="20" /></div>
                 <p class="kpi-label">Pagan en la 1ª semana</p>
                 <p class="kpi-value">{{ pct(v.within7, v.paid) | number:'1.0-0' }}%</p>
-                <p class="kpi-sub">después de 7 días casi no pagan</p>
+                <p class="kpi-sub">de quienes ya pagaron</p>
               </div>
               <div class="kpi">
                 <div class="kpi-ico bg-slate-100 text-slate-700"><ui-icon name="clock" [size]="20" /></div>
                 <p class="kpi-label">Promedio</p>
                 <p class="kpi-value">{{ v.avgDays != null ? (v.avgDays | number:'1.0-1') + ' días' : '—' }}</p>
-                <p class="kpi-sub">mediana {{ v.medianDays ?? 0 | number:'1.0-0' }} · lo suben los que tardan meses</p>
+                <p class="kpi-sub">Mediana: {{ v.medianDays == null ? '—' : (v.medianDays | number:'1.0-1') + ' días' }}</p>
               </div>
             </div>
 
@@ -291,7 +304,7 @@ import { BusinessMetricsStore } from './business-metrics.store';
                 }
               </div>
 
-              <!-- Frecuencia de pago (CAT-108) -->
+              @if (channel() === 'general') {
               <div class="kpi" data-testid="payment-frequency">
                 <p class="kpi-label">Cada cuánto pagan (clientes que pagan hoy)</p>
                 @let fq = frequencyByCycle(t.frequency);
@@ -314,6 +327,7 @@ import { BusinessMetricsStore } from './business-metrics.store';
                   }
                 </div>
               </div>
+              }
             </div>
             @if (t.months?.length) {
               <div class="kpi overflow-x-auto" data-testid="ttp-month-table">
@@ -716,6 +730,27 @@ export class BusinessMetrics implements OnInit {
   /** Mes elegido en "¿A los cuántos días pagan?" ('YYYY-MM'); null = todo. */
   protected readonly selectedMonth = signal<string | null>(null);
 
+  protected readonly channels = [
+    { id: 'general', label: 'General' }, { id: 'organic', label: 'Orgánicos' }, { id: 'meta', label: 'Meta Ads' },
+  ] as const;
+  protected readonly channel = signal<AcquisitionChannel>('general');
+  protected readonly report = computed(() => {
+    const t = this.m()?.timeToPay;
+    const channel = this.channel();
+    return channel === 'general' ? t : t?.channels?.[channel];
+  });
+  protected readonly conversion = computed<SignupConversion | null>(() => {
+    const t = this.report();
+    if (!t) return this.channel() === 'general' ? this.m()?.conversion ?? null : null;
+    return { days: t.days, signups: t.window.signups, converted: t.window.paid,
+      series: t.series.map(d => ({ day: d.day, signups: d.signups, converted: d.paid })) };
+  });
+
+  protected selectChannel(channel: AcquisitionChannel): void {
+    this.channel.set(channel);
+    this.selectedMonth.set(null);
+  }
+
   ngOnInit(): void {
     this.store.load();
   }
@@ -818,8 +853,8 @@ export class BusinessMetrics implements OnInit {
       paid: sum((x) => x.paid),
       sameDay: sum((x) => x.sameDay),
       within7: sum((x) => x.within7),
-      avgDays: all.avgDays,
-      medianDays: all.medianDays,
+      avgDays: (t.lastYearTiming ?? all).avgDays,
+      medianDays: (t.lastYearTiming ?? all).medianDays,
       buckets,
     };
   }
