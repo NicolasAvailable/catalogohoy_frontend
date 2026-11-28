@@ -5,7 +5,7 @@ import {
   ProductList,
   ProductListMapper,
   ProductMapper,
-  totalStockOf,
+  publicStockOf,
 } from '@catalogohoy/product';
 import { E, searchPatterns } from '@shared/domain';
 import {
@@ -402,8 +402,8 @@ export class EcommerceService implements BaseEcommerceService {
     if (hideSoldOut) {
       // Filtro en el servidor para que el conteo y el "cargar más" cuadren.
       // Productos con tallas guardan el stock por talla (`stock` NULL): esos
-      // se filtran abajo, ya mapeados, con `totalStockOf`.
-      query = query.eq('is_sold_out', false).or('stock.is.null,stock.gt.0');
+      // se filtran abajo, ya mapeados, con `publicStockOf`.
+      query = query.eq('is_sold_out', false).or('stock.is.null,stock.gt.0,and(is_variant.eq.true,sell_base.eq.false)');
     }
 
     if (search && search.trim().length > 0) {
@@ -481,7 +481,7 @@ export class EcommerceService implements BaseEcommerceService {
     // Tallas/variantes con tallas: `stock` es NULL y las unidades viven por
     // talla, así que el filtro del servidor no los alcanza. Se quitan aquí los
     // que suman 0 (misma regla que la etiqueta "Agotado" de la tarjeta).
-    const visible = productList.products.filter((p) => totalStockOf(p) !== 0);
+    const visible = productList.products.filter((p) => publicStockOf(p) !== 0);
     const removed = productList.products.length - visible.length;
     return E.right({
       productList: removed ? ProductList.from(visible) : productList,

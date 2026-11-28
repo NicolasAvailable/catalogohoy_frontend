@@ -81,7 +81,8 @@ export function revalidateCart(
       );
     };
     const product = byId.get(item.productId);
-    if (!product || product.isHidden) {
+    if (!product || product.isHidden ||
+        (product.sellBase === false && product.isVariant && product.variants.length && !item.variantId)) {
       unavailable('removed');
       continue;
     }

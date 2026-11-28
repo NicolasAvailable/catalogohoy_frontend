@@ -78,6 +78,14 @@ function line(
 const opts = { divisasPromo: false };
 
 describe('revalidateCart', () => {
+  it('disables a saved base line when only variants can be sold', () => {
+    const variant = { id: 'red', name: 'Rojo', price: 20, originalPrice: 0, photos: [], sizes: [], stock: null };
+    const result = revalidateCart([line(), line({ variantId: 'red' })], [
+      product({ isVariant: true, sellBase: false, variants: [variant] })
+    ], opts);
+    expect(result.items.map(item => item.unavailable)).toEqual([true, false]);
+  });
+
   it('leaves an up-to-date cart untouched', () => {
     const r = revalidateCart([line({ quantity: 2 })], [product()], opts);
     expect(r.changes).toEqual([]);

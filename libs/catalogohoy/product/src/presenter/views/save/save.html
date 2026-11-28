@@ -512,7 +512,8 @@
                 <button
                   type="button"
                   (click)="removePhoto(photo)"
-                  class="absolute top-2 right-2 z-10 p-1 bg-white/80 rounded-sm cursor-pointer hover:bg-white text-grey-500 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                  [attr.aria-label]="'Eliminar imagen' | transloco"
+                  class="absolute top-2 right-2 z-10 grid size-[44px] place-items-center rounded-md bg-white text-grey-800 shadow-sm cursor-pointer hover:bg-grey-50 focus-visible:outline-2"
                 >
                   <ui-icon name="trash" size="18" />
                 </button>
@@ -698,6 +699,8 @@
 
         @if (variantsArray.length > 0) {
         <hr class="border-grey-50" />
+        <label class="flex items-center gap-2"><input type="checkbox" formControlName="sellBase" /> {{ 'Vender también el producto original' | transloco }}</label>
+        <p class="text-sm">{{ 'Al desactivar esta opción, tus clientes solo podrán comprar las variantes del producto.' | transloco }}</p>
         <div formArrayName="variants" class="flex flex-col gap-4">
           @for (variant of variantsArray.controls; track variant.get('id')?.value ?? $index; let vIndex = $index) {
           <div

@@ -260,6 +260,7 @@ export class ProductService implements BaseProductService {
         is_hidden: input.isHidden ?? false,
         is_sized: input.isSized ?? false,
         sizes: input.isSized ? input.sizes.map(mapSize) : [],
+        ...(input.sellBase !== undefined && { sell_base: input.sellBase }),
         is_variant: input.isVariant ?? false,
         variants: input.isVariant
           ? input.variants.map((v) => ({
@@ -348,6 +349,7 @@ export class ProductService implements BaseProductService {
       is_hidden: input.isHidden ?? false,
       is_sized: input.isSized ?? false,
       sizes: input.isSized ? input.sizes.map(mapSize) : [],
+      ...(input.sellBase !== undefined && { sell_base: input.sellBase }),
       is_variant: input.isVariant ?? false,
       variants: input.isVariant
         ? input.variants.map((v) => ({
@@ -680,6 +682,7 @@ export class ProductService implements BaseProductService {
     const out: Record<string, unknown> = {};
     if (hasVariants) {
       out['is_variant'] = true;
+      if (!data?.variants?.length) out['sell_base'] = false;
       out['variants'] = mergeExcelVariants(
         (input.variants ?? []),
         (data?.variants as ProductVariant[]) ?? [],
