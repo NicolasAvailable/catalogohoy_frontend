@@ -512,7 +512,8 @@
                 <button
                   type="button"
                   (click)="removePhoto(photo)"
-                  class="absolute top-2 right-2 z-10 p-1 bg-white/80 rounded-sm cursor-pointer hover:bg-white text-grey-500 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                  [attr.aria-label]="'Eliminar imagen' | transloco"
+                  class="absolute top-2 right-2 z-10 grid size-11 place-items-center rounded-md bg-white text-grey-800 shadow-sm cursor-pointer hover:bg-grey-50 focus-visible:outline-2"
                 >
                   <ui-icon name="trash" size="18" />
                 </button>
