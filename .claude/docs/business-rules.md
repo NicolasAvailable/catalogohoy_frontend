@@ -112,3 +112,7 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - **Estado actual: DESHABILITADA** (toggle "Confirm email" en Supabase = OFF) — la gente no
   confirmaba. Con OFF, el registro va directo al admin (comportamiento de siempre). El código
   de verificación queda intacto; re-activar = prender el toggle. Ver `features/auth-verification.md`.
+
+### Conversión por canal de adquisición
+
+En el panel interno, General suma Meta Ads y Orgánicos. Meta Ads requiere una fuente de Meta y un medio pago en los metadatos del registro; una visita social de Instagram por sí sola entra en Orgánicos. Orgánicos incluye los registros sin atribución y muestra cuántos son. Los gráficos agrupan por fecha de registro en Caracas y cuentan una vez a cada dueño con primer pago identificado por la misma consulta de Stripe, tiendas móviles y pagos manuales.
