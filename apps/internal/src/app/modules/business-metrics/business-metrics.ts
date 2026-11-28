@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { IconComponent } from '@ui';
 import { TopPayer } from '../dashboard/live-metrics.service';
@@ -16,9 +16,9 @@ import { BusinessMetricsStore } from './business-metrics.store';
       <!-- Header -->
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 class="text-2xl font-bold text-slate-800">Métricas de negocio</h1>
+          <h1 class="text-2xl font-bold text-grey-700">{{ acquisitionOnly ? 'Registros por origen' : 'Métricas de negocio' }}</h1>
           <p class="text-sm text-slate-500">
-            Ingresos, crecimiento y margen — de Stripe, la base y los gastos.
+            {{ acquisitionOnly ? 'Registros, conversión y tiempo hasta el primer pago por canal de adquisición.' : 'Ingresos, crecimiento y margen — de Stripe, la base y los gastos.' }}
             @if (m()?.demoTenants?.length) {
               <span class="text-amber-600">· Sin {{ m()!.demoTenants.length }} cuentas demo.</span>
             }
@@ -47,6 +47,7 @@ import { BusinessMetricsStore } from './business-metrics.store';
           }
         </div>
       } @else if (m(); as b) {
+        @if (!acquisitionOnly) {
         <!-- ══ Ingresos ══ -->
         <section class="flex flex-col gap-3">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ingresos</h2>
@@ -171,6 +172,7 @@ import { BusinessMetricsStore } from './business-metrics.store';
           </section>
         }
 
+        }
         <!-- ══ Conversión registro → pago ══ -->
         @if (b.timeToPay?.channels) {
           <div role="group" aria-label="Canal de adquisición" class="flex gap-2 flex-wrap">
@@ -179,6 +181,9 @@ import { BusinessMetricsStore } from './business-metrics.store';
                 [class]="chipClass(channel() === tab.id)" (click)="selectChannel(tab.id)">{{ tab.label }}</button>
             }
           </div>
+        }
+        @if (!b.timeToPay?.channels) {
+          <p role="status" class="text-sm text-grey-500">El desglose por origen no está disponible. Pulsa Actualizar para volver a consultarlo.</p>
         }
         @if (conversion(); as c) {
           <section class="flex flex-col gap-3">
@@ -372,6 +377,7 @@ import { BusinessMetricsStore } from './business-metrics.store';
           </section>
         }
 
+        @if (!acquisitionOnly) {
         <!-- ══ Churn ══ -->
         @if (b.churn?.thisMonth; as ch) {
           <section class="flex flex-col gap-3">
@@ -677,6 +683,7 @@ import { BusinessMetricsStore } from './business-metrics.store';
             }
           </div>
         </section>
+        }
       }
     </div>
   `,
@@ -725,6 +732,7 @@ import { BusinessMetricsStore } from './business-metrics.store';
   ],
 })
 export class BusinessMetrics implements OnInit {
+  protected readonly acquisitionOnly = inject(ActivatedRoute).snapshot.data['acquisitionOnly'] === true;
   protected readonly store = inject(BusinessMetricsStore);
   protected readonly m = computed(() => this.store.metrics());
   /** Mes elegido en "¿A los cuántos días pagan?" ('YYYY-MM'); null = todo. */

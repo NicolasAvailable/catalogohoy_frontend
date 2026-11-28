@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatepickerComponent, IconComponent } from '@ui';
 import { cycleLabel, tierLabel } from '../shared/plan-cycle.model';
@@ -38,6 +39,7 @@ type StatusFilter = 'all' | PayingClientStatus;
     IconComponent,
     DatepickerComponent,
     FormsModule,
+    RouterLink,
     DatePipe,
     ClientDetailDialog,
     AssignPlanDialog,
@@ -52,9 +54,20 @@ type StatusFilter = 'all' | PayingClientStatus;
           Catálogos con suscripción activa. Click en uno para ver el historial
           de planes que ha tenido.
         </p>
+        <a routerLink="/registros-por-origen" class="text-sm font-semibold text-primary-500 underline self-start">Ver registros por origen</a>
       </header>
 
-      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 shrink-0">
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 shrink-0">
+        <article class="flex items-center gap-3 p-4 bg-white rounded-xl border border-grey-50">
+          <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-50">
+            <ui-icon name="store" size="18" styleClass="text-blue-600" />
+          </div>
+          <div class="flex flex-col">
+            <span class="text-xs text-grey-400">Total con plan vigente</span>
+            <strong class="text-xl font-bold text-grey-700">{{ store.counts().active + store.counts().expiring + store.counts().grace }}</strong>
+            <span class="text-xs text-grey-400">Activos, por vencer y en gracia</span>
+          </div>
+        </article>
         <article
           class="flex items-center gap-3 p-4 bg-white rounded-xl border border-grey-50"
         >

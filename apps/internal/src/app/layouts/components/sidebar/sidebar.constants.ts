@@ -18,6 +18,11 @@ export const INTERNAL_NAV: InternalNavItem[] = [
     routerLink: '/business-metrics',
   },
   {
+    label: 'Registros por origen',
+    icon: 'users',
+    routerLink: '/registros-por-origen',
+  },
+  {
     label: 'Uso del editor',
     icon: 'palette',
     routerLink: '/editor-usage',
