@@ -16,6 +16,7 @@ import { PlanService } from './plan.service';
 const PLAN_PALETTE: Record<string, { color: string; bg: string }> = {
   gratis:     { color: '#64748b', bg: '#f1f5f9' },
   basico:     { color: '#6366f1', bg: '#eef2ff' },
+  pro:        { color: '#1d4ed8', bg: '#eff6ff' },
   avanzado:   { color: '#7c3aed', bg: '#f5f3ff' },
   enterprise: { color: '#0f172a', bg: '#f1f5f9' },
 };
@@ -109,7 +110,7 @@ export const PlanStore = signalStore(
       store.planStartedAt() ? new Date(store.planStartedAt()!) : null
     ),
     currentPlanPalette: computed(() => {
-      const id = store.tenantPlanUsage()?.plan.id ?? '';
+      const id = store.tenantPlanUsage()?.plan.id ?? 'gratis';
       return PLAN_PALETTE[id] ?? DEFAULT_PALETTE;
     }),
     daysUntilExpiration: computed(() => {
