@@ -1,4 +1,5 @@
 import { inject, Injectable, isDevMode, NgZone } from '@angular/core';
+import { App } from '@capacitor/app';
 import { NavigationEnd, Router } from '@angular/router';
 import { environment } from '@catalogohoy/env';
 import { PlanStore } from '@catalogohoy/plan';
@@ -31,6 +32,13 @@ export class PosthogService {
     this.ngZone.runOutsideAngular(() => {
       posthog.init(environment.posthogKey, {
         api_host: environment.posthogHost,
+        loaded: (client) => {
+          if (isNativeApp()) {
+            void App.getInfo().then(({ version, build }) => {
+              client.register({ app_version: version, app_build: build });
+            }).catch(() => { /* La grabación funciona también sin estos datos. */ });
+          }
+        },
         defaults: '2026-01-30',
         capture_pageview: false, // Control manual: solo planes pagados y vigentes
         session_recording: {
