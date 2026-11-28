@@ -97,6 +97,10 @@ export class MetaChannelView implements OnInit, OnDestroy {
   // Catálogo
   public readonly metaCatalogId = signal<string | null>(null);
   public readonly metaCatalogSync = signal<MetaCatalogSync | null>(null);
+  public readonly publishError = signal<string | null>(null);
+  public readonly publishPermissionDenied = computed(() =>
+    /permission|permiso|permissions? error/i.test(this.publishError() ?? '')
+  );
   public readonly isProvisioningCatalog = signal(false);
   public readonly isSyncingCatalog = signal(false);
   // Píxel + CAPI
@@ -137,8 +141,8 @@ export class MetaChannelView implements OnInit, OnDestroy {
       return;
     }
     this.tenantId = String(tenantId);
-    this.handleMetaReturn();
     await this.loadConnection();
+    this.handleMetaReturn();
     this.isLoading.set(false);
   }
 
@@ -202,7 +206,9 @@ export class MetaChannelView implements OnInit, OnDestroy {
   private handleMetaReturn(): void {
     const meta = this.route.snapshot.queryParamMap.get('meta');
     if (!meta) return;
-    if (meta === 'connected') {
+    if ((meta === 'connected' || meta === 'connected_nobusiness') && !this.metaConnected()) {
+      toast.error('No se pudo conectar con Meta. Intentá de nuevo.');
+    } else if (meta === 'connected') {
       toast.success('Meta conectado correctamente');
     } else if (meta === 'connected_nobusiness') {
       toast.success(
@@ -244,6 +250,7 @@ export class MetaChannelView implements OnInit, OnDestroy {
         toast.error('No se pudo desconectar Meta');
       },
       () => {
+        this.publishError.set(null);
         this.metaConnected.set(false);
         this.metaBusinessName.set(null);
         this.metaBusinessId.set(null);
@@ -265,6 +272,7 @@ export class MetaChannelView implements OnInit, OnDestroy {
         toast.error(err.message || 'No se pudo cambiar el portfolio');
       },
       () => {
+        this.publishError.set(null);
         this.metaBusinessId.set(businessId);
         this.metaBusinessName.set(
           this.metaBusinesses().find((b) => b.id === businessId)?.name ?? null
@@ -277,11 +285,13 @@ export class MetaChannelView implements OnInit, OnDestroy {
 
   public async publishMetaCatalog(): Promise<void> {
     if (!this.tenantId || this.isProvisioningCatalog()) return;
+    this.publishError.set(null);
     this.isProvisioningCatalog.set(true);
     const result = await this.configService.provisionMetaCatalog(this.tenantId);
     result.fold(
       (err) => {
-        toast.error(err.message || 'No se pudo publicar el catálogo en Meta');
+        this.publishError.set(err.message || translate('No se pudo publicar el catálogo en Meta'));
+        sonnerToast.error(this.publishError()!);
       },
       (sync) => {
         this.metaCatalogId.set(sync?.catalogId ?? null);
@@ -292,6 +302,7 @@ export class MetaChannelView implements OnInit, OnDestroy {
         this.startSyncPolling();
       }
     );
+    if (result.isLeft()) await this.loadConnection();
     this.isProvisioningCatalog.set(false);
   }
 

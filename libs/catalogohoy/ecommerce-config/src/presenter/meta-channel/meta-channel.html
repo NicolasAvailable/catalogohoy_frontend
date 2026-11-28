@@ -18,6 +18,15 @@
   <p class="rounded-xl bg-primary-50 px-4 py-3 text-sm text-primary-700">{{ 'Solo puedes ver este canal. Pídele al dueño del catálogo permiso para conectarlo.' | transloco }}</p>
   }
 
+  @if (publishError(); as detail) {
+    <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+      <p class="font-bold">{{ 'No se pudo publicar el catálogo en Meta' | transloco }}</p>
+      @if (publishPermissionDenied()) {
+        <p class="mt-1">{{ 'Comprueba que elegiste el portafolio correcto y que tu cuenta puede administrar sus catálogos. Si ya tienes acceso, comparte este detalle con soporte.' | transloco }}</p>
+      }
+      <p class="mt-2 break-words">{{ detail }}</p>
+    </div>
+  }
   @if (!metaConnected()) {
   <!-- ═══ Hero (mismo patrón que la landing de Chat) ═══ -->
   <div class="flex flex-col items-center text-center gap-4">

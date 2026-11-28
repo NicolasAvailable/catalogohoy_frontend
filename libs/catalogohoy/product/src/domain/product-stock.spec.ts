@@ -4,6 +4,15 @@ import { totalStockOf } from './product-stock';
 const p = (x: any) => x;
 
 describe('totalStockOf', () => {
+  it.each([
+    [[1, 1, 1], 3],
+    [[0, 0], 0],
+    [[1, null], null],
+    [[1, ''], null],
+  ] as const)('uses size quantities %j for the list', (stocks, expected) => {
+    expect(totalStockOf(p({ stock: null, isSized: true, sizes: stocks.map(stock => ({ stock })) }))).toBe(expected);
+  });
+
   it('sums variant stock when every variant has its own stock (no sizes)', () => {
     const item = p({
       stock: '25',

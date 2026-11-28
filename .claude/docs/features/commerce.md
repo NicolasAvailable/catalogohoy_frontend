@@ -237,3 +237,5 @@
 - ⚠️ Gotcha: todo ícono nuevo debe registrarse en
   `libs/catalogohoy/core/src/providers/icons/providers/lucide.provide.ts` (import + lista); un
   ícono sin registrar rompe el render del componente a mitad de change detection.
+
+Cuando falla la publicación del catálogo en Meta, el canal muestra el detalle devuelto por el servicio hasta el siguiente intento y vuelve a consultar la conexión guardada.
