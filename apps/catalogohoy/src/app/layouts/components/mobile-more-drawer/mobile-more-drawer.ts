@@ -64,6 +64,8 @@ export class MobileMoreDrawer {
   public readonly currentPlanName = computed(
     () => this.planStore.currentPlan()?.name ?? 'Gratis'
   );
+  public readonly currentPlanPalette = this.planStore.currentPlanPalette;
+
   private readonly permissions = inject(TeamPermissionsStore);
   private readonly tenantCurrency = inject(TenantCurrencyStore);
   private readonly tenantStore = inject(TenantStore);
