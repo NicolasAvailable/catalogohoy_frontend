@@ -698,6 +698,8 @@
 
         @if (variantsArray.length > 0) {
         <hr class="border-grey-50" />
+        <label class="flex items-center gap-2"><input type="checkbox" formControlName="sellBase" /> {{ 'Vender también el producto original' | transloco }}</label>
+        <p class="text-sm">{{ 'Al desactivar esta opción, tus clientes solo podrán comprar las variantes del producto.' | transloco }}</p>
         <div formArrayName="variants" class="flex flex-col gap-4">
           @for (variant of variantsArray.controls; track variant.get('id')?.value ?? $index; let vIndex = $index) {
           <div

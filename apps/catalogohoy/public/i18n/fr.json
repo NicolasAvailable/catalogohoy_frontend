@@ -1,4 +1,6 @@
 {
+  "Vender también el producto original": "Vendre aussi le produit original",
+  "Al desactivar esta opción, tus clientes solo podrán comprar las variantes del producto.": "Si cette option est désactivée, seuls les modèles du produit peuvent être achetés.",
   "$ Dólar": "$ Dollar",
   "${cost}/mes": "${cost}/mois",
   "${price} / mes c/u": "${price} / mois chacun",

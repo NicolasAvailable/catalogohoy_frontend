@@ -142,6 +142,7 @@ export default class Save implements OnInit {
     isHidden: [false],
     isSized: [false],
     sizes: this.fb.array([]),
+    sellBase: [false],
     isVariant: [false],
     variants: this.fb.array([]),
     addons: this.fb.array([]),
@@ -477,6 +478,7 @@ export default class Save implements OnInit {
       return;
     }
     const wasEmpty = this.variantsArray.length === 0;
+    if (wasEmpty) this.form.controls.sellBase.setValue(false);
     if (wasEmpty && this.form.controls.isWholesale.value) {
       // Variants are exclusive with wholesale — adding one turns it off.
       this.form.controls.isWholesale.setValue(false);
@@ -732,6 +734,7 @@ export default class Save implements OnInit {
       );
     });
 
+    this.form.controls.sellBase.setValue(product.sellBase);
     this.form.controls.isVariant.setValue(product.isVariant);
     if (product.isVariant) {
       this.form.controls.price.clearValidators();
@@ -979,6 +982,7 @@ export default class Save implements OnInit {
       isHidden: this.form.controls.isHidden.value ?? false,
       isSized: this.form.controls.isSized.value ?? false,
       sizes: this.sizesArray.value ?? [],
+      sellBase: this.form.controls.sellBase.value ?? false,
       isVariant: this.form.controls.isVariant.value ?? false,
       variants: this.variantsArray.value ?? [],
       addons: (this.addonsArray.value ?? []).map((a: any) => ({

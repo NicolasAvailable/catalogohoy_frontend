@@ -142,7 +142,7 @@
       </div>
       }
 
-      @if (!isWholesale) {
+      @if (!isWholesale && (!isVariant || selectedVariant())) {
       @if (showReferencePrice()) {
       <div class="pdm__prices">
         <span class="pdm__price">{{ cs() }}{{ displayPrice | tenantPrice }}</span>
@@ -413,7 +413,8 @@
         (click)="onAddToCart()"
       >
         <ui-icon name="shoppingCart" styleClass="size-5" />
-        <span>{{ (availableSizes().length && !selectedSize() ? 'Selecciona una talla' : 'Agregar al carrito') | transloco }}</span>
+        <span>{{ (isVariant && !selectedVariant() ? 'Selecciona una opción' : availableSizes().length && !selectedSize() ? 'Selecciona una talla' : 'Agregar al carrito') | transloco }}</span>
+        @if (!isVariant || selectedVariant()) {
         <span class="pdm__total">
           @if (showReferencePrice()) {
           {{ cs() }}{{ unitTotal * quantity() | tenantPrice }}
@@ -422,6 +423,7 @@
           <small class="pdm__total-bs">@if (showReferencePrice()) { / }Bs. {{ unitTotal * quantity() * ecommerceStore.exchangeRate() | number:'1.2-2' }}</small>
           }
         </span>
+        }
       </button>
       }
     </div>

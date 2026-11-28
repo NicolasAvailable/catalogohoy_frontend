@@ -1,4 +1,16 @@
-import { Product } from './product.model';
+import { Product, ProductVariant } from './product.model';
+
+export function variantStock(variant: ProductVariant): number | null {
+  const quantities = variant.sizes?.length ? variant.sizes.map(size => size.stock) : [variant.stock];
+  if (quantities.some(value => value == null || String(value) === '')) return null;
+  return quantities.reduce<number>((total, value) => total + Number(value), 0);
+}
+
+export function publicStockOf(product: Product): number | null {
+  if (product.sellBase !== false || !product.isVariant || !product.variants.length) return totalStockOf(product);
+  const stocks = product.variants.filter(v => !v.isHidden).map(variantStock);
+  return stocks.includes(null) ? null : stocks.reduce<number>((total, stock) => total + Number(stock), 0);
+}
 
 /** Total units available for a product. Sized products keep their units per
  *  size (`products.stock` stays NULL), so this sums the sizes — and the sizes

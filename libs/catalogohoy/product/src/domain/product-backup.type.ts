@@ -23,6 +23,7 @@ export interface ProductBackupSnapshotRow {
   is_sized?: boolean;
   sizes?: { name: string; stock: number | null; sku?: string | null }[];
   is_variant?: boolean;
+  sell_base?: boolean;
   variants?: {
     name: string;
     price: number | string;

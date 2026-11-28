@@ -82,7 +82,8 @@ export class Product extends Entity {
     public readonly sizes: ProductSize[],
     public readonly isVariant: boolean = false,
     public readonly variants: ProductVariant[] = [],
-    public readonly addons: ProductAddon[] = []
+    public readonly addons: ProductAddon[] = [],
+    public readonly sellBase: boolean = true
   ) {
     super();
   }
@@ -109,7 +110,8 @@ export class Product extends Entity {
       primitives.sizes,
       primitives.isVariant ?? false,
       primitives.variants ?? [],
-      primitives.addons ?? []
+      primitives.addons ?? [],
+      primitives.sellBase ?? true
     ).withId(primitives.id);
   }
 }
@@ -135,6 +137,7 @@ export interface ProductPrimitives {
   isSized: boolean;
   sizes: ProductSize[];
   isVariant?: boolean;
+  sellBase?: boolean;
   variants?: ProductVariant[];
   addons?: ProductAddon[];
 }

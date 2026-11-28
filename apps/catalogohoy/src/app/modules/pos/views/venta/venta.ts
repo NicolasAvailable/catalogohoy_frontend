@@ -403,7 +403,8 @@ export default class PosVenta implements OnInit {
       stock: this.stockNum(p),
       sizes: [],
     };
-    return [base, ...p.variants.filter((v) => !v.isHidden)];
+    const visible = p.variants.filter(v => !v.isHidden);
+    return p.sellBase === false ? visible : [base, ...visible];
   });
 
   ngOnInit(): void {

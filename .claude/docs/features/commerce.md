@@ -239,3 +239,5 @@
   ícono sin registrar rompe el render del componente a mitad de change detection.
 
 Cuando falla la publicación del catálogo en Meta, el canal muestra el detalle devuelto por el servicio hasta el siguiente intento y vuelve a consultar la conexión guardada.
+
+Al agregar la primera variante desde el editor se desactiva «Vender también el producto original». El catálogo calcula el precio «Desde» entre variantes visibles disponibles. Los productos existentes con variantes conservan la opción original hasta que el comercio la desactive.

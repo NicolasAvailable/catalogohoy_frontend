@@ -1,4 +1,4 @@
-import { totalStockOf } from './product-stock';
+import { publicStockOf, totalStockOf } from './product-stock';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const p = (x: any) => x;
@@ -50,5 +50,16 @@ describe('totalStockOf', () => {
         p({ stock: null, isSized: false, isVariant: false, variants: [] }),
       ),
     ).toBeNull();
+  });
+});
+
+describe('publicStockOf', () => {
+  it('counts only visible variant stock when the original is disabled', () => {
+    const product = p({sellBase: false, isVariant: true, stock: '50', variants: [
+      {isHidden: true, stock: null}, {sizes: [{stock: 2}]}, {stock: 3}
+    ]});
+    expect(publicStockOf(product)).toBe(5);
+    expect(publicStockOf({...product, variants: [{isHidden: true, stock: 2}]})).toBe(0);
+    expect(publicStockOf({...product, variants: [{stock: null}]})).toBeNull();
   });
 });

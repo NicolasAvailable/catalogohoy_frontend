@@ -214,6 +214,7 @@ export const CartStore = signalStore(
         ) {
           const size = options?.size ?? null;
           const variant = options?.variant ?? null;
+          if (product.sellBase === false && product.isVariant && product.variants.length && !variant) return;
           const addons = options?.addons ?? [];
 
           // Stock que aplica a ESTA selección, de lo más específico a lo general:
