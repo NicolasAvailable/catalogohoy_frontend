@@ -1372,8 +1372,8 @@ export default class OrderSave implements OnInit {
     if (this.isCreate() && behaviorOf(this.statusValue() ?? 'pending').deductsStock) {
       const over = this.rowsOverStock();
       if (over.length) {
-        this.toastService.error(
-          `Llegaste al límite de stock de ${over.join(', ')}. Ajustá las cantidades para registrar la venta.` as unknown as Exception
+        this.toastService.warning(
+          `Llegaste al límite de stock de ${over.join(', ')}. Ajustá las cantidades para registrar la venta.`
         );
         return;
       }

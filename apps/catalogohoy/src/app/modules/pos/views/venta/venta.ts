@@ -545,8 +545,8 @@ export default class PosVenta implements OnInit {
       this.toast.success(`${label} agregado`);
       return;
     }
-    this.toast.error(
-      `Llegaste al límite de stock de ${label}: no hay más unidades disponibles.` as unknown as Exception
+    this.toast.warning(
+      `Llegaste al límite de stock de ${label}: no hay más unidades disponibles.`
     );
   }
 
@@ -1019,8 +1019,8 @@ export default class PosVenta implements OnInit {
       const names = over
         .map((l) => (l.variantName ? `${l.name} · ${l.variantName}` : l.name))
         .join(', ');
-      this.toast.error(
-        `Llegaste al límite de stock de ${names}. Ajustá las cantidades para cobrar.` as unknown as Exception
+      this.toast.warning(
+        `Llegaste al límite de stock de ${names}. Ajustá las cantidades para cobrar.`
       );
       return;
     }
