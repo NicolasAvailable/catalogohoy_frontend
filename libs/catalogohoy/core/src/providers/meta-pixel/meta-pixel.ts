@@ -52,6 +52,7 @@ export class MetaPixelService {
         this.ensureGlobalPixel();
         this.trackSingle(this.globalPixelId!, 'PageView');
       });
+      if (isOnboardingUrl(url)) this.sendMatchData();
     };
     if (this.router.navigated) onUrl(this.router.url);
     this.router.events
@@ -179,6 +180,34 @@ export class MetaPixelService {
     }
   }
 
+  /** Al entrar al onboarding (cuenta recién creada, incluso por Google),
+   *  manda al server las cookies de Meta del navegador. platform-capi las
+   *  guarda con la IP y el user agent para que el registro server-side (que
+   *  sale al crear el primer catálogo) llegue con datos del navegador. Una vez
+   *  por sesión; el server ignora cuentas de más de 1 día. */
+  private sendMatchData(): void {
+    try {
+      if (sessionStorage.getItem('ch_meta_match_sent')) return;
+      sessionStorage.setItem('ch_meta_match_sent', '1');
+    } catch {
+      /* sin sessionStorage: igual se manda */
+    }
+    // Esperar a que fbevents escriba _fbp/_fbc en la cookie.
+    setTimeout(() => {
+      const { fbp, fbc } = readMetaMatchCookies();
+      SupabaseClientProvider.getInstance()
+        .functions.invoke('platform-capi', {
+          body: {
+            eventName: 'MatchData',
+            fbp,
+            fbc,
+            sourceUrl: window.location.href.split('?')[0],
+          },
+        })
+        .catch(() => undefined);
+    }, 1500);
+  }
+
   /** Cookies de Meta (_fbp / _fbc) para mandarlas al server y mejorar el
    *  matching de la Conversions API. Si no hay _fbc pero la URL trae fbclid
    *  (clic en un anuncio), lo arma con el formato de Meta. */
@@ -263,6 +292,14 @@ const PLATFORM_ROUTE_PREFIXES = [
   '/confirm-email',
   '/accept-invite',
 ];
+
+/** Onboarding de una cuenta nueva (después del signup web o con Google). */
+export function isOnboardingUrl(url: string): boolean {
+  const path = url.split(/[?#]/)[0];
+  return ['/onboarding', '/bienvenida'].some(
+    (p) => path === p || path.startsWith(p + '/')
+  );
+}
 
 /** ¿La URL (path del router) es de la plataforma y no de un catálogo? En
  *  auth.catalogohoy.com todo es plataforma. */

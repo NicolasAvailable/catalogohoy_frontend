@@ -16,6 +16,12 @@
 // versión vieja de la app, que no disparan el evento del navegador.
 // eventId = CompleteRegistration-<auth uuid>, el mismo que usa el signup web.
 //
+// Modo "MatchData" (JWT): el navegador del dueño recién registrado manda sus
+// cookies _fbp/_fbc; guardamos eso + IP + user agent en app_metadata.meta_match
+// para que el registro server-side (trigger) llegue con los mismos datos del
+// navegador. Sin esto, los registros por Google llegaban sin IP, navegador ni
+// fbc y Meta los atribuía mal a los anuncios.
+//
 // Se despliega con verify_jwt = false: la auth se valida acá adentro (JWT del
 // usuario o secreto del webhook).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -55,24 +61,40 @@ Deno.serve(async (req) => {
 
   const eventName = str(body?.eventName, 40);
   const eventId = str(body?.eventId, 100);
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null;
+  const ua = req.headers.get("user-agent");
+  const createdMs = user.created_at ? Date.parse(user.created_at) : 0;
+  const isNewAccount = !!createdMs && Date.now() - createdMs <= DAY_MS;
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  if (eventName === "MatchData" || eventName === "CompleteRegistration") {
+    if (isNewAccount) {
+      await saveMatchData(admin, user, {
+        ip,
+        ua,
+        fbp: str(body?.fbp, 200),
+        fbc: str(body?.fbc, 300),
+        sourceUrl: str(body?.sourceUrl, 1000),
+      });
+    }
+    if (eventName === "MatchData") return json({ success: true, saved: isNewAccount });
+  }
+
   if (!eventName || !ALLOWED.has(eventName) || !eventId) {
     return json({ success: false, error: "bad_event" }, 400);
   }
 
   // Un registro por cuenta: si la cuenta tiene más de 1 día, no es un registro.
-  const createdMs = user.created_at ? Date.parse(user.created_at) : 0;
-  if (eventName === "CompleteRegistration" && createdMs && Date.now() - createdMs > DAY_MS) {
+  if (eventName === "CompleteRegistration" && createdMs && !isNewAccount) {
     return json({ success: true, skipped: true, reason: "cuenta antigua" });
   }
 
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: u } = await admin
     .from("users")
     .select("email, phone, name, last_name, country_code")
     .eq("auth_user_id", user.id)
     .maybeSingle();
 
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null;
   const value = Number(body?.value);
   const isPurchase = eventName === "Purchase";
   if (isPurchase && !(value > 0 && value < 10000)) {
@@ -90,7 +112,7 @@ Deno.serve(async (req) => {
     country: u?.country_code ?? null,
     externalId: user.id,
     clientIp: ip,
-    clientUserAgent: req.headers.get("user-agent"),
+    clientUserAgent: ua,
     fbp: str(body?.fbp, 200),
     fbc: str(body?.fbc, 300),
     ...(isPurchase
@@ -128,12 +150,18 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
     return json({ success: true, skipped: true, reason: "cuenta antigua" });
   }
 
+  // Datos del navegador guardados por el modo MatchData (signup web u
+  // onboarding tras Google). Con user agent el evento es "website"; sin
+  // navegador conocido (app nativa) queda system_generated.
+  const m = readMatchData(au?.user?.app_metadata);
   const result = await sendPlatformEvent({
     eventName: "CompleteRegistration",
     eventId: `CompleteRegistration-${u.auth_user_id}`,
-    // Sin navegador (no hay IP / user agent): system_generated. Meta deduplica
-    // por event_name + event_id con el evento del navegador del signup web.
-    actionSource: "system_generated",
+    // Meta deduplica por event_name + event_id con el evento del navegador.
+    actionSource: m?.ua ? "website" : "system_generated",
+    ...(m?.ua
+      ? { clientIp: m.ip, clientUserAgent: m.ua, fbp: m.fbp, fbc: m.fbc, sourceUrl: m.sourceUrl }
+      : {}),
     email: u.email ?? au?.user?.email ?? null,
     phone: u.phone ?? null,
     firstName: u.name ?? null,
@@ -142,4 +170,46 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
     externalId: u.auth_user_id,
   });
   return json({ success: true, mode: "signup", ...result });
+}
+
+interface MatchData {
+  ip: string | null;
+  ua: string | null;
+  fbp: string | null;
+  fbc: string | null;
+  sourceUrl: string | null;
+}
+
+/** Guarda (o completa) los datos del navegador en app_metadata.meta_match.
+ *  Un valor nuevo vacío nunca pisa uno ya guardado. Nunca lanza. */
+// deno-lint-ignore no-explicit-any
+async function saveMatchData(admin: any, user: any, next: MatchData): Promise<void> {
+  try {
+    const prev = readMatchData(user.app_metadata) ?? ({} as Partial<MatchData>);
+    const merged: MatchData = {
+      ip: next.ip ?? prev.ip ?? null,
+      ua: next.ua ?? prev.ua ?? null,
+      fbp: next.fbp ?? prev.fbp ?? null,
+      fbc: next.fbc ?? prev.fbc ?? null,
+      sourceUrl: next.sourceUrl ?? prev.sourceUrl ?? null,
+    };
+    await admin.auth.admin.updateUserById(user.id, {
+      app_metadata: { ...(user.app_metadata ?? {}), meta_match: merged },
+    });
+  } catch (err) {
+    console.warn("[platform-capi] saveMatchData", String(err));
+  }
+}
+
+// deno-lint-ignore no-explicit-any
+function readMatchData(appMetadata: any): MatchData | null {
+  const m = appMetadata?.meta_match;
+  if (!m || typeof m !== "object") return null;
+  return {
+    ip: str(m.ip, 100),
+    ua: str(m.ua, 1000),
+    fbp: str(m.fbp, 200),
+    fbc: str(m.fbc, 300),
+    sourceUrl: str(m.sourceUrl, 1000),
+  };
 }
