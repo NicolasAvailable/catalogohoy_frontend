@@ -102,6 +102,10 @@ edites a ciegas**; el repo puede estar atrás de prod.
     Server: trigger `trg_meta_platform_signup` (users_tenants, primer catálogo owner) → `platform-capi` modo `signup`
     (secreto Vault `meta_capi_webhook_secret`, descarta cuentas >24 h, action_source `system_generated`). Cubre Google,
     app nativa y apps viejas que no disparan el evento del navegador.
+    Datos del navegador para ese evento: el signup web y el onboarding (`/onboarding`, `/bienvenida`, una vez por
+    sesión) llaman `platform-capi` con `eventName: "MatchData"` (+ `fbp`/`fbc`); la fn guarda IP, user agent,
+    fbp, fbc y URL en `auth.users.app_metadata.meta_match` (solo cuentas <24 h). El modo `signup` los usa y, si
+    hay user agent, manda `action_source: website`; si no (app nativa), queda `system_generated`.
   - Plan web (`stripe-webhook`): alta nueva = `Purchase` (event_id `plan-<session>`), trial = `StartTrial`,
     primer cobro tras trial = `Purchase` (`trialconv-<sub>`). Cambios de plan/renovaciones no se reportan.
     `create-checkout-session` guarda `_fbp/_fbc`/IP/UA en el metadata para el matching.
