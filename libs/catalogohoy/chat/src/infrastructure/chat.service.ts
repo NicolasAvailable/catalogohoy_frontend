@@ -64,8 +64,12 @@ export class ChatService {
       .select('*')
       .eq('tenant_id', tenantId);
 
-    if (search?.trim()) {
-      query = query.ilike('customer_name', `%${search.trim()}%`);
+    const term = search?.trim();
+    if (term) {
+      // PostgREST needs quoted values so punctuation inside a name stays literal.
+      const namePattern = JSON.stringify(`%${term}%`);
+      const usernamePattern = JSON.stringify(`%${term.replace(/^@/, '')}%`);
+      query = query.or(`customer_name.ilike.${namePattern},customer_username.ilike.${usernamePattern}`);
     }
 
     const { data, error } = await query.order('last_message_at', {

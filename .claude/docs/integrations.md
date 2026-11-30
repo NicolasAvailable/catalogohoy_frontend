@@ -211,6 +211,10 @@ edites a ciegas**; el repo puede estar atrás de prod.
 - Landing: snippet estándar de gtag en `apps/landing/index.html` (**rama `landing`**).
 - Convive con PostHog (producto) y Meta Pixel (ads); GA4 es para adquisición/SEO/Google Ads.
 
+## Identidad de contactos de WhatsApp
+
+Los webhooks de WhatsApp pueden omitir el teléfono. El CRM vincula el BSUID de Meta a `chats.external_user_id` dentro del catálogo y canal, guarda el usuario visible en `customer_username` y conserva los alias registrados. Si solo se conoce el BSUID, la respuesta usa el campo `recipient` de Cloud API. La migración `whatsapp_chat_identity` debe estar aplicada antes de desplegar `wa-webhook`.
+
 ## Diseño de emails
 
 Todos los emails transaccionales usan el mismo layout de marca que las plantillas de
@@ -219,5 +223,3 @@ botón `#3e7bfa` radio 8px. Vive como bloque copiado `brandEmail()` / `brandButt
 `brandRows()` / `brandSection()` al inicio de cada función (no hay `_shared`: cada función
 se deploya sola). Si cambiás el diseño, cambialo en todas.
 `stripe-webhook` también (su `emailShell` delega en `brandEmail`).
-
-Los webhooks de WhatsApp pueden omitir el teléfono. El CRM vincula el BSUID de Meta a `chats.external_user_id` dentro del catálogo y canal, guarda el usuario visible en `customer_username` y conserva los alias registrados. Si solo se conoce el BSUID, la respuesta usa el campo `recipient` de Cloud API. La migración `whatsapp_chat_identity` debe estar aplicada antes de desplegar `wa-webhook`.
