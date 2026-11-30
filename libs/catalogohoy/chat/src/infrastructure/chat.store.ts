@@ -75,7 +75,8 @@ export const ChatStore = signalStore(
       const q = store.searchQuery().toLowerCase().trim();
       if (!q) return store.chats();
       return store.chats().filter((c) =>
-        c.customerName.toLowerCase().includes(q)
+        c.customerName.toLowerCase().includes(q) ||
+        (!!c.customerUsername && ("@" + c.customerUsername.toLowerCase()).includes(q))
       );
     }),
     selectedChat: computed(() => {
@@ -717,6 +718,9 @@ export const ChatStore = signalStore(
               ? {
                   ...c,
                   customerName: incoming.customerName,
+                  customerUsername: incoming.customerUsername,
+                  customerPhone: incoming.customerPhone,
+                  externalUserId: incoming.externalUserId,
                   pipelineStatus: incoming.pipelineStatus,
                   assignedToUserId: incoming.assignedToUserId,
                   muted: incoming.muted,
