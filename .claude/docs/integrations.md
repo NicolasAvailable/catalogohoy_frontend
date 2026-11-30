@@ -219,3 +219,5 @@ botón `#3e7bfa` radio 8px. Vive como bloque copiado `brandEmail()` / `brandButt
 `brandRows()` / `brandSection()` al inicio de cada función (no hay `_shared`: cada función
 se deploya sola). Si cambiás el diseño, cambialo en todas.
 `stripe-webhook` también (su `emailShell` delega en `brandEmail`).
+
+Los webhooks de WhatsApp pueden omitir el teléfono. El CRM vincula el BSUID de Meta a `chats.external_user_id` dentro del catálogo y canal, guarda el usuario visible en `customer_username` y conserva los alias registrados. Si solo se conoce el BSUID, la respuesta usa el campo `recipient` de Cloud API. La migración `whatsapp_chat_identity` debe estar aplicada antes de desplegar `wa-webhook`.

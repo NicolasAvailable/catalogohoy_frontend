@@ -26,7 +26,9 @@
           <span class="font-normal text-grey-400">{{ nick }}</span>
           }
         </p>
-        @if (chatStore.selectedChat()!.channel === 'instagram') {
+        @if (chatStore.selectedChat()!.channel === 'whatsapp' && chatStore.selectedChat()!.customerUsername) {
+          <span class="text-xs text-grey-600">&#64;{{ chatStore.selectedChat()!.customerUsername }}</span>
+        } @else if (chatStore.selectedChat()!.channel === 'instagram') {
           @if (chatStore.selectedChat()!.customerUsername; as igUser) {
           <a
             [href]="'https://instagram.com/' + igUser"
