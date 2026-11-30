@@ -620,20 +620,36 @@ export class ECommerce implements OnInit, OnDestroy {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const size = 64;
-      const radius = 4 * (size / 32); // scale radius relative to favicon size
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d')!;
+      // Una imagen que "carga" pero no decodifica (naturalWidth 0) hace que
+      // drawImage lance InvalidStateError, y un logo sin CORS deja el canvas
+      // contaminado y toDataURL lanza SecurityError. En ambos casos el favicon
+      // usa la URL tal cual en vez de romper la tienda pública (CAT-141).
+      try {
+        if (!img.naturalWidth || !img.naturalHeight) {
+          throw new Error('favicon image has no intrinsic size');
+        }
+        const size = 64;
+        const radius = 4 * (size / 32); // scale radius relative to favicon size
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('2d canvas context unavailable');
 
-      ctx.beginPath();
-      ctx.roundRect(0, 0, size, size, radius);
-      ctx.closePath();
-      ctx.clip();
-      ctx.drawImage(img, 0, 0, size, size);
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(0, 0, size, size, radius);
+        } else {
+          ctx.rect(0, 0, size, size);
+        }
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(img, 0, 0, size, size);
 
-      this.setFaviconHref(canvas.toDataURL('image/png'));
+        this.setFaviconHref(canvas.toDataURL('image/png'));
+      } catch {
+        this.setFaviconHref(url);
+      }
     };
     img.onerror = () => {
       this.setFaviconHref(url);
