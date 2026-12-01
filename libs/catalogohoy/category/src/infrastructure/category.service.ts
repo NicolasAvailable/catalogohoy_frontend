@@ -21,7 +21,8 @@ export class CategoryService implements BaseCategoryService {
 
   public async getAll(
     page?: number,
-    pageSize?: number
+    pageSize?: number,
+    search?: string
   ): Promise<E.Either<Error, CategoryListPage>> {
     const tenantId = await this.tenantStore.getTenantIdAsync();
     if (!tenantId) {
@@ -36,6 +37,15 @@ export class CategoryService implements BaseCategoryService {
       .select('*', { count: 'exact' })
       .eq('tenant_id', tenantId)
       .order('position', { ascending: true });
+
+    // Búsqueda por nombre en el servidor (como el listado de productos) para
+    // que encuentre categorías de cualquier página, no solo de la actual.
+    // Escapamos los comodines de LIKE para que "50%" o "a_b" se busquen tal cual.
+    const term = (search ?? '').trim();
+    if (term) {
+      const escaped = term.replace(/[\\%_]/g, (c) => `\\${c}`);
+      query = query.ilike('name', `%${escaped}%`);
+    }
 
     if (page !== undefined && pageSize !== undefined) {
       const from = (page - 1) * pageSize;
