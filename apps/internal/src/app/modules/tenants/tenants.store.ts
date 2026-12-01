@@ -124,6 +124,21 @@ export const TenantsStore = signalStore(
         await refresh();
       },
 
+      async assignTrial(
+        tenantId: number,
+        tier: PlanTier,
+        days: number
+      ): Promise<void> {
+        patchState(store, { isMutating: true, error: null });
+        const result = await tenantsService.assignTrial(tenantId, tier, days);
+        patchState(store, { isMutating: false });
+        if (result.isLeft()) {
+          patchState(store, { error: result.value.message });
+          return;
+        }
+        await refresh();
+      },
+
       async removePlan(tenantId: number): Promise<void> {
         patchState(store, { isMutating: true, error: null });
         const result = await tenantsService.removePlan(tenantId);

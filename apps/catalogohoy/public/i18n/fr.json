@@ -3263,5 +3263,11 @@
   "No se pudo cargar el orden de la categoría": "Impossible de charger l’ordre de la catégorie",
   "No se pudo guardar el orden de la categoría": "Impossible d’enregistrer l’ordre de la catégorie",
   "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ pour naviguer · Entrée pour insérer · Échap pour fermer",
-  "Ninguna respuesta rápida coincide con \"/{query}\".": "Aucune réponse rapide ne correspond à « /{query} »."
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "Aucune réponse rapide ne correspond à « /{query} ».",
+  "Estás probando gratis el plan": "Vous essayez gratuitement l'offre",
+  "Tu prueba termina": "Votre essai se termine",
+  "Tu prueba termina en": "Votre essai se termine dans",
+  "Tu prueba gratis terminó y tu catálogo pasó al plan Gratis.": "Votre essai gratuit est terminé et votre catalogue est passé à l'offre Gratuite.",
+  "Elige un plan para seguir usando todas las funciones.": "Choisissez une offre pour continuer à utiliser toutes les fonctions.",
+  "Elegir plan": "Choisir une offre"
 }

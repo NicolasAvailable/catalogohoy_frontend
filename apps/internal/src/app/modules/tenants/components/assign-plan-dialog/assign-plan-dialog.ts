@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   Component,
   computed,
@@ -26,12 +26,19 @@ export interface AssignPlanPayload {
   cycle: PlanCycle;
   amountUsd: number;
   consumeCreditUsd: number | null;
+  /** Si viene, es un free trial manual de N días (se ignoran ciclo y monto). */
+  trialDays: number | null;
 }
+
+export type AssignMode = 'paid' | 'trial';
+
+/** Atajos de duración del free trial. */
+const TRIAL_PRESETS = [7, 14, 30];
 
 @Component({
   selector: 'app-assign-plan-dialog',
   standalone: true,
-  imports: [DialogComponent, IconComponent, FormsModule, DecimalPipe],
+  imports: [DialogComponent, IconComponent, FormsModule, DecimalPipe, DatePipe],
   template: `
     <ui-dialog
       headerTitle="Asignar plan"
@@ -114,6 +121,35 @@ export interface AssignPlanPayload {
             }
           }
 
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-grey-25 border border-grey-50">
+            <button
+              type="button"
+              data-testid="mode-paid"
+              (click)="mode.set('paid')"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer"
+              [class.bg-white]="mode() === 'paid'"
+              [class.shadow-sm]="mode() === 'paid'"
+              [class.text-grey-700]="mode() === 'paid'"
+              [class.text-grey-400]="mode() !== 'paid'"
+            >
+              <ui-icon name="credit-card" size="14" />
+              Plan pagado
+            </button>
+            <button
+              type="button"
+              data-testid="mode-trial"
+              (click)="mode.set('trial')"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer"
+              [class.bg-white]="mode() === 'trial'"
+              [class.shadow-sm]="mode() === 'trial'"
+              [class.text-violet-600]="mode() === 'trial'"
+              [class.text-grey-400]="mode() !== 'trial'"
+            >
+              <ui-icon name="gift" size="14" />
+              Free trial
+            </button>
+          </div>
+
           <div class="flex flex-col gap-2">
             <span
               class="text-xs text-grey-400 uppercase font-semibold tracking-wide"
@@ -151,6 +187,57 @@ export interface AssignPlanPayload {
             </div>
           </div>
 
+          @if (mode() === 'trial') {
+          <div class="flex flex-col gap-2">
+            <span
+              class="text-xs text-grey-400 uppercase font-semibold tracking-wide"
+            >
+              Días de prueba
+            </span>
+            <div class="flex items-center gap-2">
+              <div
+                class="flex items-center gap-2 px-3 py-2 rounded-lg border border-grey-50 focus-within:border-violet-500 transition-colors w-32"
+              >
+                <input
+                  type="number"
+                  min="1"
+                  max="365"
+                  step="1"
+                  inputmode="numeric"
+                  data-testid="trial-days"
+                  class="flex-1 min-w-0 outline-none text-sm text-grey-700 bg-transparent"
+                  [ngModel]="trialDays()"
+                  (ngModelChange)="onTrialDaysChange($event)"
+                />
+                <span class="text-grey-400 text-sm">días</span>
+              </div>
+              @for (d of trialPresets; track d) {
+                <button
+                  type="button"
+                  (click)="trialDays.set(d)"
+                  class="px-2.5 py-1.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer"
+                  [class.border-violet-500]="trialDays() === d"
+                  [class.text-violet-600]="trialDays() === d"
+                  [class.bg-violet-50]="trialDays() === d"
+                  [class.border-grey-50]="trialDays() !== d"
+                  [class.text-grey-500]="trialDays() !== d"
+                >
+                  {{ d }}
+                </button>
+              }
+            </div>
+            <div class="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-violet-50 border border-violet-100 text-xs leading-snug">
+              <ui-icon name="hourglass" size="16" styleClass="text-violet-500 mt-0.5 shrink-0" />
+              <span class="text-violet-700">
+                @if (trialEndsAt(); as ends) {
+                  La prueba termina el <strong>{{ ends | date: "EEEE d 'de' MMMM, h:mm a" }}</strong>.
+                }
+                Al terminar, el catálogo pasa solo a <strong>Gratis</strong> (sin días de gracia)
+                y el comerciante ve el aviso para elegir un plan. No cuenta en el MRR/ARR.
+              </span>
+            </div>
+          </div>
+          } @else {
           <div class="flex flex-col gap-2">
             <span
               class="text-xs text-grey-400 uppercase font-semibold tracking-wide"
@@ -228,6 +315,7 @@ export interface AssignPlanPayload {
               </div>
             }
           </div>
+          }
 
           <div
             class="flex items-center justify-end gap-2 pt-3 border-t border-grey-50"
@@ -255,7 +343,7 @@ export interface AssignPlanPayload {
               class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary-500 text-white text-sm font-semibold hover:bg-primary-600 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ui-icon name="check" size="14" styleClass="text-white" />
-              Asignar
+              {{ mode() === 'trial' ? 'Dar free trial' : 'Asignar' }}
             </button>
           </div>
         </div>
@@ -272,7 +360,17 @@ export class AssignPlanDialog {
   protected readonly tiers = PLAN_TIERS;
   protected readonly cycles = PLAN_CYCLES;
 
+  protected readonly trialPresets = TRIAL_PRESETS;
+
   protected readonly currentTenant = signal<Tenant | null>(null);
+  protected readonly mode = signal<AssignMode>('paid');
+  protected readonly trialDays = signal<number>(7);
+  /** Fecha estimada de fin (ahora + N días), solo para mostrar. */
+  protected readonly trialEndsAt = computed(() => {
+    const days = this.trialDays();
+    if (!this.isValidTrialDays(days)) return null;
+    return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  });
   protected readonly selectedTier = signal<PlanTier>('basico');
   protected readonly selectedCycle = signal<PlanCycle>('monthly');
   protected readonly amountUsd = signal<number>(0);
@@ -295,13 +393,14 @@ export class AssignPlanDialog {
     () => Math.max(0, (Number(this.amountUsd()) || 0) - this.creditToConsume())
   );
 
-  protected readonly canConfirm = computed(
-    () =>
-      !!this.selectedTier() &&
-      !!this.selectedCycle() &&
-      this.amountUsd() !== null &&
-      this.amountUsd() !== undefined &&
-      Number(this.amountUsd()) >= 0
+  protected readonly canConfirm = computed(() =>
+    this.mode() === 'trial'
+      ? !!this.selectedTier() && this.isValidTrialDays(this.trialDays())
+      : !!this.selectedTier() &&
+        !!this.selectedCycle() &&
+        this.amountUsd() !== null &&
+        this.amountUsd() !== undefined &&
+        Number(this.amountUsd()) >= 0
   );
 
   private readonly dialog = viewChild.required(DialogComponent);
@@ -329,6 +428,8 @@ export class AssignPlanDialog {
     this.amountUsd.set(defaultAmountUsd(tier, cycle));
     this.referral.set(null);
     this.consumeCredit.set(false);
+    this.mode.set('paid');
+    this.trialDays.set(7);
     this.dialog().show();
     // Fire-and-forget: si tiene contexto de referidos lo mostramos.
     this.tenantsService.getReferralContext(tenant.id).then((res) => {
@@ -351,9 +452,30 @@ export class AssignPlanDialog {
     this.amountTouched.set(true);
   }
 
+  protected onTrialDaysChange(value: number | string | null): void {
+    const parsed = value === null || value === undefined || value === '' ? 0 : Number(value);
+    this.trialDays.set(Number.isFinite(parsed) ? Math.trunc(parsed) : 0);
+  }
+
+  private isValidTrialDays(days: number): boolean {
+    return Number.isInteger(days) && days >= 1 && days <= 365;
+  }
+
   protected onConfirm(): void {
     const tenant = this.currentTenant();
     if (!tenant) return;
+    if (this.mode() === 'trial') {
+      this.assign.emit({
+        tenantId: tenant.id,
+        tier: this.selectedTier(),
+        cycle: 'monthly',
+        amountUsd: 0,
+        consumeCreditUsd: null,
+        trialDays: this.trialDays(),
+      });
+      this.hide();
+      return;
+    }
     const consume = this.creditToConsume();
     this.assign.emit({
       tenantId: tenant.id,
@@ -361,6 +483,7 @@ export class AssignPlanDialog {
       cycle: this.selectedCycle(),
       amountUsd: Number(this.amountUsd()) || 0,
       consumeCreditUsd: consume > 0 ? consume : null,
+      trialDays: null,
     });
     this.hide();
   }

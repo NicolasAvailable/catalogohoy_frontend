@@ -3263,5 +3263,11 @@
   "No se pudo cargar el orden de la categoría": "Could not load the category order",
   "No se pudo guardar el orden de la categoría": "Could not save the category order",
   "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ to move · Enter to insert · Esc to close",
-  "Ninguna respuesta rápida coincide con \"/{query}\".": "No quick reply matches \"/{query}\"."
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "No quick reply matches \"/{query}\".",
+  "Estás probando gratis el plan": "Free trial of plan",
+  "Tu prueba termina": "Your trial ends",
+  "Tu prueba termina en": "Your trial ends in",
+  "Tu prueba gratis terminó y tu catálogo pasó al plan Gratis.": "Your free trial ended and your catalog moved to the Free plan.",
+  "Elige un plan para seguir usando todas las funciones.": "Choose a plan to keep using every feature.",
+  "Elegir plan": "Choose plan"
 }

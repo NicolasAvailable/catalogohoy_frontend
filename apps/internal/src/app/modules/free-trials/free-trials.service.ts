@@ -18,6 +18,9 @@ export interface FreeTrial {
   expiresAt: string | null;
   daysUntilExpiry: number | null;
   countryCode: string | null;
+  /** `stripe` = prueba de 7 días con tarjeta (se cobra sola al vencer);
+   *  `manual` = prueba de N días dada desde el interno (al vencer baja a Gratis). */
+  source: 'stripe' | 'manual';
 }
 
 interface TrialRow {
@@ -32,13 +35,15 @@ interface TrialRow {
   expires_at: string | null;
   days_until_expiry: number | null;
   country_code: string | null;
+  source: 'stripe' | 'manual' | null;
 }
 
 @Injectable({ providedIn: 'root' })
 export class FreeTrialsService {
   private readonly client = SupabaseClientProvider.getInstance();
 
-  /** Tenants actualmente en free trial (stripe_subscription_status = 'trialing'),
+  /** Tenants actualmente en free trial: Stripe (stripe_subscription_status =
+   *  'trialing') o manual (tenants.manual_trial_ends_at, dado desde el interno),
    *  ordenados por el que vence primero. Los trials son pocos → traemos todo. */
   async list(search: string | null = null): Promise<Either<Error, FreeTrial[]>> {
     const { data, error } = await this.client.rpc('list_trialing_tenants_admin', {
@@ -64,6 +69,7 @@ export class FreeTrialsService {
         daysUntilExpiry:
           r.days_until_expiry === null ? null : Number(r.days_until_expiry),
         countryCode: r.country_code ?? null,
+        source: r.source === 'manual' ? 'manual' : 'stripe',
       }))
     );
   }
