@@ -36,6 +36,12 @@ sobre chats/chat_messages OK. RPCs del simulador (`post_demo_customer_message`,
 - `EmbeddedSignupPayload = { wabaId, phoneNumberId, authCode }`.
 - `ChatService` — inbox + `sendMessage()` (hoy **sólo inserta** en chat_messages),
   `ChatRealtimeService` (realtime), ficha CRM, quick replies.
+- Respuestas rápidas en el composer (`conversation-panel`, mismo para WhatsApp,
+  Instagram, TikTok y Messenger): botón ⚡ (lista + crear/editar/eliminar) y, desde
+  2026-12 (CAT-207, pedido de Andrés), escribir `/` al inicio o tras un espacio abre
+  un menú estilo WhatsApp Business: filtra por atajo (prefijo primero, luego atajo/
+  texto contiene, sin tildes), ↑↓ navega, Enter/Tab inserta reemplazando `/atajo`,
+  Esc cierra (no se reabre hasta borrar ese `/`). Sin coincidencias, Enter envía.
 
 **Edge functions:**
 - `wa-webhook` (repo, **NO desplegada**) — GET verify + POST entrante; rutea por

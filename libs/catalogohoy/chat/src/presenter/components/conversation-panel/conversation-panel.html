@@ -396,6 +396,48 @@
         </span>
       </div>
       }
+      @if (slashQuery() !== null) {
+      <!-- Menú "/" de respuestas rápidas (estilo WhatsApp Business) -->
+      <div
+        class="slash-menu-wrap absolute left-4 right-4 bottom-full mb-1 z-20 bg-white border border-grey-100 rounded-xl shadow-lg overflow-hidden"
+        (mousedown)="$event.preventDefault()"
+      >
+        <div class="flex items-center justify-between px-3 pt-2.5 pb-1.5">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-grey-700">
+            <ui-icon name="zap" size="12" styleClass="text-primary-500" />
+            {{ 'Respuestas rápidas' | transloco }}
+          </span>
+          <span class="hidden sm:inline text-[11px] text-grey-400">
+            {{ '↑↓ para moverte · Enter para insertar · Esc para cerrar' | transloco }}
+          </span>
+        </div>
+        <div #slashList class="max-h-60 overflow-y-auto p-1" role="listbox">
+          @for (qr of slashMatches(); track qr.id; let i = $index) {
+          <button
+            type="button"
+            role="option"
+            [attr.data-slash-index]="i"
+            [attr.aria-selected]="i === slashIndex()"
+            (click)="applySlashReply(qr)"
+            (mouseenter)="slashIndex.set(i)"
+            class="w-full text-left px-3 py-2 rounded-lg cursor-pointer"
+            [class.bg-primary-50]="i === slashIndex()"
+          >
+            <span class="block text-xs font-semibold text-primary-600">/{{ qr.shortcut }}</span>
+            <span class="block text-xs text-grey-500 truncate">{{ qr.content }}</span>
+          </button>
+          } @empty {
+          <p class="text-xs text-grey-400 px-3 py-3">
+            @if (chatStore.quickReplies().length) {
+              {{ 'Ninguna respuesta rápida coincide con "/{query}".' | transloco: { query: slashQuery() } }}
+            } @else {
+              {{ 'Crea atajos para responder en un clic (ej: /saludo).' | transloco }}
+            }
+          </p>
+          }
+        </div>
+      </div>
+      }
       <div class="flex items-center gap-5 mb-2 px-1">
         <button
           (click)="setComposerMode('message')"
@@ -451,6 +493,10 @@
           [ngModel]="messageInput()"
           (ngModelChange)="messageInput.set($event)"
           (keydown)="onKeydown($event)"
+          (input)="updateSlashMenu()"
+          (click)="updateSlashMenu()"
+          (keyup)="onComposerKeyup($event)"
+          (blur)="closeSlashMenu()"
           (paste)="onPasteComposer($event)"
           [disabled]="windowClosed() && composerMode() !== 'whisper'"
           [placeholder]="

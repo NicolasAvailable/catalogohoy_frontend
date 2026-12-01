@@ -3237,5 +3237,7 @@
   "¿Dónde nos conociste?": "Onde você nos conheceu?",
   "Escribe dónde nos viste": "Escreva onde nos viu",
   "Un amigo": "Um amigo",
-  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "Já está no seu catálogo! Para adicionar mais produtos, conclua o onboarding e faça isso em Produtos."
+  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "Já está no seu catálogo! Para adicionar mais produtos, conclua o onboarding e faça isso em Produtos.",
+  "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ para navegar · Enter para inserir · Esc para fechar",
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "Nenhuma resposta rápida corresponde a \"/{query}\"."
 }

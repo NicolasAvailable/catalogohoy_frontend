@@ -3237,5 +3237,7 @@
   "¿Dónde nos conociste?": "Where did you hear about us?",
   "Escribe dónde nos viste": "Tell us where you saw us",
   "Un amigo": "A friend",
-  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "It's in your catalog! To add more products, finish the onboarding and do it from Products."
+  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "It's in your catalog! To add more products, finish the onboarding and do it from Products.",
+  "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ to move · Enter to insert · Esc to close",
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "No quick reply matches \"/{query}\"."
 }
