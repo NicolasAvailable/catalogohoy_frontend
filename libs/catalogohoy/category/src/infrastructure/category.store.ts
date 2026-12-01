@@ -10,6 +10,8 @@ type CategoryState = {
   /** Current page (1-based) so that mutations can re-fetch the same page. */
   currentPage: number;
   pageSize: number;
+  /** Texto de búsqueda por nombre aplicado al último fetch. */
+  search: string;
   isLoading: boolean;
 };
 
@@ -18,25 +20,46 @@ const initialState: CategoryState = {
   total: 0,
   currentPage: 1,
   pageSize: 10,
+  search: '',
   isLoading: true,
 };
+
+/** Id del último fetch: si el usuario escribe rápido en el buscador, solo
+ *  la respuesta más reciente actualiza el listado (evita resultados viejos). */
+let latestRequestId = 0;
 
 export const CategoryStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
   withMethods((store, categoryService = inject(CategoryService)) => ({
-    async categoryList$(page?: number, pageSize?: number) {
+    /**
+     * Carga una página de categorías. Sin argumentos (re-fetch tras una
+     * mutación) reutiliza página, tamaño y búsqueda actuales. Con página
+     * explícita la búsqueda es '' salvo que se pase: así los selectores de
+     * otras pantallas (`categoryList$(1, 100)`) nunca heredan el filtro del
+     * buscador del listado de categorías.
+     */
+    async categoryList$(page?: number, pageSize?: number, search?: string) {
       const nextPage = page ?? store.currentPage();
       const nextSize = pageSize ?? store.pageSize();
+      const nextSearch =
+        search ?? (page === undefined ? store.search() : '');
+      const requestId = ++latestRequestId;
 
       patchState(store, () => ({
         isLoading: true,
         currentPage: nextPage,
         pageSize: nextSize,
+        search: nextSearch,
       }));
 
       try {
-        const result = await categoryService.getAll(nextPage, nextSize);
+        const result = await categoryService.getAll(
+          nextPage,
+          nextSize,
+          nextSearch
+        );
+        if (requestId !== latestRequestId) return;
         result.mapRight(({ list, total }) =>
           patchState(store, () => ({
             categoryList: list,
@@ -46,6 +69,7 @@ export const CategoryStore = signalStore(
         );
         result.mapLeft(() => patchState(store, () => ({ isLoading: false })));
       } catch {
+        if (requestId !== latestRequestId) return;
         patchState(store, () => ({ isLoading: false }));
       }
     },

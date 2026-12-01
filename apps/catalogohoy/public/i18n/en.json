@@ -3237,5 +3237,10 @@
   "¿Dónde nos conociste?": "Where did you hear about us?",
   "Escribe dónde nos viste": "Tell us where you saw us",
   "Un amigo": "A friend",
-  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "It's in your catalog! To add more products, finish the onboarding and do it from Products."
+  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "It's in your catalog! To add more products, finish the onboarding and do it from Products.",
+  "Buscar categoría por nombre...": "Search category by name...",
+  "Limpiar búsqueda": "Clear search",
+  "{totalRecords} categorías — Pág. {currentPage} de {totalPages}": "{totalRecords} categories — Page {currentPage} of {totalPages}",
+  "No encontramos categorías": "We couldn't find any categories",
+  "Prueba con otra palabra o revisa cómo está escrito el nombre.": "Try another word or check how the name is spelled."
 }

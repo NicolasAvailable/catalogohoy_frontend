@@ -1,11 +1,19 @@
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
-import { Component, inject, OnInit, signal, ViewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   ButtonComponent,
-  CardComponent,
   ConfirmDialogComponent,
   IconComponent,
   InputTextComponent,
@@ -14,6 +22,7 @@ import {
 import { ToastService } from '@shared/infrastructure';
 import { TenantStore } from '@catalogohoy/tenant';
 import { PaginatorModule } from 'primeng/paginator';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { CategoryFacade } from '../../../application';
 import { Category, CategoryList } from '../../../domain';
 import { CategoryStore } from '../../../infrastructure';
@@ -29,7 +38,6 @@ import { CategoryService } from '../../../infrastructure/category.service';
     InputTextComponent,
     IconComponent,
     PaginatorModule,
-    CardComponent,
     DragDropModule,
     ConfirmDialogComponent,
     SkeletonListComponent,
@@ -47,6 +55,7 @@ export default class CategoryListComponent implements OnInit {
   public readonly categoryService = inject(CategoryService);
   private readonly toastService = inject(ToastService);
   private readonly tenantStore = inject(TenantStore);
+  private readonly destroyRef = inject(DestroyRef);
   /** Id of the category whose share link was just copied — drives the
    *  "¡Link copiado!" tooltip feedback for ~2s. */
   public readonly copiedCategoryId = signal<string | null>(null);
@@ -58,6 +67,13 @@ export default class CategoryListComponent implements OnInit {
    *  the eye button while the update request is in flight. */
   public readonly isTogglingVisibility = signal<string | number | null>(null);
 
+  /** Buscador por nombre (mismo patrón que el listado de productos). */
+  public readonly searchControl = new FormControl('', { nonNullable: true });
+  public readonly searchTerm = signal('');
+  /** Con búsqueda activa el listado es un subconjunto: arrastrar renumeraría
+   *  ese subconjunto y chocaría con las posiciones del resto de categorías. */
+  public readonly canReorder = computed(() => !this.searchTerm());
+
   @ViewChild(ConfirmDialogComponent)
   public confirmDialog!: ConfirmDialogComponent;
 
@@ -67,11 +83,29 @@ export default class CategoryListComponent implements OnInit {
 
   ngOnInit() {
     this.loadData();
+
+    this.searchControl.valueChanges
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((value) => {
+        const term = value.trim();
+        if (term === this.searchTerm()) return;
+        this.searchTerm.set(term);
+        this.first = 0;
+        this.loadData();
+      });
   }
 
   loadData() {
     const page = this.first / this.rows + 1;
-    this.categoryStore.categoryList$(page, this.rows);
+    this.categoryStore.categoryList$(page, this.rows, this.searchTerm());
+  }
+
+  public clearSearch() {
+    this.searchControl.setValue('');
   }
 
   onPageChange(event: { first?: number; rows?: number }) {
@@ -175,6 +209,7 @@ export default class CategoryListComponent implements OnInit {
   }
 
   public async drop(event: CdkDragDrop<Category[]>) {
+    if (!this.canReorder()) return;
     if (event.previousIndex === event.currentIndex) return;
 
     const categories = [...this.categoryStore.categoryList().categories];

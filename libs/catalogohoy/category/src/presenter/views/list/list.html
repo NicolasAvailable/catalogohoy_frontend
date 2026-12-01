@@ -1,116 +1,58 @@
 <section
-  class="container flex flex-col flex-1 max-w-5xl mx-auto px-1 overflow-hidden h-full"
+  class="container flex flex-col flex-1 max-w-7xl mx-auto px-1 overflow-hidden h-full"
 >
   <header class="flex justify-between items-center gap-3 py-4">
-    <div>
-      <h1 class="text-2xl sm:text-4xl font-bold">{{ 'Categorías' | transloco }}</h1>
-    </div>
+    <h1 class="text-2xl sm:text-4xl font-bold shrink-0">{{ 'Categorías' | transloco }}</h1>
     <ui-button
       class="shrink-0"
       [label]="'Crear categoría' | transloco"
       icon="circle-plus"
+      [fluid]="false"
       (click)="toggleCreate()"
       [disabled]="isCreating()"
     />
   </header>
 
-  <div
-    class="flex-1 min-h-0 flex flex-col bg-white border border-grey-50 rounded-lg overflow-hidden"
-  >
-   <div class="flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-2">
-    @if (categoryStore.isLoading()) {
-    <ui-skeleton-list [count]="10" height="4.5rem" styleClass="mx-4 mb-2" />
-    } @else {
-    <!-- Inline Create Row -->
-    @if (isCreating()) {
-    <div
-      class="flex items-center gap-4 p-3 border border-blue-500 rounded-md bg-blue-50/10"
-    >
-      <ui-icon name="grip-vertical" class="text-gray-300" size="20" />
-      <ui-input-text
-        [formControl]="createControl"
-        class="flex-1"
-        styleClass="w-full border-none focus:ring-0 bg-transparent text-lg"
-        [placeholder]="'Nombre de la categoría' | transloco"
-        (keydown.enter)="saveCreate()"
-      />
-      <div class="flex gap-2">
-        <ui-button icon="x" severity="danger" (click)="cancelCreate()" [disabled]="isSaving()" />
-        <ui-button icon="check" severity="primary" (click)="saveCreate()" [disabled]="createControl.invalid || isSaving()" [isLoading]="isSaving()" />
-      </div>
-    </div>
+  <!-- Buscador (mismo patrón que el listado de productos) -->
+  <div class="flex gap-2 py-2">
+    <ui-input-text
+      [formControl]="searchControl"
+      [placeholder]="'Buscar categoría por nombre...' | transloco"
+      class="flex-1"
+      styleClass="w-full"
+    />
+    @if (searchTerm()) {
+    <ui-button
+      class="shrink-0"
+      icon="x"
+      variant="outlined"
+      severity="contrast"
+      [fluid]="false"
+      (click)="clearSearch()"
+      [tooltip]="'Limpiar búsqueda' | transloco"
+      tooltipPosition="bottom"
+    />
     }
+  </div>
 
-    <!-- List Items -->
-    <div
-      cdkDropList
-      (cdkDropListDropped)="drop($event)"
-      class="flex flex-col category-list"
-    >
-      @for (category of categoryStore.categoryList().categories; track
-      category.id) {
-      <div
-        cdkDrag
-        cdkDragBoundary=".category-list"
-        class="flex items-center justify-between gap-3 p-4 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors"
-      >
-        <div class="flex items-center gap-4 min-w-0 flex-1" cdkDragHandle>
-          <ui-icon
-            name="grip-vertical"
-            class="text-gray-300 cursor-move shrink-0"
-            size="20"
-          />
-          <span class="w-6 text-center text-xs font-medium text-grey-300 shrink-0">{{ $index + first + 1 }}</span>
-          <span class="font-medium text-lg truncate min-w-0">{{ category.name }}</span>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <ui-button
-            icon="share2"
-            variant="outlined"
-            severity="contrast"
-            size="small"
-            (click)="onShare(category)"
-            [disabled]="category.isViewAll || isCreating()"
-            [tooltip]="copiedCategoryId() === ('' + category.id) ? ('¡Link copiado!' | transloco) : ('Compartir categoría' | transloco)"
-            tooltipPosition="bottom"
-          />
-          <ui-button
-            icon="pencil"
-            variant="outlined"
-            severity="contrast"
-            size="small"
-            [routerLink]="category.isViewAll || isCreating() ? null : ['edit', category.id]"
-            [disabled]="category.isViewAll || isCreating()"
-            [tooltip]="'Editar' | transloco"
-            tooltipPosition="bottom"
-          />
-          <ui-button
-            [icon]="category.isVisible ? 'eye' : 'eye-off'"
-            variant="outlined"
-            [severity]="category.isVisible ? 'contrast' : 'secondary'"
-            size="small"
-            (click)="onToggleVisibility(category)"
-            [disabled]="isTogglingVisibility() === category.id || isCreating()"
-            [tooltip]="category.isVisible ? ('Ocultar del catálogo' | transloco) : ('Mostrar en el catálogo' | transloco)"
-            tooltipPosition="bottom"
-          />
-          <ui-button
-            icon="trash"
-            variant="outlined"
-            severity="danger"
-            size="small"
-            (click)="onDelete(category)"
-            [disabled]="category.isViewAll || isCreating()"
-            [tooltip]="'Eliminar' | transloco"
-            tooltipPosition="bottom"
-          />
-        </div>
-      </div>
-      }
-    </div>
-    @if (categoryStore.categoryList().categories.length === 0 && !isCreating())
-    {
+  <section
+    class="flex-1 min-h-0 flex flex-col overflow-hidden border border-grey-50 rounded-base bg-white"
+  >
+    @if (categoryStore.isLoading()) {
+    <section class="py-6">
+      <ui-skeleton-list [count]="10" height="4.5rem" styleClass="mx-6" />
+    </section>
+    } @else if (categoryStore.categoryList().categories.length === 0 && !isCreating() && searchTerm()) {
     <ui-module-empty
+      class="flex-1 flex items-center"
+      pose="thinking"
+      [compact]="true"
+      title="No encontramos categorías"
+      description="Prueba con otra palabra o revisa cómo está escrito el nombre."
+    />
+    } @else if (categoryStore.categoryList().categories.length === 0 && !isCreating()) {
+    <ui-module-empty
+      class="flex-1 flex items-center overflow-y-auto"
       pose="thumbs-up"
       title="Categorías"
       headline="Ordena tu catálogo en un clic"
@@ -118,20 +60,131 @@
       cta="Crear mi primera categoría"
       (ctaClick)="toggleCreate()"
     />
-    } }
-   </div>
-  </div>
+    } @else {
+    <!-- Encabezado de tabla (desktop) -->
+    <div class="hidden sm:flex items-center justify-between gap-3 py-3 px-6 border-b border-grey-50">
+      <div class="flex items-center gap-3 flex-1 min-w-0">
+        @if (canReorder()) {
+        <span class="w-7 shrink-0"></span>
+        }
+        <span class="w-7 text-center text-sm font-semibold text-grey-400 shrink-0">#</span>
+        <h4 class="text-base font-semibold">{{ 'Categoría' | transloco }}</h4>
+      </div>
+      <h4 class="w-44 text-center text-base font-semibold shrink-0">{{ 'Acciones' | transloco }}</h4>
+    </div>
 
-  <ui-card class="py-4">
+    <div class="flex-1 min-h-0 overflow-y-auto flex flex-col">
+      <!-- Fila de creación inline -->
+      @if (isCreating()) {
+      <div
+        class="flex items-center gap-3 mx-2 my-2 px-4 py-3 border border-blue-500 rounded-md bg-blue-50/10"
+      >
+        <ui-icon name="grip-vertical" class="text-gray-300" size="20" />
+        <ui-input-text
+          [formControl]="createControl"
+          class="flex-1"
+          styleClass="w-full border-none focus:ring-0 bg-transparent text-lg"
+          [placeholder]="'Nombre de la categoría' | transloco"
+          (keydown.enter)="saveCreate()"
+        />
+        <div class="flex gap-2">
+          <ui-button icon="x" severity="danger" (click)="cancelCreate()" [disabled]="isSaving()" />
+          <ui-button icon="check" severity="primary" (click)="saveCreate()" [disabled]="createControl.invalid || isSaving()" [isLoading]="isSaving()" />
+        </div>
+      </div>
+      }
+
+      <!-- Filas -->
+      <div
+        cdkDropList
+        [cdkDropListDisabled]="!canReorder()"
+        (cdkDropListDropped)="drop($event)"
+        class="flex flex-col category-list"
+      >
+        @for (category of categoryStore.categoryList().categories; track category.id) {
+        <div
+          cdkDrag
+          cdkDragBoundary=".category-list"
+          class="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-grey-50 last:border-0 hover:bg-grey-25 transition-colors bg-white"
+        >
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            @if (canReorder()) {
+            <div cdkDragHandle class="cursor-move shrink-0 p-1 -ml-1">
+              <ui-icon name="grip-vertical" styleClass="size-5 text-grey-300" />
+            </div>
+            }
+            <span class="w-7 text-center text-xs font-medium text-grey-300 shrink-0">{{ $index + first + 1 }}</span>
+            <div class="flex flex-col gap-1 min-w-0">
+              <span class="font-semibold text-base text-primary-500 truncate min-w-0">{{ category.name }}</span>
+              @if (!category.isVisible) {
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.625rem] font-bold uppercase tracking-wide bg-slate-200 text-slate-700 w-fit">
+                <ui-icon name="eye-off" size="10" />
+                {{ 'Oculta' | transloco }}
+              </span>
+              }
+            </div>
+          </div>
+          <div class="flex items-center justify-center gap-2 shrink-0 sm:w-44">
+            <ui-button
+              icon="share2"
+              variant="outlined"
+              severity="contrast"
+              size="small"
+              (click)="onShare(category)"
+              [disabled]="category.isViewAll || isCreating()"
+              [tooltip]="copiedCategoryId() === ('' + category.id) ? ('¡Link copiado!' | transloco) : ('Compartir categoría' | transloco)"
+              tooltipPosition="bottom"
+            />
+            <ui-button
+              icon="pencil"
+              variant="outlined"
+              severity="contrast"
+              size="small"
+              [routerLink]="category.isViewAll || isCreating() ? null : ['edit', category.id]"
+              [disabled]="category.isViewAll || isCreating()"
+              [tooltip]="'Editar' | transloco"
+              tooltipPosition="bottom"
+            />
+            <ui-button
+              [icon]="category.isVisible ? 'eye' : 'eye-off'"
+              variant="outlined"
+              [severity]="category.isVisible ? 'contrast' : 'secondary'"
+              size="small"
+              (click)="onToggleVisibility(category)"
+              [disabled]="isTogglingVisibility() === category.id || isCreating()"
+              [tooltip]="category.isVisible ? ('Ocultar del catálogo' | transloco) : ('Mostrar en el catálogo' | transloco)"
+              tooltipPosition="bottom"
+            />
+            <ui-button
+              icon="trash"
+              variant="outlined"
+              severity="danger"
+              size="small"
+              (click)="onDelete(category)"
+              [disabled]="category.isViewAll || isCreating()"
+              [tooltip]="'Eliminar' | transloco"
+              tooltipPosition="bottom"
+            />
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+    }
+
+    <!-- Paginación -->
+    @if (categoryStore.total() > 0) {
     <p-paginator
       (onPageChange)="onPageChange($event)"
       [first]="first"
       [rows]="rows"
       [totalRecords]="categoryStore.total()"
+      [rowsPerPageOptions]="[10, 25, 50]"
       [showCurrentPageReport]="true"
-      [currentPageReportTemplate]="'{currentPage} de {totalPages}' | transloco: { currentPage: '{currentPage}', totalPages: '{totalPages}' }"
+      [currentPageReportTemplate]="'{totalRecords} categorías — Pág. {currentPage} de {totalPages}' | transloco"
     ></p-paginator>
-  </ui-card>
+    }
+  </section>
 
   <ui-confirm-dialog
     (confirm)="onConfirmDelete()"
