@@ -641,6 +641,19 @@
         </div>
         <p class="de-hint de-hint--tight">{{ 'Los productos sin stock se ocultan solos del catálogo y vuelven a aparecer cuando les cargues unidades. Tu inventario no se borra.' | transloco }}</p>
       </div>
+      <!-- "Orden alfabético" (customer_fields.sortAlphabetically). El bloque 2
+           del tab General no se muestra en el editor a pantalla completa
+           (designMode), así que el ajuste vive aquí, junto a los productos. -->
+      <div class="de-group" data-testid="de-sort-alphabetically">
+        <div class="card-header-custom de-card-head">
+          <div class="card-header-left">
+            <div class="card-icon sort-icon"><ui-icon name="arrow-up-down" styleClass="size-5"></ui-icon></div>
+            <h2 class="card-title">{{ 'Orden alfabético' | transloco }}</h2>
+          </div>
+          <ui-toggle [ngModel]="draftSortAlphabetically()" (ngModelChange)="draftSortAlphabetically.set($event)"></ui-toggle>
+        </div>
+        <p class="de-hint de-hint--tight">{{ 'Tus clientes verán los productos ordenados de la A a la Z, en vez del orden manual. Los destacados siguen saliendo primero.' | transloco }}</p>
+      </div>
       <div class="de-group">
 <div class="card-header-custom de-card-head">
           <div class="card-header-left">
