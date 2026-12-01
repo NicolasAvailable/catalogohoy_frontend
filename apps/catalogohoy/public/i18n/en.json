@@ -3263,5 +3263,6 @@
   "No se pudo cargar el orden de la categoría": "Could not load the category order",
   "No se pudo guardar el orden de la categoría": "Could not save the category order",
   "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ to move · Enter to insert · Esc to close",
-  "Ninguna respuesta rápida coincide con \"/{query}\".": "No quick reply matches \"/{query}\"."
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "No quick reply matches \"/{query}\".",
+  "Tus clientes verán los productos ordenados de la A a la Z, en vez del orden manual. Los destacados siguen saliendo primero.": "Your customers will see products sorted from A to Z instead of your manual order. Featured products still show first."
 }
