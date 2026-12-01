@@ -3286,5 +3286,16 @@
   "Pagado con tarjeta": "Pagado con tarjeta",
   "Pago con tarjeta pendiente": "Pago con tarjeta pendiente",
   "Reembolso parcial": "Reembolso parcial",
-  "Pago en disputa": "Pago en disputa"
+  "Pago en disputa": "Pago en disputa",
+  "Requiere atención": "Requiere atención",
+  "Datos pendientes": "Datos pendientes",
+  "Desconectado": "Desconectado",
+  "Tus clientes pagan con tarjeta de crédito o débito y el dinero llega a tu propia cuenta de Stripe. El pedido se marca como pagado solo.": "Tus clientes pagan con tarjeta de crédito o débito y el dinero llega a tu propia cuenta de Stripe. El pedido se marca como pagado solo.",
+  "Tus clientes ven \"Tarjeta de crédito o débito\" en el checkout.": "Tus clientes ven \"Tarjeta de crédito o débito\" en el checkout.",
+  "Prende el interruptor para ofrecer el pago con tarjeta en el checkout.": "Prende el interruptor para ofrecer el pago con tarjeta en el checkout.",
+  "Métodos de pago automáticos": "Métodos de pago automáticos",
+  "El cliente paga en línea y el pedido se confirma solo.": "El cliente paga en línea y el pedido se confirma solo.",
+  "Cobros con tarjeta en Ecuador.": "Cobros con tarjeta en Ecuador.",
+  "Métodos de pago manuales": "Métodos de pago manuales",
+  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago."
 }

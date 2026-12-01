@@ -3286,5 +3286,16 @@
   "Pagado con tarjeta": "Payé par carte",
   "Pago con tarjeta pendiente": "Paiement par carte en attente",
   "Reembolso parcial": "Remboursement partiel",
-  "Pago en disputa": "Paiement contesté"
+  "Pago en disputa": "Paiement contesté",
+  "Requiere atención": "Action requise",
+  "Datos pendientes": "Informations en attente",
+  "Desconectado": "Déconnecté",
+  "Tus clientes pagan con tarjeta de crédito o débito y el dinero llega a tu propia cuenta de Stripe. El pedido se marca como pagado solo.": "Vos clients paient par carte de crédit ou de débit et l’argent arrive sur votre propre compte Stripe. La commande est marquée comme payée automatiquement.",
+  "Tus clientes ven \"Tarjeta de crédito o débito\" en el checkout.": "Vos clients voient « Carte de crédit ou de débit » au paiement.",
+  "Prende el interruptor para ofrecer el pago con tarjeta en el checkout.": "Activez l’interrupteur pour proposer le paiement par carte au moment du paiement.",
+  "Métodos de pago automáticos": "Moyens de paiement automatiques",
+  "El cliente paga en línea y el pedido se confirma solo.": "Le client paie en ligne et la commande est confirmée automatiquement.",
+  "Cobros con tarjeta en Ecuador.": "Paiements par carte en Équateur.",
+  "Métodos de pago manuales": "Moyens de paiement manuels",
+  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "Le client vous paie directement (virement, paiement mobile, espèces…) et vous confirmez le paiement."
 }

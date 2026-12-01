@@ -3286,5 +3286,16 @@
   "Pagado con tarjeta": "Paid by card",
   "Pago con tarjeta pendiente": "Card payment pending",
   "Reembolso parcial": "Partially refunded",
-  "Pago en disputa": "Payment disputed"
+  "Pago en disputa": "Payment disputed",
+  "Requiere atención": "Needs attention",
+  "Datos pendientes": "Details pending",
+  "Desconectado": "Disconnected",
+  "Tus clientes pagan con tarjeta de crédito o débito y el dinero llega a tu propia cuenta de Stripe. El pedido se marca como pagado solo.": "Your customers pay by credit or debit card and the money goes to your own Stripe account. The order is marked as paid automatically.",
+  "Tus clientes ven \"Tarjeta de crédito o débito\" en el checkout.": "Your customers see \"Credit or debit card\" at checkout.",
+  "Prende el interruptor para ofrecer el pago con tarjeta en el checkout.": "Turn on the switch to offer card payments at checkout.",
+  "Métodos de pago automáticos": "Automatic payment methods",
+  "El cliente paga en línea y el pedido se confirma solo.": "The customer pays online and the order is confirmed automatically.",
+  "Cobros con tarjeta en Ecuador.": "Card payments in Ecuador.",
+  "Métodos de pago manuales": "Manual payment methods",
+  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "The customer pays you directly (bank transfer, mobile payment, cash…) and you confirm the payment."
 }

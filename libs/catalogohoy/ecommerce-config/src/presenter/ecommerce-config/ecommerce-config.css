@@ -2347,3 +2347,91 @@ button.de-color:hover { background: #f6f7fb; }
 .de-premium__actions { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
 .de-premium__actions > ui-button { width: 100%; }
 .de-premium__actions > ui-button ::ng-deep .p-button { width: 100%; justify-content: center; }
+
+/* ===== Métodos de pago: automáticos (pasarelas) y manuales — CAT-163 ===== */
+.pm-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.pm-group-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.pm-group-header--manual {
+  margin-bottom: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 0.0625rem solid #e2e8f0;
+}
+
+.pm-group-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-color);
+}
+
+.pm-group-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-color-secondary);
+}
+
+.pm-provider-soon {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 0.0625rem dashed #e2e8f0;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+}
+
+.pm-provider-logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+}
+
+.pm-provider-logo--payphone {
+  background: #ff6b00;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: -0.01em;
+}
+
+.pm-provider-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.pm-provider-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-color);
+}
+
+.pm-provider-desc {
+  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+}
+
+.pm-provider-badge {
+  flex-shrink: 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 500;
+}

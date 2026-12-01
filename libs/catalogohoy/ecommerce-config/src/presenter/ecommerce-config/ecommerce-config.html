@@ -1304,6 +1304,39 @@
           class="card-content"
           [class.section-disabled]="!draftShowPaymentMethodsSection()"
         >
+          @if (showStripeConnect()) {
+          <!-- Pagos automáticos (CAT-163): pasarelas que cobran en línea y
+               confirman el pedido solas. Van primero; los manuales debajo. -->
+          <div class="pm-group" data-testid="pm-group-automatic">
+            <div class="pm-group-header">
+              <span class="pm-group-title">{{ 'Métodos de pago automáticos' | transloco }}</span>
+              <span class="pm-group-subtitle">{{ 'El cliente paga en línea y el pedido se confirma solo.' | transloco }}</span>
+            </div>
+            <div class="payment-methods-list">
+              <lib-stripe-connect-card
+                [tenantId]="stripeConnectTenantId()"
+                [countryCode]="configStore.config()?.countryCode ?? null"
+              ></lib-stripe-connect-card>
+              <!-- Payphone (CAT-206): todavía no integrado. -->
+              <div class="pm-provider-soon" data-testid="pm-provider-payphone">
+                <div class="pm-provider-logo pm-provider-logo--payphone" aria-label="Payphone">
+                  <span>payphone</span>
+                </div>
+                <div class="pm-provider-text">
+                  <span class="pm-provider-name">Payphone</span>
+                  <span class="pm-provider-desc">{{ 'Cobros con tarjeta en Ecuador.' | transloco }}</span>
+                </div>
+                <span class="pm-provider-badge">{{ 'Próximamente' | transloco }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pm-group-header pm-group-header--manual">
+            <span class="pm-group-title">{{ 'Métodos de pago manuales' | transloco }}</span>
+            <span class="pm-group-subtitle">{{ 'El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.' | transloco }}</span>
+          </div>
+          }
+
           <!-- Payment methods list -->
           <div class="payment-methods-list">
             @for (method of configStore.paymentMethodsList(); track method.id) {
@@ -2850,15 +2883,6 @@
 
       <!-- ===== TAB: PAYMENTS (block 3) ===== -->
       <div [hidden]="!isTabVisible('payments')">
-      @if (showStripeConnect()) {
-      <!-- Cobros con tarjeta (Stripe Connect, CAT-163) -->
-      <ui-card styleClass="config-card">
-        <lib-stripe-connect-card
-          [tenantId]="stripeConnectTenantId()"
-          [countryCode]="configStore.config()?.countryCode ?? null"
-        ></lib-stripe-connect-card>
-      </ui-card>
-      }
       <!-- Card 7: Mensaje de WhatsApp personalizado -->
       <ui-card styleClass="config-card">
         <div class="card-header-custom">
