@@ -3257,5 +3257,9 @@
   "Edita el texto": "Edite o texto",
   "Escribe un texto": "Escreva um texto",
   "Eliminar texto": "Excluir texto",
-  "Toca un texto para editarlo o arrástralo para moverlo.": "Toque em um texto para editá-lo ou arraste-o para movê-lo."
+  "Toca un texto para editarlo o arrástralo para moverlo.": "Toque em um texto para editá-lo ou arraste-o para movê-lo.",
+  "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.": "É assim que aparecerão no seu catálogo ao escolher esta categoria; a ordem geral não muda.",
+  "Arrastra para ordenar los productos dentro de": "Arraste para ordenar os produtos dentro de",
+  "No se pudo cargar el orden de la categoría": "Não foi possível carregar a ordem da categoria",
+  "No se pudo guardar el orden de la categoría": "Não foi possível salvar a ordem da categoria"
 }
