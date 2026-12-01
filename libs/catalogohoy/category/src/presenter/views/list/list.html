@@ -21,19 +21,6 @@
       class="flex-1"
       styleClass="w-full"
     />
-    @if (searchTerm()) {
-    <ui-button
-      class="shrink-0"
-      icon="x"
-      variant="outlined"
-      severity="contrast"
-      [fluid]="false"
-      data-testid="clear-category-search"
-      (click)="clearSearch()"
-      [tooltip]="'Limpiar búsqueda' | transloco"
-      tooltipPosition="bottom"
-    />
-    }
   </div>
 
   <section

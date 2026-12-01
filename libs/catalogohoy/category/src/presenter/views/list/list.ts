@@ -104,9 +104,6 @@ export default class CategoryListComponent implements OnInit {
     this.categoryStore.categoryList$(page, this.rows, this.searchTerm());
   }
 
-  public clearSearch() {
-    this.searchControl.setValue('');
-  }
 
   onPageChange(event: { first?: number; rows?: number }) {
     this.first = event.first ?? 0;

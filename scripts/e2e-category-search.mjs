@@ -162,13 +162,17 @@ check(await page.getByText('No encontramos categorías').isVisible(), 'aviso "No
 await caption('…muestra el aviso "No encontramos categorías"', 2000);
 await shot('03-sin-resultados');
 
-await caption('Botón para limpiar la búsqueda', 600);
-await moveClick(page.locator('[data-testid="clear-category-search"] button'));
+await caption('Al borrar el texto vuelve el listado completo', 600);
+await moveClick(search);
+await search.press('Control+A');
+await search.press('Backspace');
 await pause(900);
 await waitList();
 const restored = await rowNames();
 check(restored.length === initial.length, `al limpiar vuelve el listado completo (${restored.length})`);
 check((await search.inputValue()) === '', 'el input queda vacío');
+check((await page.locator('header + div ui-button, header + div button').count()) === 0,
+  'el buscador es solo el input, igual que en Productos (sin botón extra)');
 await shot('04-limpio');
 
 await caption('Al ir a Productos, el filtro de categorías no hereda la búsqueda', 600);
