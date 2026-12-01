@@ -59,6 +59,18 @@
   (agregados desde cualquier tenant). Expiración = flag **Y** fecha pasada (gracia ~3 días).
   La **mención de créditos** está en `plans.ts` (features de cada plan: 5/150/500).
 
+### Datos de los métodos de pago manuales por país
+
+- Los campos que el comerciante carga en cada método (Editar catálogo → Pagos → "Datos") salen de
+  `paymentMethodFields(nombre, countryCode)` en `ecommerce-config.model.ts`. El tipo se infiere del
+  nombre (`detectPaymentMethodType`). **Transferencia cambia por país**: `TRANSFER_FIELDS_BY_COUNTRY`
+  (VE, EC, CO, MX, US); el resto de países usa `transferencia_intl`. Las claves se reusan entre países
+  (`banco`, `numeroCuenta`, `titular`, `documento`, `email`…) para no perder datos si cambia el país.
+- `required: true` marca obligatorios: si el comerciante carga algún dato, el panel no deja guardar con
+  obligatorios vacíos (`missingRequiredPaymentFields`). Un método sin ningún dato no exige nada.
+- El checkout muestra los mismos campos (solo los que tienen valor) según `EcommerceStore.countryCode()`.
+- Pendiente (idea): que el **comprador** reporte su pago (n° de referencia/comprobante) en el checkout.
+
 ## payments (`@catalogohoy/payments`)
 
 - **Rol**: solo dominio (sin servicios/stores). Registro de proveedores de pago para órdenes:

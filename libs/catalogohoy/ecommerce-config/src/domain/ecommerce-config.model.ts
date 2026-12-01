@@ -95,6 +95,9 @@ export interface PaymentFieldDef {
   label: string;
   placeholder?: string;
   multiline?: boolean;
+  /** Obligatorio: si el comerciante carga datos del método, este campo no
+   *  puede quedar vacío (el panel bloquea el guardado y lo marca con *). */
+  required?: boolean;
 }
 
 /**
@@ -103,32 +106,38 @@ export interface PaymentFieldDef {
  * métodos que no matchean ningún tipo conocido usan 'otro' (texto libre).
  */
 export const PAYMENT_METHOD_FIELDS: Record<string, PaymentFieldDef[]> = {
+  // Set de Venezuela (el resto de países: TRANSFER_FIELDS_BY_COUNTRY).
   transferencia: [
-    { key: 'banco', label: 'Banco', placeholder: 'Ej: Mercantil' },
-    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 0105-1234-56-7890123456' },
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Mercantil', required: true },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 0105-1234-56-7890123456', required: true },
     { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Corriente / Ahorro' },
-    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular' },
-    { key: 'documento', label: 'Cédula / RIF', placeholder: 'Ej: V-12.345.678' },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'documento', label: 'Cédula / RIF', placeholder: 'Ej: V-12.345.678', required: true },
   ],
-  // Transferencia fuera de Venezuela: solo titular, cuenta e instrucciones.
+  // Transferencia en países sin set propio (ver TRANSFER_FIELDS_BY_COUNTRY):
+  // titular y cuenta obligatorios, el resto opcional.
   transferencia_intl: [
-    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular' },
-    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: IBAN / número de cuenta' },
+    { key: 'banco', label: 'Banco', placeholder: 'Nombre del banco' },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: IBAN / número de cuenta', required: true },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente' },
+    { key: 'documento', label: 'Documento del titular', placeholder: 'DNI / RUT / cédula' },
+    { key: 'email', label: 'Correo para el comprobante', placeholder: 'Ej: pagos@tienda.com' },
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
   ],
   pago_movil: [
-    { key: 'telefono', label: 'Teléfono', placeholder: 'Ej: 0414-1234567' },
-    { key: 'banco', label: 'Banco', placeholder: 'Ej: Banesco' },
-    { key: 'documento', label: 'Cédula', placeholder: 'Ej: V-12.345.678' },
+    { key: 'telefono', label: 'Teléfono', placeholder: 'Ej: 0414-1234567', required: true },
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Banesco', required: true },
+    { key: 'documento', label: 'Cédula', placeholder: 'Ej: V-12.345.678', required: true },
   ],
   zelle: [
-    { key: 'email', label: 'Correo (email)', placeholder: 'Ej: pagos@tienda.com' },
+    { key: 'email', label: 'Correo (email)', placeholder: 'Ej: pagos@tienda.com', required: true },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular' },
   ],
   // Billeteras móviles de LATAM (Nequi, Daviplata, Yape, Plin, SINPE Móvil,
   // Yappy, Tigo Money, DeUna, tPago…): el cliente paga a un número/@alias.
   billetera: [
-    { key: 'telefono', label: 'Teléfono / @usuario', placeholder: 'Ej: 0412-1234567 o @usuario' },
+    { key: 'telefono', label: 'Teléfono / @usuario', placeholder: 'Ej: 0412-1234567 o @usuario', required: true },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular' },
     { key: 'documento', label: 'Documento (opcional)', placeholder: 'Cédula / DNI / RUT' },
   ],
@@ -139,11 +148,11 @@ export const PAYMENT_METHOD_FIELDS: Record<string, PaymentFieldDef[]> = {
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'O pega tu link de cobro', multiline: true },
   ],
   binance: [
-    { key: 'email', label: 'Correo / Pay ID', placeholder: 'Email o ID de Binance Pay' },
+    { key: 'email', label: 'Correo / Pay ID', placeholder: 'Email o ID de Binance Pay', required: true },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre (opcional)' },
   ],
   paypal: [
-    { key: 'email', label: 'Correo / Enlace', placeholder: 'Email o paypal.me/tutienda' },
+    { key: 'email', label: 'Correo / Enlace', placeholder: 'Email o paypal.me/tutienda', required: true },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre (opcional)' },
   ],
   efectivo: [
@@ -201,18 +210,96 @@ export function detectPaymentMethodType(name: string): string {
 }
 
 /**
- * Campos configurables de un método según su nombre. Para transferencia, fuera
- * de Venezuela se usa un set reducido (titular, cuenta, instrucciones).
+ * Transferencia bancaria por país (CAT: campos según el país). Cada país pide
+ * datos distintos para transferir: en Ecuador hace falta cédula/RUC y correo
+ * para el comprobante, en México la CLABE, en EE.UU. el routing number, etc.
+ *
+ * Las claves se reusan entre países (banco, numeroCuenta, titular, documento…)
+ * para que los datos ya guardados sigan apareciendo si la tienda cambia de país
+ * o si el catálogo venía con el set genérico. Solo cambian etiqueta, ayuda y si
+ * es obligatorio. Países sin entrada usan `transferencia_intl`.
+ */
+export const TRANSFER_FIELDS_BY_COUNTRY: Record<string, PaymentFieldDef[]> = {
+  VE: PAYMENT_METHOD_FIELDS['transferencia'],
+  EC: [
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Banco Pichincha', required: true },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente', required: true },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 2201234567', required: true },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'documento', label: 'Cédula / RUC', placeholder: 'Ej: 1712345678', required: true },
+    { key: 'email', label: 'Correo para el comprobante', placeholder: 'Ej: pagos@tienda.com' },
+    { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Ej: Envía el comprobante por WhatsApp', multiline: true },
+  ],
+  CO: [
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Bancolombia', required: true },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente', required: true },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 123-456789-01', required: true },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'documento', label: 'Cédula / NIT', placeholder: 'Ej: 1.020.304.050', required: true },
+    { key: 'llave', label: 'Llave Bre-B', placeholder: 'Celular, correo o @llave' },
+    { key: 'email', label: 'Correo para el comprobante', placeholder: 'Ej: pagos@tienda.com' },
+    { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
+  ],
+  MX: [
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: BBVA', required: true },
+    { key: 'numeroCuenta', label: 'CLABE interbancaria', placeholder: '18 dígitos', required: true },
+    { key: 'titular', label: 'Beneficiario', placeholder: 'Nombre del beneficiario', required: true },
+    { key: 'numeroTarjeta', label: 'Número de tarjeta', placeholder: 'Para depósitos en OXXO / ventanilla' },
+    { key: 'documento', label: 'RFC', placeholder: 'Ej: XAXX010101000' },
+    { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Ej: Pon tu número de pedido en el concepto', multiline: true },
+  ],
+  US: [
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Bank of America', required: true },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Account number', required: true },
+    { key: 'routing', label: 'Routing number (ABA)', placeholder: '9 dígitos', required: true },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Checking / Savings' },
+    { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
+  ],
+};
+
+/** País → código ISO normalizado. Acepta el booleano viejo (`isVenezuela`)
+ *  para no romper a quien todavía lo pase. */
+function normalizeCountry(country: string | boolean | null | undefined): string | null {
+  if (typeof country === 'boolean') return country ? 'VE' : null;
+  const cc = (country ?? '').trim().toUpperCase();
+  return cc || null;
+}
+
+/**
+ * Campos configurables de un método según su nombre y el país de la tienda.
+ * Transferencia cambia por país (ver TRANSFER_FIELDS_BY_COUNTRY); el resto de
+ * tipos usa el mismo set en todos lados. `country` es el código ISO
+ * (`countryCode` del catálogo); también acepta el booleano viejo isVenezuela.
  */
 export function paymentMethodFields(
   name: string,
-  isVenezuela = true
+  country: string | boolean | null = 'VE'
 ): PaymentFieldDef[] {
   const type = detectPaymentMethodType(name);
-  if (type === 'transferencia' && !isVenezuela) {
-    return PAYMENT_METHOD_FIELDS['transferencia_intl'];
+  if (type === 'transferencia') {
+    const cc = normalizeCountry(country);
+    return (
+      (cc ? TRANSFER_FIELDS_BY_COUNTRY[cc] : undefined) ??
+      PAYMENT_METHOD_FIELDS['transferencia_intl']
+    );
   }
   return PAYMENT_METHOD_FIELDS[type] ?? PAYMENT_METHOD_FIELDS['otro'];
+}
+
+/**
+ * Campos obligatorios sin completar. Solo aplica cuando el comerciante cargó
+ * algún dato del método: si deja todo vacío (método sin datos, p. ej. efectivo
+ * o "te paso los datos por WhatsApp") no se le exige nada.
+ */
+export function missingRequiredPaymentFields(
+  fields: PaymentFieldDef[],
+  details: Record<string, string> | null | undefined
+): PaymentFieldDef[] {
+  const d = details ?? {};
+  const filled = (k: string) => (d[k] ?? '').trim().length > 0;
+  if (!fields.some((f) => filled(f.key))) return [];
+  return fields.filter((f) => f.required && !filled(f.key));
 }
 
 export interface SocialLink {

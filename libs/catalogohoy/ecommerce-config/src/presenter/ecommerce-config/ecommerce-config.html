@@ -1354,9 +1354,18 @@
                   {{ 'Estos datos se le muestran al cliente en el checkout cuando elige' | transloco }}
                   <strong>{{ method.name }}</strong>.
                 </p>
+                @if (isTransferMethod(method.name) && storeCountryLabel()) {
+                <p class="payment-method-country-hint">
+                  {{ 'Campos de transferencia para' | transloco }} <strong>{{ storeCountryLabel() }}</strong>
+                </p>
+                }
                 @for (field of fieldsFor(method.name); track field.key) {
-                <div class="payment-method-field">
-                  <label class="payment-method-field-label">{{ field.label | transloco }}</label>
+                <div class="payment-method-field" [class.payment-method-field--error]="detailsMissing().includes(field.key)">
+                  <label class="payment-method-field-label">
+                    {{ field.label | transloco }}
+                    @if (field.required) {<span class="payment-method-field-req" aria-hidden="true">*</span>}
+                    @else {<span class="payment-method-field-opt">{{ 'opcional' | transloco }}</span>}
+                  </label>
                   @if (field.multiline) {
                   <ui-textarea
                     [ngModel]="detailsDraft()[field.key] || ''"
@@ -1372,6 +1381,9 @@
                     [placeholder]="(field.placeholder || '') | transloco"
                     styleClass="w-full"
                   ></ui-input-text>
+                  }
+                  @if (detailsMissing().includes(field.key)) {
+                  <small class="payment-method-field-error">{{ 'Este dato es obligatorio' | transloco }}</small>
                   }
                 </div>
                 }
@@ -1489,8 +1501,12 @@
             <!-- Datos del método (titular, cuenta, instrucciones…) cargables ya
                  al crear, según el nombre. Mismo render que el botón "Datos". -->
             @for (field of fieldsFor(newMethodName()); track field.key) {
-            <div class="payment-method-field">
-              <label class="payment-method-field-label">{{ field.label | transloco }}</label>
+            <div class="payment-method-field" [class.payment-method-field--error]="newMethodMissing().includes(field.key)">
+              <label class="payment-method-field-label">
+                {{ field.label | transloco }}
+                @if (field.required) {<span class="payment-method-field-req" aria-hidden="true">*</span>}
+                @else {<span class="payment-method-field-opt">{{ 'opcional' | transloco }}</span>}
+              </label>
               @if (field.multiline) {
               <ui-textarea
                 [ngModel]="newMethodDetails()[field.key] || ''"
@@ -1506,6 +1522,9 @@
                 [placeholder]="(field.placeholder || '') | transloco"
                 styleClass="w-full"
               ></ui-input-text>
+              }
+              @if (newMethodMissing().includes(field.key)) {
+              <small class="payment-method-field-error">{{ 'Este dato es obligatorio' | transloco }}</small>
               }
             </div>
             }

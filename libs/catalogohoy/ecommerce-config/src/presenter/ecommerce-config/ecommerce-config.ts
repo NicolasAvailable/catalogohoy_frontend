@@ -109,6 +109,8 @@ import {
   PaymentFieldDef,
   PaymentMethodEntity,
   paymentMethodFields,
+  detectPaymentMethodType,
+  missingRequiredPaymentFields,
 } from '../../domain';
 import {
   EcommerceConfigService,
@@ -2166,6 +2168,12 @@ export class EcommerceConfigComponent implements OnInit {
   async addPaymentMethod() {
     const name = this.newMethodName().trim();
     if (!name || this.isAddingMethod()) return;
+    const missing = missingRequiredPaymentFields(
+      this.fieldsFor(name),
+      this.newMethodDetails()
+    );
+    this.newMethodMissing.set(missing.map((f) => f.key));
+    if (missing.length) return;
     this.isAddingMethod.set(true);
     await this.configStore.addPaymentMethod(
       name,
@@ -2181,6 +2189,9 @@ export class EcommerceConfigComponent implements OnInit {
   /** Setea un campo de los datos del método que se está por crear. */
   public setNewMethodDetailField(key: string, value: string): void {
     this.newMethodDetails.update((d) => ({ ...d, [key]: value }));
+    if (value?.trim()) {
+      this.newMethodMissing.update((m) => m.filter((k) => k !== key));
+    }
   }
 
   toggleMethodActive(id: number, isActive: boolean) {
@@ -2210,10 +2221,27 @@ export class EcommerceConfigComponent implements OnInit {
   public readonly detailsDraft = signal<Record<string, string>>({});
 
   /** Campos configurables de un método según su nombre (tipo inferido). Para
-   *  transferencia, el país (Venezuela o no) cambia el set de campos. */
+   *  transferencia, el país de la tienda cambia el set de campos y cuáles son
+   *  obligatorios (ver TRANSFER_FIELDS_BY_COUNTRY). */
   public fieldsFor(name: string): PaymentFieldDef[] {
-    return paymentMethodFields(name, this.isVenezuela());
+    return paymentMethodFields(name, this.draftCountryCode());
   }
+
+  /** Transferencia: sus campos dependen del país de la tienda. */
+  public isTransferMethod(name: string): boolean {
+    return detectPaymentMethodType(name) === 'transferencia';
+  }
+
+  /** Nombre del país de la tienda (para el aviso del form de transferencia). */
+  public readonly storeCountryLabel = computed(
+    () => findCountryByCode(this.draftCountryCode())?.label ?? null
+  );
+
+  /** Claves de los campos obligatorios que quedaron vacíos en el último
+   *  intento de guardar (form "Datos" de un método existente). */
+  public readonly detailsMissing = signal<string[]>([]);
+  /** Ídem para el form de "Agregar método". */
+  public readonly newMethodMissing = signal<string[]>([]);
 
   /** Abre/cierra el form de datos de un método (precarga el borrador). */
   public toggleMethodDetails(method: PaymentMethodEntity): void {
@@ -2222,14 +2250,24 @@ export class EcommerceConfigComponent implements OnInit {
       return;
     }
     this.detailsDraft.set({ ...(method.details ?? {}) });
+    this.detailsMissing.set([]);
     this.expandedMethodId.set(method.id);
   }
 
   public setDetailField(key: string, value: string): void {
     this.detailsDraft.update((d) => ({ ...d, [key]: value }));
+    if (value?.trim()) {
+      this.detailsMissing.update((m) => m.filter((k) => k !== key));
+    }
   }
 
   public saveMethodDetails(method: PaymentMethodEntity): void {
+    const missing = missingRequiredPaymentFields(
+      this.fieldsFor(method.name),
+      this.detailsDraft()
+    );
+    this.detailsMissing.set(missing.map((f) => f.key));
+    if (missing.length) return;
     this.configStore.savePaymentMethodDetails(method.id, this.detailsDraft());
     this.expandedMethodId.set(null);
   }

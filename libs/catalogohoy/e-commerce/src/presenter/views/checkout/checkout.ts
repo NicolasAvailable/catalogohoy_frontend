@@ -380,7 +380,7 @@ export default class Checkout {
     if (!name) return [];
     const method = this.availablePaymentMethods().find((m) => m.name === name);
     const details = method?.details ?? {};
-    return paymentMethodFields(name, this.ecommerceStore.isVenezuela())
+    return paymentMethodFields(name, this.ecommerceStore.countryCode())
       .map((f) => ({ label: f.label, value: (details[f.key] ?? '').trim() }))
       .filter((f) => f.value.length > 0);
   });
@@ -408,7 +408,7 @@ export default class Checkout {
   /** True si el método tiene datos cargados (muestra el chevron en su fila). */
   public hasPaymentInfo(pm: { name: string; details?: Record<string, string> | null }): boolean {
     const details = pm.details ?? {};
-    return paymentMethodFields(pm.name, this.ecommerceStore.isVenezuela()).some(
+    return paymentMethodFields(pm.name, this.ecommerceStore.countryCode()).some(
       (f) => (details[f.key] ?? '').trim().length > 0
     );
   }
