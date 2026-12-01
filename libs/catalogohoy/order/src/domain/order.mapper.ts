@@ -44,6 +44,7 @@ export class OrderMapper {
         e.payment_condition === 'credit' || e.payment_condition === 'cash'
           ? e.payment_condition
           : null,
+      paymentStatus: e.payment_status ?? 'unpaid',
     };
   }
 

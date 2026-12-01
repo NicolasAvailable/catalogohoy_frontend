@@ -2850,6 +2850,15 @@
 
       <!-- ===== TAB: PAYMENTS (block 3) ===== -->
       <div [hidden]="!isTabVisible('payments')">
+      @if (showStripeConnect()) {
+      <!-- Cobros con tarjeta (Stripe Connect, CAT-163) -->
+      <ui-card styleClass="config-card">
+        <lib-stripe-connect-card
+          [tenantId]="stripeConnectTenantId()"
+          [countryCode]="configStore.config()?.countryCode ?? null"
+        ></lib-stripe-connect-card>
+      </ui-card>
+      }
       <!-- Card 7: Mensaje de WhatsApp personalizado -->
       <ui-card styleClass="config-card">
         <div class="card-header-custom">

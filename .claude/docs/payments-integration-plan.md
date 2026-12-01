@@ -1,6 +1,23 @@
 # Pasarelas de Pago — Plan de implementación
 
-> **Estado: DIFERIDO** hasta tener la empresa registrada (Stripe Atlas / EIN).
+> **Estado (2026-12-01): Stripe Connect IMPLEMENTADO en modo test** (CAT-163), solo
+> para tiendas de US/MX/BR (Stripe no abre cuentas de comercio en el resto de LatAm ni en
+> VE). Propuesta completa: doc "Stripe Connect para pagos automáticos — propuesta".
+> - Migración `20261201_stripe_connect_foundation.sql` (reemplaza a la de 2026-06, que
+>   nunca se aplicó): `tenant_payment_accounts` (+ vista `_public` sin secretos),
+>   `orders.payment_status/…`, `stripe_connect_events`, RPC `get_card_checkout_available`.
+> - Edge fns `stripe-connect-onboard`, `stripe-connect-checkout`, `stripe-connect-webhook`
+>   con llave propia `STRIPE_CONNECT_SECRET_KEY` (cuenta de la LLC), separada de la de
+>   suscripciones hasta que cierre CAT-162.
+> - Modelo: cuentas "tipo Standard" con controller properties (dashboard completo, Stripe
+>   asume pérdidas, la tienda paga comisiones) + direct charges, sin application fee.
+> - Front: card `lib-stripe-connect-card` en Editar catálogo → Pagos (solo localhost y
+>   planes pagos mientras esté en test), opción "Tarjeta de crédito o débito" en el checkout
+>   público, pantalla "Confirmando tu pago" y chips de pago en Órdenes.
+> - La orden pagada queda `status='pending'` + `payment_status='paid'` (no se pasa a
+>   `completed` porque eso descuenta stock desde el panel).
+>
+> Lo de abajo es la investigación original (junio 2026).
 > Este doc consolida la investigación, la arquitectura y la foundation ya
 > construida, para retomar la implementación sin re-derivar nada.
 > Linear: proyecto **"Pasarelas de Pago"** (CAT-24…CAT-30).

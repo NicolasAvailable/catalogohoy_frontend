@@ -146,7 +146,19 @@ export interface Order {
    *  `credit` es decisión del comerciante), 'cash' = contado explícito.
    *  Null/ausente = orden sin selector (admin, POS, históricas). */
   paymentCondition?: 'cash' | 'credit' | null;
+  /** Pago en línea (Stripe Connect, CAT-163). 'unpaid' = sin pago en línea
+   *  (todas las órdenes manuales). Lo escribe el webhook de Stripe. */
+  paymentStatus?: OrderPaymentStatus;
 }
+
+export type OrderPaymentStatus =
+  | 'unpaid'
+  | 'pending'
+  | 'paid'
+  | 'failed'
+  | 'refunded'
+  | 'partially_refunded'
+  | 'disputed';
 
 /** One row of the per-status breakdown in {@link OrderMetrics}. */
 export interface OrderStatusMetric {

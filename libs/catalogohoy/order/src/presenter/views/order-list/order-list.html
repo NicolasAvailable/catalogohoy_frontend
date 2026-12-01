@@ -340,6 +340,12 @@
                 }
               </span>
               }
+              @if (onlinePaymentChip(order); as chip) {
+              <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap" [class]="chip.cls">
+                <ui-icon name="credit-card" size="10" />
+                {{ chip.label | transloco }}
+              </span>
+              }
               @if (creditRequested(order)) {
               <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap bg-indigo-50 text-indigo-600">
                 <ui-icon name="hand-coins" size="10" />
@@ -654,6 +660,14 @@
                       @else { {{ 'Hace {days} días' | transloco: { days: chip.days } }} }
                     }
                   }
+                </span>
+              </div>
+              }
+              @if (onlinePaymentChip(order); as chip) {
+              <div class="flex justify-center mt-1.5">
+                <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-semibold whitespace-nowrap" [class]="chip.cls">
+                  <ui-icon name="credit-card" size="10" />
+                  {{ chip.label | transloco }}
                 </span>
               </div>
               }

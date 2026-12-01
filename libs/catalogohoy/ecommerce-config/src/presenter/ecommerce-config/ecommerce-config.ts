@@ -20,6 +20,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { APP_LANGUAGES, isDevMode } from '@catalogohoy/core';
 import { environment } from '@catalogohoy/env';
 import { PlanStore } from '@catalogohoy/plan';
+import { StripeConnectCardComponent } from '@catalogohoy/payments';
 import { DomainShopComponent } from '@catalogohoy/profile';
 import { TenantStore, getTenantSlugFromUrl, isCustomDomain } from '@catalogohoy/tenant';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
@@ -154,6 +155,7 @@ function takeOpenDomainCardFlag(): boolean {
   selector: 'lib-ecommerce-config',
   imports: [
     DomainShopComponent,
+    StripeConnectCardComponent,
     NgTemplateOutlet,
     FormsModule,
     RouterLink,
@@ -190,6 +192,15 @@ export class EcommerceConfigComponent implements OnInit {
   protected readonly canEditCatalog = computed(() => this.permissions.isOwner() || this.permissions.can()('catalogo', 'edit'));
   private readonly planStore = inject(PlanStore);
   public readonly isWhatsappLocked = computed(() => this.planStore.currentPlan()?.isFree ?? false);
+  /** Cobros con tarjeta vía Stripe Connect (CAT-163). Mientras está en modo
+   *  test solo se muestra en desarrollo (localhost) y en planes pagos. */
+  public readonly showStripeConnect = computed(
+    () => isDevMode() && this.planStore.currentPlan()?.isFree === false
+  );
+  public readonly stripeConnectTenantId = computed(() => {
+    const id = this.tenantStore.tenantId();
+    return id === null ? null : Number(id);
+  });
   /** El Píxel de Meta + Conversions API son función de planes pagos: el plan
    *  gratis ve el campo bloqueado con CTA a mejorar plan. */
   public readonly isPixelLocked = computed(() => this.planStore.currentPlan()?.isFree ?? false);
