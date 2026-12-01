@@ -178,6 +178,14 @@
 - **Model**: name, description, isVisible (controla el pill en el catálogo público), position
   (orden ASC), `isViewAll` (la fila sembrada "Ver todos" — no editable/borrable).
 - **Gotcha**: borrar una categoría no desasigna automáticamente de los productos.
+- **Listado admin**: buscador por nombre en el servidor (`getAll(page, size, search)` → `ilike` con
+  comodines escapados; debounce 300ms). Con búsqueda activa se desactiva el drag-and-drop (el
+  subconjunto renumeraría posiciones). `CategoryStore.categoryList$(page, size)` con página explícita
+  usa búsqueda vacía, así los selectores de otras vistas no heredan el filtro del listado.
+- **Catálogo público** (`category-filter`, p-tabs scrollable): `scroll-snap` en el viewport para que las
+  flechas no dejen el nombre de una categoría cortado (CAT-205). `updateEndSpacer()` agrega margen al
+  final para que el tope del scroll también arranque en una pestaña entera, y una máscara (`:has()`)
+  oculta lo que queda bajo las flechas (en el tema de la tienda son transparentes).
 
 ## client (`@catalogohoy/client`)
 
