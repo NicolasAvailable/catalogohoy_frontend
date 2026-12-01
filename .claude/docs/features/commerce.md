@@ -183,6 +183,14 @@
   RPC `reorder_category_products`); sin filtro reordena el catálogo completo (`products.position`).
   El storefront, con esa categoría elegida y orden manual, respeta ese orden; los productos nunca
   ordenados en la categoría van al final por el orden global. Con búsqueda o A-Z no se arrastra.
+- **Listado admin**: buscador por nombre en el servidor (`getAll(page, size, search)` → `ilike` con
+  comodines escapados; debounce 300ms). Con búsqueda activa se desactiva el drag-and-drop (el
+  subconjunto renumeraría posiciones). `CategoryStore.categoryList$(page, size)` con página explícita
+  usa búsqueda vacía, así los selectores de otras vistas no heredan el filtro del listado.
+- **Catálogo público** (`category-filter`, p-tabs scrollable): `scroll-snap` en el viewport para que las
+  flechas no dejen el nombre de una categoría cortado (CAT-205). `updateEndSpacer()` agrega margen al
+  final para que el tope del scroll también arranque en una pestaña entera, y una máscara (`:has()`)
+  oculta lo que queda bajo las flechas (en el tema de la tienda son transparentes).
 
 ## client (`@catalogohoy/client`)
 

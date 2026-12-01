@@ -3238,8 +3238,12 @@
   "Escribe dónde nos viste": "Escribe dónde nos viste",
   "Un amigo": "Un amigo",
   "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.",
+  "Buscar categoría por nombre...": "Buscar categoría por nombre...",
+  "{totalRecords} categorías — Pág. {currentPage} de {totalPages}": "{totalRecords} categorías — Pág. {currentPage} de {totalPages}",
+  "No encontramos categorías": "No encontramos categorías",
+  "Prueba con otra palabra o revisa cómo está escrito el nombre.": "Prueba con otra palabra o revisa cómo está escrito el nombre.",
   "Arrastra para ordenar los productos dentro de": "Arrastra para ordenar los productos dentro de",
   "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.": "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.",
-  "No se pudo cargar el orden de la categoría": "No se pudo cargar el orden de la categoría",
-  "No se pudo guardar el orden de la categoría": "No se pudo guardar el orden de la categoría"
+  "No se pudo guardar el orden de la categoría": "No se pudo guardar el orden de la categoría",
+  "No se pudo cargar el orden de la categoría": "No se pudo cargar el orden de la categoría"
 }

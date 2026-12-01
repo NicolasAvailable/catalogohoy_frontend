@@ -3238,8 +3238,12 @@
   "Escribe dónde nos viste": "Tell us where you saw us",
   "Un amigo": "A friend",
   "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "It's in your catalog! To add more products, finish the onboarding and do it from Products.",
+  "Buscar categoría por nombre...": "Search category by name...",
+  "{totalRecords} categorías — Pág. {currentPage} de {totalPages}": "{totalRecords} categories — Page {currentPage} of {totalPages}",
+  "No encontramos categorías": "We couldn't find any categories",
+  "Prueba con otra palabra o revisa cómo está escrito el nombre.": "Try another word or check how the name is spelled.",
   "Arrastra para ordenar los productos dentro de": "Drag to sort the products inside",
   "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.": "This is how they will appear in your catalog when this category is selected; the overall order does not change.",
-  "No se pudo cargar el orden de la categoría": "Could not load the category order",
-  "No se pudo guardar el orden de la categoría": "Could not save the category order"
+  "No se pudo guardar el orden de la categoría": "Could not save the category order",
+  "No se pudo cargar el orden de la categoría": "Could not load the category order"
 }
