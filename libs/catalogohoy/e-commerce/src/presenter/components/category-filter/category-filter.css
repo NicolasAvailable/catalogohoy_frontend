@@ -80,3 +80,29 @@
 :host ::ng-deep .category-filter .p-tablist-indicator {
   display: none !important;
 }
+
+/* CAT-205: las flechas de PrimeNG desplazan por el ancho visible, no por
+ * pestaña, y dejaban el nombre de una categoría cortado detrás del botón
+ * "anterior". Con scroll-snap cada desplazamiento (flechas o swipe) termina
+ * alineado al inicio de una pestaña completa; el scroll-padding reserva el
+ * ancho del botón de flecha para que no tape el texto. */
+:host ::ng-deep .category-filter .p-tablist-viewport {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2.5rem;
+}
+
+:host ::ng-deep .category-filter p-tab {
+  scroll-snap-align: start;
+}
+
+/* La última pestaña se alinea al final para que el carrusel siempre pueda
+ * llegar al tope derecho. */
+:host ::ng-deep .category-filter p-tab:last-of-type {
+  scroll-snap-align: end;
+}
+
+/* La sombra del tema Lara (spread de 50px) aclaraba el texto de las pestañas
+ * del borde aunque quedaran fuera del botón: se acota al ancho del botón. */
+:host ::ng-deep .category-filter .p-tablist-nav-button {
+  box-shadow: 0 0 0.5rem 0.25rem rgba(255, 255, 255, 0.95);
+}
