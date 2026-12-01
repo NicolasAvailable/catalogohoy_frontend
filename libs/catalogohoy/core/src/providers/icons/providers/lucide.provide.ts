@@ -194,6 +194,10 @@ import {
   Layers,
   Calendar,
   Receipt,
+  Crop,
+  RotateCw,
+  FlipHorizontal2,
+  Redo2,
 } from 'lucide-angular';
 
 export const provideLucideIcons = (): EnvironmentProviders => {
@@ -392,6 +396,10 @@ export const provideLucideIcons = (): EnvironmentProviders => {
       PanelBottom,
       Star,
       Grid3x3,
+      Crop,
+      RotateCw,
+      FlipHorizontal2,
+      Redo2,
     })
   );
 };
