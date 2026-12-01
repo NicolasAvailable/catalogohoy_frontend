@@ -79,6 +79,34 @@ const lineKey = (l: {
 
 const clampPct = (p: number) => Math.max(0, Math.min(100, p || 0));
 
+/** Unidad de stock que comparten las líneas: producto + variante + talla. Dos
+ *  líneas del mismo producto con distintos adicionales descuentan del mismo
+ *  stock, así que el tope se calcula sobre la suma de ambas (CAT-164). */
+const stockKey = (l: {
+  productId: string | number;
+  variantId?: string | null;
+  size?: string | null;
+}): string => `${l.productId}|${l.variantId ?? ''}|${l.size ?? ''}`;
+
+/** Unidades que todavía se pueden asignar a la línea `key` sin superar el stock
+ *  limitado. `Infinity` si la línea no tiene stock limitado (null/undefined). */
+const roomFor = (
+  lines: PosCartLine[],
+  key: string,
+  ref: { productId: string | number; variantId?: string | null; size?: string | null; available?: number | null }
+): number => {
+  if (ref.available == null) return Infinity;
+  const sk = stockKey(ref);
+  const usedByOthers = lines
+    .filter((l) => l.key !== key && stockKey(l) === sk)
+    .reduce((n, l) => n + l.quantity, 0);
+  return Math.max(0, Math.floor(ref.available) - usedByOthers);
+};
+
+/** Líneas cuya cantidad (sumada por unidad de stock) supera el stock limitado. */
+export const linesOverStock = (lines: PosCartLine[]): PosCartLine[] =>
+  lines.filter((l) => l.quantity > roomFor(lines, l.key, l));
+
 /** Monto del descuento global para un subtotal dado, según el modo activo. En
  *  monto fijo nunca supera el subtotal (no deja el total en negativo). */
 const discountOf = (
@@ -119,41 +147,55 @@ export const PosCartStore = signalStore(
     isEmpty: computed(() => s.lines().length === 0),
   })),
   withMethods((store) => ({
-    /** Agrega un producto/variante/talla al carrito (o suma cantidad si ya está). */
-    addLine(draft: PosCartDraft): void {
+    /** Agrega un producto/variante/talla al carrito (o suma cantidad si ya está).
+     *  Con stock limitado, nunca supera las unidades disponibles. Devuelve
+     *  `false` si no pudo agregar todas las unidades pedidas. */
+    addLine(draft: PosCartDraft): boolean {
       const key = lineKey(draft);
       const qty = draft.quantity ?? 1;
-      patchState(store, (st) => {
-        const existing = st.lines.find((l) => l.key === key);
-        if (existing) {
-          return {
-            lines: st.lines.map((l) =>
-              l.key === key
-                ? { ...l, quantity: l.quantity + qty, total: l.price * (l.quantity + qty) }
-                : l
-            ),
-          };
-        }
+      const lines = store.lines();
+      const existing = lines.find((l) => l.key === key);
+      const current = existing?.quantity ?? 0;
+      const room = roomFor(lines, key, existing ?? draft);
+      const next = Math.min(current + qty, room);
+      if (next <= current) return false;
+      if (existing) {
+        patchState(store, (st) => ({
+          lines: st.lines.map((l) =>
+            l.key === key ? { ...l, quantity: next, total: l.price * next } : l
+          ),
+        }));
+      } else {
         const line: PosCartLine = {
           ...draft,
           key,
-          quantity: qty,
-          total: draft.price * qty,
+          quantity: next,
+          total: draft.price * next,
         };
-        return { lines: [...st.lines, line] };
-      });
+        patchState(store, (st) => ({ lines: [...st.lines, line] }));
+      }
+      return next === current + qty;
     },
-    /** Fija la cantidad de una línea (mín. 1). */
-    setQuantity(key: string, quantity: number): void {
-      const q = Math.max(1, Math.floor(quantity || 1));
+    /** Fija la cantidad de una línea (mín. 1, máx. el stock disponible).
+     *  Devuelve `false` si tuvo que recortarla al stock. */
+    setQuantity(key: string, quantity: number): boolean {
+      const wanted = Math.max(1, Math.floor(quantity || 1));
+      const lines = store.lines();
+      const line = lines.find((l) => l.key === key);
+      if (!line) return false;
+      const q = Math.max(1, Math.min(wanted, roomFor(lines, key, line)));
       patchState(store, (st) => ({
         lines: st.lines.map((l) =>
           l.key === key ? { ...l, quantity: q, total: l.price * q } : l
         ),
       }));
+      return q === wanted;
     },
-    /** +1 unidad. */
-    increment(key: string): void {
+    /** +1 unidad, salvo que ya esté en el stock disponible (devuelve `false`). */
+    increment(key: string): boolean {
+      const lines = store.lines();
+      const line = lines.find((l) => l.key === key);
+      if (!line || line.quantity + 1 > roomFor(lines, key, line)) return false;
       patchState(store, (st) => ({
         lines: st.lines.map((l) =>
           l.key === key
@@ -161,6 +203,7 @@ export const PosCartStore = signalStore(
             : l
         ),
       }));
+      return true;
     },
     /** −1 unidad; al llegar a 0 quita la línea. */
     decrement(key: string): void {

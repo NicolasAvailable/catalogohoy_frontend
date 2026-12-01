@@ -45,7 +45,11 @@ function isChunkLoadError(err: unknown): boolean {
     /Loading chunk\s+\S+\s+failed/i.test(msg) ||
     /Failed to fetch dynamically imported module/i.test(msg) ||
     /error loading dynamically imported module/i.test(msg) ||
-    /Importing a module script failed/i.test(msg)
+    /Importing a module script failed/i.test(msg) ||
+    // Safari/iOS: el host devuelve index.html (200, text/html) para el chunk
+    // retirado y el import falla por MIME, no por red (CAT-149).
+    /is not a valid JavaScript MIME type/i.test(msg) ||
+    /Expected a JavaScript module script but the server responded with/i.test(msg)
   );
 }
 

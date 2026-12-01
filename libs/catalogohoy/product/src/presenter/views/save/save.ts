@@ -659,9 +659,10 @@ export default class Save implements OnInit {
   }
 
   public removeVariantPhoto(index: number, url: string): void {
-    const ctrl = this.variantsArray.at(index).get('photos');
-    const current = (ctrl?.value as string[]) ?? [];
-    ctrl?.setValue(current.filter((u) => u !== url));
+    const ctrl = this.variantsArray.at(index)?.get('photos');
+    if (!ctrl) return;
+    const current = (ctrl.value as string[]) ?? [];
+    ctrl.setValue(current.filter((u) => u !== url));
   }
 
   public addTier(): void {

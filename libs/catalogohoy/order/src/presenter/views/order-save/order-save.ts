@@ -1057,6 +1057,52 @@ export default class OrderSave implements OnInit {
   /** Precio unitario de la fila SIN adicionales: variante o tramo elegido,
    *  o el precio (promo) actual del producto. Si el producto ya no está en
    *  el store, se deduce restando los adicionales del precio guardado. */
+  /** Stock limitado de la unidad que descuenta la fila (producto, variante o
+   *  talla). `null` = ilimitado o producto fuera del catálogo. Sigue la misma
+   *  regla que la venta: una variante sin stock propio descuenta del producto. */
+  private rowAvailable(row: OrderItem): number | null {
+    if (row.isCustom) return null;
+    const product = this.productStore
+      .productList()
+      .products.find((p) => p.id === row.productId);
+    if (!product) return null;
+    const num = (v: unknown): number | null =>
+      v === null || v === undefined || v === '' || !Number.isFinite(Number(v))
+        ? null
+        : Number(v);
+    const variant = row.variantId
+      ? product.variants?.find((v) => v.id === row.variantId)
+      : undefined;
+    if (row.size) {
+      const sizes = variant ? variant.sizes : product.sizes;
+      const size = sizes?.find((sz) => sz.name === row.size);
+      if (size) return num(size.stock);
+    }
+    if (variant) {
+      const own = num(variant.stock);
+      if (own !== null) return own;
+    }
+    return num(product.stock);
+  }
+
+  /** Nombres de las filas cuya cantidad (sumada por unidad de stock) supera el
+   *  stock limitado. */
+  private rowsOverStock(): string[] {
+    const used = new Map<string, { qty: number; available: number; label: string }>();
+    for (const row of this.products()) {
+      const available = this.rowAvailable(row);
+      if (available === null) continue;
+      const key = `${row.productId}|${row.variantId ?? ''}|${row.size ?? ''}`;
+      const label = [row.name, row.variantName, row.size].filter(Boolean).join(' · ');
+      const entry = used.get(key) ?? { qty: 0, available, label };
+      entry.qty += row.quantity;
+      used.set(key, entry);
+    }
+    return [...used.values()]
+      .filter((e) => e.qty > e.available)
+      .map((e) => `${e.label} (${Math.max(0, e.available)} disponibles)`);
+  }
+
   private rowBaseUnitPrice(row: OrderItem): number {
     const product = this.productStore
       .productList()
@@ -1319,6 +1365,18 @@ export default class OrderSave implements OnInit {
         'Debes agregar al menos un producto' as unknown as Exception
       );
       return;
+    }
+
+    // Una venta nueva que descuenta stock no puede pedir más unidades de las
+    // que hay cargadas (CAT-164). Ediciones y presupuestos no se bloquean.
+    if (this.isCreate() && behaviorOf(this.statusValue() ?? 'pending').deductsStock) {
+      const over = this.rowsOverStock();
+      if (over.length) {
+        this.toastService.warning(
+          `Llegaste al límite de stock de ${over.join(', ')}. Ajustá las cantidades para registrar la venta.`
+        );
+        return;
+      }
     }
 
     this.isSubmitting.set(true);
