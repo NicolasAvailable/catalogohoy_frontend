@@ -767,11 +767,18 @@ function productLinks(shopUrl: string, id: number) {
   return shopUrl ? { public_url: `${shopUrl}/product/${id}`, admin_url: `${shopUrl}/admin/products/edit/${id}` } : {};
 }
 
+/** Deja al producto en `categoryIds` sin borrar los vínculos que se mantienen:
+ *  así conservan su orden dentro de cada categoría (`category_position`,
+ *  CAT-209). Solo quita los que sobran e inserta los nuevos. */
 async function relinkCategories(productId: number, categoryIds: number[]) {
-  await admin.from("product_categories").delete().eq("product_id", productId);
-  if (categoryIds.length) {
-    await admin.from("product_categories").insert(
-      categoryIds.map((cid, i) => ({ product_id: productId, category_id: cid, position: i })),
+  const wanted = categoryIds.map(Number);
+  let del = admin.from("product_categories").delete().eq("product_id", productId);
+  if (wanted.length) del = del.not("category_id", "in", `(${wanted.join(",")})`);
+  await del;
+  if (wanted.length) {
+    await admin.from("product_categories").upsert(
+      wanted.map((cid, i) => ({ product_id: productId, category_id: cid, position: i })),
+      { onConflict: "product_id,category_id", ignoreDuplicates: true },
     );
   }
 }

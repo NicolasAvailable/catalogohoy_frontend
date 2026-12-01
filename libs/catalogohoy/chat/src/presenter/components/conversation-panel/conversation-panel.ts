@@ -26,12 +26,29 @@ import {
   ButtonComponent,
   IconComponent,
   ImageComponent,
+  ImageEditorComponent,
+  ImageEditorResult,
+  ImageEditorState,
+  ImageEditorTool,
 } from '@ui';
 import { ChatMessage } from '../../../domain';
 import { ChatStore } from '../../../infrastructure/chat.store';
 import { ChatAudioPlayerComponent } from '../audio-player/audio-player';
 import { PhonePlusPipe } from '../phone-plus.pipe';
 import { WaFormatPipe } from '../wa-format.pipe';
+
+/** Adjunto pendiente en el overlay de preview. Si la imagen se editó, `file`
+ *  es el resultado y `original` + `editState` permiten reabrir el editor sobre
+ *  el original sin perder calidad. */
+interface PendingAttachment {
+  file: File;
+  preview: string;
+  caption: string;
+  kind: 'image' | 'document';
+  name: string;
+  original?: File;
+  editState?: ImageEditorState;
+}
 
 @Component({
   selector: 'lib-conversation-panel',
@@ -45,6 +62,7 @@ import { WaFormatPipe } from '../wa-format.pipe';
     ButtonComponent,
     ImageComponent,
     ImageGalleryComponent,
+    ImageEditorComponent,
     PickerComponent,
     TranslocoPipe,
     ChatAudioPlayerComponent,
@@ -131,15 +149,7 @@ export class ConversationPanelComponent {
   /** Adjuntos pendientes de enviar (imágenes o documentos), cada uno con su
    *  caption (estilo WhatsApp Web). Cada uno se manda como un mensaje separado:
    *  la Cloud API es 1 archivo por mensaje. */
-  protected readonly pendingMedia = signal<
-    {
-      file: File;
-      preview: string;
-      caption: string;
-      kind: 'image' | 'document';
-      name: string;
-    }[]
-  >([]);
+  protected readonly pendingMedia = signal<PendingAttachment[]>([]);
   protected readonly maxAttachments = 10;
   /** Galería de la app (fotos de productos / subidas) abierta como picker para
    *  enviar una imagen ya hosteada, sin re-subirla. */
@@ -379,6 +389,46 @@ export class ConversationPanelComponent {
     );
   }
 
+  /** Editor de imagen (recortar, rotar, dibujar, texto) abierto sobre el
+   *  adjunto activo, estilo WhatsApp Business Web. */
+  protected readonly editorOpen = signal(false);
+  protected readonly editorTool = signal<ImageEditorTool>('crop');
+
+  openEditor(tool: ImageEditorTool): void {
+    if (this.activeItem()?.kind !== 'image') return;
+    this.editorTool.set(tool);
+    this.editorOpen.set(true);
+  }
+
+  /** Reemplaza la imagen activa por la editada (conservando el original). */
+  onEditorDone(result: ImageEditorResult): void {
+    const idx = this.activeIndex();
+    this.pendingMedia.update((list) =>
+      list.map((m, i) => {
+        if (i !== idx) return m;
+        const original = m.original ?? m.file;
+        const unchanged = result.file === original;
+        if (result.file === m.file) {
+          return {
+            ...m,
+            original: unchanged ? undefined : original,
+            editState: unchanged ? undefined : result.state,
+          };
+        }
+        URL.revokeObjectURL(m.preview);
+        return {
+          ...m,
+          file: result.file,
+          name: result.file.name,
+          preview: URL.createObjectURL(result.file),
+          original: unchanged ? undefined : original,
+          editState: unchanged ? undefined : result.state,
+        };
+      })
+    );
+    this.editorOpen.set(false);
+  }
+
   /** Descarga la imagen activa del overlay (es un object URL local). */
   downloadActive(): void {
     const item = this.activeItem();
@@ -412,6 +462,7 @@ export class ConversationPanelComponent {
   }
 
   private clearAttachments(): void {
+    this.editorOpen.set(false);
     for (const m of this.pendingMedia()) URL.revokeObjectURL(m.preview);
     this.pendingMedia.set([]);
     this.activeIndex.set(0);
@@ -771,13 +822,7 @@ export class ConversationPanelComponent {
       return;
     }
 
-    const added: {
-      file: File;
-      preview: string;
-      caption: string;
-      kind: 'image' | 'document';
-      name: string;
-    }[] = [];
+    const added: PendingAttachment[] = [];
     let skipped = false;
     for (const file of files) {
       if (added.length >= room) {

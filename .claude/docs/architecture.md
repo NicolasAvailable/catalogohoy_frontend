@@ -84,6 +84,12 @@ stepper, image, product-media, icon, avatar, badge, chip, toggle, checkbox, date
 color-picker, counter, qr, etc. + dominio `uploader` (drop-uploader).
 **Iconos:** `ui-icon name="kebab-case"` (lucide). Registrados en
 `libs/catalogohoy/core/.../lucide.provide.ts` (hay que registrar el icono ahí para usarlo).
+**Editor de imágenes:** `ui-image-editor` (CAT-208, estilo WhatsApp Business Web): recortar
+libre/Original/1:1/4:5/16:9, rotar, voltear, dibujar, texto, deshacer/rehacer; canvas puro, sin
+dependencias. Es **no destructivo**: recibe el `file` original + `initialState` y emite
+`done({ file, state })`; guardá ambos para reabrirlo sin perder calidad. Si no hubo cambios
+devuelve el mismo `File` (sin recomprimir). Exporta PNG si el original era PNG (≤5 MB), si no JPEG.
+Hoy se usa en la vista previa de adjuntos del chat; sirve también para la foto de producto.
 **Todd (mascota) y vistas vacías:** `ui-todd pose="…"` muestra a Todd (poses: thumbs-up, wave,
 running, celebrate, pointing, excel-pdf, phone, thinking, apps-idea; archivos en
 `apps/catalogohoy/public/images/todd/todd-<pose>.webp`). Para el estado vacío de un módulo usa
