@@ -3261,5 +3261,7 @@
   "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.": "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.",
   "Arrastra para ordenar los productos dentro de": "Arrastra para ordenar los productos dentro de",
   "No se pudo cargar el orden de la categoría": "No se pudo cargar el orden de la categoría",
-  "No se pudo guardar el orden de la categoría": "No se pudo guardar el orden de la categoría"
+  "No se pudo guardar el orden de la categoría": "No se pudo guardar el orden de la categoría",
+  "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ para moverte · Enter para insertar · Esc para cerrar",
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "Ninguna respuesta rápida coincide con \"/{query}\"."
 }

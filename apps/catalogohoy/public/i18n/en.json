@@ -3261,5 +3261,7 @@
   "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.": "This is how they will appear in your catalog when this category is selected; the overall order does not change.",
   "Arrastra para ordenar los productos dentro de": "Drag to sort the products inside",
   "No se pudo cargar el orden de la categoría": "Could not load the category order",
-  "No se pudo guardar el orden de la categoría": "Could not save the category order"
+  "No se pudo guardar el orden de la categoría": "Could not save the category order",
+  "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ to move · Enter to insert · Esc to close",
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "No quick reply matches \"/{query}\"."
 }

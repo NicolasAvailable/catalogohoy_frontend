@@ -3261,5 +3261,7 @@
   "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.": "C’est ainsi qu’ils apparaîtront dans votre catalogue en choisissant cette catégorie ; l’ordre général ne change pas.",
   "Arrastra para ordenar los productos dentro de": "Faites glisser pour trier les produits dans",
   "No se pudo cargar el orden de la categoría": "Impossible de charger l’ordre de la catégorie",
-  "No se pudo guardar el orden de la categoría": "Impossible d’enregistrer l’ordre de la catégorie"
+  "No se pudo guardar el orden de la categoría": "Impossible d’enregistrer l’ordre de la catégorie",
+  "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ pour naviguer · Entrée pour insérer · Échap pour fermer",
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "Aucune réponse rapide ne correspond à « /{query} »."
 }
