@@ -4,6 +4,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { notifySupport } from "./support-feedback.ts";
 import { buildReport, createSheet, inventoryFields, renderReport } from "./reports.ts";
+import { INVOICE_ORDER_FIELDS, loadInvoiceStore, orderRate, renderInvoice } from "./invoice.ts";
 import { uploadToS3 } from "../_shared/s3.ts";
 
 // =============================================================================
@@ -389,6 +390,16 @@ const TOOLS: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: {
       summary: { type: "string", description: "Síntesis de la mejora concreta y para qué la necesita el comercio." },
     }, required: ["summary"], additionalProperties: false },
+  },
+  {
+    name: "send_order_invoice",
+    description: "Genera la factura (recibo/nota de entrega) de UNA orden en PDF, igual a la del panel, y la envía como documento a este chat (al dueño, nunca al cliente). currency=bs pone todos los montos en bolívares; reference usa la moneda del catálogo (con el equivalente en Bs si la tienda es de doble moneda). Busca antes el número con list_orders si solo te dan el nombre del cliente.",
+    input_schema: { type: "object", properties: {
+      order_number: { type: "number" },
+      id: { type: "number" },
+      currency: { type: "string", enum: ["reference", "bs"], description: "Por defecto reference." },
+      bs_rate: { type: "string", enum: ["order", "current"], description: "Tasa para los bolívares: la guardada en la orden (default) o la tasa actual de la tienda." },
+    }, additionalProperties: false },
   },
   {
     name: "send_report",
@@ -1048,6 +1059,7 @@ interface Ctx {
   supportFeedback?: Awaited<ReturnType<typeof notifySupport>>;
   reports: Map<string, { sent: true; filename: string } | { created: true; url: string }>;
   link: Link;
+  shopName: string;
   shopUrl: string;
   pendingPhotos: string[];
   /** Fotos pendientes que alguna tool ya usó (salen de pendientes al terminar). */
@@ -1323,6 +1335,25 @@ function orderView(o: any, shopUrl: string) {
     })),
     admin_url: shopUrl ? `${shopUrl}/admin/orders` : undefined,
   };
+}
+
+/** Sube un archivo a WhatsApp y lo manda como documento. Devuelve el error, o null si salió. */
+async function sendDocument(phone: string, file: Blob, filename: string): Promise<{ error: string } | null> {
+  const form = new FormData();
+  form.set("messaging_product", "whatsapp");
+  form.set("type", file.type);
+  form.set("file", file, filename);
+  const uploaded = await fetch(`https://graph.facebook.com/${API_VERSION}/${NOTIFY_PNID}/media`, {
+    method: "POST", headers: { Authorization: "Bearer " + WHATSAPP_TOKEN }, body: form,
+  });
+  if (!uploaded.ok) return { error: "WhatsApp no pudo cargar el archivo." };
+  const { id } = await uploaded.json();
+  if (!id) return { error: "WhatsApp no devolvió el identificador del documento." };
+  const { ok, data } = await graph(`${NOTIFY_PNID}/messages`, {
+    messaging_product: "whatsapp", to: phone, type: "document", document: { id, filename },
+  });
+  if (!ok || !data.messages?.[0]?.id) return { error: "WhatsApp no confirmó el envío del documento." };
+  return null;
 }
 
 async function findOrder(tenantId: number, a: Record<string, unknown>) {
@@ -1630,23 +1661,33 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       }
       const file = renderReport(report, a.format);
       const filename = report.title + (a.kind === "sales" ? "-" + a.from + "-" + a.to : "") + "." + a.format;
-      const form = new FormData();
-      form.set("messaging_product", "whatsapp");
-      form.set("type", file.type);
-      form.set("file", file, filename);
-      const uploaded = await fetch(`https://graph.facebook.com/${API_VERSION}/${NOTIFY_PNID}/media`, {
-        method: "POST", headers: { Authorization: "Bearer " + WHATSAPP_TOKEN }, body: form,
-      });
-      if (!uploaded.ok) return { error: "WhatsApp no pudo cargar el archivo." };
-      const { id } = await uploaded.json();
-      if (!id) return { error: "WhatsApp no devolvió el identificador del documento." };
-      const { ok, data } = await graph(`${NOTIFY_PNID}/messages`, {
-        messaging_product: "whatsapp", to: ctx.link.phone, type: "document", document: { id, filename },
-      });
-      if (!ok || !data.messages?.[0]?.id) return { error: "WhatsApp no confirmó el envío del documento." };
+      const failed = await sendDocument(ctx.link.phone, file, filename);
+      if (failed) return failed;
       const result = { sent: true as const, filename };
       ctx.reports.set(key, result);
       return result;
+    }
+    case "send_order_invoice": {
+      if (!a.order_number && !a.id) return { error: "Indica el número de orden" };
+      if (!(await hasPerm(ctx.link.user_id, tenantId, "ordenes", "view"))) return { error: "No tienes permiso para ver las órdenes." };
+      const currency = a.currency === "bs" ? "bs" : "reference";
+      const key = JSON.stringify(["invoice", a.order_number ?? null, a.id ?? null, currency, a.bs_rate ?? "order"]);
+      const previous = ctx.reports.get(key);
+      if (previous) return previous;
+      let q = admin.from("orders").select(INVOICE_ORDER_FIELDS).eq("tenant_id", tenantId);
+      q = a.order_number ? q.eq("order_number", Number(a.order_number)) : q.eq("id", Number(a.id));
+      const { data: order } = await q.maybeSingle();
+      if (!order) return { error: "Orden no encontrada" };
+      const current = await dualRate(tenantId);
+      const rate = a.bs_rate === "current" ? current : (orderRate(order) || current);
+      if (currency === "bs" && !rate) return { error: "La tienda no tiene tasa en bolívares: configúrala con set_exchange_rate o envía la factura en la moneda del catálogo." };
+      const store = await loadInvoiceStore(admin, tenantId, ctx.shopName);
+      const { blob, filename } = await renderInvoice(order, store, currency, rate, current > 0);
+      const failed = await sendDocument(ctx.link.phone, blob, filename);
+      if (failed) return failed;
+      const result = { sent: true as const, filename };
+      ctx.reports.set(key, result);
+      return { ...result, order_number: order.order_number, currency, ...(rate ? { bs_rate: Math.round(rate * 100) / 100 } : {}) };
     }
     case "list_products": {
       const limit = Math.min(Number(a.limit) || 50, LIST_MAX);
@@ -2667,6 +2708,7 @@ Reglas:
 - Al mostrar una orden, dala estructurada y breve: número, cliente y teléfono, estado, cada producto en una línea (cantidad × nombre, talla/variante, total), envío, total y método de pago.
 - No inventes datos (precios, stock, órdenes): usa siempre las herramientas.
 - Cuando el comerciante sugiera una mejora concreta del asistente o pida algo que tus herramientas actuales no cubren, usa suggest_assistant_improvement una vez y agrupa las ideas del turno. Comprueba primero las capacidades disponibles. Las operaciones habituales, errores temporales, falta de permisos, saldo o datos para continuar no son sugerencias. Si el pedido es parcialmente posible, haz la parte disponible y reporta la limitación. Evita repetir sugerencias ya notificadas en esta conversación. Si Slack falla, continúa atendiendo el pedido. No prometas una fecha de implementación.
+- Si pide la factura, recibo o nota de entrega de una orden, usa send_order_invoice (se envía a este chat como PDF; el dueño la reenvía a su cliente). Si da el nombre del cliente, busca la orden con list_orders; si hay varias, pregunta cuál. "En bolívares" o "en Bs" = currency bs (por defecto con la tasa guardada en la orden; usa bs_rate current solo si pide la tasa de hoy). Confirma la tasa usada.
 - Si pide un archivo de ventas o inventario, usa send_report. Si pide agregar o quitar columnas del inventario anterior (por ejemplo variantes y adicionales), regenera el archivo en el mismo formato con fields actualizado. Menciona las columnas entregadas. Si un campo no está disponible, identifícalo sin inventar datos. Excel = xlsx. Si pide un reporte sin formato, usa PDF. Para ventas sin período, pregúntalo. Si Sheets devuelve una URL porque falló el mensaje con el enlace, inclúyela en tu respuesta. Confirma el envío solo si la herramienta tuvo éxito.
 - Métricas ("¿cuánto vendí?", "lo más vendido", "ventas de la semana"): usa get_metrics y resume en 3-5 líneas.
 - Órdenes de un producto ("¿en qué órdenes se vendió X?", "¿cuántas X vendí este mes?", "¿quién compró X?"): busca el producto con list_products y usa list_orders con product_id (o product_name). Nunca digas que no puedes filtrar órdenes por producto ni propongas revisarlas una por una.
@@ -2738,6 +2780,8 @@ function actionLabel(name: string, a: Record<string, any>, out: any, shopUrl: st
       return { tool: name, label: `Eliminó la orden #${order}` };
     case "send_report":
       return out?.sent ? { tool: name, label: "Envió " + out.filename } : null;
+    case "send_order_invoice":
+      return out?.sent ? { tool: name, label: `Envió la factura de la orden #${out.order_number ?? order} (${out.filename})`, url: ordersUrl } : null;
     case "send_products":
       return { tool: name, label: `Envió ${out?.sent ?? 0} ficha(s) de producto` };
     case "update_store_settings":
@@ -2806,7 +2850,7 @@ async function runAgent(
   extraBlocks: Anthropic.Beta.BetaContentBlockParam[] = [],
   budget = Infinity,
 ): Promise<{ reply: string; actions: string[]; logged: LoggedAction[]; trace: ToolTrace[]; usage: Usage; usedPhotos: string[]; sentMedia: Media[]; outOfCredits: boolean }> {
-  const ctx: Ctx = { reports: new Map(), link, shopUrl, pendingPhotos: session.pending_photos, usedPhotos: new Set(), sentMedia: [] };
+  const ctx: Ctx = { reports: new Map(), link, shopName, shopUrl, pendingPhotos: session.pending_photos, usedPhotos: new Set(), sentMedia: [] };
   const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, tools: 0 };
   const actions: string[] = [];
   const logged: LoggedAction[] = [];
