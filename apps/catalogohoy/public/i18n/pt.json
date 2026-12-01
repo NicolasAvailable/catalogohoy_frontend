@@ -3237,5 +3237,9 @@
   "¿Dónde nos conociste?": "Onde você nos conheceu?",
   "Escribe dónde nos viste": "Escreva onde nos viu",
   "Un amigo": "Um amigo",
-  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "Já está no seu catálogo! Para adicionar mais produtos, conclua o onboarding e faça isso em Produtos."
+  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "Já está no seu catálogo! Para adicionar mais produtos, conclua o onboarding e faça isso em Produtos.",
+  "Arrastra para ordenar los productos dentro de": "Arraste para ordenar os produtos dentro de",
+  "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.": "É assim que aparecerão no seu catálogo ao escolher esta categoria; a ordem geral não muda.",
+  "No se pudo cargar el orden de la categoría": "Não foi possível carregar a ordem da categoria",
+  "No se pudo guardar el orden de la categoría": "Não foi possível salvar a ordem da categoria"
 }

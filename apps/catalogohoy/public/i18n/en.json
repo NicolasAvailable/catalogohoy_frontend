@@ -3237,5 +3237,9 @@
   "¿Dónde nos conociste?": "Where did you hear about us?",
   "Escribe dónde nos viste": "Tell us where you saw us",
   "Un amigo": "A friend",
-  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "It's in your catalog! To add more products, finish the onboarding and do it from Products."
+  "¡Ya está en tu catálogo! Para agregar más productos, termina el onboarding y hazlo desde Productos.": "It's in your catalog! To add more products, finish the onboarding and do it from Products.",
+  "Arrastra para ordenar los productos dentro de": "Drag to sort the products inside",
+  "Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.": "This is how they will appear in your catalog when this category is selected; the overall order does not change.",
+  "No se pudo cargar el orden de la categoría": "Could not load the category order",
+  "No se pudo guardar el orden de la categoría": "Could not save the category order"
 }

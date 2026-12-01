@@ -265,8 +265,13 @@ Junction table — many-to-many between products and categories.
 | id | int8 | `nextval(...)` | PK (auto-sequence) |
 | product_id | int8 | NULL | FK → products.id |
 | category_id | int8 | NULL | FK → categories.id |
-| position | int4 | `0` | |
+| position | int4 | `0` | Orden de las categorías **de un producto** (lo usan `list_tenant_products_admin` y el bot/MCP). No es el orden dentro de la categoría. |
+| category_position | int4 | NULL | Orden del producto **dentro de la categoría** (CAT-209, 2026-12-01). NULL = sin orden propio → al final, por `products.position`. Lo escribe la RPC `reorder_category_products(p_category_id, p_product_ids)` (invoker + `_pos_can_access_tenant`). |
 | created_at | timestamp | `now()` | |
+
+> **No borrar+reinsertar vínculos** al editar categorías de un producto: se perdería `category_position`. `ProductService.syncCategories`/`replaceCategories` y `relinkCategories` (catalog-tools) solo quitan los que sobran e insertan los nuevos.
+>
+> **Storefront con categoría + orden manual** consulta desde `product_categories` (`products!inner(*)`), ordena por `category_position nullslast, products(position), product_id` (PostgREST no ordena `products` por una relación a-muchos). Ojo: `order=products(col)` exige que `col` esté en el select embebido.
 
 **RLS:** Enabled
 

@@ -178,6 +178,11 @@
 - **Model**: name, description, isVisible (controla el pill en el catálogo público), position
   (orden ASC), `isViewAll` (la fila sembrada "Ver todos" — no editable/borrable).
 - **Gotcha**: borrar una categoría no desasigna automáticamente de los productos.
+- **Orden de productos dentro de una categoría** (CAT-209, 2026-12-01): en Productos, al filtrar por
+  una categoría el drag-and-drop reordena SOLO esa categoría (`product_categories.category_position`,
+  RPC `reorder_category_products`); sin filtro reordena el catálogo completo (`products.position`).
+  El storefront, con esa categoría elegida y orden manual, respeta ese orden; los productos nunca
+  ordenados en la categoría van al final por el orden global. Con búsqueda o A-Z no se arrastra.
 
 ## client (`@catalogohoy/client`)
 
