@@ -15,6 +15,7 @@ export * from './focus';
 export * from './header';
 export * from './icon';
 export * from './image';
+export * from './image-editor';
 export * from './input';
 export * from './menu';
 export * from './message';

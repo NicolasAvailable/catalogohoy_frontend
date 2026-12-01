@@ -682,6 +682,38 @@
       <span class="text-sm text-white/80 truncate">
         {{ chatStore.selectedChat()?.customerName || ('Cliente' | transloco) }}
       </span>
+      <div class="flex items-center gap-1">
+      <!-- Herramientas de edición (solo imágenes), como WhatsApp Business Web -->
+      @if (active.kind === 'image') {
+      <button
+        data-testid="media-edit-crop"
+        (click)="openEditor('crop')"
+        class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
+        [pTooltip]="'Recortar' | transloco"
+        tooltipPosition="bottom"
+      >
+        <ui-icon name="crop" size="18" />
+      </button>
+      <button
+        data-testid="media-edit-draw"
+        (click)="openEditor('draw')"
+        class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
+        [pTooltip]="'Dibujar' | transloco"
+        tooltipPosition="bottom"
+      >
+        <ui-icon name="pencil" size="18" />
+      </button>
+      <button
+        data-testid="media-edit-text"
+        (click)="openEditor('text')"
+        class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
+        [pTooltip]="'Texto' | transloco"
+        tooltipPosition="bottom"
+      >
+        <ui-icon name="type" size="18" />
+      </button>
+      <span class="w-px h-5 bg-white/20 mx-1"></span>
+      }
       <button
         (click)="downloadActive()"
         class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
@@ -690,6 +722,7 @@
       >
         <ui-icon name="download" size="18" />
       </button>
+      </div>
     </div>
 
     <!-- Preview del adjunto activo (imagen o documento) -->
@@ -773,6 +806,18 @@
       </div>
     </div>
   </div>
+  }
+
+  <!-- Editor de la imagen activa (recortar, rotar, voltear, dibujar, texto).
+       Se abre sobre el original para que reeditar no pierda calidad. -->
+  @if (editorOpen() && activeItem(); as editing) {
+  <ui-image-editor
+    [file]="editing.original ?? editing.file"
+    [initialState]="editing.editState ?? null"
+    [initialTool]="editorTool()"
+    (done)="onEditorDone($event)"
+    (cancelled)="editorOpen.set(false)"
+  />
   }
 
   <!-- Picker: galería de la app (fotos de productos / subidas del tenant) para
