@@ -19,6 +19,8 @@ CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-domains node scripts/cuba/do
 PRODUCTS_JSON=/tmp/demo-products.json CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/products-export.e2e.js
 # Botones de la fila de productos en teléfono (CAT-133): solo lápiz y ⋯
 PRODUCTS_JSON=/tmp/demo-products.json CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/products-mobile-actions.e2e.js
+# Editor de imágenes del chat (CAT-208): pegar captura → recortar/rotar/dibujar/texto → enviar. Video + capturas
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-chat-editor node scripts/cuba/chat-image-editor.e2e.js
 # Onboarding paso 4 "¿Cómo nos conociste?" (CAT-122)
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/onboarding-source.e2e.js
 ```
