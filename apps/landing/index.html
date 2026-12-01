@@ -30,16 +30,6 @@
     <link rel="preconnect" href="https://auth.catalogohoy.com" />
     <link rel="dns-prefetch" href="https://auth.catalogohoy.com" />
 
-    <!-- LCP: adelantar la foto del hero (el home la renderiza React → sin esto
-         se descubre tarde). WebP; los navegadores sin WebP ignoran el preload. -->
-    <link
-      rel="preload"
-      as="image"
-      href="/comercializadora-ds.webp"
-      type="image/webp"
-      fetchpriority="high"
-    />
-
     <!-- Fonts: Inter (variable) + IBM Plex Mono — carga NO bloqueante (CWV).
          El stylesheet se pide con media="print" y se activa en onload → no
          bloquea el render (con display=swap el texto aparece ya en la fuente de

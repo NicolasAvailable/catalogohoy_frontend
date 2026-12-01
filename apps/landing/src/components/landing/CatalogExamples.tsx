@@ -18,7 +18,7 @@ export default function CatalogExamples() {
           ))}
         </div>
       </div>
-      <h2 id="examples-title">Ya has visto nuestros catálogos.<br />Quizá sin saberlo.</h2>
+      <h2 id="examples-title">Ya has visto nuestros catálogos.<span>Quizá sin saberlo.</span></h2>
       <div className="showcase-mask phone-row">
           <div className="showcase-track phone-track">
             {[false, true].map(copy => (
@@ -27,7 +27,7 @@ export default function CatalogExamples() {
                   <li key={store.slug}>
                     <a href={`https://${store.slug}.catalogohoy.com/`} tabIndex={copy ? -1 : undefined}>
                       <div className="phone-frame"><img src={`/${store.slug}.webp`} loading="lazy" alt="" width="630" height="1185" /></div>
-                      <div className="phone-label"><span>{store.sector}</span><strong>{store.name}<ArrowUpRight size={15} /></strong></div>
+                      <div className="phone-label"><strong>{store.name}</strong><span>{store.sector}</span><ArrowUpRight size={16} /></div>
                     </a>
                   </li>
                 ))}

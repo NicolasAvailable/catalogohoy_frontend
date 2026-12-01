@@ -1,4 +1,7 @@
 import { ArrowRight, Play } from "lucide-react";
+import todCatalogo from "@/assets/tod/catalogo.webp";
+import todCompartir from "@/assets/tod/compartir.webp";
+import todAtender from "@/assets/tod/atender.webp";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
 
@@ -53,16 +56,19 @@ const DemoVideo = () => {
 const steps = [
   {
     n: 1,
+    illustration: todCatalogo,
     title: "Crea tu catálogo",
     desc: "Sube tus productos y personalízalo con tu logo, colores y tu propio enlace.",
   },
   {
     n: 2,
+    illustration: todCompartir,
     title: "Comparte tu link",
     desc: "Publica tu tienda en tus redes. Tus clientes la abren y arman su pedido solos.",
   },
   {
     n: 3,
+    illustration: todAtender,
     title: "Recibe y atiende",
     desc: "La orden te llega a tu WhatsApp y a tu panel, y atiendes a tu cliente en un solo lugar.",
   },
@@ -97,9 +103,9 @@ const HowItWorks = ({ embedded = false }: { embedded?: boolean }) => {
               transition={{ duration: 0.5, delay: s.n * 0.08 }}
               className="text-center sm:text-left"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 font-display text-sm font-extrabold text-primary">
-                {s.n}
-              </span>
+              <div className="tod-scene">
+                <img src={s.illustration} width="320" height="320" alt="" loading="lazy" />
+              </div>
               <h3 className="mt-3 font-display text-lg font-bold text-foreground">
                 {s.title}
               </h3>
