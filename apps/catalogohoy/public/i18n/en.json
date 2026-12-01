@@ -3295,7 +3295,15 @@
   "Prende el interruptor para ofrecer el pago con tarjeta en el checkout.": "Turn on the switch to offer card payments at checkout.",
   "Métodos de pago automáticos": "Automatic payment methods",
   "El cliente paga en línea y el pedido se confirma solo.": "The customer pays online and the order is confirmed automatically.",
-  "Cobros con tarjeta en Ecuador.": "Card payments in Ecuador.",
   "Métodos de pago manuales": "Manual payment methods",
-  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "The customer pays you directly (bank transfer, mobile payment, cash…) and you confirm the payment."
+  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "The customer pays you directly (bank transfer, mobile payment, cash…) and you confirm the payment.",
+  "Tarjeta de crédito o débito. El pedido se marca como pagado solo.": "Credit or debit card. The order is marked as paid automatically.",
+  "Disponible en Estados Unidos, México y Brasil.": "Available in the United States, Mexico and Brazil.",
+  "Tarjeta de crédito o débito en Ecuador.": "Credit or debit card in Ecuador.",
+  "Disponible en Ecuador.": "Available in Ecuador.",
+  "Pagos con criptomonedas desde la app de Binance.": "Crypto payments from the Binance app.",
+  "Disponible en todos los países.": "Available in all countries.",
+  "No disponibles en tu país": "Not available in your country",
+  "Ocultar opciones": "Hide options",
+  "Mostrar más opciones de pago": "Show more payment options"
 }

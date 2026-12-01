@@ -20,7 +20,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { APP_LANGUAGES, isDevMode } from '@catalogohoy/core';
 import { environment } from '@catalogohoy/env';
 import { PlanStore } from '@catalogohoy/plan';
-import { StripeConnectCardComponent } from '@catalogohoy/payments';
+import { AutomaticPaymentMethodsComponent } from '@catalogohoy/payments';
 import { DomainShopComponent } from '@catalogohoy/profile';
 import { TenantStore, getTenantSlugFromUrl, isCustomDomain } from '@catalogohoy/tenant';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
@@ -155,7 +155,7 @@ function takeOpenDomainCardFlag(): boolean {
   selector: 'lib-ecommerce-config',
   imports: [
     DomainShopComponent,
-    StripeConnectCardComponent,
+    AutomaticPaymentMethodsComponent,
     NgTemplateOutlet,
     FormsModule,
     RouterLink,

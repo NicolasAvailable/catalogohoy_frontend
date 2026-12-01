@@ -3295,7 +3295,15 @@
   "Prende el interruptor para ofrecer el pago con tarjeta en el checkout.": "Prende el interruptor para ofrecer el pago con tarjeta en el checkout.",
   "Métodos de pago automáticos": "Métodos de pago automáticos",
   "El cliente paga en línea y el pedido se confirma solo.": "El cliente paga en línea y el pedido se confirma solo.",
-  "Cobros con tarjeta en Ecuador.": "Cobros con tarjeta en Ecuador.",
   "Métodos de pago manuales": "Métodos de pago manuales",
-  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago."
+  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.",
+  "Tarjeta de crédito o débito. El pedido se marca como pagado solo.": "Tarjeta de crédito o débito. El pedido se marca como pagado solo.",
+  "Disponible en Estados Unidos, México y Brasil.": "Disponible en Estados Unidos, México y Brasil.",
+  "Tarjeta de crédito o débito en Ecuador.": "Tarjeta de crédito o débito en Ecuador.",
+  "Disponible en Ecuador.": "Disponible en Ecuador.",
+  "Pagos con criptomonedas desde la app de Binance.": "Pagos con criptomonedas desde la app de Binance.",
+  "Disponible en todos los países.": "Disponible en todos los países.",
+  "No disponibles en tu país": "No disponibles en tu país",
+  "Ocultar opciones": "Ocultar opciones",
+  "Mostrar más opciones de pago": "Mostrar más opciones de pago"
 }

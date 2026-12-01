@@ -3295,7 +3295,15 @@
   "Prende el interruptor para ofrecer el pago con tarjeta en el checkout.": "Activez l’interrupteur pour proposer le paiement par carte au moment du paiement.",
   "Métodos de pago automáticos": "Moyens de paiement automatiques",
   "El cliente paga en línea y el pedido se confirma solo.": "Le client paie en ligne et la commande est confirmée automatiquement.",
-  "Cobros con tarjeta en Ecuador.": "Paiements par carte en Équateur.",
   "Métodos de pago manuales": "Moyens de paiement manuels",
-  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "Le client vous paie directement (virement, paiement mobile, espèces…) et vous confirmez le paiement."
+  "El cliente te paga por su cuenta (transferencia, pago móvil, efectivo…) y tú confirmas el pago.": "Le client vous paie directement (virement, paiement mobile, espèces…) et vous confirmez le paiement.",
+  "Tarjeta de crédito o débito. El pedido se marca como pagado solo.": "Carte de crédit ou de débit. La commande est marquée comme payée automatiquement.",
+  "Disponible en Estados Unidos, México y Brasil.": "Disponible aux États-Unis, au Mexique et au Brésil.",
+  "Tarjeta de crédito o débito en Ecuador.": "Carte de crédit ou de débit en Équateur.",
+  "Disponible en Ecuador.": "Disponible en Équateur.",
+  "Pagos con criptomonedas desde la app de Binance.": "Paiements en cryptomonnaies depuis l’app Binance.",
+  "Disponible en todos los países.": "Disponible dans tous les pays.",
+  "No disponibles en tu país": "Non disponibles dans votre pays",
+  "Ocultar opciones": "Masquer les options",
+  "Mostrar más opciones de pago": "Afficher plus de moyens de paiement"
 }

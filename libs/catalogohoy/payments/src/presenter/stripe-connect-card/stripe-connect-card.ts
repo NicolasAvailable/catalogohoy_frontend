@@ -12,6 +12,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonComponent, IconComponent, ToggleComponent } from '@ui';
 import { isStripeConnectCountry } from '../../domain/stripe-connect';
 import { StripeConnectStore } from '../../infrastructure/stripe-connect.store';
+import { ProviderLogoComponent } from '../provider-logo/provider-logo';
 
 /**
  * Card "Cobros con tarjeta (Stripe)" del tab Pagos de Editar catálogo
@@ -22,7 +23,7 @@ import { StripeConnectStore } from '../../infrastructure/stripe-connect.store';
 @Component({
   selector: 'lib-stripe-connect-card',
   standalone: true,
-  imports: [FormsModule, TranslocoPipe, ButtonComponent, IconComponent, ToggleComponent],
+  imports: [FormsModule, TranslocoPipe, ButtonComponent, IconComponent, ToggleComponent, ProviderLogoComponent],
   templateUrl: './stripe-connect-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
