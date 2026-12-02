@@ -92,7 +92,7 @@ if (PHASE === 'trial') {
   await caption('Nueva pestaña "Free trial" en Asignar plan');
   await page.getByTestId('mode-trial').click();
   await pause();
-  await clickText('Avanzado', page.locator('ui-dialog, .p-dialog').first());
+  await clickText('Avanzado', page.locator('.p-dialog:visible'));
   const days = page.getByTestId('trial-days');
   await days.click();
   await days.fill('');

@@ -206,7 +206,7 @@ const TRIAL_PRESETS = [7, 14, 30];
                   inputmode="numeric"
                   data-testid="trial-days"
                   class="flex-1 min-w-0 outline-none text-sm text-grey-700 bg-transparent"
-                  [ngModel]="trialDays()"
+                  [ngModel]="trialDays() || null"
                   (ngModelChange)="onTrialDaysChange($event)"
                 />
                 <span class="text-grey-400 text-sm">días</span>
@@ -230,7 +230,7 @@ const TRIAL_PRESETS = [7, 14, 30];
               <ui-icon name="hourglass" size="16" styleClass="text-violet-500 mt-0.5 shrink-0" />
               <span class="text-violet-700">
                 @if (trialEndsAt(); as ends) {
-                  La prueba termina el <strong>{{ ends | date: "EEEE d 'de' MMMM, h:mm a" }}</strong>.
+                  La prueba termina el <strong>{{ ends | date: "EEEE d 'de' MMMM, h:mm a" }}</strong>
                 }
                 Al terminar, el catálogo pasa solo a <strong>Gratis</strong> (sin días de gracia)
                 y el comerciante ve el aviso para elegir un plan. No cuenta en el MRR/ARR.
