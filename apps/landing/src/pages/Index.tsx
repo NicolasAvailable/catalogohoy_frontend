@@ -1,3 +1,4 @@
+import ProductTour from "@/components/landing/ProductTour";
 import CatalogExamples from "@/components/landing/CatalogExamples";
 import BlogHighlights from "@/components/landing/BlogHighlights";
 import Navbar from "@/components/landing/Navbar";
@@ -34,6 +35,7 @@ const Index = () => {
       <Navbar />
       <main>
         <Hero />
+        <ProductTour />
         <CatalogExamples />
         <HowItWorks />
         <Features />

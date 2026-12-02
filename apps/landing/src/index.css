@@ -234,3 +234,98 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
   display: grid; place-items: center; padding-block: .5rem;
 }
 .tod-scene img { width: 10rem; height: 10rem; object-fit: contain; mix-blend-mode: multiply; }
+
+/* ─── Tour animado (ProductTour.tsx) ─────────────────────────────────────────
+   Todo dura --tour-dur y se repite: la línea de tiempo está en los %.
+   Escena "Pedidos por WhatsApp" (9 s): 0-38% catálogo (2 toques + carrito),
+   38-55% resumen (toque en WhatsApp), 55-97% chat con el pedido. */
+.tour-section { --tour-dur: 9s; padding: 1rem 1.5rem 4rem; display: grid; justify-items: center; background: white; }
+.tour-stage { position: relative; display: grid; place-items: center; padding: 1rem 0 0; }
+.tour-stage::before { content: ""; position: absolute; inset: 12% -30%; background: radial-gradient(closest-side, hsl(var(--primary) / .14), transparent); z-index: 0; }
+.tour-caption { margin-top: 1.5rem; max-width: 26rem; text-align: center; color: #42465d; font-size: .98rem; line-height: 1.5; }
+.tour-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.25rem; max-width: 44rem; }
+.tour-tab { border: 1px solid hsl(var(--border)); border-radius: 999px; padding: .45rem 1rem; font-size: .9rem; color: #4b4f63; background: white; transition: background-color .2s, color .2s, border-color .2s; }
+.tour-tab:hover { background: hsl(var(--muted)); }
+.tour-tab[aria-selected="true"] { color: hsl(var(--primary)); border-color: hsl(var(--primary) / .45); background: hsl(var(--primary) / .07); }
+
+.tour-phone { position: relative; z-index: 1; width: 290px; height: 590px; padding: 10px; border-radius: 46px; background: #15171c; box-shadow: 0 40px 70px -30px #0f172a73, inset 0 0 0 2px #3a3d45; }
+.tour-notch { position: absolute; z-index: 30; top: 18px; left: 50%; width: 78px; height: 22px; margin-left: -39px; border-radius: 999px; background: #15171c; }
+.tour-screen { position: relative; height: 100%; overflow: hidden; border-radius: 37px; background: white; font-size: 12px; color: #1b1d23; }
+.tour-status { display: flex; justify-content: space-between; align-items: center; padding: 14px 22px 6px; font-size: 11px; font-weight: 600; }
+.tour-status-icons { display: flex; gap: 3px; align-items: flex-end; }
+.tour-status-icons i { display: block; width: 3px; background: currentColor; border-radius: 1px; }
+.tour-status-icons i:nth-child(1) { height: 5px; } .tour-status-icons i:nth-child(2) { height: 7px; } .tour-status-icons i:nth-child(3) { width: 16px; height: 8px; border-radius: 2px; margin-left: 3px; }
+.tour-layer { position: absolute; inset: 0; animation-duration: var(--tour-dur); animation-iteration-count: infinite; animation-timing-function: ease-out; }
+
+.tour-add { position: relative; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: hsl(var(--primary)); color: white; font-weight: 700; font-size: 13px; line-height: 1; }
+.tour-add > * { grid-area: 1 / 1; }
+.tour-add-check { opacity: 0; }
+.tour-add-1 { animation: tour-add-1 var(--tour-dur) infinite; } .tour-add-1 .tour-add-plus { animation: tour-hide-1 var(--tour-dur) infinite; } .tour-add-1 .tour-add-check { animation: tour-show-1 var(--tour-dur) infinite; }
+.tour-add-2 { animation: tour-add-2 var(--tour-dur) infinite; } .tour-add-2 .tour-add-plus { animation: tour-hide-2 var(--tour-dur) infinite; } .tour-add-2 .tour-add-check { animation: tour-show-2 var(--tour-dur) infinite; }
+@keyframes tour-add-1 { 0%, 13% { transform: scale(1); background: hsl(var(--primary)); } 14.5% { transform: scale(1.3); } 16%, 100% { transform: scale(1); background: #16a34a; } }
+@keyframes tour-add-2 { 0%, 25% { transform: scale(1); background: hsl(var(--primary)); } 26.5% { transform: scale(1.3); } 28%, 100% { transform: scale(1); background: #16a34a; } }
+@keyframes tour-hide-1 { 0%, 14% { opacity: 1; } 15%, 100% { opacity: 0; } }
+@keyframes tour-show-1 { 0%, 14% { opacity: 0; } 15%, 100% { opacity: 1; } }
+@keyframes tour-hide-2 { 0%, 26% { opacity: 1; } 27%, 100% { opacity: 0; } }
+@keyframes tour-show-2 { 0%, 26% { opacity: 0; } 27%, 100% { opacity: 1; } }
+
+.tour-cartbar { position: absolute; left: 12px; right: 12px; bottom: 18px; display: flex; align-items: center; gap: 6px; padding: 11px 14px; border-radius: 14px; background: hsl(var(--primary)); color: white; font-size: 11px; font-weight: 600; box-shadow: 0 10px 20px -8px hsl(var(--primary) / .6); animation: tour-cartbar var(--tour-dur) infinite; }
+@keyframes tour-cartbar { 0%, 14% { transform: translateY(220%); } 17% { transform: translateY(-6%); } 19%, 35% { transform: none; } 36.5% { transform: scale(.96); } 38%, 100% { transform: none; } }
+.tour-swap { display: grid; } .tour-swap > * { grid-area: 1 / 1; }
+.tour-cart-1 { animation: tour-hide-2 var(--tour-dur) infinite; }
+.tour-cart-2 { animation: tour-show-2 var(--tour-dur) infinite; }
+
+.tour-s1-catalog { animation-name: tour-s1-catalog; }
+.tour-s1-cart { animation-name: tour-s1-cart; }
+.tour-s1-chat { animation-name: tour-s1-chat; }
+@keyframes tour-s1-catalog { 0% { opacity: 0; transform: none; } 3%, 38% { opacity: 1; transform: none; } 42%, 100% { opacity: 0; transform: translateX(-30%); } }
+@keyframes tour-s1-cart { 0%, 38% { opacity: 0; transform: translateX(100%); } 42%, 54% { opacity: 1; transform: none; } 58%, 100% { opacity: 0; transform: scale(.94); } }
+@keyframes tour-s1-chat { 0%, 55% { opacity: 0; transform: translateY(8%); } 59%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+.tour-wa-button { margin: auto 14px 18px; padding: 12px; border-radius: 14px; background: #25d366; color: white; text-align: center; font-size: 12px; font-weight: 700; animation: tour-wa-press var(--tour-dur) infinite; }
+@keyframes tour-wa-press { 0%, 51% { transform: none; } 52.5% { transform: scale(.95); } 54%, 100% { transform: none; } }
+
+.tour-bubble { position: relative; max-width: 86%; padding: 7px 9px; border-radius: 10px; font-size: 10.5px; line-height: 1.4; box-shadow: 0 1px 1px #0000001a; }
+.tour-bubble-out { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 2px; padding-bottom: 16px; }
+.tour-bubble-in { align-self: flex-start; background: white; border-top-left-radius: 2px; }
+.tour-ticks { position: absolute; right: 7px; bottom: 3px; color: #8696a0; animation: tour-ticks var(--tour-dur) infinite; }
+@keyframes tour-ticks { 0%, 74% { color: #8696a0; } 76%, 100% { color: #53bdeb; } }
+.tour-s1-msg { transform-origin: bottom right; animation: tour-s1-msg var(--tour-dur) infinite; }
+.tour-s1-reply { transform-origin: bottom left; animation: tour-s1-reply var(--tour-dur) infinite; }
+@keyframes tour-s1-msg { 0%, 61% { opacity: 0; transform: scale(.6) translateY(10px); } 65%, 100% { opacity: 1; transform: none; } }
+@keyframes tour-s1-reply { 0%, 80% { opacity: 0; transform: scale(.6) translateY(10px); } 84%, 100% { opacity: 1; transform: none; } }
+
+/* Cursor táctil: círculo que se mueve y "toca" (la onda) en cada paso. */
+.tour-cursor { position: absolute; z-index: 20; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 999px; background: #0f172a3d; border: 2px solid #ffffffd9; box-shadow: 0 4px 12px #0f172a40; pointer-events: none; }
+.tour-ripple { position: absolute; inset: -2px; border-radius: 999px; border: 2px solid #0f172a59; opacity: 0; }
+.tour-s1-cursor { animation: tour-s1-cursor var(--tour-dur) infinite; }
+.tour-s1-cursor .tour-ripple { animation: tour-s1-ripple var(--tour-dur) infinite; }
+@keyframes tour-s1-cursor {
+  0%, 4% { left: 70%; top: 105%; opacity: 0; transform: none; }
+  6% { opacity: 1; }
+  12% { left: 41.5%; top: 49%; transform: none; animation-timing-function: ease-in-out; }
+  13.5% { left: 41.5%; top: 49%; transform: scale(.8); }
+  15% { left: 41.5%; top: 49%; transform: none; }
+  24% { left: 88.5%; top: 73%; transform: none; }
+  25.5% { left: 88.5%; top: 73%; transform: scale(.8); }
+  27% { left: 88.5%; top: 73%; transform: none; }
+  34% { left: 79.5%; top: 93.5%; transform: none; }
+  35.5% { left: 79.5%; top: 93.5%; transform: scale(.8); }
+  37%, 42% { left: 79.5%; top: 93.5%; transform: none; }
+  50% { left: 50%; top: 93%; transform: none; }
+  51.5% { left: 50%; top: 93%; transform: scale(.8); }
+  53% { left: 50%; top: 93%; transform: none; opacity: 1; }
+  58%, 100% { left: 50%; top: 93%; opacity: 0; }
+}
+@keyframes tour-s1-ripple {
+  0%, 13% { opacity: 0; transform: scale(1); } 13.5% { opacity: 1; transform: scale(1); } 17% { opacity: 0; transform: scale(2.6); }
+  25% { opacity: 0; transform: scale(1); } 25.5% { opacity: 1; transform: scale(1); } 29% { opacity: 0; transform: scale(2.6); }
+  35% { opacity: 0; transform: scale(1); } 35.5% { opacity: 1; transform: scale(1); } 39% { opacity: 0; transform: scale(2.6); }
+  51% { opacity: 0; transform: scale(1); } 51.5% { opacity: 1; transform: scale(1); } 55%, 100% { opacity: 0; transform: scale(2.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-screen *, .tour-layer { animation: none !important; }
+  .tour-s1-catalog, .tour-s1-cart, .tour-cursor { display: none; }
+  .tour-s1-chat { opacity: 1; }
+}
