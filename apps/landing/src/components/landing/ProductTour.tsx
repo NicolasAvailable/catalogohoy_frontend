@@ -1,19 +1,52 @@
-import { Cake, CakeSlice, Check, CheckCheck, Cookie, Croissant, Phone as PhoneIcon, ShoppingBag, Video } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCheck,
+  ChevronRight,
+  Heart,
+  MessageCircle,
+  Minus,
+  Phone as PhoneIcon,
+  Plus,
+  PlusCircle,
+  Search,
+  Share2,
+  ShoppingCart,
+  SlidersHorizontal,
+  Video,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 // ─── Tour animado del producto ───────────────────────────────────────────────
-// No es un video: es HTML + keyframes CSS (clases `tour-*` en index.css). Todas
-// las animaciones de una escena duran lo mismo (--tour-dur) y se repiten en
-// bucle, así que la línea de tiempo vive en los porcentajes de cada keyframe.
-// Pesa casi nada, se ve nítido en cualquier pantalla y los textos se editan
-// aquí sin volver a grabar. Con prefers-reduced-motion se muestra el estado final.
+// No es un video: es HTML + keyframes CSS (clases `tour-*` en index.css) que
+// replica el catálogo real de CatalogoHoy (product-card, cart-drawer y
+// checkout-drawer de libs/catalogohoy/e-commerce) con los datos, logo y fotos
+// de una tienda real (Delineat.ve, imágenes en public/tour/delineat).
+// Todas las animaciones de una escena duran --tour-dur y se repiten, así que la
+// línea de tiempo vive en los % de cada keyframe. Con prefers-reduced-motion se
+// muestra solo el estado final.
+
+const RATE = 926.36; // Bs. por $ usado en la demo
+const usd = (n: number) => `$${n.toLocaleString("es-VE", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const bs = (n: number) => `Bs. ${(n * RATE).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const store = {
+  name: "Delineat.ve",
+  location: "Venezuela",
+  hours: "9:00 AM - 7:00 PM",
+  about: "Delinea-t │ Belleza y cuidado personal.",
+  logo: "/tour/delineat/logo.webp",
+  banner: "/tour/delineat/banner.webp",
+  categories: ["Salome makeup", "Moira", "Dolce Bella"],
+};
 
 const products = [
-  { name: "Torta de chocolate", price: 18, Icon: Cake, tone: "from-amber-200 to-orange-300" },
-  { name: "Cheesecake", price: 15, Icon: CakeSlice, tone: "from-rose-100 to-pink-200" },
-  { name: "Croissants x4", price: 8, Icon: Croissant, tone: "from-yellow-100 to-amber-200" },
-  { name: "Galletas x12", price: 6, Icon: Cookie, tone: "from-orange-100 to-amber-300" },
+  { name: "Eyebrow Cream Premium – Salomé Make Up", desc: "Pomada para cejas de la Línea Premium", price: 8.13, photo: "/tour/delineat/p1.webp" },
+  { name: "High Coverage Concealer – Salomé Make Up", desc: "Gama de correctores de alta cobertura", price: 5, photo: "/tour/delineat/p2.webp" },
+  { name: "Light High Coverage Concealer Premium", desc: "Corrector de textura ligera", price: 8.22, photo: "/tour/delineat/p3.webp" },
+  { name: "Trío Facial Contour, Blush & Highlighter", desc: "Esculpe e ilumina tu rostro", price: 7.8, photo: "/tour/delineat/p4.webp" },
 ];
+const cart = [products[0], products[1]];
+const total = cart.reduce((sum, p) => sum + p.price, 0);
 
 const Phone = ({ children }: { children: ReactNode }) => (
   <div className="tour-phone" aria-hidden="true">
@@ -23,104 +56,115 @@ const Phone = ({ children }: { children: ReactNode }) => (
 );
 
 const StatusBar = ({ dark = false }: { dark?: boolean }) => (
-  <div className={`tour-status ${dark ? "text-white" : "text-foreground"}`}>
+  <div className={`tour-status ${dark ? "text-white" : ""}`}>
     <span>9:41</span>
     <span className="tour-status-icons"><i /><i /><i /></span>
   </div>
 );
 
-/** Escena 1: el cliente arma su pedido y llega por WhatsApp. */
+/** Escena 1: el cliente arma su pedido en el catálogo y llega por WhatsApp. */
 const WhatsAppOrderScene = () => (
   <Phone>
-    {/* Pantalla 1: catálogo */}
-    <div className="tour-layer tour-s1-catalog bg-white">
-      <StatusBar />
-      <div className="px-4 pb-3 pt-1 text-center">
-        <div className="mx-auto mb-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-300 to-amber-300 text-white">
-          <CakeSlice size={20} />
-        </div>
-        <p className="text-sm font-bold">Dulce Horno</p>
-        <p className="text-[10px] text-emerald-600">Abierto · Entrega a domicilio</p>
+    {/* 1 · Catálogo (plantilla banner-centered) */}
+    <div className="tour-layer tour-store tour-s1-catalog">
+      <div className="tour-store-banner">
+        <StatusBar />
+        <img src={store.banner} alt="" width={600} height={252} />
+        <div className="tour-store-actions"><span><Heart size={11} /></span><span><Share2 size={11} /></span><span><MessageCircle size={11} /></span></div>
       </div>
-      <div className="flex gap-1.5 px-3 pb-2 text-[10px] font-semibold">
-        <span className="rounded-full bg-foreground px-2.5 py-1 text-white">Todos</span>
-        <span className="rounded-full bg-muted px-2.5 py-1">Tortas</span>
-        <span className="rounded-full bg-muted px-2.5 py-1">Panadería</span>
+      <div className="tour-store-logo"><img src={store.logo} alt="" width={80} height={80} /></div>
+      <div className="tour-store-info">
+        <p className="tour-store-name">{store.name}</p>
+        <p>{store.location}</p>
+        <p><b>Abierto</b> · {store.hours}</p>
+        <p className="tour-store-about">{store.about}</p>
       </div>
-      <div className="grid grid-cols-2 gap-2 px-3">
-        {products.map(({ name, price, Icon, tone }, i) => (
-          <div key={name} className="overflow-hidden rounded-xl border border-border/70">
-            <div className={`flex h-[72px] items-center justify-center bg-gradient-to-br ${tone} text-foreground/70`}>
-              <Icon size={30} strokeWidth={1.5} />
-            </div>
-            <div className="p-2">
-              <p className="truncate text-[10px] font-medium">{name}</p>
-              <div className="mt-1 flex items-center justify-between">
-                <span className="text-[11px] font-bold">${price}</span>
-                <span className={`tour-add ${i === 0 ? "tour-add-1" : i === 3 ? "tour-add-2" : ""}`}>
-                  <span className="tour-add-plus">+</span>
-                  <Check size={10} strokeWidth={3} className="tour-add-check" />
-                </span>
-              </div>
+      <div className="tour-store-cats">
+        <Search size={12} /><SlidersHorizontal size={12} />
+        <span className="is-active">Ver todos</span>
+        {store.categories.map(c => <span key={c}>{c}</span>)}
+      </div>
+      <div className="tour-store-grid">
+        {products.map((p, i) => (
+          <div key={p.name} className="tour-card">
+            <div className="tour-card-photo"><img src={p.photo} alt="" width={300} height={400} loading="lazy" /></div>
+            <p className="tour-card-name">{p.name}</p>
+            <p className="tour-card-desc">{p.desc}…</p>
+            <p className="tour-card-price">{usd(p.price)}</p>
+            <p className="tour-card-bs">{bs(p.price)}</p>
+            <div className={`tour-card-cta ${i < 2 ? `tour-cta-${i + 1}` : ""}`}>
+              <span className="tour-cta-add"><PlusCircle size={11} /> Agregar</span>
+              {i < 2 && <span className="tour-cta-qty"><Minus size={10} /><b>1</b><Plus size={10} /></span>}
             </div>
           </div>
         ))}
       </div>
-      <div className="tour-cartbar">
-        <ShoppingBag size={14} />
-        <span className="tour-swap">
-          <span className="tour-cart-1">1 producto · $18</span>
-          <span className="tour-cart-2">2 productos · $24</span>
-        </span>
-        <span className="ml-auto">Ver pedido</span>
+      <div className="tour-cart-pill">
+        <ShoppingCart size={11} /> Ver Carrito (<span className="tour-swap"><span className="tour-count-0">0</span><span className="tour-count-1">1</span><span className="tour-count-2">2</span></span>)
       </div>
     </div>
 
-    {/* Pantalla 2: resumen del pedido */}
-    <div className="tour-layer tour-s1-cart flex flex-col bg-white">
+    {/* 2 · Carrito de Compras (cart-drawer) */}
+    <div className="tour-layer tour-store tour-panel tour-s1-cart">
       <StatusBar />
-      <p className="px-4 pt-2 text-base font-bold">Tu pedido</p>
-      <div className="mt-3 space-y-2 px-4">
-        {[products[0], products[3]].map(({ name, price, Icon, tone }) => (
-          <div key={name} className="flex items-center gap-2.5 rounded-xl border border-border/70 p-2">
-            <span className={`flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ${tone}`}><Icon size={16} /></span>
-            <span className="flex-1 text-[11px] font-medium">1 × {name}</span>
-            <span className="text-[11px] font-bold">${price}</span>
+      <div className="tour-panel-head"><ArrowLeft size={14} /><b>Carrito de Compras</b><small>Vaciar Carrito</small></div>
+      <div className="tour-panel-body">
+        {cart.map(p => (
+          <div key={p.name} className="tour-cart-item">
+            <img src={p.photo} alt="" width={300} height={400} />
+            <div>
+              <p className="tour-card-name">{p.name}</p>
+              <p className="tour-card-desc">{p.desc}…</p>
+              <p className="tour-cart-price">{usd(p.price)} <small>{bs(p.price)}</small></p>
+            </div>
+            <span className="tour-cart-qty"><Minus size={9} /><b>1</b><Plus size={9} /></span>
           </div>
         ))}
       </div>
-      <div className="mx-4 mt-3 space-y-1 border-t border-dashed border-border pt-3 text-[11px]">
-        <div className="flex justify-between text-muted-foreground"><span>Entrega</span><span>Delivery</span></div>
-        <div className="flex justify-between text-muted-foreground"><span>Pago</span><span>Pago móvil</span></div>
-        <div className="flex justify-between pt-1 text-sm font-bold"><span>Total</span><span>$24</span></div>
+      <div className="tour-checkout-btn tour-press-a">
+        <span className="tour-checkout-count">2</span>
+        <span>Ir a pagar</span>
+        <span className="tour-checkout-total">{usd(total)}<small>{bs(total)}</small></span>
+        <ChevronRight size={13} />
       </div>
-      <div className="tour-wa-button">Enviar pedido por WhatsApp</div>
     </div>
 
-    {/* Pantalla 3: el pedido llega al WhatsApp del negocio */}
-    <div className="tour-layer tour-s1-chat flex flex-col bg-[#efeae2]">
-      <div className="bg-[#075e54]">
+    {/* 3 · Datos de contacto (checkout-drawer) */}
+    <div className="tour-layer tour-store tour-panel tour-s1-checkout">
+      <StatusBar />
+      <div className="tour-panel-head"><ArrowLeft size={14} /><b>Datos de contacto</b></div>
+      <div className="tour-panel-body tour-form">
+        <label>Nombre<span className="tour-input"><span className="tour-typed">María González</span></span></label>
+        <label>Teléfono<span className="tour-input">🇻🇪 +58&nbsp; 414 253 3898</span></label>
+        <label>Comentarios<span className="tour-input is-muted">Indicaciones especiales...</span></label>
+        <label>Método de pago
+          <span className="tour-pay"><span className="is-active">Pago móvil</span><span>Zelle</span><span>Efectivo</span></span>
+        </label>
+      </div>
+      <div className="tour-wa-button tour-press-b"><MessageCircle size={13} /> Hacer pedido</div>
+    </div>
+
+    {/* 4 · El pedido llega al WhatsApp del negocio */}
+    <div className="tour-layer tour-s1-chat">
+      <div className="tour-chat-head">
         <StatusBar dark />
-        <div className="flex items-center gap-2 px-3 pb-2.5 text-white">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-rose-300 to-amber-300"><CakeSlice size={13} /></span>
-          <span className="flex-1 leading-tight">
-            <span className="block text-[12px] font-semibold">Dulce Horno</span>
-            <span className="block text-[9px] opacity-80">en línea</span>
-          </span>
+        <div className="tour-chat-bar">
+          <ArrowLeft size={13} />
+          <img src={store.logo} alt="" width={28} height={28} />
+          <span><b>{store.name}</b><small>en línea</small></span>
           <Video size={14} /><PhoneIcon size={13} />
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
+      <div className="tour-chat-body">
         <div className="tour-bubble tour-bubble-out tour-s1-msg">
-          <p className="font-semibold">¡Hola! Quiero hacer este pedido 🛍️</p>
-          <p className="mt-1">1 × Torta de chocolate · $18<br />1 × Galletas x12 · $6</p>
-          <p className="mt-1 font-semibold">Total: $24 · Pedido #1024</p>
-          <p className="mt-1 text-[#027eb5] underline">dulcehorno.catalogohoy.com/p/1024</p>
-          <span className="tour-ticks"><CheckCheck size={12} /></span>
+          <p>¡Hola! Me gustaría hacer un pedido:</p>
+          <p><b>Nombre:</b> María González<br /><b>Teléfono:</b> +58 414 253 3898</p>
+          <p><b>Productos:</b><br />1x Eyebrow Cream Premium – {usd(cart[0].price)}<br />1x High Coverage Concealer – {usd(cart[1].price)}</p>
+          <p><b>Total:</b> {usd(total)} ({bs(total)})</p>
+          <p><b>Método de pago:</b> Pago móvil</p>
+          <span className="tour-ticks">4:12 p. m. <CheckCheck size={11} /></span>
         </div>
-        <div className="tour-bubble tour-bubble-in tour-s1-reply">
-          ¡Recibido! Tu pedido sale hoy a las 4 pm 🙌
-        </div>
+        <div className="tour-bubble tour-bubble-in tour-s1-reply">¡Hola María! 💖 Te paso los datos del pago móvil y lo enviamos hoy mismo.</div>
       </div>
     </div>
 
@@ -152,14 +196,7 @@ const ProductTour = () => {
       {scenes.length > 1 && (
         <div className="tour-tabs" role="tablist" aria-label="Funciones">
           {scenes.map(s => (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={s.id === active}
-              className="tour-tab"
-              onClick={() => setActive(s.id)}
-            >
+            <button key={s.id} type="button" role="tab" aria-selected={s.id === active} className="tour-tab" onClick={() => setActive(s.id)}>
               {s.label}
             </button>
           ))}
