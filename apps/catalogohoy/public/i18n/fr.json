@@ -3263,5 +3263,7 @@
   "No se pudo cargar el orden de la categoría": "Impossible de charger l’ordre de la catégorie",
   "No se pudo guardar el orden de la categoría": "Impossible d’enregistrer l’ordre de la catégorie",
   "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ pour naviguer · Entrée pour insérer · Échap pour fermer",
-  "Ninguna respuesta rápida coincide con \"/{query}\".": "Aucune réponse rapide ne correspond à « /{query} »."
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "Aucune réponse rapide ne correspond à « /{query} ».",
+  "Esta orden está completada": "Cette commande est terminée",
+  "Solo puedes cambiar su estado. Para corregir productos o montos, cámbiala primero a otro estado (por ejemplo Pendiente) y guarda.": "Vous pouvez seulement changer son statut. Pour corriger des produits ou des montants, passez-la d’abord à un autre statut (par exemple En attente) et enregistrez."
 }

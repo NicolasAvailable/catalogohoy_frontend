@@ -3263,5 +3263,7 @@
   "No se pudo cargar el orden de la categoría": "Could not load the category order",
   "No se pudo guardar el orden de la categoría": "Could not save the category order",
   "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ to move · Enter to insert · Esc to close",
-  "Ninguna respuesta rápida coincide con \"/{query}\".": "No quick reply matches \"/{query}\"."
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "No quick reply matches \"/{query}\".",
+  "Esta orden está completada": "This order is completed",
+  "Solo puedes cambiar su estado. Para corregir productos o montos, cámbiala primero a otro estado (por ejemplo Pendiente) y guarda.": "You can only change its status. To fix products or amounts, first move it to another status (for example Pending) and save."
 }
