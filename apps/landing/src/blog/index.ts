@@ -41,6 +41,11 @@ import { catalogoParaBoutiquesInfantiles2026 } from "./articles/catalogo-digital
 import { comoCobrarConZelleVenezuela2026 } from "./articles/como-cobrar-con-zelle-en-venezuela-negocios-2026";
 import { catalogoParaBarberiasYSalones2026 } from "./articles/catalogo-digital-para-barberias-y-salones-2026";
 import { novedadesOctubre2026 } from "./articles/novedades-catalogohoy-octubre-2026";
+import { DISTRIBUTOR_COUNTRY_ARTICLES } from "./articles/comercializadoras-por-pais";
+import { catalogoGratisComercializadoras2026 } from "./articles/catalogo-gratis-para-comercializadoras-2026";
+import { comoVenderPorWhatsappGratis2026 } from "./articles/como-vender-por-whatsapp-gratis-2026";
+import { listaDePreciosWhatsappDistribuidoras2026 } from "./articles/lista-de-precios-por-whatsapp-para-distribuidoras-2026";
+import { comoConseguirClientesDistribuidora2026 } from "./articles/como-conseguir-clientes-para-una-distribuidora-2026";
 
 export const CATEGORIES: BlogCategory[] = [
   {
@@ -89,6 +94,12 @@ export const CATEGORIES: BlogCategory[] = [
 
 /** Registro editorial: a igual fecha manda este orden (el primero es el destacado). */
 const REGISTRY: BlogArticle[] = [
+  // Serie comercializadoras y distribuidoras (2026-12): pilar + país × venta al mayor
+  catalogoGratisComercializadoras2026,
+  ...DISTRIBUTOR_COUNTRY_ARTICLES,
+  comoVenderPorWhatsappGratis2026,
+  listaDePreciosWhatsappDistribuidoras2026,
+  comoConseguirClientesDistribuidora2026,
   // Novedades del producto (una por mes)
   novedadesOctubre2026,
   // Serie país x intención: cobros en Venezuela (2026-11)

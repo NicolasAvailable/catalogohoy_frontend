@@ -1,0 +1,818 @@
+import type { BlogArticle, BlogFaq } from "../types";
+
+/**
+ * Serie "Así venden las comercializadoras y distribuidoras en {País}" (2026-12).
+ * Keyword país × rubro mayorista: cada artículo cuenta CÓMO se vende al mayor
+ * en ese país (a quién, dónde, cómo se cobra, crédito, logística, facturación)
+ * con datos locales propios, y después muestra cómo ordenar esa venta con un
+ * catálogo digital. Las secciones de producto son comunes; el contexto, los
+ * problemas, los consejos y 3 FAQs son únicos por país.
+ */
+interface DistribCountry {
+  name: string;
+  slug: string;
+  /** "venezolanas" → "las comercializadoras venezolanas". */
+  demonymF: string;
+  /** Palabra del metaTitle (≤60 chars): comercializadoras o distribuidoras. */
+  metaWord: "comercializadoras" | "distribuidoras";
+  currency: string;
+  coverImage: string;
+  bodyImage: string;
+  metaDescription: string;
+  excerpt: string;
+  keyPoints: string[];
+  /** 2 párrafos de introducción (HTML). El primero lleva la keyword. */
+  intro: [string, string];
+  /** Dónde se mueve el comercio mayorista y cómo es un día típico. */
+  howTheySell: string[];
+  /** [tipo de cliente, cómo compra]. */
+  buyers: [string, string][];
+  pains: string[];
+  currencyNote: string;
+  /** [método, cuándo se usa en la venta al mayor]. */
+  payments: [string, string][];
+  credit: string;
+  logistics: string;
+  fiscal: string;
+  tips: string[];
+  faqs: BlogFaq[];
+}
+
+const COUNTRIES: DistribCountry[] = [
+  // ───────────────────────────── Venezuela ─────────────────────────────
+  {
+    name: "Venezuela",
+    slug: "venezuela",
+    demonymF: "venezolanas",
+    metaWord: "comercializadoras",
+    currency: "dólares y bolívares",
+    coverImage: "/blog/vendedor-mostrador.jpg",
+    bodyImage: "/blog/pago-pos.jpg",
+    metaDescription:
+      "Cómo venden al mayor las comercializadoras en Venezuela: bodegas y abastos, precios en $ y Bs. con tasa BCV, Pago Móvil, crédito y pedidos por WhatsApp.",
+    excerpt:
+      "Bodegas, abastos, vendedores en ruta y precios en dos monedas: así funciona la venta al mayor en Venezuela y cómo ordenarla con un catálogo.",
+    keyPoints: [
+      "Las comercializadoras venezolanas venden sobre todo a bodegas, abastos, minimarkets y revendedores, y casi todos los pedidos pasan por WhatsApp.",
+      "El precio de referencia va en dólares y el cobro muchas veces en bolívares: la lista tiene que mostrar ambos montos con la tasa BCV del día.",
+      "Pago Móvil y transferencia dominan el día a día; Zelle y efectivo en divisas pesan en los pedidos grandes.",
+      "El crédito a 7 o 15 días es parte del negocio: conviene fijarlo en dólares y darlo solo a clientes con historial.",
+      "Un catálogo con escala de precios por cantidad, stock real y pedidos que llegan ordenados reemplaza la lista en PDF que se desactualiza cada semana.",
+    ],
+    intro: [
+      "Si quieres entender <strong>cómo venden las comercializadoras en Venezuela</strong>, hay que mirar el teléfono del vendedor antes que el galpón: ahí llegan los pedidos de las bodegas, las preguntas por la tasa, las capturas de Pago Móvil y las listas de precios reenviadas por tercera vez. La venta al mayor venezolana es rápida, informal en la forma y muy exigente en el fondo — el bodeguero compra a quien le responde primero, con precio claro y mercancía disponible.",
+      "En esta guía repasamos a quién le venden las comercializadoras y distribuidoras venezolanas, cómo cotizan en dos monedas, cómo cobran y dan crédito, cómo despachan, y qué cambia cuando la lista de precios deja de ser un PDF y pasa a ser un catálogo digital con pedidos por WhatsApp.",
+    ],
+    howTheySell: [
+      "El comercio mayorista venezolano gira alrededor de centros como el Mercado de Coche en Caracas, las zonas de galpones de Valencia, Maracay y Barquisimeto, y los mayoristas de Maracaibo que abastecen a todo el occidente. Desde ahí sale mercancía hacia miles de bodegas, abastos, charcuterías, farmacias y ferreterías de barrio.",
+      "Un día típico de una comercializadora se ve así: a primera hora el vendedor manda la lista de precios actualizada a los grupos y a los clientes fijos; durante la mañana llegan pedidos por WhatsApp (escritos, en audio o con foto de un papel); a mediodía alguien transcribe todo, revisa existencias y confirma; en la tarde sale el camión o el motorizado. Las comercializadoras con vendedores en ruta suman otro frente: visitas en persona, pedidos tomados en libreta y cobros de facturas a crédito.",
+    ],
+    buyers: [
+      ["Bodegas y abastos", "Pedidos semanales o quincenales, muchas líneas pequeñas, sensibles al precio y a la tasa del día."],
+      ["Minimarkets y supermercados independientes", "Pedidos más grandes, piden factura y suelen negociar crédito."],
+      ["Revendedores por Instagram y WhatsApp", "Compran por docena o por bulto para revender; quieren fotos y precios que puedan reenviar."],
+      ["Farmacias, ferreterías y tiendas de rubro", "Compran por catálogo largo (cientos de referencias) y les importa saber qué hay en stock."],
+    ],
+    pains: [
+      "<strong>La lista que envejece en horas:</strong> cambias un precio o se mueve la tasa y el PDF que mandaste en la mañana ya está mal. Los clientes reclaman el precio viejo.",
+      "<strong>La pregunta \"¿a cuánto en bolívares?\":</strong> cada pedido trae la misma cuenta manual, con riesgo de equivocarse de tasa.",
+      "<strong>Pedidos en audio:</strong> transcribir \"mándame dos bultos de harina, una caja de aceite… no, mejor dos\" es un trabajo de tiempo completo y la fuente principal de errores de despacho.",
+      "<strong>El faltante que se descubre al armar:</strong> confirmas 20 cajas y en el galpón quedan 12.",
+      "<strong>Cobros por verificar:</strong> capturas de Pago Móvil que hay que cruzar una por una con el banco antes de soltar la mercancía.",
+    ],
+    currencyNote:
+      "La regla en Venezuela es publicar el precio de referencia en dólares y cobrar en la moneda que el cliente tenga: dólares en efectivo, Zelle o bolívares a la tasa del día. Mantener una lista en bolívares obliga a rehacerla cada vez que se mueve la tasa; mantenerla solo en dólares obliga a hacer la cuenta en cada chat. La salida práctica es un catálogo que muestre los dos montos: en CatalogoHoy escribes el precio en dólares, activas la doble moneda y el catálogo calcula los bolívares con la <strong>tasa BCV</strong> automáticamente. El bodeguero ve los dos números y tú no tocas ningún precio cuando cambia la tasa. Si cobras en divisas, recuerda considerar el IGTF cuando aplique a tu tipo de contribuyente.",
+    payments: [
+      ["Pago Móvil", "El método del día a día para pedidos pequeños y medianos; se verifica el abono en el banco antes de despachar."],
+      ["Transferencia bancaria", "Para montos mayores en bolívares (Banesco, Banco de Venezuela, Mercantil, Provincial)."],
+      ["Zelle", "Muy usado en ventas al mayor en dólares; conviene pedir el nombre del titular para conciliar."],
+      ["Efectivo en divisas", "Común en entregas en el local o en ruta; hay que prever el vuelto."],
+    ],
+    credit:
+      "El crédito al bodeguero es casi obligatorio para competir: lo normal son plazos de 7, 15 y hasta 30 días para clientes fijos. Dos reglas que repiten las comercializadoras que sobreviven: el crédito se fija en dólares (si lo fijas en bolívares, la tasa se come tu margen antes del cobro) y se da solo a quien ya tiene historial de compras pagadas.",
+    logistics:
+      "En la ciudad se despacha con camión propio, camioneta o motorizado, por rutas fijas (\"los martes, Petare y Guarenas\"). Para el interior, las comercializadoras usan MRW, Zoom y Tealca para paquetes, y transporte de carga contratado para pedidos por bulto. Publicar tus días de ruta y zonas de entrega evita la pregunta de siempre: \"¿cuándo me llega?\".",
+    fiscal:
+      "Muchos clientes de una comercializadora (minimarkets, farmacias, empresas) necesitan factura fiscal según las normas del SENIAT. El catálogo digital ordena los pedidos y el cobro, pero <strong>no reemplaza tu sistema o máquina fiscal</strong>: el flujo sano es recibir el pedido ordenado por el catálogo, confirmarlo y emitir la factura en tu sistema habitual.",
+    tips: [
+      "<strong>Manda un solo enlace, no un PDF cada mañana.</strong> El catálogo se actualiza en el mismo enlace: el cliente siempre ve el precio y la tasa del día.",
+      "<strong>Pon la escala de bultos a la vista.</strong> \"1 a 4 bultos: $X · 5 o más: $Y\" empuja al bodeguero a redondear hacia arriba.",
+      "<strong>Separa contado y crédito en el pedido.</strong> Que el cliente diga cómo va a pagar al hacer el pedido, no cuando llega el camión.",
+      "<strong>Publica tus días de ruta por zona.</strong> Ahorra decenas de mensajes por semana y ordena el despacho.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo manejan las comercializadoras venezolanas los precios en dólares y bolívares?",
+        a: "Lo más práctico es fijar el precio de referencia en dólares y mostrar el equivalente en bolívares con la tasa BCV del día. En CatalogoHoy la doble moneda hace ese cálculo automáticamente, así la lista no se rehace cada vez que se mueve la tasa y el cliente ve ambos montos antes de pedir.",
+      },
+      {
+        q: "¿Cuál es el método de pago más usado en la venta al mayor en Venezuela?",
+        a: "Pago Móvil para pedidos pequeños y medianos, y transferencia bancaria o Zelle para montos grandes. El efectivo en divisas sigue presente en entregas presenciales. Lo importante es publicar los métodos aceptados en el catálogo y verificar cada abono en el banco antes de despachar.",
+      },
+      {
+        q: "¿Conviene dar crédito a las bodegas en Venezuela?",
+        a: "Sí, pero con reglas: plazos cortos (7 a 15 días), monto fijado en dólares y solo para clientes con historial de pagos. En CatalogoHoy puedes activar la opción de contado y crédito en el checkout y exigir un mínimo de compras previas antes de que un cliente pueda pedir a crédito.",
+      },
+    ],
+  },
+
+  // ───────────────────────────── Ecuador ─────────────────────────────
+  {
+    name: "Ecuador",
+    slug: "ecuador",
+    demonymF: "ecuatorianas",
+    metaWord: "distribuidoras",
+    currency: "dólares",
+    coverImage: "/blog/tienda-abierta.jpg",
+    bodyImage: "/blog/equipo-trabajando.jpg",
+    metaDescription:
+      "Cómo venden al mayor las distribuidoras y comercializadoras en Ecuador: tiendas de barrio, precios en dólares, transferencias, crédito y encomiendas.",
+    excerpt:
+      "Tiendas de barrio, La Bahía, encomiendas por bus y cobros por transferencia: así se vende al mayor en Ecuador y cómo ordenarlo con un catálogo.",
+    keyPoints: [
+      "Las distribuidoras ecuatorianas abastecen sobre todo a tiendas de barrio, micromercados, ferreterías y revendedores, y coordinan casi todo por WhatsApp.",
+      "La dolarización simplifica la lista: un solo precio en dólares, sin conversiones, que conviene mostrar siempre visible.",
+      "La transferencia bancaria es el cobro principal; los pagos con QR crecen y el efectivo contra entrega sigue fuerte fuera de Quito y Guayaquil.",
+      "Las encomiendas por bus y los couriers nacionales (Servientrega, Tramaco) llevan la mercancía a provincias.",
+      "La factura electrónica del SRI es obligatoria: el catálogo ordena el pedido y tu sistema de facturación emite el comprobante.",
+    ],
+    intro: [
+      "Entender <strong>cómo venden las distribuidoras en Ecuador</strong> es entender la tienda de barrio: el cliente que compra cada semana, que pide por WhatsApp, que conoce al vendedor por su nombre y que se cambia de proveedor si le fallan dos veces. Las comercializadoras ecuatorianas viven de esa relación — y de responder rápido, con precio claro y la mercancía que de verdad tienen.",
+      "En esta guía vemos a quién le venden las distribuidoras y comercializadoras en Ecuador, cómo cobran y dan crédito, cómo llegan a provincias y qué cambia cuando la lista de precios pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "En Guayaquil, la zona de La Bahía concentra buena parte del comercio al por mayor de ropa, bazar y electrónicos; en Quito, el sector de Ipiales y el centro cumplen ese papel. Cuenca, Ambato, Santo Domingo y Manta tienen sus propios mayoristas que abastecen a las provincias vecinas.",
+      "La rutina se repite: vendedores que visitan tiendas con una lista impresa o en el teléfono, pedidos que llegan por WhatsApp a cualquier hora, una persona en oficina que consolida todo, revisa existencias y arma la ruta del día siguiente. Los revendedores de otras ciudades piden por chat y reciben la mercancía por encomienda.",
+    ],
+    buyers: [
+      ["Tiendas de barrio", "Pedidos semanales de muchas referencias en pocas unidades; valoran la visita y el crédito corto."],
+      ["Micromercados y minimarkets", "Pedidos más grandes, necesitan factura electrónica y negocian plazo."],
+      ["Ferreterías, farmacias y bazares", "Compran por catálogo largo y necesitan saber qué hay en stock antes de pedir."],
+      ["Revendedores de provincia", "Piden por WhatsApp, pagan por transferencia y reciben por encomienda."],
+    ],
+    pains: [
+      "<strong>La lista impresa desactualizada:</strong> el vendedor ofrece un precio que ya cambió y el reclamo llega en la factura.",
+      "<strong>Pedidos dispersos:</strong> parte por WhatsApp, parte en la libreta del vendedor, parte por llamada; consolidarlos toma horas.",
+      "<strong>Stock incierto:</strong> se promete mercancía que ya se vendió a otro cliente esa misma mañana.",
+      "<strong>Provincias sin vendedor:</strong> los clientes de otras ciudades dependen de fotos sueltas y audios para hacer su pedido.",
+    ],
+    currencyNote:
+      "Ecuador tiene una ventaja que en otros países se envidia: la economía está dolarizada, así que la lista de precios es un solo número en dólares, sin tasas ni conversiones. Aprovéchalo: publica todos los precios visibles, con la escala de mayoreo a la vista (por unidad, por docena, por caja). El cliente que compara precios entre distribuidoras te incluye en la comparación solo si ve el número; el \"precio por interno\" te deja fuera.",
+    payments: [
+      ["Transferencia bancaria", "El cobro principal (Pichincha, Guayaquil, Produbanco, Pacífico); se confirma el acreditado antes de despachar."],
+      ["Pagos con QR y billeteras", "Crecen rápido entre tiendas y revendedores jóvenes; útiles para montos pequeños."],
+      ["Efectivo contra entrega", "Sigue siendo clave en rutas de barrio y fuera de las ciudades grandes."],
+      ["Cheque", "Todavía presente con clientes empresariales y pedidos grandes a crédito."],
+    ],
+    credit:
+      "El crédito de 15 a 30 días es habitual con micromercados y clientes fijos; con tiendas de barrio el plazo suele ser de una semana, hasta la siguiente visita. El control de cartera es donde más plata se pierde: saber quién debe, cuánto y desde cuándo, sin depender de la memoria del vendedor.",
+    logistics:
+      "En la ciudad se reparte con camión o furgoneta propia por rutas fijas. Para provincias, las distribuidoras ecuatorianas combinan couriers como Servientrega y Tramaco con las encomiendas en buses interprovinciales, que siguen siendo la forma más rápida y barata de mandar un bulto a otra ciudad. Publicar tus días de despacho por zona evita cotizar cada envío a mano.",
+    fiscal:
+      "En Ecuador la factura electrónica del SRI es obligatoria para los negocios con RUC. El catálogo digital no emite comprobantes electrónicos: su trabajo es que el pedido llegue completo y ordenado. El flujo recomendado es recibir el pedido por el catálogo, confirmarlo y emitir la factura en tu sistema de facturación electrónica.",
+    tips: [
+      "<strong>Dale el enlace del catálogo a tus vendedores.</strong> Precios al día y stock real en el teléfono de cada uno, sin listas impresas.",
+      "<strong>Atiende provincias con el mismo catálogo.</strong> El revendedor de Loja o Esmeraldas arma su pedido solo y te lo manda por WhatsApp.",
+      "<strong>Publica la escala por docena y por caja.</strong> En una economía dolarizada, el descuento por volumen claro es tu mejor argumento.",
+      "<strong>Ten tus días de encomienda a la vista.</strong> \"Despachamos a provincias lunes y jueves\" ordena los pedidos y las expectativas.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Ecuador a las tiendas de barrio?",
+        a: "Combinan visitas de vendedores en ruta con pedidos por WhatsApp. La tienda compra semanalmente muchas referencias en pocas unidades, suele pagar por transferencia o en efectivo contra entrega, y valora el crédito corto hasta la siguiente visita. Un catálogo digital permite que la tienda pida entre visitas sin esperar al vendedor.",
+      },
+      {
+        q: "¿Cómo envían mercadería las comercializadoras ecuatorianas a otras provincias?",
+        a: "Con couriers nacionales como Servientrega y Tramaco, y con encomiendas en buses interprovinciales, que suelen ser la opción más rápida y económica para bultos. Lo habitual es fijar días de despacho por zona y cobrar por transferencia antes del envío.",
+      },
+      {
+        q: "¿Un catálogo digital emite la factura electrónica del SRI?",
+        a: "No. CatalogoHoy ordena los pedidos, el stock y los cobros, pero la factura electrónica se emite en tu sistema de facturación autorizado por el SRI. Lo práctico es usar el pedido del catálogo como base para emitir la factura.",
+      },
+    ],
+  },
+
+  // ───────────────────────────── Colombia ─────────────────────────────
+  {
+    name: "Colombia",
+    slug: "colombia",
+    demonymF: "colombianas",
+    metaWord: "comercializadoras",
+    currency: "pesos colombianos",
+    coverImage: "/blog/compras-bolsas.jpg",
+    bodyImage: "/blog/equipo-computadora.jpg",
+    metaDescription:
+      "Cómo venden al mayor las comercializadoras en Colombia: tiendas de barrio, San Victorino y El Hueco, Nequi, crédito, transportadoras y factura DIAN.",
+    excerpt:
+      "Tenderos, San Victorino, El Hueco, Nequi y transportadoras: así venden al por mayor las comercializadoras colombianas y cómo ordenarlo con un catálogo.",
+    keyPoints: [
+      "El canal tradicional (tiendas de barrio, droguerías, misceláneas) sigue siendo el gran cliente de las comercializadoras colombianas.",
+      "San Victorino en Bogotá y El Hueco en Medellín son las vitrinas mayoristas del país; el revendedor compra ahí y cada vez más por WhatsApp.",
+      "Nequi, Daviplata y la transferencia Bancolombia dominan los cobros; los pagos inmediatos interoperables ganan terreno.",
+      "Servientrega, Interrapidísimo, Coordinadora y Envía mueven los pedidos a otras ciudades; la contraentrega sigue pesando con clientes nuevos.",
+      "La factura electrónica DIAN es obligatoria: el catálogo ordena el pedido, tu sistema factura.",
+    ],
+    intro: [
+      "Para entender <strong>cómo venden las comercializadoras en Colombia</strong> hay que pensar en el tendero: cientos de miles de tiendas de barrio que compran cada semana, que reciben al vendedor en la puerta y que cada vez más piden por WhatsApp entre visita y visita. A eso se suman los revendedores que se abastecen en San Victorino o en El Hueco y venden en redes a todo el país.",
+      "En esta guía vemos a quién le venden las comercializadoras y distribuidoras colombianas, cómo cobran y fían, cómo despachan a otras ciudades y qué cambia cuando la lista de precios se convierte en un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "Bogotá tiene en San Victorino y sus alrededores el gran centro mayorista de ropa, bazar, juguetería y temporada; Medellín tiene El Hueco; Cali, Barranquilla y Bucaramanga tienen sus propias zonas de bodegas y mayoristas. Para alimentos, las centrales de abastos como Corabastos marcan el ritmo.",
+      "Una comercializadora típica trabaja con preventa: el vendedor visita al tendero, toma el pedido y al día siguiente pasa el camión a entregar. En paralelo, el WhatsApp de la empresa recibe pedidos de clientes fijos, revendedores de otras ciudades y tenderos que se quedaron sin algo a mitad de semana.",
+    ],
+    buyers: [
+      ["Tiendas de barrio", "Pedido semanal por preventa, muchas referencias en pocas unidades, pago contra entrega o fiado corto."],
+      ["Droguerías y misceláneas", "Catálogo largo, reposición frecuente y necesidad de saber qué hay disponible."],
+      ["Revendedores por redes", "Compran por docena o por paquete para revender por Instagram, TikTok y WhatsApp en todo el país."],
+      ["Minimercados y autoservicios", "Pedidos grandes, factura electrónica y plazo de pago negociado."],
+    ],
+    pains: [
+      "<strong>Pedidos entre visitas que se pierden:</strong> el tendero escribe un miércoles y el mensaje queda enterrado en el chat del vendedor.",
+      "<strong>Precios distintos según el vendedor:</strong> cada uno maneja su versión de la lista y los descuentos se negocian caso por caso.",
+      "<strong>El revendedor de otra ciudad que pide por fotos:</strong> veinte capturas, cuarenta mensajes y un pedido que hay que reconstruir a mano.",
+      "<strong>Cartera desordenada:</strong> el fiado se anota en la libreta y nadie sabe bien quién debe qué.",
+    ],
+    currencyNote:
+      "Los precios van en pesos colombianos y conviene escribirlos completos y claros (\"$25.000\"), con la escala de mayoreo visible: por unidad, por docena, por paquete. El comprador colombiano compara mucho entre proveedores; si tu precio no está a la vista, la comparación se hace sin ti.",
+    payments: [
+      ["Nequi y Daviplata", "Los más usados por tenderos y revendedores para pagos pequeños y medianos."],
+      ["Transferencia Bancolombia y otros bancos", "Para montos mayores y clientes empresariales."],
+      ["Pagos inmediatos entre bancos", "Cada vez más negocios aceptan transferencias inmediatas interoperables por llave."],
+      ["Contraentrega y efectivo", "Fuerte en la ruta de barrio y con revendedores nuevos que aún no confían."],
+    ],
+    credit:
+      "El fiado es parte de la cultura de la tienda de barrio, y la comercializadora lo replica hacia arriba: crédito de 8, 15 o 30 días según el cliente. Funciona cuando hay reglas claras (cupo por cliente, plazo fijo y cobro en la siguiente visita) y un registro que no dependa de la libreta del vendedor.",
+    logistics:
+      "En la ciudad, camión propio por rutas de preventa. Para otras ciudades, las comercializadoras colombianas trabajan con Servientrega, Interrapidísimo, Coordinadora y Envía para paquetes, y con transportadoras de carga para pedidos grandes. Muchos revendedores piden contraentrega en la primera compra y pasan a pagar por adelantado cuando ya confían.",
+    fiscal:
+      "La factura electrónica de la DIAN es obligatoria para la mayoría de negocios. El catálogo digital no la emite: su trabajo es que el pedido llegue ordenado y con los datos del cliente. El flujo recomendado es recibir el pedido por el catálogo, confirmarlo y facturar en tu software de facturación electrónica.",
+    tips: [
+      "<strong>Usa el catálogo para la preventa.</strong> El vendedor toma el pedido desde el mismo enlace que usan los clientes: un solo precio para todos.",
+      "<strong>Deja que el tendero pida entre visitas.</strong> El pedido del miércoles llega ordenado al WhatsApp y entra en la ruta del día siguiente.",
+      "<strong>Publica la escala por docena y por paquete.</strong> El revendedor calcula su margen solo y redondea hacia arriba.",
+      "<strong>Ofrece contraentrega solo en la primera compra.</strong> Después, pago anticipado por Nequi o transferencia.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las comercializadoras en Colombia a las tiendas de barrio?",
+        a: "Principalmente por preventa: un vendedor visita la tienda, toma el pedido y el camión entrega al día siguiente. El pago suele ser contra entrega o con fiado corto. Cada vez más tenderos piden también por WhatsApp entre visitas, y un catálogo digital permite que ese pedido llegue completo y ordenado.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en Colombia?",
+        a: "Nequi y Daviplata para montos pequeños y medianos, transferencia bancaria para pedidos grandes, transferencias inmediatas entre bancos y efectivo contra entrega en las rutas de barrio. Lo recomendable es publicar los métodos aceptados en el catálogo para que el cliente sepa cómo pagar antes de pedir.",
+      },
+      {
+        q: "¿El catálogo reemplaza la factura electrónica DIAN?",
+        a: "No. CatalogoHoy ordena pedidos, stock y cobros, pero la factura electrónica se emite en tu software de facturación habilitado ante la DIAN. El pedido del catálogo sirve como base para facturar sin volver a transcribir nada.",
+      },
+    ],
+  },
+
+  // ───────────────────────────── México ─────────────────────────────
+  {
+    name: "México",
+    slug: "mexico",
+    demonymF: "mexicanas",
+    metaWord: "comercializadoras",
+    currency: "pesos mexicanos",
+    coverImage: "/blog/etiquetas-oferta.jpg",
+    bodyImage: "/blog/cobro-tarjeta.jpg",
+    metaDescription:
+      "Cómo venden las comercializadoras en México: mayoreo y medio mayoreo, tienditas, SPEI y depósitos en OXXO, crédito, paqueterías y factura CFDI.",
+    excerpt:
+      "Mayoreo, medio mayoreo, tienditas y revendedoras: así venden las comercializadoras mexicanas por WhatsApp y cómo ordenarlo con un catálogo.",
+    keyPoints: [
+      "Las comercializadoras mexicanas manejan tres precios: menudeo, medio mayoreo y mayoreo. La escala tiene que estar a la vista.",
+      "Abarroteras, tienditas, misceláneas y revendedoras por catálogo son los grandes compradores, y cada vez piden más por WhatsApp.",
+      "SPEI, depósitos en OXXO, Mercado Pago y efectivo cubren casi todos los cobros.",
+      "Las paqueterías (Estafeta, DHL, FedEx y otras) llevan los pedidos al interior; los fletes resuelven los pedidos grandes.",
+      "Muchos clientes piden factura CFDI: el catálogo ordena el pedido y tu sistema factura.",
+    ],
+    intro: [
+      "Para entender <strong>cómo venden las comercializadoras en México</strong> hay que aprender un idioma propio: menudeo, medio mayoreo y mayoreo. Cada cliente compra en un escalón distinto, y la comercializadora que deja clara su escala vende más rápido que la que contesta \"¿cuántas piezas vas a querer?\" en cada chat. México es además el mercado de comercio por WhatsApp más grande de habla hispana: tienditas, revendedoras y negocios de todo el país piden por mensaje.",
+      "En esta guía vemos a quién le venden las comercializadoras y distribuidoras mexicanas, cómo manejan los precios por volumen, cómo cobran y dan crédito, cómo envían al interior y qué cambia con un catálogo digital que recibe pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "La Central de Abasto y el Centro Histórico de la Ciudad de México, el centro de Guadalajara y los mercados mayoristas de Monterrey y Puebla son puntos de referencia del mayoreo. Desde ahí se abastecen abarroteras, tienditas de la esquina, papelerías, estéticas y miles de revendedoras que venden por catálogo o en redes.",
+      "La comercializadora mexicana suele vender en dos frentes: el local o bodega, donde el cliente llega a surtirse, y el WhatsApp, donde llegan pedidos de clientes fijos y de revendedores de otros estados. Muchas trabajan también con agentes de ventas o vendedores por comisión que levantan pedidos en su zona.",
+    ],
+    buyers: [
+      ["Tienditas, abarrotes y misceláneas", "Surten cada semana; compran por caja o por paquete y valoran la entrega en su local."],
+      ["Revendedoras y vendedoras por catálogo", "Compran medio mayoreo para revender a su red; necesitan fotos y precios que puedan compartir."],
+      ["Papelerías, estéticas y negocios de rubro", "Catálogo largo y reposición frecuente de muchas referencias."],
+      ["Clientes de otros estados", "Piden por WhatsApp, pagan por SPEI o depósito y reciben por paquetería."],
+    ],
+    pains: [
+      "<strong>\"¿Cuánto es el mayoreo?\":</strong> la pregunta que llega cien veces al día y que siempre tiene la misma respuesta.",
+      "<strong>Comprobantes de depósito por verificar:</strong> fotos de tickets de OXXO y capturas de SPEI que hay que cruzar con el banco.",
+      "<strong>Pedidos de revendedoras en desorden:</strong> \"de este modelo 3, del otro 2 en rosa, ¿tienes el de la foto?\".",
+      "<strong>Agentes con precios distintos:</strong> cada vendedor maneja su lista y su descuento.",
+    ],
+    currencyNote:
+      "Los precios van en pesos mexicanos y la clave es publicar la escala completa: precio de menudeo, de medio mayoreo (por ejemplo, desde 6 piezas) y de mayoreo (desde 12 o desde una caja). Cuando la revendedora ve que con dos piezas más baja al siguiente escalón, redondea para arriba sola. En CatalogoHoy configuras esos rangos en cada producto y el carrito aplica el precio correcto según la cantidad.",
+    payments: [
+      ["Transferencia SPEI", "Inmediata entre bancos, la más usada con clientes fijos y pedidos grandes."],
+      ["Depósito en OXXO y tiendas de conveniencia", "Imprescindible para clientes sin cuenta bancaria o de otros estados."],
+      ["Mercado Pago y links de pago", "Para cobrar con tarjeta sin terminal propia."],
+      ["Efectivo", "En la bodega, en ruta y en entregas locales."],
+    ],
+    credit:
+      "El crédito a 15 o 30 días es común con abarroteras y negocios establecidos; con revendedoras lo normal es pago anticipado. El error clásico es dar crédito a un cliente nuevo por un pedido grande: las comercializadoras que cuidan su flujo exigen dos o tres compras pagadas antes de abrir una línea de crédito.",
+    logistics:
+      "En la zona metropolitana, reparto propio o entregas en punto de encuentro. Al interior, paqueterías como Estafeta, DHL, FedEx y otras con guías prepagadas para paquetes, y fletes o líneas de carga para pedidos grandes. Muchas comercializadoras ofrecen \"envío gratis a partir de cierto monto\" para subir el ticket promedio.",
+    fiscal:
+      "Muchos clientes de una comercializadora mexicana piden factura CFDI del SAT. El catálogo digital no timbra facturas: su trabajo es que el pedido llegue completo, con los datos del cliente. Lo recomendado es recibir el pedido por el catálogo, confirmarlo y facturar en tu sistema o portal de facturación.",
+    tips: [
+      "<strong>Publica la escala menudeo / medio mayoreo / mayoreo.</strong> Responde la pregunta más repetida antes de que la hagan.",
+      "<strong>Dale a cada agente su propio enlace.</strong> El pedido le llega a él, queda atribuido y la comisión se calcula sola.",
+      "<strong>Pide el comprobante desde el pedido.</strong> Que el cliente sepa cómo pagar (SPEI, OXXO) antes de confirmar.",
+      "<strong>Usa \"envío gratis desde $X\".</strong> Es la palanca más simple para que el pedido promedio suba.",
+    ],
+    faqs: [
+      {
+        q: "¿Qué es el medio mayoreo y cómo se publica en un catálogo?",
+        a: "El medio mayoreo es un escalón de precio intermedio entre el menudeo (pieza suelta) y el mayoreo (caja o volumen alto), pensado para revendedoras y negocios pequeños. En un catálogo digital se publica como precio por rango de cantidad: por ejemplo, de 1 a 5 piezas un precio, de 6 a 11 otro y desde 12 el de mayoreo.",
+      },
+      {
+        q: "¿Cómo cobran las comercializadoras en México a clientes de otros estados?",
+        a: "Principalmente por transferencia SPEI y depósito en OXXO o tiendas de conveniencia, con pago antes del envío. Los links de pago de Mercado Pago sirven para cobrar con tarjeta. El envío sale por paquetería con guía prepagada una vez confirmado el pago.",
+      },
+      {
+        q: "¿El catálogo digital emite facturas CFDI?",
+        a: "No. CatalogoHoy ordena pedidos, stock y cobros, pero la factura CFDI se timbra en tu sistema de facturación o en el portal del SAT. El pedido del catálogo, con los datos del cliente, sirve como base para facturar.",
+      },
+    ],
+  },
+
+  // ───────────────────────────── Argentina ─────────────────────────────
+  {
+    name: "Argentina",
+    slug: "argentina",
+    demonymF: "argentinas",
+    metaWord: "comercializadoras",
+    currency: "pesos argentinos",
+    coverImage: "/blog/rack-ropa.jpg",
+    bodyImage: "/blog/tablet-catalogo.jpg",
+    metaDescription:
+      "Cómo venden al por mayor las comercializadoras en Argentina: almacenes y kioscos, Once y Flores, listas que cambian, Mercado Pago, cheques y expresos.",
+    excerpt:
+      "Almacenes, kioscos, Once, Flores y listas de precios que se actualizan seguido: así venden las comercializadoras argentinas y cómo ordenarlo con un catálogo.",
+    keyPoints: [
+      "Las comercializadoras argentinas abastecen almacenes, kioscos, autoservicios, dietéticas y revendedores de todo el país, con WhatsApp como canal principal de pedidos.",
+      "Once y Flores (Avellaneda) en Buenos Aires son las grandes zonas mayoristas de ropa, bazar y accesorios.",
+      "Las listas de precios cambian seguido: un catálogo que se actualiza en el mismo enlace evita reenviar listas y discutir precios viejos.",
+      "Transferencia por alias o CVU, Mercado Pago y efectivo cubren el día a día; el cheque electrónico pesa en las ventas a plazo.",
+      "Los expresos y transportes de carga llevan la mercadería al interior; Andreani, OCA y Correo Argentino resuelven los paquetes.",
+    ],
+    intro: [
+      "Para entender <strong>cómo venden las comercializadoras en Argentina</strong> hay que mirar dos cosas: la lista de precios, que se actualiza más seguido que en casi cualquier otro país de la región, y el WhatsApp, por donde entran los pedidos de almacenes, kioscos y revendedores de todo el país. La comercializadora argentina que vende bien no es la que tiene la lista más linda, sino la que tiene la lista al día y responde rápido.",
+      "En esta guía vemos a quién le venden las comercializadoras y distribuidoras argentinas, cómo manejan los cambios de precio, cómo cobran y venden a plazo, cómo despachan al interior y qué cambia cuando la lista se convierte en un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "En la Ciudad de Buenos Aires, Once concentra el mayorista de bazar, textil, juguetería y regalería, y la avenida Avellaneda en Flores es la referencia de la indumentaria al por mayor. Rosario, Córdoba, Mendoza y Tucumán tienen sus propios distribuidores que abastecen a sus regiones.",
+      "La rutina de una comercializadora: el cliente pide la lista por WhatsApp, recibe un PDF o un Excel, arma el pedido a mano en un mensaje larguísimo, alguien lo transcribe, se confirma stock, se pasa el total y el cliente transfiere. Para el interior, la mercadería sale por expreso o transporte. Muchas comercializadoras tienen además viajantes que visitan clientes en su zona.",
+    ],
+    buyers: [
+      ["Almacenes y autoservicios", "Reposición semanal de muchas referencias, sensibles a cada cambio de lista."],
+      ["Kioscos y maxikioscos", "Pedidos frecuentes y chicos, muy dependientes de la entrega rápida."],
+      ["Revendedores y emprendedores por redes", "Compran por curva o por pack para revender por Instagram y WhatsApp."],
+      ["Dietéticas, ferreterías y comercios de rubro", "Catálogo largo, necesitan saber qué hay antes de pedir."],
+    ],
+    pains: [
+      "<strong>La lista vieja que circula:</strong> mandaste la lista hace tres semanas y el cliente pide con esos precios.",
+      "<strong>Rehacer el PDF con cada aumento:</strong> horas de diseño y reenvío cada vez que cambian los costos.",
+      "<strong>Pedidos en un solo mensaje eterno:</strong> \"3 del 104, 6 del 210 en negro, 2 cajas del 55\" que hay que interpretar código por código.",
+      "<strong>Cobros por conciliar:</strong> transferencias de distintos alias y CVU que hay que cruzar con cada pedido.",
+    ],
+    currencyNote:
+      "Los precios van en pesos argentinos y la clave es la velocidad de actualización. Con un catálogo online no rehaces ningún PDF: aplicas un ajuste por porcentaje a una categoría entera (o a todo el catálogo) y el mismo enlace queda al día para todos tus clientes. En CatalogoHoy el ajuste masivo de precios por categoría hace exactamente eso en un par de minutos, y el cliente siempre pide con la lista vigente.",
+    payments: [
+      ["Transferencia por alias, CBU o CVU", "Inmediata y sin comisión entre cuentas, la más usada con clientes fijos."],
+      ["Mercado Pago", "Link de pago, QR y dinero en cuenta; útil para cobrar con tarjeta."],
+      ["Efectivo", "En el local mayorista y en entregas presenciales."],
+      ["Cheque electrónico", "Habitual en ventas a plazo con comercios establecidos."],
+    ],
+    credit:
+      "La venta a plazo existe, pero en un contexto de precios que cambian, cada día de plazo tiene un costo. Las comercializadoras que cuidan su margen dan plazos cortos, piden cheque o fijan condiciones claras (\"precio contado\" y \"precio a 30 días\") y solo abren cuenta corriente a clientes con historial de compras pagadas.",
+    logistics:
+      "En AMBA, reparto propio, moto-mensajería o retiro en el local. Para el interior, los expresos y transportes de carga son la forma habitual de mandar bultos; para paquetes, Andreani, OCA y Correo Argentino. Lo práctico es que el cliente elija en el pedido su transporte de confianza y el costo del envío quede claro desde el principio.",
+    fiscal:
+      "Muchos clientes de una comercializadora piden factura electrónica de ARCA (ex AFIP), A o B según su condición. El catálogo digital no emite facturas: su trabajo es que el pedido llegue completo y con los datos del cliente. Lo recomendado es recibir el pedido por el catálogo, confirmarlo y facturar en tu sistema habitual.",
+    tips: [
+      "<strong>Reemplaza el PDF por un enlace.</strong> El cliente siempre ve la lista vigente; tú dejas de reenviar archivos.",
+      "<strong>Aplica los aumentos por categoría.</strong> Un porcentaje a toda la línea en lugar de editar producto por producto.",
+      "<strong>Usa códigos y fotos en el catálogo.</strong> El cliente elige con la foto y el pedido llega con el nombre correcto, no con un número suelto.",
+      "<strong>Deja que el cliente indique su expreso en el pedido.</strong> Menos mensajes de ida y vuelta al despachar al interior.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo actualizan los precios las comercializadoras argentinas sin reenviar la lista?",
+        a: "Con un catálogo online en lugar de un PDF: el precio se cambia una vez y el mismo enlace queda actualizado para todos los clientes. En CatalogoHoy se puede aplicar un ajuste por porcentaje a una categoría completa, de modo que un aumento de costos se traslada a toda la línea en minutos.",
+      },
+      {
+        q: "¿Dónde se compra al por mayor en Buenos Aires?",
+        a: "Las zonas más conocidas son Once, para bazar, textil, juguetería y regalería, y la avenida Avellaneda en Flores, para indumentaria. Muchas de esas comercializadoras también venden por WhatsApp y envían al interior por expreso o transporte.",
+      },
+      {
+        q: "¿Qué medios de pago usan los mayoristas en Argentina?",
+        a: "Transferencia por alias, CBU o CVU para la mayoría de las ventas, Mercado Pago para cobrar con tarjeta o QR, efectivo en el local y cheque electrónico en las ventas a plazo. Conviene publicar los medios aceptados en el catálogo para que el cliente los conozca antes de pedir.",
+      },
+    ],
+  },
+
+  // ───────────────────────────── Perú ─────────────────────────────
+  {
+    name: "Perú",
+    slug: "peru",
+    demonymF: "peruanas",
+    metaWord: "comercializadoras",
+    currency: "soles",
+    coverImage: "/blog/cliente-compras.jpg",
+    bodyImage: "/blog/bolsas-regalo.jpg",
+    metaDescription:
+      "Cómo venden al por mayor las comercializadoras en Perú: bodegas, Gamarra y Mesa Redonda, Yape y Plin, envíos a provincia por agencia y comprobantes SUNAT.",
+    excerpt:
+      "Bodegas, Gamarra, Mesa Redonda, Yape y envíos por agencia: así venden las comercializadoras peruanas y cómo ordenar la venta con un catálogo.",
+    keyPoints: [
+      "La bodega es el gran cliente de las comercializadoras peruanas, junto con minimarkets, puestos de mercado y revendedores de provincia.",
+      "Gamarra y Mesa Redonda en Lima son los centros mayoristas de textil, bazar y temporada; el revendedor compra ahí y cada vez más por WhatsApp.",
+      "Yape y Plin dominan los cobros pequeños y medianos; la transferencia y el depósito cubren los pedidos grandes.",
+      "Las agencias de transporte (Shalom, Olva, Marvisur y otras) llevan la mercadería a provincia con pago previo o en agencia.",
+      "La boleta y la factura electrónica de SUNAT se emiten en tu sistema; el catálogo ordena el pedido.",
+    ],
+    intro: [
+      "Para entender <strong>cómo venden las comercializadoras en Perú</strong> hay que empezar por la bodega: el negocio de barrio que está en cada esquina del país y que se abastece varias veces por semana. Detrás de ella hay distribuidores, mayoristas de mercado y comercializadoras que venden por ruta, por mostrador y, cada vez más, por WhatsApp con cobro por Yape.",
+      "En esta guía vemos a quién le venden las comercializadoras y distribuidoras peruanas, cómo cobran, cómo envían a provincia y qué cambia cuando la lista de precios pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "En Lima, Gamarra concentra el comercio textil al por mayor; Mesa Redonda y el Mercado Central, el bazar, la juguetería y los productos de temporada; y el Gran Mercado Mayorista abastece de alimentos a la ciudad. Arequipa, Trujillo, Chiclayo y Huancayo tienen sus propios centros mayoristas para el sur, el norte y el centro.",
+      "La venta de una comercializadora combina mostrador (el cliente llega, elige y se lleva), ruta (el vendedor visita bodegas y minimarkets) y WhatsApp (el revendedor de provincia pide por fotos, paga por Yape o depósito y recibe por agencia). Ese tercer frente es el que más crece y el que más desorden genera.",
+    ],
+    buyers: [
+      ["Bodegas", "Reposición frecuente de muchas referencias en pocas unidades; pagan por Yape o en efectivo."],
+      ["Minimarkets y puestos de mercado", "Pedidos más grandes, algunos con factura y crédito corto."],
+      ["Revendedores de provincia", "Piden por WhatsApp, pagan antes y reciben por agencia de transporte."],
+      ["Emprendedores por redes", "Compran por docena o por serie para revender por Instagram, TikTok y WhatsApp."],
+    ],
+    pains: [
+      "<strong>El pedido por fotos:</strong> el revendedor manda veinte capturas de la mercadería y hay que reconstruir el pedido a mano.",
+      "<strong>Yapes por verificar:</strong> decenas de capturas al día que hay que cruzar con la cuenta antes de despachar.",
+      "<strong>El precio \"por interno\":</strong> el comprador peruano compara mucho, y quien no publica el precio queda fuera.",
+      "<strong>Mercadería que ya no hay:</strong> se ofrece por WhatsApp algo que se vendió en el mostrador esa misma mañana.",
+    ],
+    currencyNote:
+      "Los precios van en soles (S/) y conviene publicarlos completos, con la escala por cantidad: por unidad, por docena, por serie o por caja. El comprador peruano compara entre varios proveedores antes de decidir; con el precio visible entras en esa comparación, y con la escala a la vista el cliente ve cuánto ahorra si lleva más.",
+    payments: [
+      ["Yape", "El método más usado del país para pagos pequeños y medianos, prácticamente universal."],
+      ["Plin", "La alternativa interbancaria; muchas comercializadoras aceptan ambos."],
+      ["Transferencia y depósito", "BCP, Interbank, BBVA y otros, para pedidos grandes y clientes de provincia."],
+      ["Efectivo", "En mostrador y en la ruta de bodegas."],
+    ],
+    credit:
+      "Con bodegas y minimarkets fijos se da crédito corto, de una semana o hasta la siguiente visita. Con revendedores de provincia lo normal es pago adelantado antes de enviar a la agencia. Llevar el control de quién debe qué, sin depender del cuaderno, es lo que separa a la comercializadora ordenada de la que pierde plata en cobranzas.",
+    logistics:
+      "En Lima, reparto propio, motorizados o retiro en el local. A provincia, las agencias de transporte de carga como Shalom, Olva Courier, Marvisur y otras son el estándar: el cliente indica la agencia y la sede de destino, paga antes o en agencia, y recoge su encomienda. Publicar tus agencias habituales y días de envío ahorra muchos mensajes.",
+    fiscal:
+      "La boleta y la factura electrónica de SUNAT son obligatorias para los negocios formales. El catálogo digital no emite comprobantes: su trabajo es que el pedido llegue completo y con los datos del cliente (incluido el RUC si pide factura). Lo recomendado es recibir el pedido por el catálogo, confirmarlo y emitir el comprobante en tu sistema.",
+    tips: [
+      "<strong>Publica la escala por docena y por serie.</strong> El revendedor calcula su margen sin preguntar.",
+      "<strong>Pon tus métodos de pago en el catálogo.</strong> Yape, Plin y cuenta bancaria visibles antes de que el cliente confirme.",
+      "<strong>Pide la agencia y la sede en el pedido.</strong> Los envíos a provincia salen sin ida y vuelta.",
+      "<strong>Un solo inventario para mostrador y WhatsApp.</strong> Si se vende en tienda, deja de ofrecerse por chat automáticamente.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo envían mercadería las comercializadoras peruanas a provincia?",
+        a: "Por agencias de transporte de carga como Shalom, Olva Courier o Marvisur. El cliente indica la agencia y la sede de destino, normalmente paga antes por Yape o transferencia, y recoge su encomienda en la agencia. Publicar las agencias y los días de envío en el catálogo ahorra muchas consultas.",
+      },
+      {
+        q: "¿Se puede cobrar con Yape en un catálogo digital?",
+        a: "Sí. En CatalogoHoy configuras Yape, Plin y tus cuentas bancarias como métodos de pago; el cliente los ve al hacer el pedido y paga antes de que despaches. La verificación del pago se hace en tu cuenta, como siempre, pero el pedido ya llega ordenado con el total.",
+      },
+      {
+        q: "¿Dónde compran al por mayor los negocios en Lima?",
+        a: "Gamarra para textil, Mesa Redonda y el Mercado Central para bazar, juguetería y temporada, y el Gran Mercado Mayorista para alimentos. Muchas comercializadoras de esas zonas venden también por WhatsApp a revendedores de todo el país.",
+      },
+    ],
+  },
+
+  // ───────────────────────────── Chile ─────────────────────────────
+  {
+    name: "Chile",
+    slug: "chile",
+    demonymF: "chilenas",
+    metaWord: "comercializadoras",
+    currency: "pesos chilenos",
+    coverImage: "/blog/equipo-computadora.jpg",
+    bodyImage: "/blog/tienda-ropa.jpg",
+    metaDescription:
+      "Cómo venden al por mayor las comercializadoras en Chile: almacenes, Meiggs y Lo Valledor, transferencias, factura SII a 30 días y despachos a regiones.",
+    excerpt:
+      "Almacenes, botillerías, Meiggs y despachos a regiones: así venden las comercializadoras chilenas y cómo ordenar los pedidos con un catálogo digital.",
+    keyPoints: [
+      "Las comercializadoras chilenas venden a almacenes de barrio, minimarkets, botillerías, ferias y revendedores, con WhatsApp como canal de pedidos cada vez más fuerte.",
+      "El barrio Meiggs en Santiago es la referencia del mayorista de bazar, temporada e importados; Lo Valledor, de frutas y verduras.",
+      "La transferencia bancaria es el cobro por defecto; las ventas con factura a 30 días son habituales con clientes formales.",
+      "Chilexpress, Starken y Blue Express llevan los pedidos a regiones; los puntos de retiro abaratan el despacho.",
+      "La factura electrónica del SII se emite en tu sistema; el catálogo ordena el pedido.",
+    ],
+    intro: [
+      "Para entender <strong>cómo venden las comercializadoras en Chile</strong> hay que considerar un cliente exigente y bancarizado: el almacén de barrio o el minimarket que quiere ver precio, stock y costo de despacho antes de decidir, y que paga por transferencia sin problemas si la información está clara. La comercializadora chilena que gana es la que responde con orden, no la que responde más mensajes.",
+      "En esta guía vemos a quién le venden las comercializadoras y distribuidoras chilenas, cómo cobran y dan plazo, cómo despachan a regiones y qué cambia cuando la lista de precios se convierte en un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "En Santiago, el barrio Meiggs concentra el comercio mayorista de bazar, juguetería, artículos de temporada e importados, y Lo Valledor es la gran feria mayorista de frutas y verduras. Valparaíso, Concepción, Temuco y Antofagasta tienen distribuidores propios que cubren sus regiones.",
+      "Una comercializadora típica combina venta en bodega o local, vendedores que visitan clientes y pedidos por WhatsApp y correo. Los clientes formales (minimarkets, empresas, negocios de rubro) compran con factura y plazo; los revendedores y emprendedores pagan por transferencia antes del despacho.",
+    ],
+    buyers: [
+      ["Almacenes de barrio y minimarkets", "Reposición semanal, piden factura y valoran el despacho a domicilio."],
+      ["Botillerías y negocios de rubro", "Catálogo largo, necesitan stock confirmado antes de pedir."],
+      ["Feriantes y revendedores", "Compran por bulto o por pack, pagan contado y retiran o reciben en el día."],
+      ["Clientes de regiones", "Piden a distancia, pagan por transferencia y reciben por courier o en sucursal."],
+    ],
+    pains: [
+      "<strong>Cotizaciones a mano:</strong> cada cliente pide una cotización con precios, despacho y plazo que alguien arma uno por uno.",
+      "<strong>Stock por confirmar:</strong> el cliente quiere saber si hay antes de pagar, y la respuesta depende de ir a la bodega.",
+      "<strong>Despachos a regiones sin tarifa clara:</strong> cada envío se cotiza aparte y el pedido se enfría.",
+      "<strong>Pedidos repartidos entre WhatsApp, correo y teléfono:</strong> consolidarlos al final del día toma horas.",
+    ],
+    currencyNote:
+      "Los precios van en pesos chilenos, sin decimales, y conviene indicar si incluyen IVA: el cliente formal lo pregunta siempre. Publica la escala por volumen (por unidad, por pack, por caja) y el costo de despacho por zona: el comprador chileno espera claridad total antes de decidir, y la comercializadora que se la da cierra más rápido.",
+    payments: [
+      ["Transferencia bancaria", "Inmediata y gratuita, el método por defecto entre negocios."],
+      ["Links de pago y tarjeta", "Para cobrar con débito o crédito sin terminal física."],
+      ["Billeteras digitales", "Populares entre emprendedores y compradores jóvenes."],
+      ["Factura a plazo", "Habitual con clientes formales: pago a 30 días contra factura."],
+    ],
+    credit:
+      "Con clientes formales, la venta con factura a 30 días es una práctica habitual. Para que no se convierta en un problema de flujo, las comercializadoras ordenadas fijan cupos por cliente, abren plazo solo a quien ya compró y pagó, y piden pago anticipado a los clientes nuevos.",
+    logistics:
+      "En Santiago, despacho propio por comunas o retiro en bodega. A regiones, Chilexpress, Starken y Blue Express cubren casi todo el territorio, y el retiro en sucursal abarata el costo para el cliente. Publicar tarifas o zonas de despacho evita cotizar cada envío a mano.",
+    fiscal:
+      "En Chile la factura y la boleta electrónicas del SII son la norma. El catálogo digital no las emite: su trabajo es que el pedido llegue completo, con los datos del cliente (incluido el RUT si pide factura). Lo recomendado es recibir el pedido por el catálogo, confirmarlo y emitir el documento en tu sistema de facturación.",
+    tips: [
+      "<strong>Indica si tus precios incluyen IVA.</strong> Te ahorras la primera pregunta de cada cliente formal.",
+      "<strong>Publica tarifas de despacho por zona.</strong> El cliente de regiones decide sin esperar una cotización.",
+      "<strong>Deja que el cliente arme su cotización.</strong> El pedido del catálogo, con cantidades y total, sirve como cotización formal.",
+      "<strong>Ten un solo inventario para bodega y WhatsApp.</strong> Lo que se vende en el local deja de ofrecerse en línea.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las comercializadoras en Chile a almacenes y minimarkets?",
+        a: "Combinan vendedores que visitan clientes con pedidos por WhatsApp, correo o teléfono. Los clientes formales suelen comprar con factura y pago a 30 días, y reciben despacho a domicilio. Un catálogo digital permite que el almacén arme su pedido con precios y stock al día, sin esperar cotización.",
+      },
+      {
+        q: "¿Cómo despachan a regiones las comercializadoras chilenas?",
+        a: "Por couriers como Chilexpress, Starken y Blue Express, con entrega a domicilio o retiro en sucursal, que suele ser más barato. Lo habitual es cobrar por transferencia antes del despacho y publicar las tarifas por zona para que el cliente conozca el costo total desde el principio.",
+      },
+      {
+        q: "¿El catálogo digital emite facturas del SII?",
+        a: "No. CatalogoHoy ordena pedidos, stock y cobros, pero la factura electrónica se emite en tu sistema de facturación o en el portal del SII. El pedido del catálogo sirve como base para emitirla sin volver a transcribir nada.",
+      },
+    ],
+  },
+
+  // ───────────────────────── República Dominicana ─────────────────────────
+  {
+    name: "República Dominicana",
+    slug: "republica-dominicana",
+    demonymF: "dominicanas",
+    metaWord: "distribuidoras",
+    currency: "pesos dominicanos",
+    coverImage: "/blog/emprendedora.jpg",
+    bodyImage: "/blog/vendedor-mostrador.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en República Dominicana: colmados, la avenida Duarte, transferencias, crédito al colmadero y comprobantes fiscales DGII.",
+    excerpt:
+      "Colmados, la avenida Duarte, rutas de preventa y pedidos por WhatsApp: así venden las distribuidoras dominicanas y cómo ordenarlo con un catálogo.",
+    keyPoints: [
+      "El colmado es el gran cliente de las distribuidoras dominicanas: compra varias veces por semana, a crédito corto y cada vez más por WhatsApp.",
+      "La avenida Duarte en Santo Domingo y los mayoristas de Santiago abastecen a colmados, salones, ferreterías y revendedores de todo el país.",
+      "Transferencia bancaria, depósito y efectivo contra entrega cubren casi todos los cobros.",
+      "El crédito al colmadero hasta la próxima visita es la norma; el control de cartera es donde se gana o se pierde.",
+      "Los comprobantes fiscales de la DGII se emiten en tu sistema; el catálogo ordena el pedido.",
+    ],
+    intro: [
+      "Para entender <strong>cómo venden las distribuidoras en República Dominicana</strong> hay que entrar a un colmado: el negocio de barrio que vende de todo, que fía a sus clientes y que se reabastece varias veces por semana. Detrás de cada colmado hay distribuidoras y comercializadoras que venden por ruta, por mostrador y cada vez más por WhatsApp.",
+      "En esta guía vemos a quién le venden las distribuidoras y comercializadoras dominicanas, cómo cobran y dan crédito, cómo reparten y qué cambia cuando la lista de precios se convierte en un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "En Santo Domingo, la avenida Duarte y sus alrededores son el gran centro de comercio mayorista y al detalle de ropa, calzado, bazar y mercancía general; Santiago de los Caballeros y San Francisco de Macorís tienen sus propios mayoristas para el Cibao.",
+      "La distribuidora dominicana trabaja con preventa y reparto: el vendedor recorre colmados, toma el pedido y el camión entrega después; en paralelo, el WhatsApp del negocio recibe pedidos de colmaderos que se quedaron sin algo, de salones y de revendedores que venden por Instagram.",
+    ],
+    buyers: [
+      ["Colmados", "Pedidos frecuentes de muchas referencias, crédito corto y entrega en el local."],
+      ["Salones, ferreterías y farmacias", "Catálogo de rubro, reposición regular y necesidad de saber qué hay."],
+      ["Revendedores por Instagram y WhatsApp", "Compran por docena o por paquete para revender en redes."],
+      ["Supermercados pequeños y negocios formales", "Pedidos más grandes, piden comprobante fiscal y plazo."],
+    ],
+    pains: [
+      "<strong>El pedido por nota de voz:</strong> el colmadero dicta el pedido mientras atiende y alguien tiene que transcribirlo.",
+      "<strong>Precios que cambian sin aviso:</strong> el colmadero pide con la lista vieja y el reclamo llega en la entrega.",
+      "<strong>Cartera en la libreta:</strong> quién debe, cuánto y desde cuándo depende de la memoria del vendedor.",
+      "<strong>Mercancía que no hay:</strong> se confirma un pedido y en el almacén faltan cajas.",
+    ],
+    currencyNote:
+      "Los precios van en pesos dominicanos (RD$) y conviene publicarlos visibles con la escala por cantidad: unidad, paquete, caja o fardo. Un catálogo con el precio a la vista responde la pregunta que el colmadero hace en cada pedido y deja la conversación para lo que de verdad importa: cuándo llega y cómo paga.",
+    payments: [
+      ["Transferencia bancaria", "Banreservas, Popular, BHD y otros; la más usada con clientes fijos."],
+      ["Depósito", "Para clientes que no usan banca en línea."],
+      ["Efectivo contra entrega", "El método de confianza en la ruta de colmados."],
+      ["Tarjeta por link de pago", "Útil con clientes de otras ciudades y negocios formales."],
+    ],
+    credit:
+      "El crédito al colmadero hasta la próxima visita (una o dos semanas) es parte del negocio: el colmado fía a sus vecinos y necesita que su proveedor le fíe a él. Funciona cuando hay cupo por cliente, plazo fijo y un registro de pedidos y pagos que no dependa de la libreta del vendedor.",
+    logistics:
+      "En Santo Domingo y Santiago, reparto propio por rutas y entrega en el local del cliente, a veces en motor para pedidos pequeños. Hacia el interior, couriers como Vimenpaq y otros servicios de mensajería, además de las encomiendas en las líneas de autobuses interurbanos. Publicar tus días de ruta por sector ahorra muchas consultas.",
+    fiscal:
+      "Los negocios formales necesitan comprobantes fiscales (NCF o e-CF) según las normas de la DGII. El catálogo digital no los emite: su trabajo es que el pedido llegue completo y con los datos del cliente (incluido el RNC si lo pide). Lo recomendado es recibir el pedido por el catálogo, confirmarlo y emitir el comprobante en tu sistema.",
+    tips: [
+      "<strong>Manda el enlace a todos tus colmados.</strong> El pedido de mitad de semana llega escrito y ordenado, no en nota de voz.",
+      "<strong>Publica la escala por caja y por fardo.</strong> El colmadero ve cuánto ahorra si completa la caja.",
+      "<strong>Activa contado y crédito en el pedido.</strong> Que el cliente indique cómo va a pagar desde el principio.",
+      "<strong>Ten tus días de ruta por sector a la vista.</strong> Ordena el reparto y las expectativas del cliente.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras dominicanas a los colmados?",
+        a: "Con preventa y reparto: un vendedor visita el colmado, toma el pedido y el camión entrega después, normalmente con crédito hasta la próxima visita. Cada vez más colmaderos piden también por WhatsApp entre visitas, y un catálogo digital permite que ese pedido llegue escrito, con cantidades y total.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en República Dominicana?",
+        a: "Transferencia bancaria con clientes fijos, depósito para quienes no usan banca en línea, efectivo contra entrega en la ruta de colmados y links de pago con tarjeta para clientes de otras ciudades. Conviene publicar los métodos aceptados en el catálogo para que el cliente los vea antes de pedir.",
+      },
+      {
+        q: "¿El catálogo digital emite comprobantes fiscales de la DGII?",
+        a: "No. CatalogoHoy ordena pedidos, stock y cobros, pero los comprobantes fiscales (NCF o e-CF) se emiten en tu sistema de facturación. El pedido del catálogo, con los datos del cliente, sirve como base para emitirlos.",
+      },
+    ],
+  },
+];
+
+const SHARED_FAQS: BlogFaq[] = [
+  {
+    q: "¿Puedo crear gratis un catálogo para mi comercializadora?",
+    a: "Sí. El plan gratuito de CatalogoHoy incluye 1 catálogo con hasta 10 productos, enlace propio y pedidos por WhatsApp, sin tarjeta de crédito. Sirve para probar la mecánica con tus productos de mayor rotación; los planes pagos amplían productos (100, 500 o ilimitados) y funciones.",
+  },
+  {
+    q: "¿Puedo poner precios distintos según la cantidad que compra el cliente?",
+    a: "Sí. Cada producto puede tener precios al por mayor por rangos de cantidad, por ejemplo un precio por unidad, otro desde 6 y otro desde 12. El catálogo muestra la escala y el carrito aplica el precio correcto automáticamente según la cantidad.",
+  },
+  {
+    q: "¿Cómo cargo una lista de cientos de productos sin hacerlo uno por uno?",
+    a: "Con la importación masiva: subes tu lista en Excel (o un PDF) y la IA de CatalogoHoy reconoce las columnas de nombre, precio, stock y categoría y crea los productos. Después puedes ajustar precios en lote por categoría cuando cambian tus costos.",
+  },
+];
+
+const buildArticle = (c: DistribCountry): BlogArticle => ({
+  slug: `asi-venden-las-comercializadoras-y-distribuidoras-en-${c.slug}-2026`,
+  category: "por-pais",
+  title: `Así venden las comercializadoras y distribuidoras en ${c.name} (2026)`,
+  metaTitle: `Así venden las ${c.metaWord} en ${c.name} 2026`,
+  metaDescription: c.metaDescription,
+  excerpt: c.excerpt,
+  author: "Equipo de CatalogoHoy",
+  date: "2026-12-02",
+  readMinutes: 10,
+  coverTitle: `Así venden en ${c.name}`,
+  coverAccent: `en ${c.name}`,
+  coverTagline: "Comercializadoras y distribuidoras 2026",
+  coverImage: c.coverImage,
+  keyPoints: c.keyPoints,
+  blocks: [
+    { type: "p", html: c.intro[0] },
+    { type: "p", html: c.intro[1] },
+
+    { type: "h2", id: "como-venden", text: `Cómo venden hoy las comercializadoras en ${c.name}` },
+    ...c.howTheySell.map((html) => ({ type: "p" as const, html })),
+
+    { type: "h2", id: "clientes", text: "A quién le venden y cómo compra cada cliente" },
+    {
+      type: "table",
+      headers: ["Cliente", "Cómo compra"],
+      rows: c.buyers.map(([who, how]) => [who, how]),
+    },
+    {
+      type: "p",
+      html: `Cada tipo de cliente compra distinto, pero todos hacen las mismas tres preguntas: <strong>¿a cuánto?, ¿hay?, ¿cuándo me llega?</strong> La comercializadora que responde esas tres cosas sin que nadie tenga que escribir un mensaje es la que se queda con el pedido.`,
+    },
+
+    { type: "h2", id: "problemas", text: `Los problemas de siempre en la venta al mayor en ${c.name}` },
+    { type: "ul", items: c.pains },
+    {
+      type: "p",
+      html: `Todos estos problemas tienen la misma raíz: la información (precios, escala por cantidad, stock, métodos de pago, días de entrega) vive en la cabeza del vendedor o en un archivo que se desactualiza, no en un lugar que el cliente pueda consultar solo. Si hoy trabajas con un PDF, la comparativa <a href="/blog/catalogo-digital/catalogo-pdf-vs-catalogo-online-2026">catálogo PDF vs catálogo online</a> explica por qué se queda corto.`,
+    },
+
+    { type: "h2", id: "precios", text: `Precios en ${c.currency} y escala de mayoreo` },
+    { type: "p", html: c.currencyNote },
+    {
+      type: "table",
+      headers: ["Cantidad", "Precio por unidad", "Qué logra"],
+      rows: [
+        ["1 a 5 unidades", "Precio base", "El cliente prueba sin comprometerse."],
+        ["6 a 11 unidades", "Precio de medio mayoreo", "Empuja a redondear a media docena."],
+        ["12 o más (o por caja)", "Precio de mayoreo", "Sube el ticket y premia al cliente fijo."],
+      ],
+    },
+    {
+      type: "cta",
+      title: `Crea el catálogo de tu comercializadora en ${c.name}`,
+      text: "Escala de precios por cantidad, stock real y pedidos que llegan ordenados a tu WhatsApp. Empieza gratis, sin tarjeta.",
+      button: "Crear mi catálogo gratis",
+    },
+
+    { type: "h2", id: "cobros", text: "Cómo cobran: métodos de pago y crédito" },
+    {
+      type: "table",
+      headers: ["Método", "Uso en la venta al mayor"],
+      rows: c.payments.map(([m, how]) => [m, how]),
+    },
+    { type: "p", html: c.credit },
+    {
+      type: "p",
+      html: `En CatalogoHoy publicas tus métodos de pago en el catálogo para que el cliente sepa cómo pagar <em>antes</em> de confirmar. Si das crédito, puedes activar la opción de <strong>contado y crédito en el checkout</strong>: el cliente elige cómo quiere pagar al hacer el pedido, y puedes exigir un mínimo de compras previas antes de que alguien pueda pedir a crédito. Las ventas a crédito quedan registradas con su saldo, para cobrarlas sin depender de la libreta. Para más ideas sobre cobros, mira la <a href="/blog/ventas-por-whatsapp/como-cobrar-por-whatsapp-metodos-de-pago-2026">guía para cobrar por WhatsApp</a>.`,
+    },
+
+    { type: "h2", id: "logistica", text: "Despacho y logística" },
+    { type: "p", html: c.logistics },
+    {
+      type: "img",
+      src: c.bodyImage,
+      alt: `Comercializadora preparando y despachando pedidos al por mayor en ${c.name}`,
+      caption: "Con zonas y tarifas publicadas, el cliente sabe cuánto paga de envío y cuándo recibe antes de pedir.",
+    },
+    {
+      type: "p",
+      html: "En el catálogo puedes configurar tus zonas y tarifas de envío (o \"a coordinar\" para cotizar por WhatsApp) y, si quieres, que el cliente elija la fecha de entrega en el checkout. El costo se suma solo al pedido y tu ruta se arma con información completa.",
+    },
+
+    { type: "h2", id: "catalogo-digital", text: `Cómo un catálogo digital ordena la venta mayorista en ${c.name}` },
+    {
+      type: "ul",
+      items: [
+        "<strong>Escala por cantidad publicada:</strong> cada producto muestra sus precios por rango y el carrito aplica el correcto. Se acaba la negociación repetida.",
+        "<strong>Pedidos de 40 líneas en un solo mensaje:</strong> el cliente arma su pedido y te llega al WhatsApp con productos, cantidades, total y datos de entrega. Nada que transcribir.",
+        "<strong>Stock que se descuenta solo:</strong> con cada venta (también por variante, si manejas tallas o colores), así no confirmas lo que no tienes.",
+        "<strong>Tu lista de Excel se importa con IA</strong> y los aumentos se aplican en lote por categoría: el mismo enlace queda al día para todos.",
+        "<strong>Cada vendedor con su enlace:</strong> en los planes Pro y Avanzado, cada vendedor tiene un link propio al mismo catálogo; los pedidos que entran por ahí le llegan a él y la comisión se calcula sola.",
+      ],
+    },
+    {
+      type: "p",
+      html: `Todos los pedidos quedan en el panel de órdenes, con su cliente y su historial, y se exportan a Excel para cuadrar la semana. Si además atiendes mostrador, el plan Avanzado suma punto de venta (POS) con el mismo inventario. La guía de <a href="/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026">catálogo digital para mayoristas y distribuidoras</a> entra en detalle en cada función.`,
+    },
+
+    { type: "h2", id: "facturacion", text: "Facturación: lo que el catálogo hace y lo que no" },
+    { type: "p", html: c.fiscal },
+
+    { type: "h2", id: "consejos", text: `4 consejos para comercializadoras en ${c.name}` },
+    { type: "ol", items: c.tips },
+
+    { type: "h2", id: "planes", text: "Qué plan le conviene a una comercializadora" },
+    {
+      type: "table",
+      headers: ["Plan", "Precio", "Productos", "Para quién"],
+      rows: [
+        ["Gratis", "$0 para siempre", "10 productos, 1 catálogo", "Probar la mecánica con tu línea principal."],
+        ["Básico", "$11.99/mes", "100 productos", "Comercializadora con catálogo corto y mucha rotación."],
+        ["Pro", "$19.99/mes", "500 productos, 2 miembros", "La distribuidora típica con varias líneas y vendedores."],
+        ["Avanzado", "$34.99/mes (prueba 7 días)", "Ilimitados, POS, CRM de chats, dominio propio", "Catálogo grande, mostrador y equipo de ventas."],
+      ],
+    },
+    {
+      type: "p",
+      html: "El pago anual tiene 50% de descuento en todos los planes. La comparación completa está en la <a href=\"/pricing\">página de precios</a>.",
+    },
+
+    { type: "h2", id: "empezar", text: "De la lista de precios al primer pedido ordenado" },
+    {
+      type: "ol",
+      items: [
+        "Crea tu cuenta gratis en <a href=\"https://auth.catalogohoy.com/signup\">auth.catalogohoy.com/signup</a> y reserva tu enlace (tucomercializadora.catalogohoy.com).",
+        "Importa tu lista de precios desde Excel o PDF: la IA crea los productos y tú solo revisas.",
+        "Configura la escala por cantidad en tus productos de mayor rotación.",
+        "Carga el stock real, tus métodos de pago y tus zonas de entrega.",
+        "Pasa el enlace a tus vendedores y a tus clientes fijos, y fíjalo en tu WhatsApp Business.",
+        "Cuando alguien pida \"la lista\", responde con el enlace: siempre al día.",
+      ],
+    },
+    {
+      type: "p",
+      html: `Si todavía no tienes catálogo, la <a href="/blog/por-pais/como-crear-un-catalogo-digital-gratis-en-${c.slug}-2026">guía para crear un catálogo digital gratis en ${c.name}</a> cubre lo básico, y la guía de <a href="/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026">catálogo gratis para comercializadoras</a> te lleva paso a paso.`,
+    },
+    {
+      type: "cta",
+      title: "Tu lista de precios, convertida en pedidos",
+      text: `Únete a las comercializadoras de ${c.name} que ya reciben pedidos ordenados por WhatsApp. Gratis para empezar.`,
+      button: "Empezar gratis",
+    },
+  ],
+  faqs: [...c.faqs, ...SHARED_FAQS],
+  sources: [
+    "Normativa pública de facturación electrónica de la autoridad tributaria de cada país",
+    "Adopción de pagos digitales y mensajería en Latinoamérica — reportes públicos de bancos centrales y GSMA",
+  ],
+});
+
+export const DISTRIBUTOR_COUNTRY_ARTICLES: BlogArticle[] = COUNTRIES.map(buildArticle);
