@@ -1,0 +1,236 @@
+/* ─── Tour animado (ProductTour.tsx) ─────────────────────────────────────────
+   Réplica del catálogo real con el tema de Comercializadora DS ("arena":
+   Playfair Display, café #9a5b25, botones outline). Todo dura --tour-dur y se
+   repite. Línea de tiempo (16 s, 1 s = 6,25 %):
+     0-13,5 %  catálogo ........ toque "Ver más" a los 11 %
+     13,5-28,5 detalle ......... toque "Comprar" a los 25 %
+     28,5-43,5 carrito ......... "+" a los 35 %, "Ir a pagar" a los 41 %
+     43,5-72,5 checkout ........ escribe datos, baja, "Envío nacional" 61 %,
+                                 "Transferencia" 65 %, "Realizar pedido" 71 %
+     72,5-100  WhatsApp ........ mensaje 77 %, leído 84 %, respuesta 89 %
+   Si cambias un tiempo, ajusta también `steps` en ProductTour.tsx. */
+
+.tour-section { --tour-dur: 16s; padding: 1rem 1.5rem 4rem; display: grid; justify-items: center; background: white; }
+.tour-stage { position: relative; display: grid; place-items: center; padding-top: 1rem; }
+.tour-stage::before { content: ""; position: absolute; inset: 10% -35%; background: radial-gradient(closest-side, #9a5b2524, transparent); z-index: 0; }
+.tour-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.75rem; max-width: 44rem; }
+.tour-tab { border: 1px solid hsl(var(--border)); border-radius: 999px; padding: .5rem 1.1rem; font-size: .92rem; color: #4b4f63; background: white; transition: background-color .25s, color .25s, border-color .25s; }
+.tour-tab:hover { background: hsl(var(--muted)); }
+.tour-tab[aria-selected="true"] { color: hsl(var(--primary)); border-color: hsl(var(--primary) / .45); background: hsl(var(--primary) / .07); }
+
+/* Teléfono */
+.tour-phone { position: relative; z-index: 1; width: 300px; height: 620px; padding: 10px; border-radius: 48px; background: #15171c; box-shadow: 0 40px 70px -30px #0f172a73, inset 0 0 0 2px #3a3d45; }
+.tour-notch { position: absolute; z-index: 30; top: 19px; left: 50%; width: 80px; height: 22px; margin-left: -40px; border-radius: 999px; background: #15171c; }
+.tour-screen { position: relative; height: 100%; overflow: hidden; border-radius: 39px; background: #f7f1e8; font-size: 10px; color: #3a2a1a; }
+.tour-status { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px 6px; font: 600 11px/1 Inter, sans-serif; color: #111; }
+.tour-status.is-dark { color: white; }
+.tour-status-icons { display: flex; gap: 3px; align-items: flex-end; }
+.tour-status-icons i { display: block; width: 3px; background: currentColor; border-radius: 1px; }
+.tour-status-icons i:nth-child(1) { height: 5px; } .tour-status-icons i:nth-child(2) { height: 7px; } .tour-status-icons i:nth-child(3) { width: 16px; height: 8px; border-radius: 2px; margin-left: 3px; }
+.tour-layer { position: absolute; inset: 0; animation: var(--tour-dur) ease-out infinite; }
+.tour-swap { display: inline-grid; } .tour-swap > * { grid-area: 1 / 1; }
+
+/* Tema de la tienda */
+.tour-store { --st-accent: #9a5b25; --st-bg: #f7f1e8; --st-surface: #fffdf9; --st-text: #3a2a1a; --st-muted: #86735c; --st-border: #eadfcd; font-family: "Playfair Display", Georgia, serif; background: var(--st-bg); color: var(--st-text); }
+
+/* 1 · Catálogo */
+.tour-store-banner { position: relative; height: 104px; background: #10224a; }
+.tour-store-banner .tour-status { position: absolute; inset: 0 0 auto; padding-bottom: 12px; background: linear-gradient(#000000a6, transparent); }
+.tour-store-banner img { width: 100%; height: 100%; object-fit: cover; }
+.tour-store-actions { position: absolute; top: 34px; right: 8px; display: flex; gap: 4px; }
+.tour-store-actions span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: #fffdf9e6; color: var(--st-accent); border: 1px solid var(--st-accent); }
+.tour-store-logo { width: 62px; height: 62px; margin: -31px auto 0; position: relative; border-radius: 999px; border: 3px solid var(--st-surface); background: white; overflow: hidden; box-shadow: 0 2px 8px #0000001f; }
+.tour-store-logo img { width: 100%; height: 100%; object-fit: contain; }
+.tour-store-info { text-align: center; color: var(--st-muted); line-height: 1.5; padding: 4px 12px 0; }
+.tour-store-info b { color: var(--st-accent); font-weight: 500; }
+.tour-store-name { font-size: 15px; color: var(--st-text); line-height: 1.3; }
+.tour-store-about { font-size: 9px; }
+.tour-store-cats { display: flex; align-items: center; gap: 11px; padding: 10px 12px 0; margin-bottom: 8px; white-space: nowrap; overflow: hidden; border-bottom: 1px solid var(--st-border); color: var(--st-text); }
+.tour-store-cats svg { flex: none; margin-bottom: 7px; }
+.tour-store-cats span { padding-bottom: 6px; font-size: 9px; text-transform: uppercase; color: var(--st-muted); border-bottom: 2px solid transparent; }
+.tour-store-cats .is-active { color: var(--st-accent); border-color: var(--st-accent); }
+.tour-store-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 0 9px; }
+.tour-card { padding: 5px; border-radius: 9px; background: var(--st-surface); border: 1px solid var(--st-border); }
+.tour-card-photo { position: relative; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: #eee; }
+.tour-card-photo img { width: 100%; height: 100%; object-fit: cover; }
+.tour-badge { position: absolute; top: 5px; left: 5px; padding: 2px 6px; border-radius: 4px; background: var(--st-accent); color: white; font-size: 8px; }
+.tour-card-name { margin-top: 5px; font-size: 9px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tour-card-tier { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; font-size: 8px; color: var(--st-muted); }
+.tour-card-tier b { font-size: 10px; font-weight: 500; color: var(--st-text); }
+.tour-btn-outline { display: flex; align-items: center; justify-content: center; gap: 4px; height: 21px; margin-top: 5px; border-radius: 999px; border: 1px solid var(--st-accent); color: var(--st-accent); font-size: 9px; }
+.tour-btn-solid { display: inline-flex; align-items: center; gap: 4px; padding: 6px 11px; border-radius: 999px; background: var(--st-accent); color: white; font-size: 9.5px; }
+.tour-cart-pill { position: absolute; right: 12px; bottom: 18px; display: flex; align-items: center; gap: 4px; padding: 8px 13px; border-radius: 999px; background: var(--st-surface); color: var(--st-accent); border: 1px solid var(--st-accent); font-size: 10px; box-shadow: 0 6px 14px -6px #3a2a1a59; }
+
+/* 2 · Detalle del producto */
+.tour-l-product { background: #1d140b80; display: flex; align-items: flex-end; font-family: "Playfair Display", Georgia, serif; color: #3a2a1a; }
+.tour-modal { width: 100%; padding: 12px 12px 22px; border-radius: 20px 20px 0 0; background: #fffdf9; animation: tour-sheet var(--tour-dur) infinite; }
+.tour-modal-photo { position: relative; height: 270px; border-radius: 6px; overflow: hidden; }
+.tour-modal-photo img { width: 100%; height: 100%; object-fit: cover; }
+.tour-modal-close { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: #3a2a1acc; color: white; }
+.tour-modal-thumbs { display: flex; gap: 5px; margin: 7px 0 10px; }
+.tour-modal-thumbs img { width: 30px; height: 30px; border-radius: 5px; object-fit: cover; opacity: .55; }
+.tour-modal-thumbs img:first-child { opacity: 1; outline: 2px solid #9a5b25; outline-offset: 1px; }
+.tour-chip-cat { padding: 2px 7px; border-radius: 999px; background: #f1e9dc; font-size: 7.5px; letter-spacing: .04em; color: #86735c; }
+.tour-modal-name { margin-top: 5px; font-size: 15px; }
+.tour-modal-tiers { margin-top: 10px; padding-top: 9px; border-top: 1px solid #eadfcd; }
+.tour-modal-tiers > small { color: #86735c; font-size: 9px; }
+.tour-tier { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 8px 9px; border: 1px solid #eadfcd; border-radius: 8px; }
+.tour-tier small { display: block; font-size: 8px; color: #86735c; } .tour-tier b { font-size: 12px; font-weight: 500; }
+.tour-tier .tour-btn-solid { --st-accent: #9a5b25; }
+
+/* 3 · Carrito */
+.tour-panel { display: flex; flex-direction: column; background: white; }
+.tour-panel-head { display: flex; align-items: center; gap: 8px; padding: 6px 14px 10px; border-bottom: 1px solid #f0ebe3; font-size: 13px; }
+.tour-panel-head b { font-weight: 500; }
+.tour-panel-head u { margin-left: auto; font-size: 8.5px; color: var(--st-muted); }
+.tour-panel-body { flex: 1; padding: 10px; }
+.tour-cart-item { display: flex; gap: 8px; align-items: center; padding: 7px; border: 1px solid #eee7dc; border-radius: 9px; }
+.tour-cart-item img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+.tour-cart-item > div { flex: 1; line-height: 1.6; }
+.tour-qty { display: flex; align-items: center; gap: 9px; font-size: 11px; }
+.tour-qty i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; border: 1px solid #ddd3c4; font-style: normal; }
+.tour-checkout-btn { display: flex; align-items: center; gap: 9px; margin: 0 10px 20px; padding: 8px 11px; border-radius: 999px; background: var(--st-accent); color: white; font-size: 11px; }
+.tour-checkout-count { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: white; color: var(--st-text); font-size: 9px; }
+.tour-checkout-total { margin-left: auto; font-size: 9.5px; }
+
+/* 4 · Checkout */
+.tour-l-checkout { display: flex; flex-direction: column; }
+.tour-co-head { display: grid; grid-template-columns: 20px 1fr 22px; align-items: center; padding: 4px 14px 8px; text-align: center; }
+.tour-co-head b { font-weight: 500; font-size: 12px; }
+.tour-co-head img { width: 22px; height: 22px; border-radius: 4px; background: white; object-fit: contain; }
+.tour-co-head small { grid-column: 1 / -1; font-size: 9px; margin-top: 2px; }
+.tour-co-viewport { position: relative; flex: 1; overflow: hidden; }
+.tour-co-scroll { padding: 0 10px 20px; display: flex; flex-direction: column; gap: 7px; animation: tour-co-scroll var(--tour-dur) infinite; }
+.tour-co-card { padding: 9px 10px; border-radius: 9px; background: var(--st-surface); }
+.tour-co-card h4 { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 500; margin-bottom: 6px; }
+.tour-co-card h4 small { font-size: 8px; color: var(--st-muted); }
+.tour-co-card em, .tour-co-card label em { color: #dc2626; font-style: normal; }
+.tour-co-card label { display: block; font-size: 8px; margin: 5px 0 3px; }
+.tour-input { display: block; padding: 7px 9px; border: 1px solid #cfc5b6; border-radius: 6px; font-size: 10px; background: white; min-height: 26px; }
+.tour-phone-row { display: grid; grid-template-columns: 62px 1fr; gap: 5px; }
+.tour-typed { display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom; width: 0; }
+.tour-typed { animation: tour-type-1 var(--tour-dur) infinite steps(13); }
+.tour-typed-2 { animation-name: tour-type-2; animation-timing-function: steps(9); }
+.tour-co-item { display: flex; align-items: center; gap: 7px; } .tour-co-item img { width: 34px; height: 34px; border-radius: 5px; object-fit: cover; }
+.tour-co-item span { flex: 1; line-height: 1.5; }
+.tour-option { display: flex; align-items: center; gap: 7px; margin-top: 5px; padding: 8px 9px; border: 1px solid var(--st-border); border-radius: 7px; background: white; font-size: 9.5px; }
+.tour-option small { margin-left: auto; color: var(--st-muted); font-size: 8.5px; }
+.tour-radio { position: relative; width: 12px; height: 12px; border-radius: 999px; border: 1.5px solid #6b5a45; flex: none; }
+.tour-radio::after { content: ""; position: absolute; inset: 2px; border-radius: 999px; background: var(--st-accent); opacity: 0; }
+.tour-r-pickup::after { animation: tour-off-61 var(--tour-dur) infinite; }
+.tour-r-ship::after { animation: tour-on-61 var(--tour-dur) infinite; }
+.tour-r-transfer::after { animation: tour-on-65 var(--tour-dur) infinite; }
+.tour-opt-ship, .tour-opt-transfer { transition: none; }
+.tour-sum { display: flex; justify-content: space-between; font-size: 9.5px; margin-top: 4px; }
+.tour-sum.is-total { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--st-border); font-size: 11px; }
+.tour-s-pickup { animation: tour-off-61 var(--tour-dur) infinite; } .tour-s-ship { opacity: 0; animation: tour-on-61 var(--tour-dur) infinite; }
+.tour-order-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 999px; background: var(--st-accent); color: white; font-size: 10.5px; }
+
+/* 5 · WhatsApp */
+.tour-l-chat { display: flex; flex-direction: column; background: #efeae2; font-family: Inter, sans-serif; color: #111b21; }
+.tour-chat-head { background: #075e54; color: white; }
+.tour-chat-bar { display: flex; align-items: center; gap: 7px; padding: 2px 12px 9px; }
+.tour-chat-bar img { width: 28px; height: 28px; border-radius: 999px; background: white; object-fit: contain; }
+.tour-chat-bar span { flex: 1; line-height: 1.2; } .tour-chat-bar b { display: block; font-size: 11.5px; } .tour-chat-bar small { font-size: 8.5px; opacity: .8; }
+.tour-chat-body { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 12px 9px; }
+.tour-bubble { position: relative; max-width: 88%; padding: 6px 8px; border-radius: 9px; font-size: 9.5px; line-height: 1.4; box-shadow: 0 1px 1px #0000001a; }
+.tour-bubble p + p { margin-top: 5px; }
+.tour-bubble-out { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 2px; padding-bottom: 15px; }
+.tour-bubble-in { align-self: flex-start; background: white; border-top-left-radius: 2px; }
+.tour-ticks { position: absolute; right: 7px; bottom: 3px; display: flex; gap: 3px; align-items: center; font-size: 7.5px; color: #667781; }
+.tour-ticks svg { animation: tour-ticks var(--tour-dur) infinite; }
+.tour-msg { transform-origin: bottom right; animation: tour-msg var(--tour-dur) infinite; }
+.tour-reply { transform-origin: bottom left; animation: tour-reply var(--tour-dur) infinite; }
+
+/* Pantallas: entrada y salida de cada vista */
+.tour-l-catalog { animation-name: tour-l-catalog; }
+.tour-l-product { animation-name: tour-l-product; }
+.tour-l-cart { animation-name: tour-l-cart; }
+.tour-l-checkout { animation-name: tour-l-checkout; }
+.tour-l-chat { animation-name: tour-l-chat; }
+@keyframes tour-l-catalog { 0% { opacity: 0; } 3%, 28.5% { opacity: 1; transform: none; } 31%, 100% { opacity: 0; transform: scale(.96); } }
+@keyframes tour-l-product { 0%, 13% { opacity: 0; visibility: hidden; } 13.1% { visibility: visible; } 15%, 28.5% { opacity: 1; } 30%, 100% { opacity: 0; visibility: hidden; } }
+@keyframes tour-sheet { 0%, 13% { transform: translateY(100%); } 16%, 100% { transform: none; } }
+@keyframes tour-l-cart { 0%, 28.5% { transform: translateX(100%); } 31%, 43.5% { transform: none; } 46%, 100% { transform: translateX(-100%); } }
+@keyframes tour-l-checkout { 0%, 43.5% { transform: translateX(100%); } 46%, 72.5% { transform: none; opacity: 1; } 75%, 100% { transform: none; opacity: 0; } }
+@keyframes tour-l-chat { 0%, 72.5% { opacity: 0; transform: translateY(6%); } 75.5%, 97% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* Estados que cambian con los toques */
+.tour-q1 { animation: tour-off-35 var(--tour-dur) infinite; } .tour-q2 { opacity: 0; animation: tour-on-35 var(--tour-dur) infinite; }
+@keyframes tour-off-35 { 0%, 34.9% { opacity: 1; } 35%, 100% { opacity: 0; } }
+@keyframes tour-on-35 { 0%, 34.9% { opacity: 0; } 35%, 100% { opacity: 1; } }
+@keyframes tour-off-61 { 0%, 60.9% { opacity: 1; } 61%, 100% { opacity: 0; } }
+@keyframes tour-on-61 { 0%, 60.9% { opacity: 0; } 61%, 100% { opacity: 1; } }
+@keyframes tour-on-65 { 0%, 64.9% { opacity: 0; } 65%, 100% { opacity: 1; } }
+@keyframes tour-type-1 { 0%, 48% { width: 0; } 51.5%, 100% { width: 13ch; } }
+@keyframes tour-type-2 { 0%, 52% { width: 0; } 55%, 100% { width: 9ch; } }
+@keyframes tour-co-scroll { 0%, 56% { transform: none; } 59%, 66% { transform: translateY(var(--co-s1, -50px)); } 69%, 100% { transform: translateY(var(--co-s2, -105px)); } }
+@keyframes tour-ticks { 0%, 83.5% { color: #8696a0; } 84.5%, 100% { color: #53bdeb; } }
+@keyframes tour-msg { 0%, 76% { opacity: 0; transform: scale(.6) translateY(10px); } 79%, 100% { opacity: 1; transform: none; } }
+@keyframes tour-reply { 0%, 88% { opacity: 0; transform: scale(.6) translateY(10px); } 91%, 100% { opacity: 1; transform: none; } }
+
+/* "Presión" de cada botón tocado (como un dedo real) */
+.tour-press-more { animation: tour-press-11 var(--tour-dur) infinite; }
+.tour-press-buy { animation: tour-press-25 var(--tour-dur) infinite; }
+.tour-press-plus { animation: tour-press-35 var(--tour-dur) infinite; }
+.tour-press-pay { animation: tour-press-41 var(--tour-dur) infinite; }
+.tour-press-ship { animation: tour-press-61 var(--tour-dur) infinite, tour-sel-61 var(--tour-dur) infinite; }
+.tour-press-transfer { animation: tour-press-65 var(--tour-dur) infinite, tour-sel-65 var(--tour-dur) infinite; }
+.tour-press-order { animation: tour-press-71 var(--tour-dur) infinite; }
+@keyframes tour-sel-61 { 0%, 60.9% { border-color: var(--st-border); } 61%, 100% { border-color: var(--st-accent); } }
+@keyframes tour-sel-65 { 0%, 64.9% { border-color: var(--st-border); } 65%, 100% { border-color: var(--st-accent); } }
+@keyframes tour-press-11 { 0%, 10.6% { transform: none; } 11.3% { transform: scale(.95); } 12.4%, 100% { transform: none; } }
+@keyframes tour-press-25 { 0%, 24.6% { transform: none; } 25.3% { transform: scale(.95); } 26.4%, 100% { transform: none; } }
+@keyframes tour-press-35 { 0%, 34.6% { transform: none; } 35.3% { transform: scale(.95); } 36.4%, 100% { transform: none; } }
+@keyframes tour-press-41 { 0%, 40.6% { transform: none; } 41.3% { transform: scale(.95); } 42.4%, 100% { transform: none; } }
+@keyframes tour-press-61 { 0%, 60.6% { transform: none; } 61.3% { transform: scale(.95); } 62.4%, 100% { transform: none; } }
+@keyframes tour-press-65 { 0%, 64.6% { transform: none; } 65.3% { transform: scale(.95); } 66.4%, 100% { transform: none; } }
+@keyframes tour-press-71 { 0%, 70.6% { transform: none; } 71.3% { transform: scale(.95); } 72.4%, 100% { transform: none; } }
+
+/* Cursor: punto oscuro con borde blanco + onda suave al tocar (estilo app) */
+.tour-cursor { position: absolute; z-index: 25; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none; animation: tour-cursor var(--tour-dur) infinite; }
+.tour-cursor-dot { display: block; width: 100%; height: 100%; border-radius: 999px; background: #1b1d23; border: 2px solid white; box-shadow: 0 2px 6px #0000004d; animation: tour-cursor-dot var(--tour-dur) infinite; }
+.tour-ripple { position: absolute; z-index: 24; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 999px; background: #111b212e; opacity: 0; pointer-events: none; animation: tour-ripple var(--tour-dur) infinite; }
+@keyframes tour-cursor {
+  0%, 3% { left: 62%; top: 104%; opacity: 0; }
+  6% { left: 55%; top: 86%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  9.8%, 12% { left: 26%; top: 71.8%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  23.8%, 26% { left: 78.8%; top: 92.3%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  33.8%, 36% { left: 90%; top: 17.6%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  39.8%, 42% { left: 50%; top: 93.5%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  45.8%, 48% { left: 40%; top: 23.6%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  59.8%, 62% { left: 40%; top: 56.5%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  63.8%, 66% { left: 40%; top: 75.9%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  69.8%, 72% { left: 50%; top: 93.5%; opacity: 1; animation-timing-function: cubic-bezier(.4,0,.2,1); }
+  74%, 100% { left: 50%; top: 93.5%; opacity: 0; }
+}
+@keyframes tour-cursor-dot {
+  0% { transform: none; }
+  10.6% { transform: none; } 11.2% { transform: scale(.78) translateY(1px); } 11.9% { transform: none; }
+  24.6% { transform: none; } 25.2% { transform: scale(.78) translateY(1px); } 25.9% { transform: none; }
+  34.6% { transform: none; } 35.2% { transform: scale(.78) translateY(1px); } 35.9% { transform: none; }
+  40.6% { transform: none; } 41.2% { transform: scale(.78) translateY(1px); } 41.9% { transform: none; }
+  46.6% { transform: none; } 47.2% { transform: scale(.78) translateY(1px); } 47.9% { transform: none; }
+  60.6% { transform: none; } 61.2% { transform: scale(.78) translateY(1px); } 61.9% { transform: none; }
+  64.6% { transform: none; } 65.2% { transform: scale(.78) translateY(1px); } 65.9% { transform: none; }
+  70.6% { transform: none; } 71.2% { transform: scale(.78) translateY(1px); } 71.9% { transform: none; }
+  100% { transform: none; }
+}
+@keyframes tour-ripple {
+  0% { left: 26%; top: 71.8%; opacity: 0; }
+  10.7% { left: 26%; top: 71.8%; opacity: 0; transform: scale(.25); } 11.5% { left: 26%; top: 71.8%; opacity: .55; transform: scale(.6); } 14% { left: 26%; top: 71.8%; opacity: 0; transform: scale(1.5); }
+  24.7% { left: 78.8%; top: 92.3%; opacity: 0; transform: scale(.25); } 25.5% { left: 78.8%; top: 92.3%; opacity: .55; transform: scale(.6); } 28% { left: 78.8%; top: 92.3%; opacity: 0; transform: scale(1.5); }
+  34.7% { left: 90%; top: 17.6%; opacity: 0; transform: scale(.25); } 35.5% { left: 90%; top: 17.6%; opacity: .55; transform: scale(.6); } 38% { left: 90%; top: 17.6%; opacity: 0; transform: scale(1.5); }
+  40.7% { left: 50%; top: 93.5%; opacity: 0; transform: scale(.25); } 41.5% { left: 50%; top: 93.5%; opacity: .55; transform: scale(.6); } 44% { left: 50%; top: 93.5%; opacity: 0; transform: scale(1.5); }
+  46.7% { left: 40%; top: 23.6%; opacity: 0; transform: scale(.25); } 47.5% { left: 40%; top: 23.6%; opacity: .55; transform: scale(.6); } 50% { left: 40%; top: 23.6%; opacity: 0; transform: scale(1.5); }
+  60.7% { left: 40%; top: 56.5%; opacity: 0; transform: scale(.25); } 61.5% { left: 40%; top: 56.5%; opacity: .55; transform: scale(.6); } 64% { left: 40%; top: 56.5%; opacity: 0; transform: scale(1.5); }
+  64.7% { left: 40%; top: 75.9%; opacity: 0; transform: scale(.25); } 65.5% { left: 40%; top: 75.9%; opacity: .55; transform: scale(.6); } 68% { left: 40%; top: 75.9%; opacity: 0; transform: scale(1.5); }
+  70.7% { left: 50%; top: 93.5%; opacity: 0; transform: scale(.25); } 71.5% { left: 50%; top: 93.5%; opacity: .55; transform: scale(.6); } 74% { left: 50%; top: 93.5%; opacity: 0; transform: scale(1.5); }
+  100% { left: 50%; top: 93.5%; opacity: 0; transform: scale(1.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-screen *, .tour-layer { animation: none !important; }
+  .tour-l-catalog, .tour-l-product, .tour-l-cart, .tour-l-checkout, .tour-cursor, .tour-ripple { display: none; }
+  .tour-l-chat { opacity: 1; }
+}

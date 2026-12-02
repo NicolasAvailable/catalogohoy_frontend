@@ -1,52 +1,61 @@
 import {
   ArrowLeft,
+  Banknote,
+  Building2,
   CheckCheck,
   ChevronRight,
+  Eye,
   Heart,
   MessageCircle,
   Minus,
   Phone as PhoneIcon,
   Plus,
-  PlusCircle,
   Search,
   Share2,
   ShoppingCart,
   SlidersHorizontal,
   Video,
+  X,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import "./product-tour.css";
 
 // ─── Tour animado del producto ───────────────────────────────────────────────
-// No es un video: es HTML + keyframes CSS (clases `tour-*` en index.css) que
-// replica el catálogo real de CatalogoHoy (product-card, cart-drawer y
-// checkout-drawer de libs/catalogohoy/e-commerce) con los datos, logo y fotos
-// de una tienda real (Delineat.ve, imágenes en public/tour/delineat).
-// Todas las animaciones de una escena duran --tour-dur y se repiten, así que la
-// línea de tiempo vive en los % de cada keyframe. Con prefers-reduced-motion se
-// muestra solo el estado final.
+// No es un video: es HTML + keyframes CSS (product-tour.css) que replica el
+// catálogo real de CatalogoHoy (product-card, product-detail-modal, carrito y
+// la vista /checkout) con los datos, el tema, el logo y las fotos de una tienda
+// real: Comercializadora DS (imágenes en public/tour/cds).
+// Todas las animaciones duran TOUR_MS y se repiten; la línea de tiempo vive en
+// los % de cada keyframe. Los chips de abajo leen el tiempo de la animación para
+// marcar la vista actual, y al tocarlos saltan a ese momento.
 
-const RATE = 926.36; // Bs. por $ usado en la demo
-const usd = (n: number) => `$${n.toLocaleString("es-VE", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
-const bs = (n: number) => `Bs. ${(n * RATE).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const TOUR_MS = 16000;
+
+const steps = [
+  { id: "catalogo", label: "Catálogo", from: 0 },
+  { id: "producto", label: "Producto", from: 13.5 },
+  { id: "carrito", label: "Carrito", from: 28.5 },
+  { id: "checkout", label: "Checkout", from: 43.5 },
+  { id: "whatsapp", label: "Pedido por WhatsApp", from: 72.5 },
+] as const;
 
 const store = {
-  name: "Delineat.ve",
-  location: "Venezuela",
-  hours: "9:00 AM - 7:00 PM",
-  about: "Delinea-t │ Belleza y cuidado personal.",
-  logo: "/tour/delineat/logo.webp",
-  banner: "/tour/delineat/banner.webp",
-  categories: ["Salome makeup", "Moira", "Dolce Bella"],
+  name: "Comercializadora DS",
+  location: "Esteli, Estelí, Nicaragua",
+  hours: "8:00 AM - 5:00 PM",
+  about: ["🧢 Gorras & mercadería al por mayor", "📍 Estelí, Nicaragua 🇳🇮"],
+  logo: "/tour/cds/logo.webp",
+  banner: "/tour/cds/banner.webp",
+  categories: ["Ver todos", "Gorras", "Pantalones", "Camisetas"],
 };
 
 const products = [
-  { name: "Eyebrow Cream Premium – Salomé Make Up", desc: "Pomada para cejas de la Línea Premium", price: 8.13, photo: "/tour/delineat/p1.webp" },
-  { name: "High Coverage Concealer – Salomé Make Up", desc: "Gama de correctores de alta cobertura", price: 5, photo: "/tour/delineat/p2.webp" },
-  { name: "Light High Coverage Concealer Premium", desc: "Corrector de textura ligera", price: 8.22, photo: "/tour/delineat/p3.webp" },
-  { name: "Trío Facial Contour, Blush & Highlighter", desc: "Esculpe e ilumina tu rostro", price: 7.8, photo: "/tour/delineat/p4.webp" },
+  { name: "Ranch Life", tier: "12", price: 215, photo: "/tour/cds/p1.webp" },
+  { name: "Gamu Ranch", tier: "12 piezas", price: 195, photo: "/tour/cds/p2.webp" },
+  { name: "Cuerno Bravo", tier: "12 piezas", price: 225, photo: "/tour/cds/p3.webp" },
+  { name: "Beniu", tier: "12 piezas", price: 195, photo: "/tour/cds/p4.webp" },
 ];
-const cart = [products[0], products[1]];
-const total = cart.reduce((sum, p) => sum + p.price, 0);
+const item = products[0];
 
 const Phone = ({ children }: { children: ReactNode }) => (
   <div className="tour-phone" aria-hidden="true">
@@ -56,96 +65,133 @@ const Phone = ({ children }: { children: ReactNode }) => (
 );
 
 const StatusBar = ({ dark = false }: { dark?: boolean }) => (
-  <div className={`tour-status ${dark ? "text-white" : ""}`}>
+  <div className={`tour-status ${dark ? "is-dark" : ""}`}>
     <span>9:41</span>
     <span className="tour-status-icons"><i /><i /><i /></span>
   </div>
 );
 
-/** Escena 1: el cliente arma su pedido en el catálogo y llega por WhatsApp. */
-const WhatsAppOrderScene = () => (
+const Radio = ({ className = "" }: { className?: string }) => <span className={`tour-radio ${className}`} />;
+
+/** El recorrido completo de una compra, de catálogo a WhatsApp. */
+const OrderScene = () => (
   <Phone>
-    {/* 1 · Catálogo (plantilla banner-centered) */}
-    <div className="tour-layer tour-store tour-s1-catalog">
+    {/* 1 · Catálogo */}
+    <div className="tour-layer tour-store tour-l-catalog">
       <div className="tour-store-banner">
-        <StatusBar />
-        <img src={store.banner} alt="" width={600} height={252} />
-        <div className="tour-store-actions"><span><Heart size={11} /></span><span><Share2 size={11} /></span><span><MessageCircle size={11} /></span></div>
+        <StatusBar dark />
+        <img src={store.banner} alt="" width={640} height={267} />
+        <div className="tour-store-actions"><span><Heart size={10} /></span><span><Share2 size={10} /></span><span><MessageCircle size={10} /></span></div>
       </div>
-      <div className="tour-store-logo"><img src={store.logo} alt="" width={80} height={80} /></div>
+      <div className="tour-store-logo"><img src={store.logo} alt="" width={160} height={156} /></div>
       <div className="tour-store-info">
         <p className="tour-store-name">{store.name}</p>
         <p>{store.location}</p>
         <p><b>Abierto</b> · {store.hours}</p>
-        <p className="tour-store-about">{store.about}</p>
+        {store.about.map(line => <p key={line} className="tour-store-about">{line}</p>)}
       </div>
       <div className="tour-store-cats">
         <Search size={12} /><SlidersHorizontal size={12} />
-        <span className="is-active">Ver todos</span>
-        {store.categories.map(c => <span key={c}>{c}</span>)}
+        {store.categories.map((c, i) => <span key={c} className={i === 0 ? "is-active" : ""}>{c}</span>)}
       </div>
       <div className="tour-store-grid">
         {products.map((p, i) => (
           <div key={p.name} className="tour-card">
-            <div className="tour-card-photo"><img src={p.photo} alt="" width={300} height={400} loading="lazy" /></div>
-            <p className="tour-card-name">{p.name}</p>
-            <p className="tour-card-desc">{p.desc}…</p>
-            <p className="tour-card-price">{usd(p.price)}</p>
-            <p className="tour-card-bs">{bs(p.price)}</p>
-            <div className={`tour-card-cta ${i < 2 ? `tour-cta-${i + 1}` : ""}`}>
-              <span className="tour-cta-add"><PlusCircle size={11} /> Agregar</span>
-              {i < 2 && <span className="tour-cta-qty"><Minus size={10} /><b>1</b><Plus size={10} /></span>}
+            <div className="tour-card-photo">
+              <img src={p.photo} alt="" width={320} height={320} loading="lazy" />
+              <span className="tour-badge">Al mayor</span>
             </div>
+            <p className="tour-card-name">{p.name}</p>
+            <p className="tour-card-tier"><span>{p.tier}</span><b>C${p.price}</b></p>
+            <span className={`tour-btn-outline ${i === 0 ? "tour-press-more" : ""}`}><Eye size={10} /> Ver más</span>
           </div>
         ))}
       </div>
-      <div className="tour-cart-pill">
-        <ShoppingCart size={11} /> Ver Carrito (<span className="tour-swap"><span className="tour-count-0">0</span><span className="tour-count-1">1</span><span className="tour-count-2">2</span></span>)
+      <div className="tour-cart-pill"><ShoppingCart size={11} /> Ver Carrito (0)</div>
+    </div>
+
+    {/* 2 · Detalle del producto (product-detail-modal, mayorista) */}
+    <div className="tour-layer tour-l-product">
+      <div className="tour-modal">
+        <div className="tour-modal-photo">
+          <img src={item.photo} alt="" width={560} height={560} />
+          <span className="tour-modal-close"><X size={11} /></span>
+        </div>
+        <div className="tour-modal-thumbs"><img src={item.photo} alt="" width={56} height={56} /><img src={products[2].photo} alt="" width={56} height={56} /></div>
+        <span className="tour-chip-cat">GORRAS</span>
+        <p className="tour-modal-name">RANCH LIFE</p>
+        <div className="tour-modal-tiers">
+          <small>Precios al mayor</small>
+          <div className="tour-tier">
+            <span><small>{item.tier}</small><b>C${item.price}</b></span>
+            <span className="tour-btn-solid tour-press-buy"><ShoppingCart size={10} /> Comprar</span>
+          </div>
+        </div>
       </div>
     </div>
 
-    {/* 2 · Carrito de Compras (cart-drawer) */}
-    <div className="tour-layer tour-store tour-panel tour-s1-cart">
+    {/* 3 · Carrito de Compras */}
+    <div className="tour-layer tour-store tour-panel tour-l-cart">
       <StatusBar />
-      <div className="tour-panel-head"><ArrowLeft size={14} /><b>Carrito de Compras</b><small>Vaciar Carrito</small></div>
+      <div className="tour-panel-head"><ArrowLeft size={14} /><b>Carrito de Compras</b><u>Vaciar Carrito</u></div>
       <div className="tour-panel-body">
-        {cart.map(p => (
-          <div key={p.name} className="tour-cart-item">
-            <img src={p.photo} alt="" width={300} height={400} />
-            <div>
-              <p className="tour-card-name">{p.name}</p>
-              <p className="tour-card-desc">{p.desc}…</p>
-              <p className="tour-cart-price">{usd(p.price)} <small>{bs(p.price)}</small></p>
-            </div>
-            <span className="tour-cart-qty"><Minus size={9} /><b>1</b><Plus size={9} /></span>
-          </div>
-        ))}
+        <div className="tour-cart-item">
+          <img src={item.photo} alt="" width={56} height={56} />
+          <div><p>Ranch Life (12)</p><p className="tour-swap"><span className="tour-q1">C$215</span><span className="tour-q2">C$430</span></p></div>
+          <span className="tour-qty"><i><Minus size={9} /></i><span className="tour-swap"><b className="tour-q1">1</b><b className="tour-q2">2</b></span><i className="tour-press-plus"><Plus size={9} /></i></span>
+        </div>
       </div>
-      <div className="tour-checkout-btn tour-press-a">
-        <span className="tour-checkout-count">2</span>
+      <div className="tour-checkout-btn tour-press-pay">
+        <span className="tour-checkout-count tour-swap"><b className="tour-q1">1</b><b className="tour-q2">2</b></span>
         <span>Ir a pagar</span>
-        <span className="tour-checkout-total">{usd(total)}<small>{bs(total)}</small></span>
+        <span className="tour-checkout-total tour-swap"><span className="tour-q1">C$215</span><span className="tour-q2">C$430</span></span>
         <ChevronRight size={13} />
       </div>
     </div>
 
-    {/* 3 · Datos de contacto (checkout-drawer) */}
-    <div className="tour-layer tour-store tour-panel tour-s1-checkout">
+    {/* 4 · Checkout (vista /checkout) */}
+    <div className="tour-layer tour-store tour-l-checkout">
       <StatusBar />
-      <div className="tour-panel-head"><ArrowLeft size={14} /><b>Datos de contacto</b></div>
-      <div className="tour-panel-body tour-form">
-        <label>Nombre<span className="tour-input"><span className="tour-typed">María González</span></span></label>
-        <label>Teléfono<span className="tour-input">🇻🇪 +58&nbsp; 414 253 3898</span></label>
-        <label>Comentarios<span className="tour-input is-muted">Indicaciones especiales...</span></label>
-        <label>Método de pago
-          <span className="tour-pay"><span className="is-active">Pago móvil</span><span>Zelle</span><span>Efectivo</span></span>
-        </label>
+      <div className="tour-co-head">
+        <ArrowLeft size={14} /><b>Checkout</b><img src={store.logo} alt="" width={22} height={22} />
+        <small>{store.name}</small>
       </div>
-      <div className="tour-wa-button tour-press-b"><MessageCircle size={13} /> Hacer pedido</div>
+      <div className="tour-co-viewport">
+        <div className="tour-co-scroll">
+          <section className="tour-co-card">
+            <h4>Cliente</h4>
+            <label>Nombre <em>*</em></label>
+            <span className="tour-input"><span className="tour-typed">Carlos Méndez</span></span>
+            <label>Número de WhatsApp <em>*</em></label>
+            <span className="tour-phone-row"><span className="tour-input">🇳🇮 +505</span><span className="tour-input tour-typed-phone"><span className="tour-typed tour-typed-2">8820 1234</span></span></span>
+          </section>
+          <section className="tour-co-card">
+            <h4>Artículos <small>Añadir artículo</small></h4>
+            <div className="tour-co-item"><img src={item.photo} alt="" width={56} height={56} /><span><p>Ranch Life (12)</p><p>C$430 · x2</p></span><X size={11} /></div>
+          </section>
+          <section className="tour-co-card">
+            <h4>Envío <em>*</em></h4>
+            <div className="tour-option tour-opt-pickup"><Radio className="tour-r-pickup" /> Recoger en el local <small>Gratis</small></div>
+            <div className="tour-option tour-opt-ship tour-press-ship"><Radio className="tour-r-ship" /> Envío nacional <small>Gratis</small></div>
+          </section>
+          <section className="tour-co-card">
+            <h4>Método de pago <em>*</em></h4>
+            <div className="tour-option"><Radio /> <Banknote size={12} /> Efectivo</div>
+            <div className="tour-option tour-opt-transfer tour-press-transfer"><Radio className="tour-r-transfer" /> <Building2 size={12} /> Transferencia</div>
+          </section>
+          <section className="tour-co-card">
+            <h4>Resumen del pedido</h4>
+            <p className="tour-sum"><span>Artículos (2)</span><span>C$430</span></p>
+            <p className="tour-sum tour-swap-row"><span className="tour-swap"><span className="tour-s-pickup">Recoger en el local</span><span className="tour-s-ship">Envío nacional</span></span><span>Gratis</span></p>
+            <p className="tour-sum is-total"><span>Total</span><span>C$430</span></p>
+          </section>
+          <div className="tour-order-btn tour-press-order"><MessageCircle size={12} /> Realizar pedido (Vendedor 1)</div>
+        </div>
+      </div>
     </div>
 
-    {/* 4 · El pedido llega al WhatsApp del negocio */}
-    <div className="tour-layer tour-s1-chat">
+    {/* 5 · El pedido llega al WhatsApp del negocio */}
+    <div className="tour-layer tour-l-chat">
       <div className="tour-chat-head">
         <StatusBar dark />
         <div className="tour-chat-bar">
@@ -156,52 +202,62 @@ const WhatsAppOrderScene = () => (
         </div>
       </div>
       <div className="tour-chat-body">
-        <div className="tour-bubble tour-bubble-out tour-s1-msg">
+        <div className="tour-bubble tour-bubble-out tour-msg">
           <p>¡Hola! Me gustaría hacer un pedido:</p>
-          <p><b>Nombre:</b> María González<br /><b>Teléfono:</b> +58 414 253 3898</p>
-          <p><b>Productos:</b><br />1x Eyebrow Cream Premium – {usd(cart[0].price)}<br />1x High Coverage Concealer – {usd(cart[1].price)}</p>
-          <p><b>Total:</b> {usd(total)} ({bs(total)})</p>
-          <p><b>Método de pago:</b> Pago móvil</p>
+          <p><b>Nombre:</b> Carlos Méndez<br /><b>Teléfono:</b> +505 8820 1234</p>
+          <p><b>Productos:</b><br />• Ranch Life (12) x2 - C$430</p>
+          <p><b>Total:</b> C$430</p>
+          <p><b>Envío:</b> Envío nacional (Gratis)</p>
+          <p><b>Método de pago:</b> Transferencia<br />Por favor compartir los datos para realizar el pago.</p>
           <span className="tour-ticks">4:12 p. m. <CheckCheck size={11} /></span>
         </div>
-        <div className="tour-bubble tour-bubble-in tour-s1-reply">¡Hola María! 💖 Te paso los datos del pago móvil y lo enviamos hoy mismo.</div>
+        <div className="tour-bubble tour-bubble-in tour-reply">¡Hola Carlos! 🙌 Te paso los datos de la transferencia y mañana sale tu envío.</div>
       </div>
     </div>
 
-    <span className="tour-cursor tour-s1-cursor"><span className="tour-ripple" /></span>
+    <span className="tour-cursor"><span className="tour-cursor-dot" /></span>
+    <span className="tour-ripple" />
   </Phone>
 );
 
-const scenes = [
-  {
-    id: "whatsapp",
-    label: "Pedidos por WhatsApp",
-    caption: "Tu cliente elige del catálogo y el pedido te llega listo por WhatsApp.",
-    Scene: WhatsAppOrderScene,
-  },
-];
-
 const ProductTour = () => {
-  const [active, setActive] = useState(scenes[0].id);
-  const scene = scenes.find(s => s.id === active) ?? scenes[0];
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  const animations = useCallback(() => stageRef.current?.getAnimations({ subtree: true }) ?? [], []);
+
+  // Lee el tiempo de la animación para saber en qué vista va el recorrido.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const anim = animations()[0];
+      if (!anim || anim.currentTime == null) return;
+      const pct = ((Number(anim.currentTime) % TOUR_MS) / TOUR_MS) * 100;
+      let idx = 0;
+      steps.forEach((s, i) => { if (pct >= s.from) idx = i; });
+      setActive(prev => (prev === idx ? prev : idx));
+    }, 150);
+    return () => window.clearInterval(id);
+  }, [animations]);
+
+  const jumpTo = (i: number) => {
+    const ms = (steps[i].from / 100) * TOUR_MS + (i === 0 ? 0 : 400);
+    animations().forEach(a => { a.currentTime = ms; });
+    setActive(i);
+  };
 
   return (
     <section className="tour-section" aria-labelledby="tour-title">
-      <h2 id="tour-title" className="sr-only">Mira cómo funciona CatalogoHoy</h2>
-      <div className="tour-stage">
-        {/* key reinicia las animaciones al cambiar de escena */}
-        <scene.Scene key={scene.id} />
+      <h2 id="tour-title" className="sr-only">Mira cómo se compra en un catálogo de CatalogoHoy</h2>
+      <div className="tour-stage" ref={stageRef}>
+        <OrderScene />
       </div>
-      <p className="tour-caption" aria-live="polite">{scene.caption}</p>
-      {scenes.length > 1 && (
-        <div className="tour-tabs" role="tablist" aria-label="Funciones">
-          {scenes.map(s => (
-            <button key={s.id} type="button" role="tab" aria-selected={s.id === active} className="tour-tab" onClick={() => setActive(s.id)}>
-              {s.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="tour-tabs" role="tablist" aria-label="Pasos de la compra">
+        {steps.map((s, i) => (
+          <button key={s.id} type="button" role="tab" aria-selected={i === active} className="tour-tab" onClick={() => jumpTo(i)}>
+            {s.label}
+          </button>
+        ))}
+      </div>
     </section>
   );
 };
