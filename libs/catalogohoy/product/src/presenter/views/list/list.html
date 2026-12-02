@@ -166,6 +166,16 @@
       class="w-32 sm:w-52 shrink-0"
     />
   </form>
+  @if (isCategoryReorder()) {
+  <p class="flex items-center gap-2 pb-2 text-xs text-grey-400">
+    <ui-icon name="grip-vertical" styleClass="size-4 shrink-0" />
+    <span>
+      {{ 'Arrastra para ordenar los productos dentro de' | transloco }}
+      <strong class="font-semibold text-grey-500">{{ filterCategoryName() }}</strong>.
+      {{ 'Así se verán en tu catálogo al elegir esta categoría; el orden general no cambia.' | transloco }}
+    </span>
+  </p>
+  }
   <section
     class="flex-1 flex flex-col overflow-hidden border border-grey-50 rounded-base bg-white"
   >
