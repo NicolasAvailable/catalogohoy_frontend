@@ -4,7 +4,6 @@ import { TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
 import { RateStore } from '@catalogohoy/rate';
 import { ActivityLogService } from '@catalogohoy/teams';
 import { E } from '@shared/domain';
-import { ToastService } from '@shared/infrastructure';
 import { signedUpload } from '@ui';
 import {
   CreditInstallment,
@@ -19,6 +18,11 @@ import {
   OrderStatus,
   PaymentEvidence,
 } from '../domain';
+
+/** Pide a la base que mueva el stock de la orden en el mismo write (trigger
+ *  `trg_orders_zz_sync_stock`, CAT-216). Sin este header la base asume que el
+ *  cliente movió el stock por su cuenta (bundles viejos) y solo lo anota. */
+const STOCK_SYNC_HEADER = 'x-stock-sync';
 
 export interface WeekDayData {
   label: string;
@@ -126,7 +130,6 @@ export interface CreditSummaryRow {
 export class OrderService {
   private readonly client = SupabaseClientProvider.getInstance();
   private readonly activityLog = inject(ActivityLogService);
-  private readonly toast = inject(ToastService);
   private readonly rateStore = inject(RateStore);
   private readonly tenantCurrency = inject(TenantCurrencyStore);
 
@@ -518,7 +521,8 @@ export class OrderService {
       .from('orders')
       .insert(payload)
       .select()
-      .single();
+      .single()
+      .setHeader(STOCK_SYNC_HEADER, 'db');
 
     if (error) {
       // Trigger enforce_order_limit (DB): el plan gratis tiene tope mensual
@@ -533,11 +537,8 @@ export class OrderService {
       return E.left(new Error(error.message));
     }
 
-    // Una orden que NACE descontando inventario (completada o a crédito) mueve
-    // stock de una vez (misma regla que updateOrderStatus).
-    if (this.deductsStock(input.status)) {
-      await this.deductStock(input.tenantId, input.products ?? []);
-    }
+    // El stock lo mueve la base (trigger `trg_orders_zz_sync_stock`, CAT-216):
+    // una orden que nace completada o a crédito descuenta una sola vez.
 
     this.activityLog.log({
       action: 'order.create',
@@ -567,10 +568,10 @@ export class OrderService {
   }
 
   async updateOrder(input: UpdateOrderInput): Promise<E.Either<Error, Order>> {
-    // Snapshot before for diff (+ products para cuadrar inventario)
+    // Snapshot before for diff (historial de cambios)
     const { data: before } = await this.client
       .from('orders')
-      .select('name, status, delivery_date, products')
+      .select('name, status, delivery_date')
       .eq('id', input.id)
       .single();
 
@@ -606,39 +607,21 @@ export class OrderService {
     if (input.shippingAddress !== undefined)
       patch['shipping_address'] = input.shippingAddress || null;
 
+    // El stock lo cuadra la base en el mismo UPDATE (CAT-216): entrar a un
+    // estado que descuenta descuenta, salir repone, y si una orden que ya
+    // descontó cambia sus ítems se mueve solo la diferencia. Repetir el
+    // guardado no mueve nada.
     const { data, error } = await this.client
       .from('orders')
       .update(patch)
       .eq('id', input.id)
       .eq('tenant_id', input.tenantId)
       .select()
-      .single();
+      .single()
+      .setHeader(STOCK_SYNC_HEADER, 'db');
 
     if (error) {
       return E.left(new Error(error.message));
-    }
-
-    // Editar una orden también puede cruzar la frontera `completed` (el form
-    // de edición cambia el status sin pasar por updateOrderStatus). Misma
-    // regla: entrar a completed descuenta, salir restaura; y si una orden ya
-    // completada cambia sus items, se repone lo viejo y se descuenta lo nuevo
-    // para que el inventario quede cuadrado.
-    const beforeStatus = before?.status as OrderStatus | undefined;
-    const beforeProducts = Array.isArray(before?.products) ? before.products : [];
-    const newProducts = Array.isArray(input.products) ? input.products : [];
-    const wasDeducted = this.deductsStock(beforeStatus);
-    const willDeduct = this.deductsStock(input.status);
-    if (!wasDeducted && willDeduct) {
-      await this.deductStock(input.tenantId, newProducts);
-    } else if (wasDeducted && !willDeduct) {
-      await this.restoreStock(input.tenantId, beforeProducts);
-    } else if (
-      wasDeducted &&
-      willDeduct &&
-      JSON.stringify(beforeProducts) !== JSON.stringify(newProducts)
-    ) {
-      await this.restoreStock(input.tenantId, beforeProducts);
-      await this.deductStock(input.tenantId, newProducts);
     }
 
     if (before) {
@@ -703,32 +686,23 @@ export class OrderService {
       patch['total_bs'] = Number(order.total_usd) * rate;
     }
 
+    // El stock lo mueve la base en el mismo UPDATE (CAT-216), contra lo que la
+    // orden ya tiene descontado (`orders.stock_applied`):
+    //   - a un estado que descuenta (completed/credit): descontar
+    //   - de un estado que descontaba a uno que no: reponer
+    //   - entre dos que descuentan (Revisión → Empacado, credit → completed)
+    //     o el mismo cambio dos veces (doble clic, dos pestañas): nada
     const { data, error } = await this.client
       .from('orders')
       .update(patch)
       .eq('id', id)
       .eq('tenant_id', tenantId)
       .select()
-      .single();
+      .single()
+      .setHeader(STOCK_SYNC_HEADER, 'db');
 
     if (error) {
       return E.left(new Error(error.message));
-    }
-
-    const products = Array.isArray(order.products) ? order.products : [];
-
-    // El stock se mueve cuando la orden cruza la frontera de "descuenta
-    // inventario" (completed o credit). Mientras está pending/cancelled no
-    // afecta inventario.
-    //   - a un estado que descuenta (completed/credit): descontar
-    //   - de un estado que descontaba a uno que no: restaurar
-    //   - entre dos que descuentan (credit ↔ completed): no-op (ya está fuera)
-    const wasDeducted = this.deductsStock(fromStatus);
-    const willDeduct = this.deductsStock(newStatus);
-    if (!wasDeducted && willDeduct) {
-      await this.deductStock(tenantId, products);
-    } else if (wasDeducted && !willDeduct) {
-      await this.restoreStock(tenantId, products);
     }
 
     this.activityLog.log({
@@ -777,66 +751,6 @@ export class OrderService {
 
     if (error) return E.left(new Error(error.message));
     return E.right(OrderMapper.toDomain(data));
-  }
-
-  /** Estados en los que la orden YA salió del inventario (stock descontado):
-   *  `completed` (entregada/pagada) y `credit` (entregada a crédito, por
-   *  cobrar). `pending`/`cancelled` no tocan inventario. Centraliza la regla
-   *  para que create/update/status/delete la compartan. */
-  private deductsStock(status?: OrderStatus | null): boolean {
-    return status === 'completed' || status === 'credit';
-  }
-
-  /** Restaura stock vía RPC `increment_product_stock` (SECURITY DEFINER).
-   *  Soporta productos con sizes — el size se lee de cada item. */
-  private async restoreStock(
-    tenantId: number,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    items: any[]
-  ): Promise<void> {
-    if (!items?.length) return;
-    const payload = items.map((it) => ({
-      productId: it.productId,
-      quantity: it.quantity ?? 0,
-      size: it.size ?? null,
-      variantId: it.variantId ?? null,
-    }));
-    const { error } = await this.client.rpc('increment_product_stock', {
-      p_tenant_id: tenantId,
-      p_items: payload,
-    });
-    if (error) {
-      console.warn('[increment_product_stock] failed', error);
-      this.toast.warning(
-        'La orden se actualizó, pero no se pudo reponer el stock. Revisa el inventario.'
-      );
-    }
-  }
-
-  /** Descuenta stock vía RPC `decrement_product_stock` (SECURITY DEFINER).
-   *  Soporta productos con sizes — el size se lee de cada item. */
-  private async deductStock(
-    tenantId: number,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    items: any[]
-  ): Promise<void> {
-    if (!items?.length) return;
-    const payload = items.map((it) => ({
-      productId: it.productId,
-      quantity: it.quantity ?? 0,
-      size: it.size ?? null,
-      variantId: it.variantId ?? null,
-    }));
-    const { error } = await this.client.rpc('decrement_product_stock', {
-      p_tenant_id: tenantId,
-      p_items: payload,
-    });
-    if (error) {
-      console.warn('[decrement_product_stock] failed', error);
-      this.toast.warning(
-        'La orden se actualizó, pero no se pudo descontar el stock. Revisa el inventario.'
-      );
-    }
   }
 
   async getHomeStats(tenantId: number): Promise<E.Either<Error, HomeStats>> {
@@ -934,33 +848,17 @@ export class OrderService {
     id: number,
     tenantId: number
   ): Promise<E.Either<Error, void>> {
-    // Snapshot antes de borrar: una orden completada descontó stock al cruzar
-    // a completed, y una vez borrada ya no queda forma de recuperarlo.
-    const { data: before } = await this.client
-      .from('orders')
-      .select('status, products')
-      .eq('id', id)
-      .eq('tenant_id', tenantId)
-      .single();
-
+    // Borrar una orden que había descontado inventario lo repone en la base
+    // (trigger de DELETE, CAT-216). Pendientes/canceladas no reponen nada.
     const { error } = await this.client
       .from('orders')
       .delete()
       .eq('id', id)
-      .eq('tenant_id', tenantId);
+      .eq('tenant_id', tenantId)
+      .setHeader(STOCK_SYNC_HEADER, 'db');
 
     if (error) {
       return E.left(new Error(error.message));
-    }
-
-    // Borrar una orden que había descontado inventario (completed/credit) lo
-    // repone (misma regla que updateOrder / updateOrderStatus). Las órdenes en
-    // pending/cancelled nunca descontaron, no reponen.
-    if (before && this.deductsStock(before.status as OrderStatus)) {
-      await this.restoreStock(
-        tenantId,
-        Array.isArray(before.products) ? before.products : []
-      );
     }
 
     return E.right(undefined);

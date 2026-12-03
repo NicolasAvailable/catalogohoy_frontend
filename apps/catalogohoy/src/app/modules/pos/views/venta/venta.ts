@@ -33,7 +33,7 @@ import { TenantStore } from '@catalogohoy/tenant';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { TooltipModule } from 'primeng/tooltip';
-import { Exception } from '@shared/domain';
+import { Exception, matchesSearch } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
 import { IconComponent, InputPhoneComponent, allowAutofocus } from '@ui';
 import { PosCartLine, PosCartStore, linesOverStock } from '../../pos-cart.store';
@@ -487,19 +487,18 @@ export default class PosVenta implements OnInit {
   };
 
   // ── Búsqueda / matching ──────────────────────────────────────────────────
+  // Palabra por palabra y en cualquier orden, como el buscador de Productos
+  // (CAT-218): "cauchos tinsun" encuentra "CAUCHO 90/90-18 TIMSUN".
   private matchesQuery(p: Product, q: string): boolean {
-    if (p.name?.toLowerCase().includes(q)) return true;
-    if (p.description?.toLowerCase().includes(q)) return true;
-    if (p.sku?.toLowerCase().includes(q)) return true;
-    if (p.sizes?.some((s) => s.sku?.toLowerCase().includes(q))) return true;
-    if (p.variants?.some((v) => v.sku?.toLowerCase().includes(q))) return true;
-    if (
-      p.variants?.some((v) =>
-        v.sizes?.some((s) => s.sku?.toLowerCase().includes(q))
-      )
-    )
-      return true;
-    return false;
+    const skus = [
+      p.sku,
+      ...(p.sizes ?? []).map((s) => s.sku),
+      ...(p.variants ?? []).flatMap((v) => [
+        v.sku,
+        ...(v.sizes ?? []).map((s) => s.sku),
+      ]),
+    ];
+    return matchesSearch([p.name, p.description, ...skus].filter(Boolean).join(' '), q);
   }
 
   // ── Precio / stock ─────────────────────────────────────────────────────────
