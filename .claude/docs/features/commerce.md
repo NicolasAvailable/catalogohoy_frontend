@@ -100,6 +100,12 @@
   mientras se editaba); los productos que fallan quedan marcados con su motivo y conservan el
   cambio. Dibuja solo las filas visibles (catálogos de 1000+ productos). Test:
   `scripts/cuba/bulk-edit.e2e.js`.
+- **Reponer desoculta (CAT-217, migración `20261202150100_product_restock_unhide.sql`)**: trigger
+  `trg_products_unhide_on_restock` — si el stock total (producto + tallas + variantes) pasa de 0 a
+  >0, se quitan `is_hidden` e `is_sold_out`, salvo que ese mismo UPDATE los cambie a propósito.
+- **Búsqueda (CAT-218)**: `@shared/domain` `search.ts` — palabra por palabra, plurales
+  ("cauchos"→"caucho") y m/n antes de consonante ("tinsun" = TIMSUN/TIMSUM). `ui-select` con
+  `[filter]` usa el modo `words` (todos los campos de `filterBy` juntos) y el POS `matchesSearch`.
 - **Reglas**: `isHidden` → fuera del catálogo público pero visible en admin. Variantes y tallas
   son conceptos distintos (una variante puede tener tallas). Duplicar **no** clona imágenes
   (referencia las mismas URLs). `position` = orden en el catálogo.
@@ -140,6 +146,21 @@
   **Pendiente NO aparta stock** (solo `completed`/`credit` descuentan). Clientes como
   Motofox a veces creen que sí: revisar el historial en edge_logs antes de "arreglar".
   `updateOrderStatus` usa el status REAL de la BD (no el que trae la pantalla) para decidir.
+  **Ledger en la base (CAT-216, 2026-12-02, migración `20261202150000_order_stock_ledger.sql`)**:
+  `orders.stock_applied` = ítems que la orden tiene descontados (`[]` = nada; NULL = orden
+  previa, se infiere de status). El trigger `trg_orders_zz_sync_stock` (BEFORE INSERT/UPDATE OF
+  status, products + BEFORE DELETE) mueve SOLO la diferencia con la fila bloqueada → repetir un
+  cambio, doble clic o dos pestañas no descuentan dos veces. Solo mueve stock si el request trae
+  el header `x-stock-sync: db` (OrderService lo manda con `.setHeader`); sin header (bundles
+  viejos, bot/MCP `catalog-tools`/`wa-store-bot` que aún mueven stock a mano, SQL) solo anota.
+  Al migrar las edge functions: quitar su `moveStock` y mandar el header. Motofox: su estado
+  propio "Despachado" tiene base `cancelled` (repone stock y no cuenta como venta) — causa del
+  "descuento doble" que reportó Saúl el 2 dic.
+- **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
+  bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
+- **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de
+  cualquier producto vendido en el periodo → unidades, ventas, clientes, tabla por cliente e
+  historial por orden (mismo periodo y estados que la ganancia). Click en el top 10 lo abre.
 
 - **Estados propios por tienda** (2026-10-29, migración `20261029_order_stages.sql`): tabla
   `order_stages` (label, color hex, `base_status`, position) + `orders.stage_id`. Cada estado
