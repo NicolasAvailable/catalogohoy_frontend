@@ -788,6 +788,105 @@ export class OrderListComponent implements OnInit, OnDestroy {
       .slice(0, 10);
   });
 
+  // ── Ventas por producto (CAT-219, pedido Motofox) ──────────────────────
+  // Elegir UN producto y ver a quién se le vendió, cuántas unidades y cuándo,
+  // con el mismo periodo y los mismos estados que la ganancia de arriba.
+
+  /** Producto elegido (misma clave que topProducts: id, o `custom:<nombre>`). */
+  public readonly salesProductKey = signal<string | null>(null);
+
+  private static saleKey(item: { isCustom?: boolean; name: string; productId?: unknown }): string {
+    return item.isCustom ? `custom:${item.name}` : String(item.productId);
+  }
+
+  /** Todos los productos vendidos en el periodo (no solo el top 10), para el
+   *  selector. El nombre es el de la venta más reciente. */
+  public readonly soldProductOptions = computed(() => {
+    const byKey = new Map<string, { key: string; name: string; sku: string; photo: string | null }>();
+    for (const order of this.profitOrders()) {
+      for (const item of order.products ?? []) {
+        const key = OrderListComponent.saleKey(item);
+        if (!byKey.has(key)) {
+          byKey.set(key, { key, name: item.name, sku: item.sku ?? '', photo: item.photo ?? null });
+        }
+      }
+    }
+    return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  });
+
+  /** Historial del producto elegido: una fila por orden, agrupado por cliente
+   *  y totales. null si no hay producto elegido. */
+  public readonly productSales = computed(() => {
+    const key = this.salesProductKey();
+    if (!key) return null;
+    const defs = this.stageStore.defs();
+    const rows: {
+      orderId: number;
+      orderNumber: number | null;
+      date: string;
+      customer: string;
+      phone: string;
+      detail: string;
+      quantity: number;
+      total: number;
+      statusLabel: string;
+      statusColor: string;
+    }[] = [];
+    for (const order of this.profitOrders()) {
+      const lines = (order.products ?? []).filter((it) => OrderListComponent.saleKey(it) === key);
+      if (!lines.length) continue;
+      const def = defs.find((d) => d.key === statusKeyOf(order, defs));
+      rows.push({
+        orderId: order.id,
+        orderNumber: order.orderNumber ?? null,
+        date: order.createdAt,
+        customer: (order.name ?? '').trim() || '—',
+        phone: order.phone ?? '',
+        detail: [...new Set(lines.map((l) => [l.variantName, l.size].filter(Boolean).join(' · ')).filter(Boolean))].join(', '),
+        quantity: lines.reduce((n, l) => n + (Number(l.quantity) || 0), 0),
+        total: lines.reduce((n, l) => n + (Number(l.total) || 0), 0),
+        statusLabel: def?.label ?? order.status,
+        statusColor: def?.color ?? '#9ca3af',
+      });
+    }
+    rows.sort((a, b) => b.date.localeCompare(a.date));
+
+    const customers = new Map<string, { customer: string; phone: string; orders: number; quantity: number; total: number; last: string }>();
+    for (const r of rows) {
+      const ck = r.phone.replace(/\D/g, '') || r.customer.toLowerCase();
+      const c = customers.get(ck) ?? { customer: r.customer, phone: r.phone, orders: 0, quantity: 0, total: 0, last: r.date };
+      c.orders += 1;
+      c.quantity += r.quantity;
+      c.total += r.total;
+      if (r.date > c.last) c.last = r.date;
+      customers.set(ck, c);
+    }
+    const byCustomer = [...customers.values()].sort((a, b) => b.quantity - a.quantity || b.total - a.total);
+    const option = this.soldProductOptions().find((o) => o.key === key);
+    return {
+      name: option?.name ?? '',
+      photo: option?.photo ?? null,
+      rows,
+      byCustomer,
+      quantity: rows.reduce((n, r) => n + r.quantity, 0),
+      total: rows.reduce((n, r) => n + r.total, 0),
+    };
+  });
+
+  /** Click en una fila del top 10: abre su historial de ventas. */
+  public showProductSales(key: string): void {
+    this.salesProductKey.set(key);
+    setTimeout(() =>
+      document.getElementById('product-sales')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  }
+
+  /** Abre el detalle de una orden del historial del producto. */
+  public openSaleOrder(orderId: number): void {
+    const order = this.profitOrders().find((o) => o.id === orderId);
+    if (order) this.openOrderDetail(order);
+  }
+
   /** How many product lines to show before collapsing the products cell. */
   public readonly PRODUCTS_PREVIEW = 3;
   /** Order ids whose products cell is expanded ("Ver más"). */
