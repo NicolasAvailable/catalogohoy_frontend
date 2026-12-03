@@ -46,6 +46,7 @@ import { catalogoGratisComercializadoras2026 } from "./articles/catalogo-gratis-
 import { comoVenderPorWhatsappGratis2026 } from "./articles/como-vender-por-whatsapp-gratis-2026";
 import { listaDePreciosWhatsappDistribuidoras2026 } from "./articles/lista-de-precios-por-whatsapp-para-distribuidoras-2026";
 import { comoConseguirClientesDistribuidora2026 } from "./articles/como-conseguir-clientes-para-una-distribuidora-2026";
+import { comoCalcularPrecioAlPorMayor2026 } from "./articles/como-calcular-el-precio-al-por-mayor-2026";
 import { catalogoParaDistribuidorasDeViveres2026 } from "./articles/catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026";
 
 export const CATEGORIES: BlogCategory[] = [
@@ -95,7 +96,8 @@ export const CATEGORIES: BlogCategory[] = [
 
 /** Registro editorial: a igual fecha manda este orden (el primero es el destacado). */
 const REGISTRY: BlogArticle[] = [
-  // Rutina diaria: rubros mayoristas (2026-12)
+  // Rutina diaria: línea mayoristas/distribuidoras (2026-12)
+  comoCalcularPrecioAlPorMayor2026,
   catalogoParaDistribuidorasDeViveres2026,
   // Serie comercializadoras y distribuidoras (2026-12): pilar + país × venta al mayor
   catalogoGratisComercializadoras2026,
