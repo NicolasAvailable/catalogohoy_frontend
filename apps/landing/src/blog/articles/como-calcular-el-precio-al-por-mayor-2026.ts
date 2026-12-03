@@ -42,7 +42,7 @@ export const comoCalcularPrecioAlPorMayor2026: BlogArticle = {
         ["Flete prorrateado", "Costo del transporte dividido entre las cajas del viaje", "$0.60"],
         ["Carga, descarga y empaque", "Estibadores, bolsas, cinta, etiquetas", "$0.40"],
         ["Merma estimada", "Producto roto, vencido o perdido (aquí 2% del costo)", "$0.50"],
-        ["<strong>Costo real</strong>", "La base para calcular el precio", "<strong>$25.50</strong>"],
+        ["Costo real (total)", "La base para calcular el precio", "$25.50"],
       ],
     },
     {
