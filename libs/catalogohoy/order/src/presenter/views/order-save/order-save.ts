@@ -202,6 +202,9 @@ export default class OrderSave implements OnInit {
   private readonly stageId = signal<string | null>(null);
   /** Estado propio con el que se cargó la orden (edición). */
   private loadedStageId: string | null = null;
+  /** CAT-220: la orden se cargó completada (ya cobrada). No se editan sus
+   *  ítems ni montos; guardar solo cambia el estado. */
+  protected readonly completedLock = signal(false);
 
   /** Estados visibles de la tienda (+ el de la orden si está oculto). */
   public readonly statusDefs = computed(() => {
@@ -700,6 +703,7 @@ export default class OrderSave implements OnInit {
     this.stageId.set(order.stageId ?? null);
     this.loadedStageId = order.stageId ?? null;
     this.form.controls.status.setValue(order.status);
+    this.completedLock.set(order.status === 'completed');
     this.form.controls.paymentMethod.setValue(order.paymentMethod || '');
     this.loadedPaymentMethod.set(order.paymentMethod || '');
     this.loadedAdjustment.set(order.paymentAdjustment ?? null);
@@ -1352,7 +1356,39 @@ export default class OrderSave implements OnInit {
     return { note: note || undefined, images };
   }
 
+  /** Orden completada (CAT-220): solo se guarda el cambio de estado, sin
+   *  tocar ítems, montos ni datos del cliente. */
+  private async saveStatusOnly() {
+    const newStatus = this.form.controls.status.value as OrderStatus;
+    const stageId = this.selectedStageId() ?? null;
+    if (newStatus === 'completed' && stageId === this.loadedStageId) {
+      this.router.navigate(['/admin/orders']);
+      return;
+    }
+    this.isSubmitting.set(true);
+    const result = await this.orderStore.updateOrderStatus(
+      Number(this.id()),
+      'completed',
+      newStatus,
+      stageId
+    );
+    result.fold(
+      (error) => {
+        this.toastService.error(error as unknown as Exception);
+        this.isSubmitting.set(false);
+      },
+      () => {
+        this.toastService.success('Estado actualizado');
+        this.router.navigate(['/admin/orders']);
+      }
+    );
+  }
+
   public async save() {
+    if (this.completedLock()) {
+      await this.saveStatusOnly();
+      return;
+    }
     if (this.form.invalid) {
       this.toastService.error(
         'Por favor completa los campos requeridos' as unknown as Exception

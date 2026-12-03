@@ -3263,5 +3263,17 @@
   "No se pudo cargar el orden de la categoría": "No se pudo cargar el orden de la categoría",
   "No se pudo guardar el orden de la categoría": "No se pudo guardar el orden de la categoría",
   "↑↓ para moverte · Enter para insertar · Esc para cerrar": "↑↓ para moverte · Enter para insertar · Esc para cerrar",
-  "Ninguna respuesta rápida coincide con \"/{query}\".": "Ninguna respuesta rápida coincide con \"/{query}\"."
+  "Ninguna respuesta rápida coincide con \"/{query}\".": "Ninguna respuesta rápida coincide con \"/{query}\".",
+  "Esta orden está completada": "Esta orden está completada",
+  "Solo puedes cambiar su estado. Para corregir productos o montos, cámbiala primero a otro estado (por ejemplo Pendiente) y guarda.": "Solo puedes cambiar su estado. Para corregir productos o montos, cámbiala primero a otro estado (por ejemplo Pendiente) y guarda.",
+  "Ver a quién se vendió": "Ver a quién se vendió",
+  "Ventas por producto": "Ventas por producto",
+  "Elige un producto vendido en el periodo": "Elige un producto vendido en el periodo",
+  "Sin ventas en el periodo": "Sin ventas en el periodo",
+  "Este producto no tiene ventas en el periodo y estados elegidos.": "Este producto no tiene ventas en el periodo y estados elegidos.",
+  "Unidades vendidas": "Unidades vendidas",
+  "Por cliente": "Por cliente",
+  "Última compra": "Última compra",
+  "Historial de ventas": "Historial de ventas",
+  "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.": "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar."
 }

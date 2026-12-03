@@ -26,8 +26,24 @@
     [formGroup]="form"
     class="flex flex-col gap-3 flex-1 overflow-y-auto min-h-0 pb-4"
   >
+    @if (completedLock()) {
+    <!-- CAT-220: una orden completada (ya cobrada) no se edita. Solo se
+         consulta y se le cambia el estado. -->
+    <div
+      class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900"
+      data-testid="order-completed-lock"
+    >
+      <ui-icon name="lock" size="18" styleClass="mt-0.5 shrink-0" />
+      <div class="flex flex-col gap-0.5">
+        <p class="text-sm font-semibold">{{ 'Esta orden está completada' | transloco }}</p>
+        <p class="text-sm">
+          {{ 'Solo puedes cambiar su estado. Para corregir productos o montos, cámbiala primero a otro estado (por ejemplo Pendiente) y guarda.' | transloco }}
+        </p>
+      </div>
+    </div>
+    }
     <!-- Cliente Info -->
-    <ui-card>
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
       <div class="flex flex-col gap-4">
         <h2 class="text-xl font-bold">{{ 'Información del cliente' | transloco }}</h2>
 
@@ -253,7 +269,7 @@
          recibo PDF del cliente; es respaldo interno del negocio). Beta cerrada:
          solo visible para los tenants del allowlist (ventaFeatureEnabled). -->
     @if (ventaFeatureEnabled()) {
-    <ui-card>
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
       <div class="flex flex-col gap-4">
         <div class="flex items-center gap-3">
           <h2 class="text-xl font-bold">{{ 'Evidencia de pago' | transloco }}</h2>
@@ -348,7 +364,7 @@
     }
 
     <!-- Productos -->
-    <ui-card>
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
       <div class="flex flex-col gap-4">
         <div class="flex justify-between items-center">
           <h2 class="text-xl font-bold">{{ 'Productos' | transloco }}</h2>
@@ -959,7 +975,7 @@
     </ui-card>
 
     <!-- Envío -->
-    <ui-card>
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
       <div class="flex flex-col gap-4">
         <h2 class="text-xl font-bold">{{ 'Envío' | transloco }}</h2>
         <div class="flex flex-col gap-4">
@@ -1025,7 +1041,7 @@
 
     <!-- Vendedor (CAT-87): a quién se le atribuye la venta para su comisión. -->
     @if (sellerOptions().length > 0) {
-    <ui-card>
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
       <div class="flex flex-col gap-3" data-testid="order-seller">
         <div class="flex items-center gap-3">
           <h2 class="text-xl font-bold">{{ 'Vendedor' | transloco }}</h2>
@@ -1051,7 +1067,7 @@
 
     <!-- Comisión (opcional): costo del VENDEDOR que se descuenta del total y no
          se le muestra al cliente. Puede ser un monto fijo o un porcentaje. -->
-    <ui-card>
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
       <div class="flex flex-col gap-4">
         <div class="flex items-center gap-3">
           <h2 class="text-xl font-bold">{{ 'Comisión' | transloco }}</h2>
@@ -1143,7 +1159,7 @@
     </ui-card>
 
     <!-- Totales -->
-    <ui-card>
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
       <div class="flex flex-col gap-4">
         <h2 class="text-xl font-bold">{{ 'Resumen' | transloco }}</h2>
 
