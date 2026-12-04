@@ -766,49 +766,55 @@
                       [inputId]="'custom-desc-' + $index"
                     />
                   </div>
-                  <div class="flex flex-col gap-1">
-                    <label
-                      class="text-sm text-grey-400"
-                      [attr.for]="'custom-price-' + $index"
-                      >{{ 'Precio ({symbol})' | transloco: { symbol: cs() } }}</label
-                    >
-                    <ui-input-number
-                      [ngModel]="product.price"
-                      (ngModelChange)="onCustomPriceChange($index, $event)"
-                      [ngModelOptions]="{ standalone: true }"
-                      [min]="0"
-                      mode="decimal"
-                      [prefix]="cs() + ' '"
-                      [minFractionDigits]="2"
-                      [maxFractionDigits]="2"
-                      [inputId]="'custom-price-' + $index"
-                      [selectOnFocus]="true"
-                    />
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <div class="flex items-center gap-2">
-                      <label
-                        class="text-sm text-grey-400"
-                        [attr.for]="'custom-cost-' + $index"
-                        >{{ 'Costo de producción' | transloco }}</label
-                      >
-                      <span class="text-xs text-grey-300">{{ '(Opcional)' | transloco }}</span>
+                  <!-- Precio y costo: mismos campos, lado a lado (sin botones +/-) -->
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1">
+                      <div class="flex items-center gap-2 min-h-5">
+                        <label
+                          class="text-sm text-grey-400"
+                          [attr.for]="'custom-price-' + $index"
+                          >{{ 'Precio ({symbol})' | transloco: { symbol: cs() } }}</label
+                        >
+                      </div>
+                      <ui-input-number
+                        [ngModel]="product.price"
+                        (ngModelChange)="onCustomPriceChange($index, $event)"
+                        [ngModelOptions]="{ standalone: true }"
+                        [min]="0"
+                        mode="decimal"
+                        [prefix]="cs() + ' '"
+                        [minFractionDigits]="2"
+                        [maxFractionDigits]="2"
+                        [showButtons]="false"
+                        [inputId]="'custom-price-' + $index"
+                        [selectOnFocus]="true"
+                      />
                     </div>
-                    <ui-input-number
-                      [ngModel]="product.productionCost ?? null"
-                      (ngModelChange)="onCustomCostChange($index, $event)"
-                      [ngModelOptions]="{ standalone: true }"
-                      [min]="0"
-                      mode="decimal"
-                      [prefix]="cs() + ' '"
-                      [minFractionDigits]="2"
-                      [maxFractionDigits]="2"
-                      [showButtons]="false"
-                      [placeholder]="cs() + ' 0,00'"
-                      [inputId]="'custom-cost-' + $index"
-                      [selectOnFocus]="true"
-                    />
-                    <span class="text-xs text-grey-300">{{ 'Por unidad. Se descuenta para calcular tu ganancia; el cliente no lo ve.' | transloco }}</span>
+                    <div class="flex flex-col gap-1">
+                      <div class="flex items-center gap-2 min-h-5">
+                        <label
+                          class="text-sm text-grey-400"
+                          [attr.for]="'custom-cost-' + $index"
+                          >{{ 'Costo de producción' | transloco }}</label
+                        >
+                        <span class="text-xs text-grey-300">{{ '(Opcional)' | transloco }}</span>
+                      </div>
+                      <ui-input-number
+                        [ngModel]="product.productionCost ?? null"
+                        (ngModelChange)="onCustomCostChange($index, $event)"
+                        [ngModelOptions]="{ standalone: true }"
+                        [min]="0"
+                        mode="decimal"
+                        [prefix]="cs() + ' '"
+                        [minFractionDigits]="2"
+                        [maxFractionDigits]="2"
+                        [showButtons]="false"
+                        [placeholder]="cs() + ' 0,00'"
+                        [inputId]="'custom-cost-' + $index"
+                        [selectOnFocus]="true"
+                      />
+                    </div>
+                    <span class="col-span-2 text-xs text-grey-300">{{ 'Por unidad. Se descuenta para calcular tu ganancia; el cliente no lo ve.' | transloco }}</span>
                   </div>
                 </div>
                 }
