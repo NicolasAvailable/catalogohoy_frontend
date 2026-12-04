@@ -14,6 +14,7 @@ export interface MetricsConfig {
   shipping: boolean;
   discounts: boolean;
   weekdays: boolean;
+  productSales: boolean;
 }
 
 export const DEFAULT_METRICS_CONFIG: MetricsConfig = {
@@ -29,6 +30,7 @@ export const DEFAULT_METRICS_CONFIG: MetricsConfig = {
   shipping: false,
   discounts: false,
   weekdays: false,
+  productSales: false,
 };
 
 /**
@@ -53,6 +55,7 @@ export const METRIC_OPTIONS: { key: keyof MetricsConfig; label: string; hint: st
   { key: 'comparison',     label: 'Comparación con el periodo anterior', hint: 'Cuánto subieron o bajaron ventas, órdenes y ticket promedio' },
   { key: 'profit',         label: 'Ganancia estimada',       hint: 'Ventas menos costo de los productos y comisiones (sin canceladas)' },
   { key: 'topProducts',    label: 'Productos más vendidos',  hint: 'Top 10 por unidades e ingresos generados' },
+  { key: 'productSales',   label: 'Ventas por producto',     hint: 'Quién compró cada producto, en qué orden y cuántas unidades' },
   { key: 'topCustomers',   label: 'Mejores clientes',        hint: 'Top 10 por gasto total' },
   { key: 'customers',      label: 'Clientes nuevos vs. recurrentes', hint: 'Quién compró por primera vez y quién volvió' },
   { key: 'paymentMethods', label: 'Métodos de pago',         hint: 'Órdenes y monto por cada método' },
@@ -60,6 +63,47 @@ export const METRIC_OPTIONS: { key: keyof MetricsConfig; label: string; hint: st
   { key: 'shipping',       label: 'Entregas',                hint: 'Envíos vs. retiro en tienda y total cobrado por envío' },
   { key: 'discounts',      label: 'Descuentos',              hint: 'Total descontado y cupones más usados' },
   { key: 'weekdays',       label: 'Mejores días de la semana', hint: 'Ventas según el día de la semana' },
+];
+
+/** Plantillas listas para usar en "Nuevo reporte": rellenan título, periodo y métricas. */
+export interface SuggestedReportTemplate {
+  key: string;
+  label: string;
+  hint: string;
+  icon: string;
+  title: string;
+  periodPreset: TemplatePeriodPreset;
+  metrics: Partial<MetricsConfig>;
+}
+
+export const SUGGESTED_REPORT_TEMPLATES: SuggestedReportTemplate[] = [
+  {
+    key: 'product-sales',
+    label: 'Ventas por producto',
+    hint: 'Quién compró cada producto y en qué orden',
+    icon: 'package-search',
+    title: 'Ventas por producto',
+    periodPreset: 'last_30_days',
+    metrics: { orders: true, sales: true, topProducts: true, productSales: true },
+  },
+  {
+    key: 'monthly',
+    label: 'Resumen del mes',
+    hint: 'Ventas, ganancia y comparación con el mes anterior',
+    icon: 'trendingUp',
+    title: 'Resumen del mes',
+    periodPreset: 'previous_month',
+    metrics: { orders: true, sales: true, comparison: true, profit: true, topProducts: true, topCustomers: true, paymentMethods: true },
+  },
+  {
+    key: 'customers',
+    label: 'Clientes',
+    hint: 'Mejores clientes, nuevos y recurrentes',
+    icon: 'users',
+    title: 'Reporte de clientes',
+    periodPreset: 'last_30_days',
+    metrics: { orders: true, sales: true, topCustomers: true, customers: true, channels: true },
+  },
 ];
 
 export interface ReportOrdersMetric {
@@ -121,6 +165,53 @@ export interface ReportSnapshot {
   discounts?: ReportDiscounts;
   customers?: ReportCustomers;
   weekdays?: ReportWeekday[];
+  // Added 2026-12 — se arma en el cliente al generar (ver ProductSalesSnapshotService).
+  productSales?: ReportProductSales;
+}
+
+/**
+ * Ventas por producto (pedido Motofox, 2026-12-04): cada producto vendido en el
+ * periodo con sus órdenes y clientes. Las líneas escritas a mano que calzan con
+ * un producto del catálogo se suman a ese producto (`buildProductSales`).
+ * Solo cuenta los estados que son venta (sin etapas con comportamiento
+ * cancelada); `excluded` dice cuántas órdenes quedaron fuera y de qué estados.
+ */
+export interface ReportProductSales {
+  excluded: { count: number; labels: string[] };
+  products: ReportProductSalesItem[];
+}
+
+export interface ReportProductSalesItem {
+  key: string;
+  name: string;
+  sku: string | null;
+  photo: string | null;
+  /** Escrito a mano y sin producto del catálogo que calce. */
+  isCustom: boolean;
+  quantity: number;
+  total: number;
+  orders: number;
+  customers: number;
+  handwrittenQuantity: number;
+  rows: ReportProductSalesRow[];
+  byCustomer: { customer: string; phone: string; orders: number; quantity: number; total: number }[];
+}
+
+export interface ReportProductSalesRow {
+  orderId: number;
+  orderNumber: number | null;
+  date: string;
+  customer: string;
+  phone: string;
+  /** Talla / variante. */
+  detail: string;
+  quantity: number;
+  total: number;
+  /** Nombre del estado tal como lo ve la tienda (ej. "Empacado"). */
+  status: string;
+  statusColor: string;
+  /** Texto escrito a mano en la orden, si la línea no venía del catálogo. */
+  lineName: string | null;
 }
 
 export interface ReportComparison {

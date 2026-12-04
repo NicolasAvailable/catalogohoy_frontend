@@ -28,6 +28,20 @@
   teléfono), `channels` (`orders.source`), `shipping`, `discounts`, `weekdays` (UTC).
   Reportes viejos no tienen esas claves → `normalizeMetricsConfig` las pone en false
   (paymentMethods en true, que antes se mostraba siempre).
+- **Ventas por producto** (métrica `productSales`, 2026-12-04, pedido de Motofox): sección del
+  reporte con cada producto vendido; al tocarlo muestra quién lo compró, en qué orden y cuántas
+  unidades (+ por cliente), con buscador. NO la calcula `build_report_snapshot`: la arma
+  `ProductSalesSnapshotService` en el cliente al generar (ReportStore.create → `extraSnapshot`) con
+  `buildProductSales()` (`@catalogohoy/order`), y queda en `snapshot.productSales` (inmutable, se ve
+  igual en el link público y sale en el Excel como hoja "Ventas por producto"). Cuenta los estados
+  de `defaultProfitStatusKeys` (sin etapas con comportamiento cancelada) y guarda `excluded`
+  (cuántas órdenes y de qué estados quedaron fuera). Las líneas escritas a mano (`__custom__` /
+  `isCustom`) se suman al producto si su nombre coincide con UN solo producto del catálogo
+  (`matchHandwrittenProduct`); si no, salen como "Escrito a mano". Esas líneas no descuentan stock,
+  por eso antes "faltaban" ventas.
+- **Plantillas sugeridas** (`SUGGESTED_REPORT_TEMPLATES`): en "Nuevo reporte" (Ventas por producto,
+  Resumen del mes, Clientes) rellenan título/periodo/métricas y activan "Guardar como plantilla".
+  `/admin/reports/new?plantilla=product-sales` la preselecciona.
 
 ## expenses (`@catalogohoy/expenses`)
 

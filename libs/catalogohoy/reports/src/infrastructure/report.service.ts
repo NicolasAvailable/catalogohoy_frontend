@@ -102,7 +102,7 @@ export class ReportService implements BaseReportService {
         period_start: input.periodStart.toISOString(),
         period_end: input.periodEnd.toISOString(),
         metrics_config: input.metricsConfig,
-        snapshot: snapshotResult.value,
+        snapshot: { ...snapshotResult.value, ...(input.extraSnapshot ?? {}) },
         template_id: input.templateId ?? null,
       })
       .select('*')
