@@ -2375,3 +2375,29 @@ button.de-color:hover { background: #f6f7fb; }
 .de-premium__actions { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
 .de-premium__actions > ui-button { width: 100%; }
 .de-premium__actions > ui-button ::ng-deep .p-button { width: 100%; justify-content: center; }
+
+/* Campos propios de un método de pago (nombre + dato). */
+.payment-method-custom-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.payment-method-add-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--p-primary-color, #3b82f6);
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.payment-method-add-field:hover {
+  text-decoration: underline;
+}

@@ -108,11 +108,11 @@ export interface PaymentFieldDef {
 export const PAYMENT_METHOD_FIELDS: Record<string, PaymentFieldDef[]> = {
   // Set de Venezuela (el resto de países: TRANSFER_FIELDS_BY_COUNTRY).
   transferencia: [
-    { key: 'banco', label: 'Banco', placeholder: 'Ej: Mercantil', required: true },
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Mercantil' },
     { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 0105-1234-56-7890123456', required: true },
     { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Corriente / Ahorro' },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
-    { key: 'documento', label: 'Cédula / RIF', placeholder: 'Ej: V-12.345.678', required: true },
+    { key: 'documento', label: 'Cédula / RIF', placeholder: 'Ej: V-12.345.678' },
   ],
   // Transferencia en países sin set propio (ver TRANSFER_FIELDS_BY_COUNTRY):
   // titular y cuenta obligatorios, el resto opcional.
@@ -126,18 +126,18 @@ export const PAYMENT_METHOD_FIELDS: Record<string, PaymentFieldDef[]> = {
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
   ],
   pago_movil: [
-    { key: 'telefono', label: 'Teléfono', placeholder: 'Ej: 0414-1234567', required: true },
-    { key: 'banco', label: 'Banco', placeholder: 'Ej: Banesco', required: true },
-    { key: 'documento', label: 'Cédula', placeholder: 'Ej: V-12.345.678', required: true },
+    { key: 'telefono', label: 'Teléfono', placeholder: 'Ej: 0414-1234567' },
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Banesco' },
+    { key: 'documento', label: 'Cédula', placeholder: 'Ej: V-12.345.678' },
   ],
   zelle: [
-    { key: 'email', label: 'Correo (email)', placeholder: 'Ej: pagos@tienda.com', required: true },
+    { key: 'email', label: 'Correo (email)', placeholder: 'Ej: pagos@tienda.com' },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular' },
   ],
   // Billeteras móviles de LATAM (Nequi, Daviplata, Yape, Plin, SINPE Móvil,
   // Yappy, Tigo Money, DeUna, tPago…): el cliente paga a un número/@alias.
   billetera: [
-    { key: 'telefono', label: 'Teléfono / @usuario', placeholder: 'Ej: 0412-1234567 o @usuario', required: true },
+    { key: 'telefono', label: 'Teléfono / @usuario', placeholder: 'Ej: 0412-1234567 o @usuario' },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular' },
     { key: 'documento', label: 'Documento (opcional)', placeholder: 'Cédula / DNI / RUT' },
   ],
@@ -148,11 +148,11 @@ export const PAYMENT_METHOD_FIELDS: Record<string, PaymentFieldDef[]> = {
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'O pega tu link de cobro', multiline: true },
   ],
   binance: [
-    { key: 'email', label: 'Correo / Pay ID', placeholder: 'Email o ID de Binance Pay', required: true },
+    { key: 'email', label: 'Correo / Pay ID', placeholder: 'Email o ID de Binance Pay' },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre (opcional)' },
   ],
   paypal: [
-    { key: 'email', label: 'Correo / Enlace', placeholder: 'Email o paypal.me/tutienda', required: true },
+    { key: 'email', label: 'Correo / Enlace', placeholder: 'Email o paypal.me/tutienda' },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre (opcional)' },
   ],
   efectivo: [
@@ -222,26 +222,26 @@ export function detectPaymentMethodType(name: string): string {
 export const TRANSFER_FIELDS_BY_COUNTRY: Record<string, PaymentFieldDef[]> = {
   VE: PAYMENT_METHOD_FIELDS['transferencia'],
   EC: [
-    { key: 'banco', label: 'Banco', placeholder: 'Ej: Banco Pichincha', required: true },
-    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente', required: true },
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Banco Pichincha' },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente' },
     { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 2201234567', required: true },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
-    { key: 'documento', label: 'Cédula / RUC', placeholder: 'Ej: 1712345678', required: true },
+    { key: 'documento', label: 'Cédula / RUC', placeholder: 'Ej: 1712345678' },
     { key: 'email', label: 'Correo para el comprobante', placeholder: 'Ej: pagos@tienda.com' },
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Ej: Envía el comprobante por WhatsApp', multiline: true },
   ],
   CO: [
-    { key: 'banco', label: 'Banco', placeholder: 'Ej: Bancolombia', required: true },
-    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente', required: true },
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Bancolombia' },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente' },
     { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 123-456789-01', required: true },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
-    { key: 'documento', label: 'Cédula / NIT', placeholder: 'Ej: 1.020.304.050', required: true },
+    { key: 'documento', label: 'Cédula / NIT', placeholder: 'Ej: 1.020.304.050' },
     { key: 'llave', label: 'Llave Bre-B', placeholder: 'Celular, correo o @llave' },
     { key: 'email', label: 'Correo para el comprobante', placeholder: 'Ej: pagos@tienda.com' },
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
   ],
   MX: [
-    { key: 'banco', label: 'Banco', placeholder: 'Ej: BBVA', required: true },
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: BBVA' },
     { key: 'numeroCuenta', label: 'CLABE interbancaria', placeholder: '18 dígitos', required: true },
     { key: 'titular', label: 'Beneficiario', placeholder: 'Nombre del beneficiario', required: true },
     { key: 'numeroTarjeta', label: 'Número de tarjeta', placeholder: 'Para depósitos en OXXO / ventanilla' },
@@ -249,10 +249,10 @@ export const TRANSFER_FIELDS_BY_COUNTRY: Record<string, PaymentFieldDef[]> = {
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Ej: Pon tu número de pedido en el concepto', multiline: true },
   ],
   US: [
-    { key: 'banco', label: 'Banco', placeholder: 'Ej: Bank of America', required: true },
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Bank of America' },
     { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
     { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Account number', required: true },
-    { key: 'routing', label: 'Routing number (ABA)', placeholder: '9 dígitos', required: true },
+    { key: 'routing', label: 'Routing number (ABA)', placeholder: '9 dígitos' },
     { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Checking / Savings' },
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
   ],
@@ -300,6 +300,65 @@ export function missingRequiredPaymentFields(
   const filled = (k: string) => (d[k] ?? '').trim().length > 0;
   if (!fields.some((f) => filled(f.key))) return [];
   return fields.filter((f) => f.required && !filled(f.key));
+}
+
+/** Campo propio que el comerciante agrega a un método (p. ej. "Código SWIFT").
+ *  Se guarda dentro de `details` bajo la clave reservada `__custom` (JSON), así
+ *  que no hace falta migración. Las claves `__*` nunca se muestran como campo. */
+export interface CustomPaymentField {
+  label: string;
+  value: string;
+}
+
+export const CUSTOM_PAYMENT_FIELDS_KEY = '__custom';
+
+/** Lee los campos propios de un método (tolera JSON roto o ausente). */
+export function customPaymentFields(
+  details: Record<string, string> | null | undefined
+): CustomPaymentField[] {
+  const raw = details?.[CUSTOM_PAYMENT_FIELDS_KEY];
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((f) => f && typeof f === 'object')
+      .map((f) => ({ label: String(f.label ?? ''), value: String(f.value ?? '') }));
+  } catch {
+    return [];
+  }
+}
+
+/** Devuelve `details` con los campos propios serializados. Descarta filas sin
+ *  nombre ni valor; sin filas, quita la clave. */
+export function withCustomPaymentFields(
+  details: Record<string, string>,
+  fields: CustomPaymentField[]
+): Record<string, string> {
+  const clean = fields
+    .map((f) => ({ label: f.label.trim(), value: f.value.trim() }))
+    .filter((f) => f.label || f.value);
+  const next = { ...details };
+  if (clean.length) next[CUSTOM_PAYMENT_FIELDS_KEY] = JSON.stringify(clean);
+  else delete next[CUSTOM_PAYMENT_FIELDS_KEY];
+  return next;
+}
+
+/** Filas (etiqueta, valor) de un método para mostrar al comprador: los campos
+ *  del tipo/país con valor y, después, los campos propios con valor. */
+export function paymentInfoRows(
+  name: string,
+  details: Record<string, string> | null | undefined,
+  country: string | boolean | null
+): { label: string; value: string }[] {
+  const d = details ?? {};
+  const base = paymentMethodFields(name, country)
+    .map((f) => ({ label: f.label, value: (d[f.key] ?? '').trim() }))
+    .filter((f) => f.value.length > 0);
+  const custom = customPaymentFields(d)
+    .filter((f) => f.value.trim().length > 0)
+    .map((f) => ({ label: f.label.trim() || 'Dato', value: f.value.trim() }));
+  return [...base, ...custom];
 }
 
 export interface SocialLink {

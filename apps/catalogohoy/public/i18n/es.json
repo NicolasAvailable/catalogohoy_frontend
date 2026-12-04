@@ -3308,5 +3308,10 @@
   "Ej: Pon tu número de pedido en el concepto": "Ej: Pon tu número de pedido en el concepto",
   "Account number": "Account number",
   "DNI / RUT / cédula": "DNI / RUT / cédula",
-  "Ej: Envía el comprobante por WhatsApp": "Ej: Envía el comprobante por WhatsApp"
+  "Ej: Envía el comprobante por WhatsApp": "Ej: Envía el comprobante por WhatsApp",
+  "Nombre del método": "Nombre del método",
+  "Nombre del campo": "Nombre del campo",
+  "Dato": "Dato",
+  "Quitar campo": "Quitar campo",
+  "Agregar otro campo": "Agregar otro campo"
 }

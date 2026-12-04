@@ -3308,5 +3308,10 @@
   "Ej: Pon tu número de pedido en el concepto": "E.g. Put your order number in the reference",
   "Account number": "Account number",
   "DNI / RUT / cédula": "National ID",
-  "Ej: Envía el comprobante por WhatsApp": "E.g. Send the receipt via WhatsApp"
+  "Ej: Envía el comprobante por WhatsApp": "E.g. Send the receipt via WhatsApp",
+  "Nombre del método": "Method name",
+  "Nombre del campo": "Field name",
+  "Dato": "Value",
+  "Quitar campo": "Remove field",
+  "Agregar otro campo": "Add another field"
 }

@@ -6,8 +6,11 @@ jest.mock('@catalogohoy/core', () => ({
 }));
 
 import {
+  customPaymentFields,
   missingRequiredPaymentFields,
+  paymentInfoRows,
   paymentMethodFields,
+  withCustomPaymentFields,
 } from '@catalogohoy/ecommerce-config';
 
 const keys = (name: string, country: string | boolean | null) =>
@@ -30,23 +33,27 @@ describe('paymentMethodFields — transferencia por país', () => {
     expect(keys('Transferencia', true)).toEqual(keys('Transferencia', 'VE'));
   });
 
-  it('Ecuador pide cédula/RUC obligatoria y correo opcional', () => {
+  it('Ecuador ofrece cédula/RUC y correo; solo cuenta y titular son obligatorios', () => {
     const fields = paymentMethodFields('Transferencia bancaria', 'EC');
     expect(fields.find((f) => f.key === 'documento')?.label).toBe('Cédula / RUC');
-    expect(required('Transferencia', 'EC')).toEqual([
-      'banco',
-      'tipoCuenta',
-      'numeroCuenta',
-      'titular',
-      'documento',
-    ]);
+    expect(required('Transferencia', 'EC')).toEqual(['numeroCuenta', 'titular']);
     expect(fields.find((f) => f.key === 'email')?.required).toBeFalsy();
   });
 
-  it('México usa CLABE y EE.UU. pide routing number', () => {
+  it('en todos los países solo número de cuenta y titular son obligatorios', () => {
+    for (const cc of ['VE', 'EC', 'CO', 'MX', 'US', 'PE']) {
+      expect(required('Transferencia', cc).sort()).toEqual(['numeroCuenta', 'titular']);
+    }
+    // el resto de métodos no tiene obligatorios
+    for (const n of ['Pago móvil', 'Zelle', 'Binance', 'PayPal', 'Nequi', 'Efectivo']) {
+      expect(required(n, 'VE')).toEqual([]);
+    }
+  });
+
+  it('México usa CLABE y EE.UU. ofrece routing number', () => {
     const mx = paymentMethodFields('Transferencia', 'mx');
     expect(mx.find((f) => f.key === 'numeroCuenta')?.label).toBe('CLABE interbancaria');
-    expect(required('Transferencia', 'US')).toContain('routing');
+    expect(keys('Transferencia', 'US')).toContain('routing');
   });
 
   it('Colombia ofrece llave Bre-B opcional', () => {
@@ -79,18 +86,40 @@ describe('missingRequiredPaymentFields', () => {
       numeroCuenta: '2201234567',
       __adjustType: 'discount',
     }).map((f) => f.key);
-    expect(missing).toEqual(['tipoCuenta', 'titular', 'documento']);
+    expect(missing).toEqual(['titular']);
   });
 
   it('pasa cuando están todos los obligatorios', () => {
     expect(
       missingRequiredPaymentFields(ec, {
-        banco: 'Pichincha',
-        tipoCuenta: 'Ahorros',
         numeroCuenta: '2201234567',
         titular: 'Generación Fit',
-        documento: '1712345678',
       })
     ).toEqual([]);
+  });
+});
+
+describe('campos propios del método', () => {
+  it('se guardan en details.__custom y se leen de vuelta', () => {
+    const d = withCustomPaymentFields({ titular: 'Ana' }, [
+      { label: ' Código SWIFT ', value: 'PICHECEQ' },
+      { label: '', value: '' }, // fila vacía: se descarta
+    ]);
+    expect(customPaymentFields(d)).toEqual([{ label: 'Código SWIFT', value: 'PICHECEQ' }]);
+    expect(withCustomPaymentFields(d, [])).toEqual({ titular: 'Ana' });
+    expect(customPaymentFields({ __custom: 'no-json' })).toEqual([]);
+  });
+
+  it('el checkout muestra los campos del país y después los propios', () => {
+    const d = withCustomPaymentFields(
+      { titular: 'Ana', numeroCuenta: '123', __adjustType: 'discount' },
+      [{ label: 'Código SWIFT', value: 'PICHECEQ' }]
+    );
+    expect(paymentInfoRows('Transferencia', d, 'EC')).toEqual([
+      { label: 'Número de cuenta', value: '123' },
+      { label: 'Titular', value: 'Ana' },
+      { label: 'Código SWIFT', value: 'PICHECEQ' },
+    ]);
+    expect(paymentInfoRows('Efectivo', {}, 'EC')).toEqual([]);
   });
 });

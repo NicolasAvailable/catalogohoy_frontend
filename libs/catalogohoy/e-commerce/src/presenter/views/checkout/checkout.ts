@@ -15,7 +15,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { MetaPixelService } from '@catalogohoy/core';
 import {
   flagEmoji,
-  paymentMethodFields,
+  paymentInfoRows,
   ShippingMethod,
   SUPPORTED_COUNTRIES,
 } from '@catalogohoy/ecommerce-config';
@@ -379,10 +379,11 @@ export default class Checkout {
     const name = this.selectedPaymentMethod();
     if (!name) return [];
     const method = this.availablePaymentMethods().find((m) => m.name === name);
-    const details = method?.details ?? {};
-    return paymentMethodFields(name, this.ecommerceStore.countryCode())
-      .map((f) => ({ label: f.label, value: (details[f.key] ?? '').trim() }))
-      .filter((f) => f.value.length > 0);
+    return paymentInfoRows(
+      name,
+      method?.details,
+      this.ecommerceStore.countryCode()
+    );
   });
 
   /** Chip corto del ajuste de un método ("-5%", "+$2") en su fila — solo
@@ -407,9 +408,9 @@ export default class Checkout {
 
   /** True si el método tiene datos cargados (muestra el chevron en su fila). */
   public hasPaymentInfo(pm: { name: string; details?: Record<string, string> | null }): boolean {
-    const details = pm.details ?? {};
-    return paymentMethodFields(pm.name, this.ecommerceStore.countryCode()).some(
-      (f) => (details[f.key] ?? '').trim().length > 0
+    return (
+      paymentInfoRows(pm.name, pm.details, this.ecommerceStore.countryCode())
+        .length > 0
     );
   }
 

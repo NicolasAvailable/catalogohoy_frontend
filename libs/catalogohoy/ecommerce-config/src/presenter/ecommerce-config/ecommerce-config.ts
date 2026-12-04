@@ -109,6 +109,9 @@ import {
   PaymentFieldDef,
   PaymentMethodEntity,
   paymentMethodFields,
+  customPaymentFields,
+  withCustomPaymentFields,
+  CustomPaymentField,
   detectPaymentMethodType,
   missingRequiredPaymentFields,
 } from '../../domain';
@@ -2178,8 +2181,9 @@ export class EcommerceConfigComponent implements OnInit {
     await this.configStore.addPaymentMethod(
       name,
       this.newMethodIcon(),
-      this.newMethodDetails()
+      withCustomPaymentFields(this.newMethodDetails(), this.newMethodCustom())
     );
+    this.newMethodCustom.set([]);
     this.newMethodName.set('');
     this.newMethodIcon.set('wallet');
     this.newMethodDetails.set({});
@@ -2250,6 +2254,8 @@ export class EcommerceConfigComponent implements OnInit {
       return;
     }
     this.detailsDraft.set({ ...(method.details ?? {}) });
+    this.detailsName.set(method.name);
+    this.customDraft.set(customPaymentFields(method.details));
     this.detailsMissing.set([]);
     this.expandedMethodId.set(method.id);
   }
@@ -2262,14 +2268,48 @@ export class EcommerceConfigComponent implements OnInit {
   }
 
   public saveMethodDetails(method: PaymentMethodEntity): void {
+    const name = this.detailsName().trim() || method.name;
     const missing = missingRequiredPaymentFields(
-      this.fieldsFor(method.name),
+      this.fieldsFor(name),
       this.detailsDraft()
     );
     this.detailsMissing.set(missing.map((f) => f.key));
     if (missing.length) return;
-    this.configStore.savePaymentMethodDetails(method.id, this.detailsDraft());
+    this.configStore.savePaymentMethodDetails(
+      method.id,
+      withCustomPaymentFields(this.detailsDraft(), this.customDraft()),
+      name
+    );
     this.expandedMethodId.set(null);
+  }
+
+  // --- Nombre editable y campos propios del método ---
+  /** Nombre del método en edición (form "Datos"): se puede renombrar sin
+   *  borrarlo. Los campos sugeridos se adaptan al nombre nuevo. */
+  public readonly detailsName = signal('');
+  /** Campos propios (nombre + valor) del método en edición. */
+  public readonly customDraft = signal<CustomPaymentField[]>([]);
+  /** Campos propios del método que se está por crear. */
+  public readonly newMethodCustom = signal<CustomPaymentField[]>([]);
+
+  public addCustomField(target: 'edit' | 'new'): void {
+    const sig = target === 'edit' ? this.customDraft : this.newMethodCustom;
+    sig.update((l) => [...l, { label: '', value: '' }]);
+  }
+
+  public setCustomField(
+    target: 'edit' | 'new',
+    index: number,
+    prop: 'label' | 'value',
+    value: string
+  ): void {
+    const sig = target === 'edit' ? this.customDraft : this.newMethodCustom;
+    sig.update((l) => l.map((f, i) => (i === index ? { ...f, [prop]: value ?? '' } : f)));
+  }
+
+  public removeCustomField(target: 'edit' | 'new', index: number): void {
+    const sig = target === 'edit' ? this.customDraft : this.newMethodCustom;
+    sig.update((l) => l.filter((_, i) => i !== index));
   }
 
   // --- Ajuste por método de pago (descuento/recargo que se aplica al elegir
