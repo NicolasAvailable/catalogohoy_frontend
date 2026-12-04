@@ -286,6 +286,26 @@ export class TenantsService {
     return E.right(data as number);
   }
 
+  /** Free trial manual de `days` días: al vencer, el cron `expire-manual-trials`
+   *  baja el catálogo a Gratis (sin días de gracia). No suma MRR/ARR. */
+  async assignTrial(
+    tenantId: number,
+    tier: PlanTier,
+    days: number
+  ): Promise<Either<Error, number>> {
+    const { data, error } = await this.client.rpc('assign_tenant_trial_admin', {
+      p_tenant_id: tenantId,
+      p_tier: tier,
+      p_days: days,
+    });
+
+    if (error) {
+      return E.left(new Error(error.message));
+    }
+
+    return E.right(data as number);
+  }
+
   async removePlan(tenantId: number): Promise<Either<Error, void>> {
     const { error } = await this.client.rpc('remove_tenant_plan_admin', {
       p_tenant_id: tenantId,

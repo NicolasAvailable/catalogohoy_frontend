@@ -1049,13 +1049,19 @@ export class TenantDetail implements OnInit {
 
   protected async onAssign(payload: AssignPlanPayload): Promise<void> {
     this.isMutating.set(true);
-    const result = await this.tenantsService.assignPlan(
-      payload.tenantId,
-      payload.tier,
-      payload.cycle,
-      payload.amountUsd,
-      payload.consumeCreditUsd
-    );
+    const result = payload.trialDays
+      ? await this.tenantsService.assignTrial(
+          payload.tenantId,
+          payload.tier,
+          payload.trialDays
+        )
+      : await this.tenantsService.assignPlan(
+          payload.tenantId,
+          payload.tier,
+          payload.cycle,
+          payload.amountUsd,
+          payload.consumeCreditUsd
+        );
     this.isMutating.set(false);
     result.fold(
       (err) => this.error.set(err.message),

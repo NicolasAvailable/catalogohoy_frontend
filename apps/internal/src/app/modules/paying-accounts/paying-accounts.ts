@@ -259,6 +259,15 @@ export default class PayingAccounts implements OnInit {
   }
 
   protected async onAssign(payload: AssignPlanPayload): Promise<void> {
+    if (payload.trialDays) {
+      await this.tenantsStore.assignTrial(
+        payload.tenantId,
+        payload.tier,
+        payload.trialDays
+      );
+      await this.store.load();
+      return;
+    }
     await this.tenantsStore.assignPlan(
       payload.tenantId,
       payload.tier,
