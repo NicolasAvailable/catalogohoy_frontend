@@ -146,62 +146,6 @@
 .edt-store-cart { display: inline-flex; align-items: center; gap: 3px; margin-top: 8px; padding: 4px 10px; font-size: 6.5px; font-weight: 600; }
 
 
-/* ── Instagram y Facebook ── */
-.meta-ig { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); flex: none; }
-.meta-row .meta-ig, .meta-post-head .meta-ig { width: 14px; height: 14px; border-radius: 4px; } .meta-row .meta-ig svg, .meta-post-head .meta-ig svg { width: 9px; }
-.meta-fb { display: grid; place-items: center; border-radius: 99px; background: #1877f2; flex: none; }
-.meta-landing { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 22px; }
-.meta-logos { display: flex; gap: 0; padding: 6px; border-radius: 12px; background: white; box-shadow: 0 6px 16px -8px #0003; } .meta-logos .meta-ig { width: 26px; height: 26px; border-radius: 7px; margin-right: -4px; }
-.meta-logos.is-sm { padding: 3px; box-shadow: none; } .meta-logos.is-sm .meta-ig { width: 20px; height: 20px; }
-.meta-landing h1 { margin-top: 10px; font-size: 16px; font-weight: 700; line-height: 1.25; }
-.meta-landing > p { max-width: 360px; margin-top: 8px; font-size: 9.5px; color: #4b5563; }
-.meta-cta { margin-top: 12px; padding: 8px 26px; font-size: 10.5px; }
-.meta-note { display: flex; align-items: center; gap: 4px; margin-top: 7px; font-size: 8px; color: #6b7280; }
-.meta-feats { display: grid; grid-template-columns: 1fr 190px; gap: 26px; margin-top: 16px; text-align: left; width: 480px; }
-.meta-feats > div:first-child p { padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 8.5px; color: #4b5563; } .meta-feats b { display: block; color: #111; font-size: 9.5px; margin-bottom: 2px; }
-.meta-post { border: 1px solid #e5e7eb; border-radius: 10px; background: white; overflow: hidden; }
-.meta-post-head { display: flex; align-items: center; gap: 5px; padding: 6px 8px; font-size: 8.5px; font-weight: 600; }
-.meta-post-img { position: relative; } .meta-post-img img { width: 100%; height: 150px; object-fit: cover; }
-.meta-post-img span { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 6px; background: white; font-size: 8px; font-weight: 600; box-shadow: 0 2px 6px #0002; }
-.meta-post-foot { display: flex; align-items: center; gap: 7px; padding: 6px 8px; } .meta-post-foot em { margin-left: auto; display: inline-flex; gap: 3px; align-items: center; font-style: normal; font-size: 8px; color: #1877f2; font-weight: 600; }
-.meta-fbwin { width: 330px; border-radius: 10px; overflow: hidden; background: white; box-shadow: 0 30px 60px -20px #0f172a66; }
-.meta-fbbar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #1877f2; color: white; font-size: 11px; font-weight: 700; }
-.meta-fbbody { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 18px; text-align: center; }
-.meta-fbbody > b { font-size: 12px; }
-.meta-fbpair { display: flex; align-items: center; gap: 10px; color: #9ca3af; } .meta-fbpair img { width: 34px; height: 34px; border-radius: 9px; border: 1px solid #eee; object-fit: contain; }
-.meta-fbrow { display: flex; align-items: center; gap: 6px; width: 100%; padding: 7px 10px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 10px; font-weight: 600; } .meta-fbrow small { margin-left: auto; color: #1877f2; font-weight: 500; font-size: 9px; }
-.meta-fbbody ul { width: 100%; text-align: left; font-size: 9.5px; color: #374151; } .meta-fbbody li { display: flex; align-items: center; gap: 5px; padding: 3px 0; } .meta-fbbody li svg { color: #1877f2; }
-.meta-fbbtn { width: 100%; padding: 9px; border-radius: 7px; background: #1877f2; color: white; font-size: 11px; font-weight: 700; }
-.meta-fbbody > small { font-size: 8px; color: #6b7280; }
-.meta-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; } .meta-head h1 { font-size: 17px; font-weight: 700; } .meta-head .adm-btn { margin-left: auto; }
-.meta-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: #dcfce7; color: #15803d; font-size: 9px; font-weight: 600; } .meta-badge i { width: 6px; height: 6px; border-radius: 99px; background: #22c55e; }
-.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.meta-col { display: flex; flex-direction: column; gap: 10px; }
-.meta-card { padding: 11px 12px; border: 1px solid #eceef2; border-radius: 10px; background: white; }
-.meta-card > small { display: block; margin-bottom: 5px; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; }
-.meta-card-title { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; font-weight: 700; }
-.meta-row { display: flex; align-items: center; gap: 6px; font-size: 10px; } .meta-row img { width: 22px; height: 22px; border-radius: 6px; object-fit: contain; border: 1px solid #eee; }
-.meta-row.is-sub { margin-top: 6px; font-size: 9px; color: #4b5563; }
-.meta-blue { color: #1877f2; }
-.meta-sync { margin-top: 8px; } .meta-sync > span > small { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: #374151; }
-.meta-bar { display: block; height: 6px; margin-top: 7px; border-radius: 99px; background: #eef0f4; overflow: hidden; } .meta-bar i { display: block; height: 100%; border-radius: 99px; background: #1877f2; }
-.meta-big { font-size: 18px; }
-.meta-ok { display: inline-flex; align-items: center; gap: 3px; color: #15803d; font-size: 8.5px; font-weight: 600; margin-left: auto; }
-.meta-ok.is-pill { margin-left: 0; padding: 3px 8px; border-radius: 99px; background: #dcfce7; }
-.meta-actions { display: flex; gap: 6px; margin-top: 7px; }
-.meta-live { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 99px; background: #fee2e2; color: #dc2626; font-size: 8px; font-weight: 700; }
-.meta-live i { width: 6px; height: 6px; border-radius: 99px; background: #ef4444; animation: meta-blink 1s infinite !important; }
-@keyframes meta-blink { 50% { opacity: .3; } }
-.meta-feed-sub { display: block; font-size: 8.5px; color: #6b7280; margin-bottom: 7px; }
-.meta-events { min-height: 228px; } .meta-empty { padding: 30px 0; text-align: center; font-size: 9px; color: #9ca3af; }
-.meta-ev { display: flex; align-items: center; gap: 8px; height: 40px; margin-bottom: 4px; padding: 0 8px; border: 1px solid #eceef2; border-radius: 8px; }
-.meta-ev-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: #e7f0ff; color: #1877f2; flex: none; }
-.meta-ev-txt { flex: 1; min-width: 0; } .meta-ev-txt b { display: block; font-size: 10px; font-family: "IBM Plex Mono", monospace; } .meta-ev-txt small { display: block; font-size: 8.5px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta-ev-src { display: flex; gap: 3px; } .meta-ev-src em { padding: 1px 5px; border-radius: 4px; background: #f3f4f6; font-style: normal; font-size: 7px; color: #4b5563; }
-.meta-grow p:not(.meta-card-title) { margin-top: 5px; font-size: 8.5px; color: #4b5563; } .meta-grow b { color: #111; }
-.meta-card > small.meta-feed-sub { text-transform: none; font-weight: 400; letter-spacing: 0; font-size: 8.5px; }
-.meta-events { position: relative; } .meta-empty { position: absolute; left: 0; right: 0; top: 0; }
-
 /* ── Reportes ── */
 .rep-wrap { padding: 16px 70px; }
 .rep-wrap .inv-card { margin-bottom: 8px; }
@@ -343,3 +287,49 @@
 .pos-btn { display: flex; align-items: center; justify-content: center; gap: 6.5px; padding: 11.7px 19.5px; border: 1px solid transparent; border-radius: 9.1px; font-size: 13.65px; font-weight: 700; }
 .pos-btn.is-outline { background: #fff; border-color: #e1e3e8; color: #2e3138; }
 .pos-btn.is-blue { background: #1e43c0; color: #fff; }
+
+/* Instagram y Facebook conectado (meta-channel.html; Tailwind con 1rem = 13px) */
+.mc-page { padding: 13px; overflow: hidden; background: #fff; color: #000; }
+.mc-wrap { max-width: 832px; margin: 0 auto; padding: 39px 19.5px; display: flex; flex-direction: column; gap: 32px; }
+.mc-card { border: 1px solid #c3c3c3; border-radius: 13px; background: #fff; box-shadow: 0 1px 3px #0000001a, 0 1px 2px -1px #0000001a; padding: 19.5px; }
+.mc-head { display: flex; align-items: center; gap: 13px; }
+.mc-logos { display: flex; align-items: center; flex: none; }
+.mc-logos span { width: 39px; height: 39px; border-radius: 13px; background: #fff; border: 1px solid #c3c3c3; display: grid; place-items: center; box-shadow: 0 1px 3px #0000001a; }
+.mc-logos .is-ig { transform: rotate(-6deg); } .mc-logos .is-fb { margin-left: -9.75px; z-index: 1; transform: rotate(3deg); box-shadow: 0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a; }
+.mc-logos img { width: 22.75px; height: 22.75px; }
+.mc-head-txt { flex: 1; min-width: 0; }
+.mc-head-txt h1 { font-size: 16.25px; line-height: 22.75px; font-weight: 700; color: #222; }
+.mc-head-txt p { display: flex; align-items: center; gap: 6.5px; margin-top: 1.6px; font-size: 11.375px; line-height: 16.25px; color: #3d3d3d; }
+.mc-sep { color: #a6a6a6; } .mc-head-txt small { font-size: 9.75px; font-weight: 500; color: #7d7d7d; }
+.mc-badge { display: inline-flex; align-items: center; gap: 4.9px; padding: 3.25px 8.1px; border-radius: 999px; border: 1px solid; font-size: 9.75px; line-height: 13px; font-weight: 600; white-space: nowrap; }
+.mc-badge.is-lg { padding: 4.9px 9.75px; }
+.mc-badge.is-green { background: #ebfaf1; border-color: #c2f0d5; color: #35bb6b; }
+.mc-badge.is-amber { background: #fffbeb; border-color: #fef3c7; color: #d97706; }
+.mc-dot { width: 4.9px; height: 4.9px; border-radius: 99px; background: #3ace76; }
+.mc-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16.25px; }
+.mc-col { display: flex; flex-direction: column; }
+.mc-title { display: flex; align-items: center; gap: 8.1px; }
+.mc-title h2 { font-size: 11.375px; line-height: 16.25px; font-weight: 700; color: #222; text-transform: uppercase; letter-spacing: .025em; }
+.mc-mini { display: flex; } .mc-mini img { width: 16.25px; height: 16.25px; } .mc-mini img + img { margin-left: -4.9px; }
+.mc-px { display: grid; place-items: center; width: 16.25px; height: 16.25px; border-radius: 3.25px; background: #eaf1ff; color: #2d63d1; }
+.mc-stack { display: grid; flex: 1; min-height: 150px; } .mc-stack > * { grid-area: 1 / 1; }
+.mc-fill { height: 100%; }
+.mc-txt { margin-top: 9.75px; font-size: 11.375px; line-height: 18.5px; color: #3d3d3d; }
+.mc-btn { display: inline-flex; margin-top: 13px; padding: 7.8px 13px; border-radius: 6.5px; background: #3e7bfa; color: #fff; font-size: 11.375px; font-weight: 600; line-height: 16.25px; }
+.mc-stk { display: inline-grid; } .mc-stk > * { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 6.5px; }
+.mc-count { display: flex; align-items: flex-end; gap: 6.5px; margin-top: 13px; }
+.mc-count b { font-size: 29.25px; line-height: 1; font-weight: 700; color: #222; }
+.mc-count span { font-size: 11.375px; color: #3d3d3d; padding-bottom: 1.6px; }
+.mc-count + div { margin-top: 9.75px; }
+.mc-flex1 { flex: 1; }
+.mc-xs { font-size: 9.75px; line-height: 13px; color: #646464; } .mc-flex1 .mc-xs { margin-top: 6.5px; }
+.mc-foot { display: flex; align-items: center; gap: 13px; margin-top: 13px; padding-top: 13px; border-top: 1px solid #ececec; font-size: 9.75px; font-weight: 600; color: #3d3d3d; }
+.mc-foot .is-link { display: inline-flex; align-items: center; gap: 3.25px; color: #3e7bfa; }
+.mc-foot.mc-xs { font-weight: 400; color: #646464; }
+.mc-badges { display: flex; flex-wrap: wrap; gap: 6.5px; margin-top: 13px; }
+.mc-h2 { font-size: 14.625px; line-height: 21px; font-weight: 700; color: #222; margin-bottom: 9.75px; }
+.mc-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+.mc-grow { padding: 16.25px; }
+.mc-grow-ico { display: grid; place-items: center; width: 29.25px; height: 29.25px; border-radius: 99px; background: #eaf1ff; color: #2d63d1; margin-bottom: 9.75px; }
+.mc-grow-t { display: flex; align-items: center; gap: 3.25px; font-size: 11.375px; line-height: 16.25px; font-weight: 700; color: #222; } .mc-grow-t svg { color: #7d7d7d; }
+.mc-grow-d { margin-top: 4.9px; font-size: 9.75px; line-height: 15.8px; color: #3d3d3d; }
