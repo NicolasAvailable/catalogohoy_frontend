@@ -40,8 +40,93 @@ const A = {
 const css = hooks(".meta-intro", { connect: A.connectPress, c0: A.c0, c1: A.c1 })
   + `.meta-real [data-stack]{display:inline-grid}.meta-real [data-stack]>*{grid-area:1/1}`;
 
+type Anim = { animation?: string };
+export type MetaAnims = Record<"page" | "pubPress" | "pubTxt" | "pubLoad" | "pubIntro" | "syncing" | "synced" | "pxIntro" | "pxPress" | "pxTxt" | "pxLoad" | "pxOn" | "capi" | "growHi", Anim>;
+
 const Badge = ({ tone = "green", icon, children }: { tone?: "green" | "amber"; icon?: ReactNode; children: ReactNode }) => (
   <span className={`mc-badge is-${tone}`}>{icon}{children}</span>
+);
+
+/** Estado conectado de /admin/meta (también lo usa la versión para teléfono). */
+export const MetaConnected = ({ a, className = "", wrapStyle }: { a: MetaAnims; className?: string; wrapStyle?: Anim }) => (
+  <div className={`adm-layer-real mc-page ${className}`} style={a.page}>
+    <div className="mc-wrap" style={wrapStyle}>
+      <div className="mc-card mc-head">
+        <div className="mc-logos">
+          <span className="is-ig"><img src="/tour/icons/instagram.svg" alt="" /></span>
+          <span className="is-fb"><img src="/tour/icons/facebook.svg" alt="" /></span>
+        </div>
+        <div className="mc-head-txt">
+          <h1>Instagram y Facebook</h1>
+          <p><span>Comercializadora DS</span><span className="mc-sep">·</span><small>Desconectar</small></p>
+        </div>
+        <span className="mc-badge is-green is-lg"><i className="mc-dot" />Conectado</span>
+      </div>
+
+      <div className="mc-grid2">
+        <div className="mc-card mc-col">
+          <div className="mc-title"><span className="mc-mini"><img src="/tour/icons/instagram.svg" alt="" /><img src="/tour/icons/facebook.svg" alt="" /></span><h2>Catálogo</h2></div>
+          <div className="mc-stack">
+            <div style={a.pubIntro}>
+              <p className="mc-txt">Publicá tus productos como catálogo en Facebook e Instagram: se crea una sola vez y se mantiene sincronizado solo.</p>
+              <span className="mc-btn" data-tap="publish" style={a.pubPress}>
+                <span className="mc-stk"><span style={a.pubTxt}>Publicar catálogo</span><span style={a.pubLoad}><Loader2 size={13} className="adm-sonner-spin" /> Publicar catálogo</span></span>
+              </span>
+            </div>
+            <div className="mc-col mc-fill" style={a.syncing}>
+              <p className="mc-count"><b>—</b><span>productos sincronizados</span></p>
+              <div><Badge tone="amber" icon={<RefreshCw size={10} className="adm-sonner-spin" />}>Sincronizando con Meta…</Badge></div>
+            </div>
+            <div className="mc-col mc-fill" style={a.synced}>
+              <p className="mc-count"><b>128</b><span>productos sincronizados</span></p>
+              <div className="mc-flex1">
+                <Badge icon={<RefreshCw size={10} />}>Sincronización al día</Badge>
+                <p className="mc-xs">Última sincronización: 04/12/26 10:52</p>
+              </div>
+              <p className="mc-foot"><span>Sincronizar ahora</span><span className="is-link">Ver en Meta <SquareArrowOutUpRight size={10} /></span></p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mc-card mc-col">
+          <div className="mc-title"><span className="mc-px"><TrendingUp size={11} /></span><h2>Píxel y Conversions API</h2></div>
+          <div className="mc-stack">
+            <div style={a.pxIntro}>
+              <p className="mc-txt">Configurá el Píxel de Meta automáticamente: se crea en tu portfolio y el seguimiento de visitas, carritos y pedidos queda activo sin pegar IDs ni tokens.</p>
+              <span className="mc-btn" data-tap="pixel" style={a.pxPress}>
+                <span className="mc-stk"><span style={a.pxTxt}>Configurar Píxel automáticamente</span><span style={a.pxLoad}><Loader2 size={13} className="adm-sonner-spin" /> Configurar Píxel automáticamente</span></span>
+              </span>
+            </div>
+            <div className="mc-col mc-fill" style={a.pxOn}>
+              <div className="mc-badges">
+                <Badge icon={<ShieldCheck size={10} />}>Píxel activo</Badge>
+                <span style={a.capi}><Badge icon={<Zap size={10} />}>CAPI conectada</Badge></span>
+              </div>
+              <p className="mc-txt mc-flex1">Midiendo visitas, carritos y pedidos de tu catálogo, listo para tus campañas y públicos.</p>
+              <p className="mc-foot mc-xs">ID · 1184552090713361</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 className="mc-h2">Hacé crecer tus ventas</h2>
+        <div className="mc-grid3">
+          {([
+            [<Tag size={13} />, "Etiquetá productos en tus posts", "Vinculá tu cuenta de Instagram al catálogo y activá las etiquetas de compra."],
+            [<Sparkles size={13} />, "Lanzá anuncios dinámicos", "Usá tu catálogo en el Administrador de anuncios: cada persona ve el producto que le interesa."],
+            [<Store size={13} />, "Mirá tu catálogo en Meta", "Revisá tus productos tal como los ve Meta, con precios y fotos al día."],
+          ] as const).map(([ico, t, d], i) => (
+            <div key={t} className="mc-card mc-grow" data-tap={i === 1 ? "ads" : undefined} style={i === 1 ? a.growHi : undefined}>
+              <span className="mc-grow-ico">{ico}</span>
+              <p className="mc-grow-t">{t} <ArrowRight size={11} /></p>
+              <p className="mc-grow-d">{d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
 );
 
 export const MetaScene = () => (
@@ -51,84 +136,7 @@ export const MetaScene = () => (
       <Snap html={S.page} className="adm-layer-real meta-intro" style={A.intro} />
 
       {/* Conectado (meta-channel.html) */}
-      <div className="adm-layer-real mc-page" style={A.page}>
-        <div className="mc-wrap">
-          <div className="mc-card mc-head">
-            <div className="mc-logos">
-              <span className="is-ig"><img src="/tour/icons/instagram.svg" alt="" /></span>
-              <span className="is-fb"><img src="/tour/icons/facebook.svg" alt="" /></span>
-            </div>
-            <div className="mc-head-txt">
-              <h1>Instagram y Facebook</h1>
-              <p><span>Comercializadora DS</span><span className="mc-sep">·</span><small>Desconectar</small></p>
-            </div>
-            <span className="mc-badge is-green is-lg"><i className="mc-dot" />Conectado</span>
-          </div>
-
-          <div className="mc-grid2">
-            <div className="mc-card mc-col">
-              <div className="mc-title"><span className="mc-mini"><img src="/tour/icons/instagram.svg" alt="" /><img src="/tour/icons/facebook.svg" alt="" /></span><h2>Catálogo</h2></div>
-              <div className="mc-stack">
-                <div style={A.pubIntro}>
-                  <p className="mc-txt">Publicá tus productos como catálogo en Facebook e Instagram: se crea una sola vez y se mantiene sincronizado solo.</p>
-                  <span className="mc-btn" data-tap="publish" style={A.pubPress}>
-                    <span className="mc-stk"><span style={A.pubTxt}>Publicar catálogo</span><span style={A.pubLoad}><Loader2 size={13} className="adm-sonner-spin" /> Publicar catálogo</span></span>
-                  </span>
-                </div>
-                <div className="mc-col mc-fill" style={A.syncing}>
-                  <p className="mc-count"><b>—</b><span>productos sincronizados</span></p>
-                  <div><Badge tone="amber" icon={<RefreshCw size={10} className="adm-sonner-spin" />}>Sincronizando con Meta…</Badge></div>
-                </div>
-                <div className="mc-col mc-fill" style={A.synced}>
-                  <p className="mc-count"><b>128</b><span>productos sincronizados</span></p>
-                  <div className="mc-flex1">
-                    <Badge icon={<RefreshCw size={10} />}>Sincronización al día</Badge>
-                    <p className="mc-xs">Última sincronización: 04/12/26 10:52</p>
-                  </div>
-                  <p className="mc-foot"><span>Sincronizar ahora</span><span className="is-link">Ver en Meta <SquareArrowOutUpRight size={10} /></span></p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mc-card mc-col">
-              <div className="mc-title"><span className="mc-px"><TrendingUp size={11} /></span><h2>Píxel y Conversions API</h2></div>
-              <div className="mc-stack">
-                <div style={A.pxIntro}>
-                  <p className="mc-txt">Configurá el Píxel de Meta automáticamente: se crea en tu portfolio y el seguimiento de visitas, carritos y pedidos queda activo sin pegar IDs ni tokens.</p>
-                  <span className="mc-btn" data-tap="pixel" style={A.pxPress}>
-                    <span className="mc-stk"><span style={A.pxTxt}>Configurar Píxel automáticamente</span><span style={A.pxLoad}><Loader2 size={13} className="adm-sonner-spin" /> Configurar Píxel automáticamente</span></span>
-                  </span>
-                </div>
-                <div className="mc-col mc-fill" style={A.pxOn}>
-                  <div className="mc-badges">
-                    <Badge icon={<ShieldCheck size={10} />}>Píxel activo</Badge>
-                    <span style={A.capi}><Badge icon={<Zap size={10} />}>CAPI conectada</Badge></span>
-                  </div>
-                  <p className="mc-txt mc-flex1">Midiendo visitas, carritos y pedidos de tu catálogo, listo para tus campañas y públicos.</p>
-                  <p className="mc-foot mc-xs">ID · 1184552090713361</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="mc-h2">Hacé crecer tus ventas</h2>
-            <div className="mc-grid3">
-              {([
-                [<Tag size={13} />, "Etiquetá productos en tus posts", "Vinculá tu cuenta de Instagram al catálogo y activá las etiquetas de compra."],
-                [<Sparkles size={13} />, "Lanzá anuncios dinámicos", "Usá tu catálogo en el Administrador de anuncios: cada persona ve el producto que le interesa."],
-                [<Store size={13} />, "Mirá tu catálogo en Meta", "Revisá tus productos tal como los ve Meta, con precios y fotos al día."],
-              ] as const).map(([ico, t, d], i) => (
-                <div key={t} className="mc-card mc-grow" data-tap={i === 1 ? "ads" : undefined} style={i === 1 ? A.growHi : undefined}>
-                  <span className="mc-grow-ico">{ico}</span>
-                  <p className="mc-grow-t">{t} <ArrowRight size={11} /></p>
-                  <p className="mc-grow-d">{d}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      <MetaConnected a={A} />
     </div>
     <SceneCursor taps={[
       { t: T.connect, at: ".meta-intro [data-a=connect]" },

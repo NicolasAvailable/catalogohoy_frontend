@@ -12,6 +12,7 @@ import { AnalyticsScene, ANALYTICS_MS, analyticsSteps } from "./tour/scenes/Anal
 import { SellersScene, SELLERS_MS, sellersSteps } from "./tour/scenes/Sellers";
 import { TeamScene, TEAM_MS, teamSteps } from "./tour/scenes/Team";
 import { useSceneSteps, type SceneStep } from "./tour/useSceneSteps";
+import * as M from "./tour/scenes/Mobile";
 
 // ─── Carrusel de funciones con animaciones ───────────────────────────────────
 // Cada diapositiva es una escena animada (HTML + CSS, no video) de una parte de
@@ -29,6 +30,8 @@ type Slide = {
   steps: readonly SceneStep[];
   scene: ReactNode;
   kind: "phone" | "desktop";
+  /** Versión para quien entra desde el teléfono (pantallas reales del panel en móvil). */
+  mobile?: { scene: ReactNode; durationMs: number; steps: readonly SceneStep[] };
 };
 
 const ADMIN_MS = 15000;
@@ -55,6 +58,7 @@ const slides: Slide[] = [
     steps: inventorySteps,
     scene: <InventoryScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobileProducts />, durationMs: M.M_PRODUCTS_MS, steps: M.mProductsSteps },
   },
   {
     id: "ordenes",
@@ -66,6 +70,7 @@ const slides: Slide[] = [
     steps: ordersSteps,
     scene: <OrdersScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobileOrders />, durationMs: M.M_ORDERS_MS, steps: M.mOrdersSteps },
   },
   {
     id: "editor",
@@ -77,6 +82,7 @@ const slides: Slide[] = [
     steps: editorSteps,
     scene: <EditorScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobileEditor />, durationMs: M.M_EDITOR_MS, steps: M.mEditorSteps },
   },
   {
     id: "pos",
@@ -88,6 +94,7 @@ const slides: Slide[] = [
     steps: posSteps,
     scene: <PosScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobilePos />, durationMs: M.M_POS_MS, steps: M.mPosSteps },
   },
   {
     id: "chats",
@@ -99,6 +106,7 @@ const slides: Slide[] = [
     steps: chatsSteps,
     scene: <ChatsScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobileChat />, durationMs: M.M_CHAT_MS, steps: M.mChatSteps },
   },
   {
     id: "meta",
@@ -110,6 +118,7 @@ const slides: Slide[] = [
     steps: metaSteps,
     scene: <MetaScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobileMeta />, durationMs: M.M_META_MS, steps: M.mMetaSteps },
   },
   {
     id: "reportes",
@@ -121,6 +130,7 @@ const slides: Slide[] = [
     steps: reportsSteps,
     scene: <ReportsScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobileReports />, durationMs: M.M_REPORTS_MS, steps: M.mReportsSteps },
   },
   {
     id: "analiticas",
@@ -132,6 +142,7 @@ const slides: Slide[] = [
     steps: analyticsSteps,
     scene: <AnalyticsScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobileAnalytics />, durationMs: M.M_ANALYTICS_MS, steps: M.mAnalyticsSteps },
   },
   {
     id: "vendedores",
@@ -143,6 +154,7 @@ const slides: Slide[] = [
     steps: sellersSteps,
     scene: <SellersScene />,
     kind: "desktop",
+    mobile: { scene: <M.MobileSellers />, durationMs: M.M_SELLERS_MS, steps: M.mSellersSteps },
   },
   {
     id: "equipo",
@@ -175,10 +187,26 @@ const Scaled = ({ children }: { children: ReactNode }) => {
   );
 };
 
+/** true en pantallas de teléfono (< 768 px): ahí se muestran las versiones móviles. */
+const useIsPhone = () => {
+  const query = "(max-width: 767px)";
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setPhone(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return phone;
+};
+
 const FeatureShowcase = () => {
   const [index, setIndex] = useState(0);
   const [auto, setAuto] = useState(true);
-  const slide = slides[index];
+  const phone = useIsPhone();
+  const base = slides[index];
+  const slide = phone && base.mobile ? { ...base, ...base.mobile, kind: "phone" as const } : base;
   const go = (i: number) => { setAuto(false); setIndex((i + slides.length) % slides.length); };
   const { stageRef, active, jumpTo } = useSceneSteps(slide.steps, slide.durationMs, () => {
     if (auto) setIndex(i => (i + 1) % slides.length);
@@ -211,7 +239,7 @@ const FeatureShowcase = () => {
 
       <div className="relative mt-8 flex items-center justify-center gap-3">
         <button type="button" onClick={() => go(index - 1)} aria-label="Función anterior" className="hidden h-11 w-11 flex-none items-center justify-center rounded-full border border-border bg-white shadow-sm hover:bg-muted md:flex"><ChevronLeft className="h-5 w-5" /></button>
-        <div ref={stageRef} key={slide.id} className={`tour-stage flex min-w-0 flex-1 justify-center ${slide.kind === "desktop" ? "is-desktop" : ""}`}>
+        <div ref={stageRef} key={`${slide.id}-${slide.kind}`} className={`tour-stage flex min-w-0 flex-1 justify-center ${slide.kind === "desktop" ? "is-desktop" : ""}`}>
           {slide.kind === "desktop" ? <Scaled>{slide.scene}</Scaled> : slide.scene}
         </div>
         <button type="button" onClick={() => go(index + 1)} aria-label="Función siguiente" className="hidden h-11 w-11 flex-none items-center justify-center rounded-full border border-border bg-white shadow-sm hover:bg-muted md:flex"><ChevronRight className="h-5 w-5" /></button>
