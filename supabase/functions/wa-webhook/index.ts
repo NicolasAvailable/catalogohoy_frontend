@@ -477,7 +477,8 @@ const PLAN_PRICES_USD = {
     if (!chat) return;
     // 1a) ¿Eligió un método de pago (flujo VE "adquirir plan")? → datos + monto.
     const btnId = first.interactive?.button_reply?.id ?? "";
-    if (btnId === "bot_pm" || btnId === "bot_transf") {
+    const aiOn = await supportAiEnabled(from);
+    if ((btnId === "bot_pm" || btnId === "bot_transf") && !aiOn) {
       const intent = await findPlanIntentInChat(chat.id);
       const rate = await bcvUsdRate();
       const details = vePaymentDetails(btnId, intent, rate);
@@ -503,7 +504,9 @@ const PLAN_PRICES_USD = {
     // 1a') Asistente de IA (CAT-221): si está encendido para este número, él
     //     atiende el resto (cotiza, datos de pago, paso a humano) en vez del
     //     menú de triaje. Responde en background (202 inmediato).
-    if (await supportAiEnabled(from)) {
+    //     Los botones Pago móvil / Transferencia también van al asistente: él
+    //     sabe qué plan ofreció (compra pendiente) y manda los datos.
+    if (aiOn) {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
         method: "POST",
         headers: {
@@ -514,7 +517,8 @@ const PLAN_PRICES_USD = {
           chatId: chat.id,
           from,
           wamid: first?.id ?? null,
-          profileName: peer.name ?? null
+          profileName: peer.name ?? null,
+          button: btnId || null
         })
       }).catch((e)=>{
         console.error("[wa-webhook] wa-support-agent error", e instanceof Error ? e.message : String(e));

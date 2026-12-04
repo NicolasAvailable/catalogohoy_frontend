@@ -18,6 +18,12 @@ import { waDestination } from "../_shared/whatsapp-identity.ts";
 //      { simulate: true, phone, profileName?, messages: [{ role, text }] }
 //      → { reply, sent, handoff, tools, usage }. Acepta también el header
 //      `x-test-secret` = wa_support_ai_settings.test_secret (solo simulación).
+//      Para simular el toque de un botón de pago: { simulate: true, phone,
+//      button: "bot_pm" | "bot_transf", pending: { plan, period, extra_catalogs } }.
+//   3. wa-webhook, cuando el cliente toca Pago móvil / Transferencia en el
+//      mensaje que mandó `offer_payment_buttons`: { chatId, from, wamid,
+//      button } → manda los datos de la compra pendiente sin pasar por el
+//      modelo (determinista).
 //
 // Centro de ayuda: el texto de los artículos se lee de help.catalogohoy.com
 // (páginas pre-renderizadas, lista del sitemap) y se guarda en
@@ -50,6 +56,7 @@ const HISTORY_HOURS = 72;
 const HISTORY_MAX = 40;
 const MAX_AGENT_STEPS = 8;
 const LOCK_WAIT_MS = 60_000;
+const PENDING_TTL_H = 72; // la compra ofrecida con botones vale 3 días
 const FAL_KEY = Deno.env.get("FAL_KEY");
 const HELP_URL = "https://help.catalogohoy.com";
 const KB_TTL_H = 24;
@@ -275,13 +282,13 @@ async function loadKb(): Promise<KbRow[]> {
 }
 
 // ── Prompt ──────────────────────────────────────────────────────────────────
-const SYSTEM_BASE = `Eres el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
+const SYSTEM_BASE = `Eres Otto, el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
 
 Quién te escribe: leads que preguntan por la plataforma o por precios, y clientes con dudas de uso, de pago o con problemas.
 
 Tu objetivo:
 1. Responder rápido y claro, con datos reales.
-2. Si es un lead, entender su negocio (qué vende, cuántos productos, si tiene equipo o vendedores) y recomendarle un plan. Invítalo a crear su catálogo gratis en ${LINKS.signup} para probar.
+2. Si es un lead, entender su negocio con preguntas cortas (qué vende, cuántos productos, si tiene equipo o vendedores) y recomendarle un plan. Invítalo a crear su catálogo gratis en ${LINKS.signup} para probar.
 3. Si quiere pagar, guiarlo hasta el pago.
 4. Si es cliente, resolver su duda con el centro de ayuda (abajo) o con los datos de su cuenta.
 
@@ -291,7 +298,9 @@ Cómo escribir:
 - Formato de WhatsApp: *negrita* con un asterisco. Nada de Markdown con ## ni [texto](url): pega los enlaces tal cual.
 - 1 emoji como mucho por mensaje, y no siempre.
 - Haz una pregunta a la vez.
-- Si te preguntan si eres una persona o un bot, di con naturalidad que eres el asistente virtual de CatalogoHoy y que puedes pasar con alguien del equipo.
+- En tu primer mensaje de una conversación, preséntate en pocas palabras como Otto, de CatalogoHoy. Después no hace falta.
+- Si te preguntan si eres una persona o un bot, di con naturalidad que eres Otto, el asistente virtual de CatalogoHoy, y que puedes pasar con alguien del equipo.
+- Las notas de voz te llegan transcritas como "(Nota de voz) …": respóndelas como cualquier mensaje.
 
 Precios y planes:
 - Usa SIEMPRE las herramientas get_plans o quote_plan antes de dar un precio o un límite. Nunca inventes precios, descuentos, funciones ni promesas.
@@ -300,7 +309,9 @@ Precios y planes:
 
 Cómo se paga:
 - Con tarjeta: desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}). La primera suscripción a Pro o Avanzado tiene 7 días de prueba gratis con tarjeta.
-- Venezuela: pago móvil o transferencia en Bs a tasa BCV. Cuando el cliente elija el método, usa send_ve_payment_details: ESA herramienta manda los datos bancarios exactos. Tú nunca escribas datos bancarios.
+- Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Cuando el cliente muestre intención de comprar ("lo quiero", "¿cómo pago?", "me interesa contratarlo") y ya esté claro el plan y el período, usa offer_payment_buttons: le llega un mensaje con el monto en Bs y los botones *Pago móvil* y *Transferencia*; al tocar uno recibe los datos. Si falta saber el plan o si es mensual o anual, pregúntalo antes (o recomiéndale uno). Tu texto en esa respuesta va ANTES de los botones: que sea corto y no repita el monto ni pregunte el método.
+- Si el cliente ya dijo el método por escrito ("por pago móvil"), usa send_ve_payment_details directamente. Tú nunca escribas datos bancarios: los mandan esas herramientas.
+- Otros países: con tarjeta desde el panel (ver arriba). No ofrezcas pago móvil ni transferencia.
 - Después de que mande el comprobante (foto), agradécele y usa handoff_to_human con motivo "comprobante" para que el equipo verifique y active el plan. No digas que el plan ya está activo.
 
 Pasa a una persona (handoff_to_human) cuando:
@@ -350,6 +361,19 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "offer_payment_buttons",
+    description: "Venezuela: cuando el cliente quiere comprar y ya se sabe plan y período, le envía (después de tu texto) un mensaje con el monto en Bs a tasa BCV y dos botones: Pago móvil y Transferencia. Al tocar uno, recibe los datos exactos automáticamente. No escribas el monto ni preguntes el método en tu texto.",
+    input_schema: {
+      type: "object",
+      properties: {
+        plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
+        period: { type: "string", enum: ["monthly", "annual"] },
+        extra_catalogs: { type: "integer", minimum: 0, maximum: 20 },
+      },
+      required: ["plan", "period"],
+    },
+  },
+  {
     name: "send_ve_payment_details",
     description: "Venezuela: envía al cliente, en un mensaje aparte, los datos bancarios exactos del método elegido con el monto en Bs a tasa BCV. Úsala solo cuando el cliente ya eligió plan, período y método. No repitas los datos en tu respuesta.",
     input_schema: {
@@ -384,7 +408,22 @@ type Ctx = {
   simulate: boolean;
   sent: { kind: string; text: string }[];
   handoff: { reason: string; summary: string } | null;
+  /** Mensaje con botones de pago a enviar DESPUÉS del texto de la respuesta. */
+  buttons?: { body: string; purchase: Purchase } | null;
 };
+type Purchase = { plan: string; period: "monthly" | "annual"; extra_catalogs: number };
+const PLAN_LABEL: Record<string, string> = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" };
+const VE_PAY_BUTTONS = [
+  { type: "reply", reply: { id: "bot_pm", title: "Pago móvil" } },
+  { type: "reply", reply: { id: "bot_transf", title: "Transferencia" } },
+];
+/** Compra pendiente del chat (la deja offer_payment_buttons) si es reciente. */
+async function pendingPurchase(chatId: number): Promise<Purchase | null> {
+  const { data } = await admin.from("wa_support_ai_chats").select("pending_purchase").eq("chat_id", chatId).maybeSingle();
+  const p = data?.pending_purchase as (Purchase & { at?: string }) | null;
+  if (!p?.plan || !p.at || Date.now() - new Date(p.at).getTime() > PENDING_TTL_H * 3600_000) return null;
+  return { plan: p.plan, period: p.period === "annual" ? "annual" : "monthly", extra_catalogs: Number(p.extra_catalogs) || 0 };
+}
 
 async function quote(a: Record<string, any>) {
   const plan = PLAN_ALIASES[String(a.plan ?? "").toLowerCase()] ?? a.plan;
@@ -450,6 +489,19 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
     }
     case "quote_plan":
       return await quote(a);
+    case "offer_payment_buttons": {
+      if (!ctx.phone.startsWith("58")) return { error: "Solo para números de Venezuela. Para otros países el pago es con tarjeta desde el panel." };
+      const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
+      if (q.error) return q;
+      const purchase: Purchase = { plan: q.plan, period: a.period === "annual" ? "annual" : "monthly", extra_catalogs: q.catalogos_extra };
+      const label = `Plan ${PLAN_LABEL[q.plan] ?? q.plan} ${purchase.period === "annual" ? "anual" : "mensual"}` +
+        (purchase.extra_catalogs ? ` + ${purchase.extra_catalogs} catálogo${purchase.extra_catalogs > 1 ? "s" : ""} extra` : "");
+      const monto = q.tasa_bcv ? `*${q.total_bs} Bs* ($${q.total_usd} a tasa BCV del día)` : `$${q.total_usd} (el monto en Bs te lo confirmamos a tasa BCV del día)`;
+      const body = `${label}: ${monto}\n\n¿Cómo prefieres pagar?`;
+      ctx.buttons = { body, purchase };
+      ctx.sent.push({ kind: "payment_buttons", text: `${body}\n[Pago móvil] [Transferencia]` });
+      return { ok: true, nota: "El mensaje con el monto y los botones sale después de tu texto. No repitas el monto ni preguntes el método.", total_usd: q.total_usd, total_bs: q.total_bs ?? null };
+    }
     case "send_ve_payment_details": {
       const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
       if (q.error) return q;
@@ -457,7 +509,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         ? "Datos de *Pago móvil* 📲\n\n" + `Teléfono: ${VE_PAGO_MOVIL.telefono}\n` + `Cédula: ${VE_PAGO_MOVIL.cedula}\n` + `Banco: ${VE_PAGO_MOVIL.banco}`
         : "Datos de *Transferencia bancaria* 🏦\n\n" + `Banco: ${VE_TRANSFERENCIA.banco}\n` + `Cuenta: ${VE_TRANSFERENCIA.cuenta}\n` +
           `Titular: ${VE_TRANSFERENCIA.titular}\n` + `Cédula: ${VE_TRANSFERENCIA.cedula}`;
-      const planName = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" }[q.plan as string] ?? q.plan;
+      const planName = PLAN_LABEL[q.plan as string] ?? q.plan;
       const monto = q.tasa_bcv
         ? `Monto: *${q.total_bs} Bs* (plan ${planName} ${a.period === "annual" ? "anual" : "mensual"}, $${q.total_usd} a tasa BCV del día)`
         : `Monto: $${q.total_usd} (plan ${planName}). El monto exacto en Bs te lo confirmamos enseguida a tasa BCV del día.`;
@@ -525,6 +577,17 @@ async function sendText(to: string, text: string): Promise<string | null> {
     ...dest,
     type: "text",
     text: { body: text.trim().slice(0, 4000), preview_url: true },
+  });
+  return data?.messages?.[0]?.id ?? null;
+}
+async function sendButtons(to: string, body: string): Promise<string | null> {
+  const dest = waDestination(to);
+  if (!dest) return null;
+  const data = await graph({
+    messaging_product: "whatsapp",
+    ...dest,
+    type: "interactive",
+    interactive: { type: "button", body: { text: body.slice(0, 1024) }, action: { buttons: VE_PAY_BUTTONS } },
   });
   return data?.messages?.[0]?.id ?? null;
 }
@@ -699,11 +762,24 @@ async function aiEnabledFor(phone: string): Promise<boolean> {
 }
 
 // ── Mensaje entrante ────────────────────────────────────────────────────────
-async function handleInbound(b: { chatId: number; from: string; wamid: string; profileName?: string }) {
+async function handleInbound(b: { chatId: number; from: string; wamid: string; profileName?: string; button?: string }) {
   const chatId = Number(b.chatId);
   const phone = digits(b.from);
   if (!chatId || !phone) return;
   if (!(await aiEnabledFor(phone))) return;
+
+  // Tocó Pago móvil / Transferencia en el mensaje de offer_payment_buttons:
+  // datos de la compra pendiente, sin modelo. Sin compra pendiente, sigue
+  // como un mensaje normal (el modelo pregunta el plan).
+  if (b.button === "bot_pm" || b.button === "bot_transf") {
+    const purchase = await pendingPurchase(chatId);
+    if (purchase) {
+      await markReadTyping(b.wamid);
+      const ctx: Ctx = { phone, chatId, simulate: false, sent: [], handoff: null };
+      await runTool("send_ve_payment_details", { method: b.button === "bot_pm" ? "pago_movil" : "transferencia", ...purchase }, ctx);
+      return;
+    }
+  }
 
   // Ráfagas: el cliente suele mandar varios mensajes seguidos. Se espera un
   // poco y solo responde la invocación del ÚLTIMO mensaje.
@@ -748,7 +824,19 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
     if (reply) {
       const wamid = await sendText(phone, reply);
       if (wamid) await recordOutgoing(ctx, reply, wamid, trace, usage);
-    } else if (!ctx.handoff) {
+    }
+    if (ctx.buttons) {
+      const wamid = await sendButtons(phone, ctx.buttons.body);
+      if (wamid) {
+        // Si no hubo texto, el uso del modelo se registra con los botones.
+        await recordOutgoing(ctx, ctx.buttons.body, wamid, reply ? [] : trace, reply ? undefined : usage);
+        await admin.from("wa_support_ai_chats").update({
+          pending_purchase: { ...ctx.buttons.purchase, at: new Date().toISOString() },
+        }).eq("chat_id", chatId);
+        await internalNote(ctx, `🤖 IA: ofreció pagar ${ctx.buttons.body.split("\n")[0]}. Esperando que elija método.`);
+      }
+    }
+    if (!reply && !ctx.buttons && !ctx.handoff) {
       // Sin respuesta (rechazo o error): que lo vea una persona.
       await runTool("handoff_to_human", { reason: "no_se", summary: "El asistente no pudo generar respuesta." }, ctx);
     }
@@ -764,8 +852,19 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
 }
 
 // ── Simulación (pruebas sin WhatsApp) ───────────────────────────────────────
-async function simulate(b: { phone?: string; profileName?: string; messages?: { role: string; text: string }[] }) {
+async function simulate(b: {
+  phone?: string;
+  profileName?: string;
+  messages?: { role: string; text: string }[];
+  button?: string;
+  pending?: Record<string, unknown>;
+}) {
   const phone = digits(b.phone ?? "");
+  if ((b.button === "bot_pm" || b.button === "bot_transf") && b.pending) {
+    const ctx: Ctx = { phone, chatId: null, simulate: true, sent: [], handoff: null };
+    const out = await runTool("send_ve_payment_details", { method: b.button === "bot_pm" ? "pago_movil" : "transferencia", ...b.pending }, ctx);
+    return { reply: "", sent: ctx.sent, handoff: null, tools: [{ name: "send_ve_payment_details", output: out }], cost_usd: 0 };
+  }
   const turns: Turn[] = [];
   for (const m of b.messages ?? []) {
     const role: Turn["role"] = m.role === "assistant" ? "assistant" : "user";
@@ -778,7 +877,7 @@ async function simulate(b: { phone?: string; profileName?: string; messages?: { 
   const ctx: Ctx = { phone, chatId: null, simulate: true, sent: [], handoff: null };
   const context = await buildContext(phone, b.profileName ?? null);
   const { reply, trace, usage } = await runAgent(turns, context, ctx);
-  return { reply, sent: ctx.sent, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage) };
+  return { reply, sent: ctx.sent, buttons: ctx.buttons ?? null, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage) };
 }
 
 async function validTestSecret(secret: string | null): Promise<boolean> {
