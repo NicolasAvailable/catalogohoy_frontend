@@ -647,10 +647,22 @@ export class OrderListComponent implements OnInit, OnDestroy {
   public readonly metricsOrders = signal<Order[]>([]);
   public readonly isLoadingMetricsOrders = signal(false);
 
-  /** ¿El tenant registró costos? Sin costos no mostramos ganancia. */
+  /** ¿El tenant registró costos? Sin costos no mostramos ganancia. Cuenta
+   *  tanto el costo de los productos del catálogo como el de los productos
+   *  adicionales (líneas manuales) de las órdenes del periodo — una tienda sin
+   *  inventario (Arriaga Cars) solo tiene estos últimos. */
   public readonly hasCostData = computed(
-    () => Object.keys(this.productCosts()).length > 0
+    () =>
+      Object.keys(this.productCosts()).length > 0 ||
+      this.metricsOrders().some((o) => (o.products ?? []).some((it) => OrderListComponent.customUnitCost(it) != null))
   );
+
+  /** Costo por unidad de una línea manual ("Producto adicional"), o null. */
+  private static customUnitCost(item: { isCustom?: boolean; productionCost?: number | null }): number | null {
+    if (!item.isCustom) return null;
+    const c = Number(item.productionCost);
+    return Number.isFinite(c) && c > 0 ? c : null;
+  }
 
   /** Estados que el usuario eligió para la ganancia (CAT-102). null = por
    *  defecto: todos menos los que se comportan como Cancelada. Se guarda por
@@ -768,7 +780,9 @@ export class OrderListComponent implements OnInit, OnDestroy {
         const key = item.isCustom ? `custom:${item.name}` : String(item.productId);
         const qty = Number(item.quantity) || 0;
         const revenue = Number(item.total) || 0;
-        const cost = item.isCustom ? undefined : costs[String(item.productId)];
+        const cost = item.isCustom
+          ? (OrderListComponent.customUnitCost(item) ?? undefined)
+          : costs[String(item.productId)];
         const row = byKey.get(key) ?? {
           key,
           name: item.name,
@@ -779,7 +793,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
         };
         row.quantity += qty;
         row.revenue += revenue;
-        if (row.profit != null && cost != null) row.profit += revenue - cost * qty;
+        if (cost != null) row.profit = (row.profit ?? 0) + revenue - cost * qty;
         byKey.set(key, row);
       }
     }
@@ -1371,21 +1385,23 @@ export class OrderListComponent implements OnInit, OnDestroy {
    *    ventas de sus líneas de producto − costo actual×cantidad − comisión.
    *  Notas:
    *   - Costo: usa el `production_cost` VIGENTE del producto (no un snapshot al
-   *     vender) → es una aproximación. Líneas manuales o productos sin costo
-   *     registrado no restan costo.
+   *     vender) → es una aproximación. Productos sin costo registrado no
+   *     restan costo. Las líneas manuales ("Producto adicional") restan el
+   *     `productionCost` que se les puso al crear la orden (snapshot).
    *   - Comisión: la que paga el vendedor (oculta al cliente) sí resta.
    *   - Envío: no entra — la base son las ventas de producto, que no incluyen
    *     el flete (el flete lo paga el cliente y se despacha aparte).
    *  null = no hay costos cargados → la fila no muestra ganancia. */
   estimatedProfit(order: Order): number | null {
     const costs = this.productCosts();
-    if (!order.products?.length || Object.keys(costs).length === 0) return null;
+    if (!order.products?.length || !this.hasCostData()) return null;
     let revenue = 0;
     let cogs = 0;
     for (const item of order.products) {
       revenue += Number(item.total) || 0;
-      if (item.isCustom) continue;
-      const cost = costs[String(item.productId)];
+      const cost = item.isCustom
+        ? OrderListComponent.customUnitCost(item)
+        : costs[String(item.productId)];
       if (cost != null) cogs += cost * (Number(item.quantity) || 0);
     }
     const commission = Number(order.commission) || 0;

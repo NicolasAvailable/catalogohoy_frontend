@@ -30,6 +30,10 @@ export interface OrderItem {
   tierTitle?: string | null;
   isCustom?: boolean;
   description?: string;
+  /** Costo de producción POR UNIDAD de una línea manual ("Producto adicional"),
+   *  que no tiene producto en el catálogo de donde sacar el costo. La ganancia
+   *  (Métricas y Reportes) resta `productionCost × quantity`. null/ausente = sin costo. */
+  productionCost?: number | null;
 }
 
 /** `credit` = entregada a crédito (salió del inventario) pero aún por cobrar:

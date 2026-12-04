@@ -98,12 +98,14 @@ const results = [];
     await caption('Subtotal y Total suman el precio en vivo');
   });
 
-  await step('Sube el precio con + dos veces → $ 27.00', async () => {
-    await caption('Sube el precio con el botón +', 0);
-    const plus = page.locator('#custom-price-0').locator('xpath=ancestor::p-inputnumber').locator('button').first();
-    await moveClick(plus); await page.waitForTimeout(300); await moveClick(plus);
+  await step('Cambia el precio a 27 → $ 27.00', async () => {
+    await caption('Cambia el precio: 27', 0);
+    await page.locator('#custom-name-0').click();
+    await moveClick(page.locator('#custom-price-0'));
+    await page.waitForTimeout(250);
+    await page.locator('#custom-price-0').pressSequentially('27', { delay: 180 });
     await page.waitForTimeout(500);
-    await shot('3-precio-con-mas');
+    await shot('3-precio-cambiado');
     await expectMoney('27.00');
   });
 
