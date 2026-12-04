@@ -113,10 +113,10 @@ export const MobilePos = () => (
 export const M_EDITOR_MS = 12000;
 export const mEditorSteps = [{ id: "marca", label: "Tu marca", from: 0 }, { id: "diseno", label: "Diseño y plantilla", from: 20 }, { id: "guardar", label: "Guardar", from: 66 }] as const;
 const te = timeline("med");
-const E = { scroll: scrollTo(te, [[0, 0], [16, 0], [34, 250], [92, 250], [97, 0]]), guardar: te.press(70), toast: te.show(71, 92, "translateY(-8px)", 0.8) };
+const E = { scroll: scrollTo(te, [[0, 0], [100, 0]]), guardar: te.press(70), toast: te.show(71, 92, "translateY(-8px)", 0.8) };
 export const MobileEditor = () => (
   <MobileFrame dur={M_EDITOR_MS}>
-    <style>{MEditor.css}{te.css()}{hooks(".med", { scroll: E.scroll, guardar: E.guardar })}</style>
+    <style>{MEditor.css}{te.css()}{hooks(".med", { scroll: E.scroll, guardar: E.guardar })}{`.med .sx-ed_2l{display:inline-block}`}</style>
     <Snap html={MEditor.page} className="adm-layer-real med" />
     <Sonner text="Catálogo actualizado correctamente" style={E.toast} />
     <SceneCursor taps={[{ t: 70, at: ".med [data-a=guardar]" }]} />
