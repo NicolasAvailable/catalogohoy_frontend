@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TenantStore } from '@catalogohoy/tenant';
 import { ToastService } from '@shared/infrastructure';
@@ -20,6 +20,8 @@ import {
   METRIC_OPTIONS,
   MetricsConfig,
   resolvePresetRange,
+  SUGGESTED_REPORT_TEMPLATES,
+  SuggestedReportTemplate,
 } from '../../domain';
 import { ReportStore } from '../../infrastructure';
 
@@ -40,11 +42,15 @@ import { ReportStore } from '../../infrastructure';
   templateUrl: './create.html',
   styleUrl: './create.css',
 })
-export default class ReportCreateComponent {
+export default class ReportCreateComponent implements OnInit {
   public readonly store = inject(ReportStore);
   private readonly tenantStore = inject(TenantStore);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+
+  public readonly suggestions = SUGGESTED_REPORT_TEMPLATES;
+  public readonly suggestion = signal<string | null>(null);
 
   public readonly presets = DATE_RANGE_PRESETS;
   public readonly metricOptions = METRIC_OPTIONS;
@@ -74,6 +80,24 @@ export default class ReportCreateComponent {
     }
     return true;
   });
+
+  ngOnInit(): void {
+    const key = this.route.snapshot.queryParamMap.get('plantilla');
+    const s = this.suggestions.find((x) => x.key === key);
+    if (s) this.applySuggestion(s);
+  }
+
+  /** Rellena el formulario con una plantilla sugerida y la deja lista para guardarse. */
+  applySuggestion(s: SuggestedReportTemplate) {
+    const metrics = Object.fromEntries(
+      Object.keys(DEFAULT_METRICS_CONFIG).map((k) => [k, false])
+    ) as unknown as MetricsConfig;
+    this.metrics.set({ ...metrics, ...s.metrics });
+    this.title.set(s.title);
+    this.preset.set(s.periodPreset);
+    this.saveAsTemplate.set(true);
+    this.suggestion.set(s.key);
+  }
 
   toggleMetric(key: keyof MetricsConfig) {
     this.metrics.set({ ...this.metrics(), [key]: !this.metrics()[key] });

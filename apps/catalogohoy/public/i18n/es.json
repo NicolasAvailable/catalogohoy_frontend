@@ -3275,5 +3275,22 @@
   "Por cliente": "Por cliente",
   "Última compra": "Última compra",
   "Historial de ventas": "Historial de ventas",
-  "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.": "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar."
+  "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.": "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.",
+  "Escrito a mano": "Escrito a mano",
+  "{units} escritas a mano": "{units} escritas a mano",
+  "{units} unidades": "{units} unidades",
+  "{units} unidades se cargaron escribiendo el nombre a mano en la orden. Se suman aquí porque el nombre coincide con este producto, pero no descontaron stock.": "{units} unidades se cargaron escribiendo el nombre a mano en la orden. Se suman aquí porque el nombre coincide con este producto, pero no descontaron stock.",
+  "Quién compró cada producto, en qué orden y cuántas unidades": "Quién compró cada producto, en qué orden y cuántas unidades",
+  "Quién compró cada producto, en qué orden y cuántas unidades. Toca un producto para ver el detalle.": "Quién compró cada producto, en qué orden y cuántas unidades. Toca un producto para ver el detalle.",
+  "{count} órdenes del periodo no se cuentan por su estado ({labels}).": "{count} órdenes del periodo no se cuentan por su estado ({labels}).",
+  "No hubo ventas de productos en este periodo.": "No hubo ventas de productos en este periodo.",
+  "Buscar producto…": "Buscar producto…",
+  "{n} cliente": "{n} cliente",
+  "Ningún producto coincide con la búsqueda.": "Ningún producto coincide con la búsqueda.",
+  "Empieza con una y ajústala si quieres. Se guarda como plantilla para generarla de nuevo con un clic.": "Empieza con una y ajústala si quieres. Se guarda como plantilla para generarla de nuevo con un clic.",
+  "Quién compró cada producto y en qué orden": "Quién compró cada producto y en qué orden",
+  "Resumen del mes": "Resumen del mes",
+  "Ventas, ganancia y comparación con el mes anterior": "Ventas, ganancia y comparación con el mes anterior",
+  "Mejores clientes, nuevos y recurrentes": "Mejores clientes, nuevos y recurrentes",
+  "1 orden del periodo no se cuenta por su estado ({labels}).": "1 orden del periodo no se cuenta por su estado ({labels})."
 }
