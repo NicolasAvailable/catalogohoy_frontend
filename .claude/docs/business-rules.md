@@ -107,6 +107,11 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   MRR/ARR (`admin-revenue-metrics`, `admin_manual_paying_rows`, `get_revenue_metrics_admin`,
   `snapshot_mrr_monthly`), ni en `payingCount`/Clientes que pagan. Se ven en la vista **Free trials**
   (columna Tipo: Manual / Stripe). Tampoco reciben el aviso de vencimiento por email/WhatsApp.
+- **Catálogos activos** tiene tarjeta + tab **Free trials** (mismo RPC `list_trialing_tenants_admin`):
+  no suman en "Total con plan vigente" ni en los otros tabs. "Vencidos" (`list_expired_clients_admin`)
+  ignora filas `is_trial` y asignaciones anuladas (`cancelled` en `$0`), así quien solo probó gratis
+  no figura como cliente vencido. El free trial se puede dar desde **todos** los "Asignar/Editar/Ajustar
+  plan" (Catálogos, detalle, Catálogos activos, Clientes pagos): todos ramifican por `payload.trialDays`.
 
 ## Reportes semanales (email)
 
