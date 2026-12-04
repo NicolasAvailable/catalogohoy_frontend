@@ -43,6 +43,10 @@
   `enterprise.model.ts` (admin), `apps/landing/src/lib/enterprise-lead.ts` (landing) y la edge
   function (fuente de verdad de lo persistido). Se asigna manualmente desde el panel interno
   (tier con precio sugerido $99.99 SIEMPRE ajustable al deal).
+- **Precio real en métricas internas (2026-12-04)**: los clientes antiguos que pagan a
+  mano conservan su precio viejo (Básico $9.99 si renuevan sin cortar más de 15 días,
+  Avanzado $20 o $29.99, anuales negociados). Ese monto va en `tenants.internal_mrr_usd`
+  (ver `database.md`); los catálogos adicionales que comparten plan van en 0.
 - **Billing**: mensual / anual (−50%, "6 meses gratis"). El **trimestral se retiró
   2026-09** (el plumbing `quarterly` sigue inerte en el type/PRICE_MAP para no romper
   suscripciones viejas, pero ya no se ofrece). Stripe multi-moneda con FX de display;

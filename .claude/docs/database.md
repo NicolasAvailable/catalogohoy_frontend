@@ -701,6 +701,21 @@ y cuántos son dueños de un catálogo que paga o estuvo en `mrr_snapshots`; dí
 en America/Caracas) y `churn_summary_admin()` (churn por catálogo desde
 `mrr_snapshots`: foto del día 1 vs pago vigente hoy + cierre del mes anterior).
 
+**Precio real por catálogo — `tenants.internal_mrr_usd` / `internal_mrr_note`**
+(2026-12-04, migración `20261204013000_internal_real_price.sql`): lo que de verdad
+paga ese catálogo por mes, para las métricas internas. `NULL` = como antes (último
+pago manual de `tenant_subscriptions`, o precio de lista); `0` = catálogo adicional
+que comparte el plan de otro del mismo dueño (no suma ni cuenta como pago); `> 0` =
+monto real (clientes antiguos con precio viejo: Básico $9.99, Avanzado $20, anuales
+negociados). Lo usan `admin_manual_paying_rows` (→ edge `admin-revenue-metrics`,
+que no cambió), `snapshot_mrr_monthly` y `business_metrics_admin`. Se edita en
+Catálogos → detalle ("Precio real para métricas") vía
+`set_tenant_internal_mrr_admin(p_tenant_id, p_amount, p_note)`; trigger
+`_guard_tenant_internal_mrr` impide que el dueño lo cambie. **No** es el badge
+"precio de cliente" (`locked_plan_price`, visible al dueño). Regla: al activar a
+mano un plan con precio distinto al de lista, o un catálogo extra que comparte plan,
+cargar acá el precio real.
+
 **Días hasta el primer pago + frecuencia (CAT-107/108, 2026-11-15)** — migración
 `20261115_time_to_pay_admin.sql`, RPC `time_to_pay_admin(p_days, p_stripe_first,
 p_stripe_active)`. El **primer cobro de Stripe no está en la base**
