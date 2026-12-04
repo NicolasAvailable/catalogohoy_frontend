@@ -4,11 +4,13 @@ import {
   Component,
   computed,
   input,
+  signal,
 } from '@angular/core';
+import { matchesSearch } from '@shared/domain';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent } from '@ui';
 import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
-import { MetricsConfig, ReportSnapshot } from '../../domain';
+import { MetricsConfig, ReportProductSalesItem, ReportSnapshot } from '../../domain';
 
 const STATUS_LABELS: Record<string, string> = {
   pending:   'Pendiente',
@@ -92,6 +94,34 @@ export class ReportContent {
   public readonly metrics      = input.required<MetricsConfig>();
   public readonly snapshot     = input.required<ReportSnapshot>();
   public readonly branding     = input.required<ReportBranding>();
+
+  /** Ventas por producto: búsqueda y productos abiertos (su detalle). */
+  public readonly productSearch = signal('');
+  public readonly openProducts = signal<ReadonlySet<string>>(new Set());
+
+  public readonly productSales = computed<ReportProductSalesItem[]>(() => {
+    const list = this.snapshot().productSales?.products ?? [];
+    const term = this.productSearch().trim();
+    return term ? list.filter((p) => matchesSearch(`${p.name} ${p.sku ?? ''}`, term)) : list;
+  });
+
+  public isProductOpen(key: string): boolean {
+    return this.openProducts().has(key);
+  }
+
+  public toggleProduct(key: string): void {
+    const next = new Set(this.openProducts());
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    this.openProducts.set(next);
+  }
+
+  public onProductSearch(event: Event): void {
+    this.productSearch.set((event.target as HTMLInputElement).value);
+    // Con una sola coincidencia se abre directo (ej. buscar "joyfar").
+    const list = this.productSales();
+    if (list.length === 1) this.openProducts.set(new Set([list[0].key]));
+  }
 
   /** True when the tenant is Venezuelan — shows both USD and Bs totals. */
   public readonly isVenezuela = computed(

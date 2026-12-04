@@ -818,10 +818,19 @@ export class ProductService implements BaseProductService {
       .eq('id', id)
       .single();
 
-    const { error } = await this.client.from('products').delete().eq('id', id);
+    // `.select('id')` devuelve las filas borradas: si RLS no deja borrar,
+    // PostgREST responde OK con 0 filas y antes lo dábamos por borrado.
+    const { data: deleted, error } = await this.client
+      .from('products')
+      .delete()
+      .eq('id', id)
+      .select('id');
 
     if (error) {
       return E.left(new Error(error.message));
+    }
+    if (!deleted?.length) {
+      return E.left(new Error('No se pudo eliminar el producto. Recarga la página e intenta de nuevo.'));
     }
 
     this.activityLog.log({
@@ -835,13 +844,29 @@ export class ProductService implements BaseProductService {
   }
 
   public async deleteMany(ids: string[]): Promise<E.Either<Error, void>> {
-    const { error } = await this.client
+    const { data: deleted, error } = await this.client
       .from('products')
       .delete()
-      .in('id', ids);
+      .in('id', ids)
+      .select('id, name');
 
     if (error) {
       return E.left(new Error(error.message));
+    }
+    // Igual que el borrado individual: queda en el registro de actividad, así
+    // se puede rastrear un "lo borré y volvió a aparecer" (caso Motofox).
+    for (const row of (deleted ?? []) as { id: number; name: string | null }[]) {
+      this.activityLog.log({
+        action: 'product.delete',
+        entityType: 'product',
+        entityId: Number(row.id),
+        entityName: row.name ?? null,
+      });
+    }
+    if ((deleted?.length ?? 0) < ids.length) {
+      return E.left(
+        new Error(`Se eliminaron ${deleted?.length ?? 0} de ${ids.length} productos. Recarga la página e intenta de nuevo.`)
+      );
     }
     return E.right(undefined);
   }

@@ -282,3 +282,22 @@ Manual fallback: `vercel certs issue "*.catalogohoy.com" catalogohoy.com --chall
 records in Route 53, re-run, delete them. Uploading our own cert needs Vercel Enterprise.
 `.github/workflows/vercel-cert-check.yml` checks expiry daily against 76.76.21.21 and alerts Slack (via the `notify-error` edge function) + fails
 if any host has < 20 days left.
+
+## `activity_log` no es un historial completo (2026-12-04)
+Equipo → Historial (`activity_log`) lo escribe el cliente con el RPC `log_activity`, que **no anota nada
+del dueño** y solo lo que cada pantalla decide anotar (no el catálogo público, bot, MCP, cron ni SQL).
+Para debuguear "lo borré y volvió" / "el stock no cuadra" usar `tenant_audit_log` (ver `database.md`).
+Ojo también: `products.delete()` con RLS puede borrar 0 filas sin error; ahora el servicio usa
+`.select('id')` y avisa si no se borró nada.
+
+## Traductor de Chrome congela los montos (2026-12-04)
+
+- Google Translate reemplaza cada nodo de texto por `<font><font>…</font></font>`. Angular sigue
+  actualizando el nodo original (ya fuera del DOM), así que **subtotales y totales se quedan en
+  "$ 0.00"** aunque el modelo esté bien (caso Arriaga Cars: "Producto adicional" no sumaba en
+  Crear orden). Arreglo: `<html translate="no">` + `<meta name="google" content="notranslate">`
+  en `apps/catalogohoy/src/index.html`. No quitarlo; la app ya tiene su selector ES/EN.
+- Prueba: `scripts/cuba/order-custom-product-total.e2e.js` simula el traductor (`MODE=antes` quita
+  `translate="no"` para ver el bug).
+- `ui-input-number` tiene `[selectOnFocus]="true"` para que escribir "25" sobre "0,00" no termine
+  en "2,50" (los dígitos caían en los decimales).

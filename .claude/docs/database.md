@@ -617,6 +617,21 @@ selector de mes: el total del mes = recurrentes + pagos únicos de ese mes.
 
 ---
 
+### `tenant_audit_log` (historial general, 2026-12-04)
+
+Un trigger genérico `trg_zz_audit` → `audit_tenant_change()` (security definer) en ~34 tablas del
+catálogo (tenants, products, product_categories, categories, orders, order_stages, customers,
+payment_methods, configs, sellers, users_tenants, gastos, tokens…) anota cada alta/cambio/baja:
+`entity_type`, `entity_id`, `entity_name`, `event` (created/updated/deleted), `changes` (en
+updated `[{field,from,to}]` solo lo que cambió; en altas/bajas la fila completa), `stock_before/after`
+(solo productos, unidades totales), `actor_kind` (equipo/cliente/sistema), `actor_email`, `source`
+(`request.path` de PostgREST), `order_id` + `reason` cuando el stock lo movió una orden
+(`orders_sync_stock` deja el GUC `catalogohoy.audit_order`, p. ej. "orden #768: credit → cancelled
+[Despachado]"). Ignora columnas de ruido (`_audit_ignored_column`) y enmascara secretos
+(`_audit_secret_column` → "***"). Nunca bloquea un guardado (exception → warning). RLS: solo
+lectura para miembros (`_is_service_or_member`); nadie escribe directo. Reemplazó a
+`product_audit_log` (vivió unas horas el mismo día). Aún no tiene UI: se consulta por SQL.
+
 ## RLS Summary
 
 | Table | RLS | Public SELECT | Auth INSERT | Auth UPDATE | Auth DELETE | Notes |

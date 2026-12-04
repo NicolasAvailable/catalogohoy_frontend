@@ -433,6 +433,120 @@
     </section>
   }
 
+  <!-- Ventas por producto -->
+  @if (metrics().productSales && snapshot().productSales; as ps) {
+    <section class="report__card" data-testid="report-product-sales">
+      <header class="report__card-header">
+        <h2>{{ 'Ventas por producto' | transloco }}</h2>
+      </header>
+      <p class="psales__hint">{{ 'Quién compró cada producto, en qué orden y cuántas unidades. Toca un producto para ver el detalle.' | transloco }}</p>
+      @if (ps.excluded.count > 0) {
+        <p class="psales__note" data-testid="product-sales-excluded">
+          {{ (ps.excluded.count === 1 ? '1 orden del periodo no se cuenta por su estado ({labels}).' : '{count} órdenes del periodo no se cuentan por su estado ({labels}).') | transloco: { count: ps.excluded.count, labels: ps.excluded.labels.join(', ') } }}
+        </p>
+      }
+      @if (ps.products.length === 0) {
+        <p class="report__empty">{{ 'No hubo ventas de productos en este periodo.' | transloco }}</p>
+      } @else {
+        <input
+          type="search"
+          class="psales__search"
+          data-html2canvas-ignore
+          [placeholder]="'Buscar producto…' | transloco"
+          [value]="productSearch()"
+          (input)="onProductSearch($event)"
+          data-testid="product-sales-search"
+        />
+        <ul class="psales__list">
+          @for (p of productSales(); track p.key) {
+            <li class="psales__item" [class.psales__item--open]="isProductOpen(p.key)" [attr.data-testid]="'product-sales-' + p.key">
+              <button type="button" class="psales__row" (click)="toggleProduct(p.key)">
+                @if (p.photo) {
+                  <img class="report__products-photo" [src]="p.photo" [alt]="p.name" loading="lazy" />
+                } @else {
+                  <div class="report__products-photo report__products-photo--empty">{{ p.name.charAt(0) }}</div>
+                }
+                <div class="psales__body">
+                  <strong>{{ p.name }}</strong>
+                  <small>
+                    {{ '{n} unidades' | transloco: { n: p.quantity } }} · {{ (p.orders === 1 ? '{n} orden' : '{n} órdenes') | transloco: { n: p.orders } }} · {{ (p.customers === 1 ? '{n} cliente' : '{n} clientes') | transloco: { n: p.customers } }}
+                    @if (p.isCustom) {
+                      · <span class="psales__hand">{{ 'Escrito a mano' | transloco }}</span>
+                    } @else if (p.handwrittenQuantity > 0) {
+                      · <span class="psales__hand">{{ '{units} escritas a mano' | transloco: { units: p.handwrittenQuantity } }}</span>
+                    }
+                  </small>
+                </div>
+                <span class="report__products-amount">${{ p.total | number:'1.2-2' }}</span>
+                <ui-icon [name]="isProductOpen(p.key) ? 'chevron-up' : 'chevron-down'" styleClass="size-4 text-grey-400 shrink-0" />
+              </button>
+              @if (isProductOpen(p.key)) {
+                <div class="psales__detail">
+                  <table class="report__table" data-testid="product-sales-orders">
+                    <thead>
+                      <tr>
+                        <th>{{ 'Fecha' | transloco }}</th>
+                        <th>{{ 'Orden' | transloco }}</th>
+                        <th>{{ 'Cliente' | transloco }}</th>
+                        <th>{{ 'Estado' | transloco }}</th>
+                        <th class="right">{{ 'Cantidad' | transloco }}</th>
+                        <th class="right">{{ 'Total' | transloco }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (r of p.rows; track r.orderId) {
+                        <tr>
+                          <td>{{ r.date | date:'dd/MM/yy' }}</td>
+                          <td><strong>#{{ r.orderNumber ?? r.orderId }}</strong></td>
+                          <td>
+                            {{ r.customer }}
+                            @if (r.phone) { <small class="psales__muted">{{ r.phone }}</small> }
+                            @if (r.detail) { <small class="psales__muted">{{ r.detail }}</small> }
+                            @if (r.lineName) { <small class="psales__hand">{{ 'Escrito a mano' | transloco }}: "{{ r.lineName }}"</small> }
+                          </td>
+                          <td><span class="psales__dot" [style.background-color]="r.statusColor"></span>{{ r.status }}</td>
+                          <td class="right"><strong>{{ r.quantity }}</strong></td>
+                          <td class="right">${{ r.total | number:'1.2-2' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                  @if (p.byCustomer.length > 1) {
+                    <table class="report__table">
+                      <thead>
+                        <tr>
+                          <th>{{ 'Cliente' | transloco }}</th>
+                          <th class="right">{{ 'Órdenes' | transloco }}</th>
+                          <th class="right">{{ 'Unidades' | transloco }}</th>
+                          <th class="right">{{ 'Total' | transloco }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (c of p.byCustomer; track c.customer + c.phone) {
+                          <tr>
+                            <td>{{ c.customer }} @if (c.phone) { <small class="psales__muted">{{ c.phone }}</small> }</td>
+                            <td class="right">{{ c.orders }}</td>
+                            <td class="right">{{ c.quantity }}</td>
+                            <td class="right">${{ c.total | number:'1.2-2' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                  @if (p.handwrittenQuantity > 0 && !p.isCustom) {
+                    <p class="psales__note">{{ '{units} unidades se cargaron escribiendo el nombre a mano en la orden. Se suman aquí porque el nombre coincide con este producto, pero no descontaron stock.' | transloco: { units: p.handwrittenQuantity } }}</p>
+                  }
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="report__empty">{{ 'Ningún producto coincide con la búsqueda.' | transloco }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
   <!-- Top customers -->
   @if (metrics().topCustomers && snapshot().topCustomers.length > 0) {
     <section class="report__card">
