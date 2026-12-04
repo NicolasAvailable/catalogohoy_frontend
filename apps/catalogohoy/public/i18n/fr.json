@@ -3292,5 +3292,11 @@
   "Resumen del mes": "Résumé du mois",
   "Ventas, ganancia y comparación con el mes anterior": "Ventes, bénéfice et comparaison avec le mois précédent",
   "Mejores clientes, nuevos y recurrentes": "Meilleurs clients, nouveaux et récurrents",
-  "1 orden del periodo no se cuenta por su estado ({labels}).": "1 commande de la période n’est pas comptée à cause de son statut ({labels})."
+  "1 orden del periodo no se cuenta por su estado ({labels}).": "1 commande de la période n’est pas comptée à cause de son statut ({labels}).",
+  "Estás probando gratis el plan": "Vous essayez gratuitement l'offre",
+  "Tu prueba termina": "Votre essai se termine",
+  "Tu prueba termina en": "Votre essai se termine dans",
+  "Tu prueba gratis terminó y tu catálogo pasó al plan Gratis.": "Votre essai gratuit est terminé et votre catalogue est passé à l'offre Gratuite.",
+  "Elige un plan para seguir usando todas las funciones.": "Choisissez une offre pour continuer à utiliser toutes les fonctions.",
+  "Elegir plan": "Choisir une offre"
 }

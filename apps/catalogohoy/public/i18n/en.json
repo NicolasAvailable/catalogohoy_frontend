@@ -3292,5 +3292,11 @@
   "Resumen del mes": "Monthly summary",
   "Ventas, ganancia y comparación con el mes anterior": "Sales, profit and comparison with the previous month",
   "Mejores clientes, nuevos y recurrentes": "Best, new and returning customers",
-  "1 orden del periodo no se cuenta por su estado ({labels}).": "1 order in the period is not counted because of its status ({labels})."
+  "1 orden del periodo no se cuenta por su estado ({labels}).": "1 order in the period is not counted because of its status ({labels}).",
+  "Estás probando gratis el plan": "Free trial of plan",
+  "Tu prueba termina": "Your trial ends",
+  "Tu prueba termina en": "Your trial ends in",
+  "Tu prueba gratis terminó y tu catálogo pasó al plan Gratis.": "Your free trial ended and your catalog moved to the Free plan.",
+  "Elige un plan para seguir usando todas las funciones.": "Choose a plan to keep using every feature.",
+  "Elegir plan": "Choose plan"
 }
