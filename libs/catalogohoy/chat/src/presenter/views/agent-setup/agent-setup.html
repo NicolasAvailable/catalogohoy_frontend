@@ -1,0 +1,479 @@
+<div class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+  <!-- Encabezado -->
+  <div class="flex items-start justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <a routerLink="/admin/chat/conversations" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white text-grey-500" [title]="'Volver a Chats' | transloco">
+        <ui-icon name="arrow-left" size="18" />
+      </a>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-grey-800 leading-tight">
+          @switch (step()) {
+            @case (1) { {{ 'Personalización de respuestas' | transloco }} }
+            @case (2) { {{ 'Biblioteca' | transloco }} }
+            @case (3) { {{ 'Atención humana' | transloco }} }
+            @case (4) { {{ 'Prueba tu agente' | transloco }} }
+            @case (5) { {{ 'Conecta tus canales de mensajes' | transloco }} }
+          }
+        </h1>
+        <p class="text-xs font-semibold text-primary-600 mt-1 inline-flex items-center gap-1">
+          <ui-icon name="sparkles" size="13" /> {{ 'Agente IA' | transloco }}
+          @if (store.isActive()) {
+            <span class="ml-1 px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px]">{{ 'Activo' | transloco }}</span>
+          }
+        </p>
+      </div>
+    </div>
+  </div>
+
+  @if (locked()) {
+  <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-start gap-3">
+    <ui-icon name="crown" size="18" styleClass="text-amber-600 shrink-0 mt-0.5" />
+    <div class="flex-1">
+      <p class="text-sm font-semibold text-amber-900">{{ 'El agente IA está disponible en los planes Avanzado y Enterprise' | transloco }}</p>
+      <p class="text-xs text-amber-800 mt-1">{{ 'Puedes configurarlo y probarlo, pero para activarlo en tus chats necesitas el plan Avanzado.' | transloco }}</p>
+    </div>
+    <a routerLink="/admin/plans" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700">{{ 'Ver planes' | transloco }}</a>
+  </div>
+  }
+
+  <!-- Stepper -->
+  <ol class="flex items-start">
+    @for (s of steps; track s.n; let last = $last) {
+    <li class="flex items-start" [ngClass]="last ? '' : 'flex-1'">
+      <button type="button" (click)="goTo(s.n)" [disabled]="s.n > reached()" class="flex flex-col items-center gap-1.5 w-20 sm:w-24 shrink-0 disabled:cursor-default cursor-pointer">
+        <span
+          class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors"
+          [ngClass]="
+            s.n === step()
+              ? 'bg-primary-600 text-white'
+              : s.n < reached() || (s.n !== step() && s.n <= reached())
+              ? 'bg-green-100 text-green-700'
+              : 'bg-grey-50 text-grey-400'
+          "
+        >
+          @if (s.n !== step() && s.n <= reached()) { <ui-icon name="check" size="14" /> } @else { {{ s.n }} }
+        </span>
+        <span class="text-[11px] sm:text-xs text-center leading-tight" [ngClass]="s.n === step() ? 'text-grey-800 font-semibold' : 'text-grey-400'">{{ s.label | transloco }}</span>
+      </button>
+      @if (!last) {
+      <span class="flex-1 h-px mt-3.5 mx-1" [ngClass]="s.n < reached() ? 'bg-green-300' : 'bg-grey-100'"></span>
+      }
+    </li>
+    }
+  </ol>
+
+  @if (store.isLoading() && !store.loaded()) {
+  <div class="flex flex-col gap-3">
+    <div class="h-40 rounded-xl bg-white animate-pulse"></div>
+    <div class="h-40 rounded-xl bg-white animate-pulse"></div>
+  </div>
+  } @else {
+  @switch (step()) {
+  <!-- ════════════════ 1. Personalización ════════════════ -->
+  @case (1) {
+  <p class="text-sm text-grey-600 -mt-2">{{ 'Define cómo tu agente va a responder a tus clientes.' | transloco }}</p>
+
+  <section class="rounded-xl border border-grey-100 bg-white p-5 flex flex-col gap-4">
+    <div>
+      <h2 class="text-lg font-bold text-grey-800">{{ 'Personalidad' | transloco }}</h2>
+      <p class="text-sm text-grey-500 mt-1">{{ 'Piensa en la identidad de tu marca y en cómo respondería tu vendedor ideal.' | transloco }}</p>
+    </div>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-xs font-medium text-grey-500">{{ 'Nombre del agente' | transloco }}</span>
+      <input data-testid="agent-name" class="h-10 px-3 rounded-lg border border-grey-100 text-sm focus:outline-none focus:border-primary-400" maxlength="40" [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="Ej: Otto" />
+      <span class="text-[11px] text-grey-400">{{ 'Así se presenta con tus clientes.' | transloco }}</span>
+    </label>
+
+    <div class="flex flex-col gap-1.5">
+      <span class="text-xs font-medium text-grey-500">{{ 'Rasgos de personalidad' | transloco }}</span>
+      <div class="relative">
+        <button type="button" data-testid="traits-box" (click)="traitMenuOpen.set(!traitMenuOpen())" class="w-full min-h-11 px-2 py-1.5 rounded-lg border border-grey-100 bg-white flex items-center gap-1.5 flex-wrap text-left cursor-pointer">
+          @for (t of traits(); track t) {
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-grey-100 bg-grey-25 text-xs text-grey-700">
+            {{ t | transloco }}
+            <span role="button" (click)="$event.stopPropagation(); removeTrait(t)" class="hover:text-red-600" [attr.aria-label]="'Quitar' | transloco"><ui-icon name="x" size="12" /></span>
+          </span>
+          } @empty {
+          <span class="text-sm text-grey-400 px-1">{{ 'Elige rasgos…' | transloco }}</span>
+          }
+          <ui-icon name="chevron-down" size="16" styleClass="ml-auto text-grey-400" />
+        </button>
+        @if (traitMenuOpen() && availableTraits().length) {
+        <div class="absolute z-20 mt-1 w-full rounded-lg border border-grey-100 bg-white shadow-lg py-1 max-h-60 overflow-y-auto">
+          @for (t of availableTraits(); track t) {
+          <button type="button" (click)="addTrait(t)" class="w-full text-left px-3 py-2 text-sm text-grey-700 hover:bg-grey-25">{{ t | transloco }}</button>
+          }
+        </div>
+        }
+      </div>
+    </div>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-xs font-medium text-grey-500">{{ 'Personalidad del agente' | transloco }}</span>
+      <textarea data-testid="agent-personality" rows="4" maxlength="1500" class="px-3 py-2 rounded-lg border border-grey-100 text-sm resize-y focus:outline-none focus:border-primary-400" [ngModel]="personality()" (ngModelChange)="personality.set($event)" [placeholder]="'Ej: Habla como un vendedor cercano, curioso, que hace preguntas para entender qué necesita el cliente y le recomienda lo mejor.' | transloco"></textarea>
+    </label>
+
+    <label class="inline-flex items-center gap-2 text-sm text-grey-700 cursor-pointer select-none">
+      <input type="checkbox" class="w-4 h-4 accent-primary-600" [ngModel]="useEmojis()" (ngModelChange)="useEmojis.set($event)" />
+      {{ 'Usar emojis en las respuestas' | transloco }} 😊
+    </label>
+  </section>
+
+  <section class="rounded-xl border border-grey-100 bg-white p-5 flex flex-col gap-4">
+    <div>
+      <h2 class="text-lg font-bold text-grey-800">{{ 'Tamaño de las respuestas' | transloco }}</h2>
+      <p class="text-sm text-grey-500 mt-1">{{ 'Define el largo ideal de las respuestas de tu agente.' | transloco }}</p>
+    </div>
+    <div class="grid grid-cols-3 gap-3">
+      @for (l of lengths; track l.value) {
+      <button type="button" [attr.data-testid]="'length-' + l.value" (click)="responseLength.set(l.value)" class="rounded-xl border p-3 sm:p-4 flex flex-col gap-4 text-left transition-colors cursor-pointer" [ngClass]="responseLength() === l.value ? 'border-primary-500 ring-1 ring-primary-500' : 'border-grey-100 hover:border-grey-200'">
+        <div class="h-20 flex flex-col justify-center gap-1.5 px-2">
+          <span class="h-3 w-3/4 rounded bg-grey-50"></span>
+          <span class="rounded-md bg-primary-100 p-1.5 flex flex-col gap-1 self-end w-5/6">
+            @for (_ of [].constructor(l.lines); track $index) { <span class="h-1 rounded bg-primary-500"></span> }
+          </span>
+        </div>
+        <span class="inline-flex items-center gap-2 text-sm text-grey-700">
+          <span class="w-4 h-4 rounded-full border flex items-center justify-center" [ngClass]="responseLength() === l.value ? 'border-primary-600' : 'border-grey-300'">
+            @if (responseLength() === l.value) { <span class="w-2 h-2 rounded-full bg-primary-600"></span> }
+          </span>
+          {{ l.label | transloco }}
+        </span>
+      </button>
+      }
+    </div>
+  </section>
+  }
+
+  <!-- ════════════════ 2. Biblioteca ════════════════ -->
+  @case (2) {
+  <p class="text-sm text-grey-600 -mt-2">{{ 'Para que tu agente sepa más de tu negocio, agrega información que ayude a tus clientes.' | transloco }}</p>
+
+  <div class="relative">
+    <ui-icon name="search" size="16" styleClass="absolute left-3 top-1/2 -translate-y-1/2 text-grey-400" />
+    <input class="w-full h-10 pl-9 pr-3 rounded-lg border border-grey-100 bg-white text-sm focus:outline-none focus:border-primary-400" [placeholder]="'Buscar contenido' | transloco" [ngModel]="librarySearch()" (ngModelChange)="librarySearch.set($event)" />
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div class="rounded-xl border border-grey-100 bg-white p-4 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-bold text-grey-800">{{ 'Lectura de imágenes' | transloco }} <span class="ml-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-primary-200 text-primary-600 align-middle">Beta</span></h3>
+        <ui-toggle [ngModel]="imageReading()" (ngModelChange)="toggleLibrary('imageReading', $event)" />
+      </div>
+      <p class="text-sm text-grey-500">{{ 'El agente entiende las fotos que te mandan (productos, capturas, comprobantes).' | transloco }}</p>
+    </div>
+    <div class="rounded-xl border border-grey-100 bg-white p-4 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-bold text-grey-800">{{ 'Estado del pedido' | transloco }} <span class="ml-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-primary-200 text-primary-600 align-middle">{{ 'Nuevo' | transloco }}</span></h3>
+        <ui-toggle [ngModel]="orderStatus()" (ngModelChange)="toggleLibrary('orderStatus', $event)" />
+      </div>
+      <p class="text-sm text-grey-500">{{ 'Le pide al cliente su número de pedido y le responde en qué estado está.' | transloco }}</p>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <span class="text-sm font-medium text-grey-500">{{ 'Conocimiento del agente' | transloco }}</span>
+    <div class="rounded-xl border border-grey-100 bg-white divide-y divide-grey-50">
+      @for (k of filteredConnected(); track k.title) {
+      <div class="px-4 py-3.5">
+        <div class="flex items-center gap-2">
+          <h3 class="font-bold text-grey-800">{{ k.title | transloco }}</h3>
+          <span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100"><ui-icon name="circle-check" size="12" /> {{ 'Conectado' | transloco }}</span>
+        </div>
+        <p class="text-sm text-grey-500 mt-1">
+          {{ k.desc | transloco }}
+          <a [routerLink]="k.link" [queryParams]="k.query ?? null" class="text-primary-600 underline">{{ 'Ver' | transloco }} {{ k.linkLabel | transloco }}</a>
+        </p>
+      </div>
+      }
+      @for (k of filteredKnowledge(); track k.id) {
+      <div class="px-4 py-3.5 flex items-start gap-3" data-testid="knowledge-item">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-grey-800 truncate">{{ k.title }}</h3>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-primary-50 text-primary-600 shrink-0">{{ kindLabel(k.kind) | transloco }}</span>
+          </div>
+          <p class="text-sm text-grey-500 mt-1 line-clamp-2 whitespace-pre-line">{{ k.content }}</p>
+        </div>
+        <button type="button" (click)="editKnowledge(k)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-grey-25 text-grey-500" [title]="'Editar' | transloco"><ui-icon name="pencil" size="15" /></button>
+        <button type="button" (click)="removeKnowledge(k)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-red-50 text-grey-400 hover:text-red-600" [title]="'Eliminar' | transloco"><ui-icon name="trash-2" size="15" /></button>
+      </div>
+      }
+      <div class="px-4 py-3">
+        <button type="button" data-testid="add-knowledge" (click)="openAddKnowledge()" class="inline-flex items-center gap-1.5 text-sm font-medium text-primary-600 hover:underline cursor-pointer">
+          <ui-icon name="circle-plus" size="16" /> {{ 'Agregar otro tipo de información' | transloco }}
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- ════════════════ 3. Atención humana ════════════════ -->
+  @case (3) {
+  <section class="flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-xl font-bold text-grey-800">{{ 'Escenarios de transferencia' | transloco }}</h2>
+        <p class="text-sm text-grey-500 mt-1">{{ 'Define cuándo el agente debe pasarle la conversación a tu equipo. Al transferir, el agente se apaga en ese chat y te avisa.' | transloco }}</p>
+      </div>
+      <div class="shrink-0"><ui-button data-testid="add-handoff" label="Agregar" icon="circle-plus" [fluid]="false" (click)="newHandoff()" /></div>
+    </div>
+    <div class="relative">
+      <ui-icon name="search" size="16" styleClass="absolute left-3 top-1/2 -translate-y-1/2 text-grey-400" />
+      <input class="w-full h-10 pl-9 pr-3 rounded-lg border border-grey-100 bg-white text-sm focus:outline-none focus:border-primary-400" [placeholder]="'Buscar escenario' | transloco" [ngModel]="handoffSearch()" (ngModelChange)="handoffSearch.set($event)" />
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      @for (h of activeHandoffs(); track h.id) {
+      <div class="rounded-xl border border-grey-100 bg-white p-4 flex flex-col gap-3" data-testid="handoff-card">
+        <div class="flex-1">
+          <h3 class="font-bold text-grey-800 leading-snug">{{ h.name | transloco }}</h3>
+          <p class="text-sm text-grey-500 mt-1 line-clamp-2">{{ h.description | transloco }}</p>
+          @if (h.assignToUserId) {
+          <p class="text-[11px] text-primary-600 mt-1.5 inline-flex items-center gap-1"><ui-icon name="user" size="11" /> {{ 'Se asigna automáticamente' | transloco }}</p>
+          }
+        </div>
+        <div class="flex items-center justify-between">
+          <button type="button" (click)="editHandoff(h)" class="px-3 py-1.5 rounded-lg border border-grey-100 text-sm font-medium text-grey-700 hover:bg-grey-25">{{ 'Editar' | transloco }}</button>
+          <span class="inline-flex items-center gap-2">
+            @if (isLocked(h)) { <ui-icon name="lock" size="15" styleClass="text-grey-400" [attr.title]="'Siempre activo' | transloco" /> }
+            <ui-toggle [ngModel]="h.enabled" [defaultDisabled]="isLocked(h)" (ngModelChange)="toggleHandoff(h, $event)" />
+          </span>
+        </div>
+      </div>
+      }
+    </div>
+
+    @if (suggestedHandoffs().length) {
+    <h2 class="text-xl font-bold text-grey-800 mt-2">{{ 'Sugerencias de escenarios' | transloco }}</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      @for (h of suggestedHandoffs(); track h.id) {
+      <div class="rounded-xl border border-dashed border-grey-200 bg-white p-4 flex flex-col gap-3">
+        <div class="flex-1">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="font-bold text-grey-800 leading-snug">{{ h.name | transloco }}</h3>
+            <span class="text-[11px] px-2 py-0.5 rounded-full border border-grey-200 text-grey-500 shrink-0">{{ 'Sugerencia' | transloco }}</span>
+          </div>
+          <p class="text-sm text-grey-500 mt-1 line-clamp-2">{{ h.description | transloco }}</p>
+        </div>
+        <div class="flex items-center justify-end">
+          <ui-toggle [ngModel]="false" (ngModelChange)="toggleHandoff(h, $event)" />
+        </div>
+      </div>
+      }
+    </div>
+    }
+  </section>
+  }
+
+  <!-- ════════════════ 4. Probar ════════════════ -->
+  @case (4) {
+  <p class="text-sm text-grey-600 -mt-2">{{ 'Hazle preguntas como si fueras un cliente. Si algo no te gusta, vuelve a los pasos anteriores y ajústalo. Aquí no se envía nada a nadie.' | transloco }}</p>
+  <section class="rounded-xl border border-grey-100 bg-white flex flex-col overflow-hidden h-[560px]">
+    <div class="px-4 py-3 border-b border-grey-50 flex items-center justify-between">
+      <button type="button" (click)="resetTest()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-grey-100 text-sm font-medium text-grey-700 hover:bg-grey-25">
+        {{ 'Reiniciar chat' | transloco }} <ui-icon name="rotate-ccw" size="14" />
+      </button>
+      <span class="text-xs text-grey-400 inline-flex items-center gap-1"><ui-icon name="flask-conical" size="13" /> {{ 'Modo prueba' | transloco }}</span>
+    </div>
+    <div #testThread class="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4 bg-lino-400/40" data-testid="test-thread">
+      @if (!testMessages().length) {
+      <div class="m-auto text-center flex flex-col items-center gap-2 text-grey-400">
+        <ui-icon name="sparkles" size="28" />
+        <p class="text-sm">{{ 'Escribe un mensaje o elige una pregunta para empezar.' | transloco }}</p>
+      </div>
+      }
+      @for (m of testMessages(); track $index; let i = $index) {
+      @if (m.role === 'user') {
+      <div class="self-end max-w-[80%] flex flex-col items-end gap-1">
+        <span class="text-[11px] text-grey-400">{{ 'Cliente de prueba' | transloco }}</span>
+        <div class="rounded-2xl rounded-tr-sm bg-primary-50 px-3.5 py-2 text-sm text-grey-800 whitespace-pre-wrap">{{ m.text }}</div>
+      </div>
+      } @else {
+      <div class="self-start max-w-[85%] flex flex-col gap-1" data-testid="agent-reply">
+        <span class="text-[11px] text-grey-400 inline-flex items-center gap-1"><ui-icon name="sparkles" size="11" styleClass="text-primary-500" /> {{ name() }}</span>
+        @if (m.text) {
+        <div class="rounded-2xl rounded-tl-sm bg-white border border-grey-50 px-3.5 py-2 text-sm text-grey-800 whitespace-pre-wrap" [innerHTML]="m.text | waFormat"></div>
+        }
+        @for (x of m.extras ?? []; track $index) {
+        <div class="rounded-2xl bg-white border border-dashed border-primary-200 px-3.5 py-2 text-sm text-grey-700 whitespace-pre-wrap" [innerHTML]="x | waFormat"></div>
+        }
+        @if (m.handoff) {
+        <div class="rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs text-amber-800 inline-flex items-center gap-1.5">
+          <ui-icon name="user-round" size="13" /> {{ 'Transfirió a tu equipo' | transloco }}: {{ m.handoff }}
+        </div>
+        }
+        @if (m.logId) {
+        <div class="flex items-center gap-1 text-grey-400">
+          <button type="button" (click)="rate(i, 1)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-grey-25" [ngClass]="m.feedback === 1 ? 'text-green-600' : ''" [title]="'Buena respuesta' | transloco"><ui-icon name="thumbs-up" size="14" /></button>
+          <button type="button" (click)="rate(i, -1)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-grey-25" [ngClass]="m.feedback === -1 ? 'text-red-600' : ''" [title]="'Mala respuesta' | transloco"><ui-icon name="thumbs-down" size="14" /></button>
+          <button type="button" (click)="copy(m.text)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-grey-25" [title]="'Copiar' | transloco"><ui-icon name="copy" size="14" /></button>
+          @if (m.feedback === 1) { <span class="text-[11px] text-green-600">{{ 'Respuesta aprobada' | transloco }}</span> }
+        </div>
+        }
+      </div>
+      }
+      }
+      @if (testing()) {
+      <div class="self-start rounded-2xl bg-white border border-grey-50 px-4 py-3 flex gap-1" data-testid="agent-typing">
+        <span class="w-1.5 h-1.5 rounded-full bg-grey-300 animate-bounce"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-grey-300 animate-bounce [animation-delay:150ms]"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-grey-300 animate-bounce [animation-delay:300ms]"></span>
+      </div>
+      }
+    </div>
+    <div class="px-3 pt-2 flex gap-2 overflow-x-auto">
+      @for (q of suggestedQuestions; track q) {
+      <button type="button" (click)="sendTest(q)" [disabled]="testing()" class="shrink-0 px-3 py-1.5 rounded-lg border border-grey-100 text-xs sm:text-sm text-grey-700 hover:bg-grey-25 disabled:opacity-50">{{ q | transloco }}</button>
+      }
+    </div>
+    <form class="p-3 flex items-center gap-2" (submit)="$event.preventDefault(); sendTest()">
+      <input data-testid="test-input" class="flex-1 h-10 px-3 rounded-lg border border-grey-100 text-sm focus:outline-none focus:border-primary-400" [placeholder]="'Prueba tu agente' | transloco" [ngModel]="testInput()" (ngModelChange)="testInput.set($event)" name="testInput" [disabled]="testing()" />
+      <button type="submit" [disabled]="testing() || !testInput().trim()" class="h-10 w-10 flex items-center justify-center rounded-lg bg-primary-600 text-white disabled:opacity-40" [title]="'Enviar' | transloco"><ui-icon name="send" size="16" /></button>
+    </form>
+  </section>
+  }
+
+  <!-- ════════════════ 5. Conectar ════════════════ -->
+  @case (5) {
+  <p class="text-sm text-grey-600 -mt-2">{{ 'Elige en qué canales el agente va a responder.' | transloco }}</p>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    @for (c of channelCards(); track c.key) {
+    <button type="button" [attr.data-testid]="'channel-' + c.key" (click)="toggleChannel(c.key)" [disabled]="c.soon || !c.connected" class="relative rounded-xl border bg-white p-5 flex flex-col items-center gap-3 text-center transition-colors disabled:cursor-not-allowed cursor-pointer" [ngClass]="channels().includes(c.key) ? 'border-primary-500 ring-1 ring-primary-500' : 'border-grey-100 hover:border-grey-200'">
+      @if (channels().includes(c.key)) {
+      <span class="absolute top-3 right-3 w-5 h-5 rounded-full bg-primary-600 text-white flex items-center justify-center"><ui-icon name="check" size="12" /></span>
+      }
+      <img [src]="c.logo" [alt]="c.name" class="w-12 h-12" [ngClass]="c.soon || !c.connected ? 'opacity-40 grayscale' : ''" />
+      <span class="font-bold text-grey-800">{{ c.name }}</span>
+      @if (c.soon) {
+      <span class="text-xs text-grey-400">{{ 'Próximamente' | transloco }}</span>
+      } @else if (!c.connected) {
+      <a routerLink="/admin/chat/connect" (click)="$event.stopPropagation()" class="text-xs font-semibold text-primary-600 underline">{{ 'Conectar canal' | transloco }}</a>
+      } @else {
+      <span class="text-xs" [ngClass]="channels().includes(c.key) ? 'text-primary-600 font-semibold' : 'text-grey-500'">{{ (channels().includes(c.key) ? 'El agente responde aquí' : 'Toca para activar') | transloco }}</span>
+      }
+    </button>
+    }
+  </div>
+  <div class="rounded-xl bg-white border border-grey-100 p-4 flex flex-col gap-2">
+    <p class="text-sm font-semibold text-grey-700">{{ 'Al activar el agente' | transloco }}</p>
+    <ul class="text-sm text-grey-500 list-disc pl-5 flex flex-col gap-1">
+      <li>{{ 'Responde solo a los mensajes nuevos de tus clientes en los canales elegidos.' | transloco }}</li>
+      <li>{{ 'Cada respuesta gasta créditos de IA. Sin créditos, el chat queda para tu equipo.' | transloco }}</li>
+      <li>{{ 'En cada chat puedes apagarlo con el interruptor "Agente" y responder tú.' | transloco }}</li>
+      <li>{{ 'Mientras escribes una respuesta en un chat, el agente espera y no responde.' | transloco }}</li>
+    </ul>
+  </div>
+  @if (store.isActive()) {
+  <button type="button" (click)="deactivate()" class="self-start text-sm text-red-600 hover:underline">{{ 'Pausar el agente en todos los chats' | transloco }}</button>
+  }
+  }
+  }
+
+  <!-- Navegación -->
+  <div class="flex items-center justify-end gap-2 pb-6">
+    @if (step() > 1) {
+    <ui-button label="Anterior" severity="contrast" variant="outlined" [fluid]="false" (click)="prev()" />
+    }
+    @if (step() < 5) {
+    <ui-button data-testid="next-step" label="Próximo paso" [fluid]="false" [isLoading]="store.isSaving()" (click)="next()" />
+    } @else {
+    <ui-button data-testid="activate-agent" [label]="store.isActive() ? 'Guardar canales' : 'Activar agente'" icon="sparkles" [fluid]="false" [disabled]="locked()" [isLoading]="activating()" (click)="activate()" />
+    }
+  </div>
+  }
+</div>
+
+<!-- Panel lateral: Agregar información -->
+@if (drawer() !== 'closed') {
+<div class="fixed inset-0 z-50 flex justify-end">
+  <div class="absolute inset-0 bg-black/40" (click)="closeDrawer()"></div>
+  <aside class="relative w-full max-w-md h-full bg-white shadow-xl flex flex-col" data-testid="knowledge-drawer">
+    <div class="px-5 pt-5 pb-3 flex flex-col gap-3 border-b border-grey-50">
+      <button type="button" (click)="drawer() === 'form' && !kEditing()?.id ? drawer.set('list') : closeDrawer()" class="self-start inline-flex items-center gap-1 text-sm text-grey-600 hover:text-grey-800">
+        <ui-icon name="chevron-left" size="16" /> {{ 'Anterior' | transloco }}
+      </button>
+      <h2 class="text-2xl font-bold text-grey-800">
+        @if (drawer() === 'list') { {{ 'Agregar información' | transloco }} } @else { {{ kindLabel(kEditing()!.kind) | transloco }} }
+      </h2>
+    </div>
+    @if (drawer() === 'list') {
+    <div class="flex-1 overflow-y-auto divide-y divide-grey-50">
+      @for (k of kinds; track k.kind) {
+      <button type="button" [attr.data-testid]="'kind-' + k.kind" (click)="pickKind(k.kind)" class="w-full px-5 py-4 flex items-center gap-3 text-left hover:bg-grey-25 cursor-pointer">
+        <span class="flex-1">
+          <span class="block text-sm font-medium text-primary-700">{{ k.label | transloco }}</span>
+          <span class="block text-xs text-grey-500 mt-0.5">{{ k.hint | transloco }}</span>
+        </span>
+        <ui-icon name="chevron-right" size="16" styleClass="text-grey-400" />
+      </button>
+      }
+    </div>
+    } @else if (kEditing(); as k) {
+    <div class="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
+      <p class="text-sm text-grey-500">{{ kindDef(k.kind).hint | transloco }}</p>
+      <label class="flex flex-col gap-1.5">
+        <span class="text-xs font-medium text-grey-500">{{ 'Título' | transloco }}</span>
+        <input class="h-10 px-3 rounded-lg border border-grey-100 text-sm focus:outline-none focus:border-primary-400" maxlength="80" [ngModel]="k.title" (ngModelChange)="patchK('title', $event)" />
+      </label>
+      <label class="flex flex-col gap-1.5 flex-1">
+        <span class="text-xs font-medium text-grey-500">{{ 'Información' | transloco }}</span>
+        <textarea data-testid="knowledge-content" rows="10" maxlength="8000" class="flex-1 min-h-48 px-3 py-2 rounded-lg border border-grey-100 text-sm resize-none focus:outline-none focus:border-primary-400" [placeholder]="kindDef(k.kind).placeholder | transloco" [ngModel]="k.content" (ngModelChange)="patchK('content', $event)"></textarea>
+        <span class="text-[11px] text-grey-400 text-right">{{ k.content.length }} / 8000</span>
+      </label>
+    </div>
+    <div class="p-4 border-t border-grey-50 flex justify-end gap-2">
+      <ui-button label="Cancelar" severity="contrast" variant="outlined" [fluid]="false" (click)="closeDrawer()" />
+      <ui-button data-testid="save-knowledge" label="Guardar" [fluid]="false" [isLoading]="kSaving()" (click)="saveKnowledge()" />
+    </div>
+    }
+  </aside>
+</div>
+}
+
+<!-- Diálogo: detalle del escenario -->
+@if (hEditing(); as h) {
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/40" (click)="hEditing.set(null)"></div>
+  <div class="relative w-full max-w-lg rounded-2xl bg-white shadow-xl p-5 flex flex-col gap-4" data-testid="handoff-dialog">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-bold text-grey-800">{{ (h.id ? 'Detalle del escenario' : 'Nuevo escenario') | transloco }}</h2>
+      <button type="button" (click)="hEditing.set(null)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-grey-25 text-grey-500"><ui-icon name="x" size="18" /></button>
+    </div>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-xs font-medium text-grey-500">{{ 'Nombre del escenario' | transloco }}</span>
+      <input data-testid="handoff-name" class="h-10 px-3 rounded-lg border border-grey-100 text-sm focus:outline-none focus:border-primary-400 disabled:bg-grey-25 disabled:text-grey-500" maxlength="80" [disabled]="!!h.builtin" [ngModel]="h.name" (ngModelChange)="patchH('name', $event)" [placeholder]="'Ej: Pedido al mayor' | transloco" />
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-xs font-medium text-grey-500">{{ 'Describe en qué momento el agente debe transferir' | transloco }}</span>
+      <textarea data-testid="handoff-description" rows="4" maxlength="600" class="px-3 py-2 rounded-lg border border-grey-100 text-sm resize-none focus:outline-none focus:border-primary-400 disabled:bg-grey-25 disabled:text-grey-500" [disabled]="isLocked(h)" [ngModel]="h.description" (ngModelChange)="patchH('description', $event)" [placeholder]="'Ej: El cliente quiere comprar más de 12 unidades' | transloco"></textarea>
+    </label>
+    <div class="flex flex-col gap-2">
+      <span class="text-sm font-semibold text-grey-700">{{ '¿Quieres que el agente pregunte algo antes de transferir?' | transloco }}</span>
+      <div class="flex items-center gap-5 text-sm text-grey-700">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="askBefore" class="accent-primary-600" [checked]="!h.askBefore" (change)="patchH('askBefore', false)" /> {{ 'No' | transloco }}</label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="askBefore" class="accent-primary-600" [checked]="h.askBefore" (change)="patchH('askBefore', true)" /> {{ 'Sí' | transloco }}</label>
+      </div>
+      @if (h.askBefore) {
+      <input class="h-10 px-3 rounded-lg border border-grey-100 text-sm focus:outline-none focus:border-primary-400" maxlength="200" [ngModel]="h.question" (ngModelChange)="patchH('question', $event)" [placeholder]="'Ej: ¿Cuál es tu número de pedido?' | transloco" />
+      }
+    </div>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-xs font-medium text-grey-500">{{ 'Asignar automáticamente a' | transloco }}</span>
+      <select class="h-10 px-3 rounded-lg border border-grey-100 text-sm bg-white focus:outline-none focus:border-primary-400" [ngModel]="h.assignToUserId ?? ''" (ngModelChange)="onAssignChange($event)">
+        <option value="">{{ 'Ninguno' | transloco }}</option>
+        @for (o of assigneeOptions(); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+      </select>
+    </label>
+    <div class="flex items-center justify-between gap-2 pt-1">
+      @if (h.id && !h.builtin) {
+      <button type="button" (click)="deleteHandoff(h)" class="text-sm text-red-600 hover:underline">{{ 'Eliminar' | transloco }}</button>
+      } @else { <span></span> }
+      <div class="flex gap-2">
+        <ui-button label="Cancelar" severity="contrast" variant="outlined" [fluid]="false" (click)="hEditing.set(null)" />
+        <ui-button data-testid="save-handoff" label="Guardar" [fluid]="false" [isLoading]="hSaving()" (click)="saveHandoff()" />
+      </div>
+    </div>
+  </div>
+</div>
+}

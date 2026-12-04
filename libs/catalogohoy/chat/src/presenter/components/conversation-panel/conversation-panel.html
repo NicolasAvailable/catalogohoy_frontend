@@ -66,6 +66,24 @@
         <ui-icon name="info" size="16" styleClass="text-grey-400" />
       </button>
 
+      <!-- Interruptor "Agente": si el agente IA responde en este chat. -->
+      @if (agentAvailable()) {
+      <label
+        data-testid="agent-switch"
+        class="flex items-center gap-2 px-2.5 h-8 rounded-lg border shrink-0 cursor-pointer select-none transition-colors"
+        [ngClass]="chatStore.selectedChat()!.agentEnabled ? 'border-primary-200 bg-primary-50' : 'border-grey-100 bg-white'"
+        [pTooltip]="(chatStore.selectedChat()!.agentEnabled ? 'El agente IA responde en este chat. Apágalo para responder solo tú.' : 'Respondes tú. Enciéndelo para que el agente IA responda.') | transloco"
+        tooltipPosition="bottom"
+      >
+        <ui-icon name="sparkles" size="14" [styleClass]="chatStore.selectedChat()!.agentEnabled ? 'text-primary-600' : 'text-grey-400'" />
+        <span class="hidden sm:inline text-xs font-semibold" [ngClass]="chatStore.selectedChat()!.agentEnabled ? 'text-primary-700' : 'text-grey-500'">{{ 'Agente' | transloco }}</span>
+        <ui-toggle
+          [ngModel]="chatStore.selectedChat()!.agentEnabled"
+          (ngModelChange)="chatStore.setAgentEnabled(chatStore.selectedChat()!.id, $event)"
+        />
+      </label>
+      }
+
       <button
         (click)="chatStore.toggleMute(chatStore.selectedChat()!.id)"
         class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-grey-50 transition-colors shrink-0 cursor-pointer"
@@ -363,6 +381,15 @@
       </a>
     </div>
     } @else {
+    <!-- Estás escribiendo con el agente encendido: el agente espera. -->
+    @if (agentHolding()) {
+    <div data-testid="agent-hold-banner" class="px-4 py-2 bg-primary-50 border-t border-primary-100 shrink-0 flex items-center gap-2.5">
+      <ui-icon name="pause" size="15" styleClass="text-primary-600 shrink-0" />
+      <span class="text-xs sm:text-sm text-primary-800">
+        {{ 'Estás escribiendo: el agente pausó sus respuestas y espera la tuya.' | transloco }}
+      </span>
+    </div>
+    }
     <!-- Ventana de 24h cerrada: el texto libre no se entrega; se sugiere usar
          una plantilla (Meta la exige fuera de la ventana de servicio). -->
     @if (windowClosed() && composerMode() !== 'whisper') {
