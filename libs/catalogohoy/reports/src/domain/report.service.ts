@@ -16,6 +16,8 @@ export interface CreateReportInput {
   metricsConfig: MetricsConfig;
   /** Set when the report was generated from a saved template. */
   templateId?: number | null;
+  /** Secciones que se arman en el cliente y se suman al snapshot del RPC. */
+  extraSnapshot?: Partial<ReportSnapshot>;
 }
 
 export interface CreateReportTemplateInput {

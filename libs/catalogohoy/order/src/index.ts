@@ -10,3 +10,4 @@ export * from './infrastructure/order-pdf.service';
 export * from './infrastructure/order-excel.service';
 export * from './presenter/components/order-detail-modal/order-detail-modal';
 export * from './order.routes';
+export * from './domain/product-sales';

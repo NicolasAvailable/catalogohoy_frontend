@@ -25,6 +25,28 @@
 
   <div class="flex flex-col gap-3 flex-1 overflow-y-auto min-h-0 pb-4">
     <ui-card>
+      <h2 class="report-create__section-title">{{ 'Plantillas sugeridas' | transloco }}</h2>
+      <p class="report-create__hint">{{ 'Empieza con una y ajústala si quieres. Se guarda como plantilla para generarla de nuevo con un clic.' | transloco }}</p>
+      <div class="report-create__suggestions">
+        @for (s of suggestions; track s.key) {
+          <button
+            type="button"
+            class="suggestion"
+            [class.suggestion--active]="suggestion() === s.key"
+            [attr.data-testid]="'suggestion-' + s.key"
+            (click)="applySuggestion(s)"
+          >
+            <ui-icon [name]="s.icon" styleClass="size-5 text-primary-500 shrink-0" />
+            <span>
+              <strong>{{ s.label | transloco }}</strong>
+              <small>{{ s.hint | transloco }}</small>
+            </span>
+          </button>
+        }
+      </div>
+    </ui-card>
+
+    <ui-card>
       <h2 class="report-create__section-title">{{ 'Información básica' | transloco }}</h2>
       <div class="report-create__field">
         <label for="title">{{ 'Título' | transloco }}</label>
@@ -97,6 +119,7 @@
               <small>{{ m.hint | transloco }}</small>
             </div>
             <ui-toggle
+              [attr.data-testid]="'metric-' + m.key"
               [ngModel]="metrics()[m.key]"
               (ngModelChange)="toggleMetric(m.key)"
             />

@@ -173,6 +173,22 @@ export function buildReportSheets(
     });
   }
 
+  // ── Ventas por producto: una fila por producto y orden ────────────────
+  if (m.productSales && (s.productSales?.products.length ?? 0) > 0) {
+    sheets.push({
+      name: 'Ventas por producto',
+      rows: [
+        ['Producto', 'SKU', 'Fecha', 'Orden', 'Cliente', 'Teléfono', 'Talla / variante', 'Estado', 'Cantidad', `Total (${cur})`, 'Escrito a mano'],
+        ...s.productSales!.products.flatMap((p) =>
+          p.rows.map((r) => [
+            p.name, p.sku ?? '', day(r.date), r.orderNumber ?? r.orderId, r.customer, r.phone,
+            r.detail, r.status, num(r.quantity), num(r.total), r.lineName ?? '',
+          ])
+        ),
+      ],
+    });
+  }
+
   // ── Mejores clientes ───────────────────────────────────────────────────
   if (m.topCustomers && (s.topCustomers?.length ?? 0) > 0) {
     const head = ['Cliente', 'Teléfono', 'Órdenes', `Total (${cur})`];

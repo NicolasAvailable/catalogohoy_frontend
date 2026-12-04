@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { Report, ReportTemplate, resolvePresetRange } from '../domain';
+import { ProductSalesSnapshotService } from './product-sales.service';
 import { ReportService } from './report.service';
 
 type ReportState = {
@@ -28,11 +29,19 @@ const initialState: ReportState = {
 export const ReportStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
-  withMethods((store, service = inject(ReportService)) => {
+  withMethods((store, service = inject(ReportService), productSales = inject(ProductSalesSnapshotService)) => {
     const create = async (
       input: Parameters<ReportService['create']>[0]
     ): Promise<Report | null> => {
       patchState(store, { isGenerating: true });
+      if (input.metricsConfig.productSales) {
+        const sales = await productSales.build(input.tenantId, input.periodStart, input.periodEnd);
+        if (sales.isLeft()) {
+          patchState(store, { isGenerating: false });
+          return null;
+        }
+        input = { ...input, extraSnapshot: { ...(input.extraSnapshot ?? {}), productSales: sales.value } };
+      }
       const result = await service.create(input);
       const report = result.isRight() ? result.value : null;
       if (report) {
