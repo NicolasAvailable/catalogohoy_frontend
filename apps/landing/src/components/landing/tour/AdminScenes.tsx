@@ -1,194 +1,25 @@
 import {
   ArrowUpDown,
-  BarChart3,
   Calendar,
   ChevronDown,
-  ClipboardList,
   Copy,
-  Crown,
-  Eye,
-  FileText,
-  Home,
-  ImagePlus,
   LayoutGrid,
   List,
   MessageCircle,
-  MoreVertical,
-  Package,
-  Pencil,
   Plus,
   PlusCircle,
-  QrCode,
   Search,
-  Share2,
-  Sparkles,
-  Store,
-  Tag,
   Truck,
-  Users,
   Wallet,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import "./admin-tour.css";
+import { AdminFrame, P } from "./AdminFrame";
 
-// ─── Escenas del panel (admin) para el carrusel de funciones ─────────────────
-// Réplica en HTML del panel real de CatalogoHoy (/admin/products,
-// /admin/products/create y /admin/orders en vista Tablero) con los datos de
-// Comercializadora DS. Igual que el tour del catálogo: todo es CSS con
-// keyframes en admin-tour.css, cada escena dura --adm-dur y se repite.
+// ─── Órdenes ─────────────────────────────────────────────────────────────────
+// Réplica de /admin/orders en vista Tablero con los datos de Comercializadora
+// DS. Keyframes escritos a mano en admin-tour.css (duración --adm-dur, 15 s).
 
-const STORE = "Comercializadora DS";
-const P = (n: number) => `/tour/cds/p${n}.webp`;
-
-/** Ventana de navegador + panel con barra lateral, a tamaño fijo (960×600). */
-const AdminFrame = ({ active, url, children }: { active: "productos" | "ordenes"; url: string; children: ReactNode }) => (
-  <div className="adm-window" aria-hidden="true">
-    <div className="adm-chrome">
-      <span className="adm-dots"><i /><i /><i /></span>
-      <span className="adm-url">{url}</span>
-    </div>
-    <div className="adm-app">
-      <aside className="adm-side">
-        <div className="adm-brand">
-          <img src="/tour/cds/logo.webp" alt="" width={28} height={28} />
-          <span><b>{STORE}</b><small>comercializadora-ds.catalogohoy.com</small></span>
-        </div>
-        <a><Home size={13} /> Inicio</a>
-        <p>Gestión</p>
-        <a className={active === "productos" ? "is-open" : ""}><Tag size={13} /> Productos <ChevronDown size={11} className="ml-auto" /></a>
-        <a className={`adm-sub ${active === "productos" ? "is-active" : ""}`}>Listado de productos</a>
-        <a className="adm-sub">Categorías</a>
-        <a className={active === "ordenes" ? "is-active" : ""}><ClipboardList size={13} /> Ordenes <span className="adm-count adm-swap"><b className="adm-c1">51</b><b className="adm-c2">52</b></span></a>
-        <a><Users size={13} /> Clientes</a>
-        <a><BarChart3 size={13} /> Analíticas</a>
-        <a><FileText size={13} /> Reportes</a>
-        <a><Wallet size={13} /> Gastos y facturas</a>
-        <a><Users size={13} /> Equipo</a>
-        <p>Canales de venta</p>
-        <a><Store size={13} /> Mi catálogo</a>
-        <a><LayoutGrid size={13} /> Punto de venta</a>
-      </aside>
-      <div className="adm-main">
-        <header className="adm-top">
-          <span className="adm-logo"><Package size={15} /> CatalogoHoy</span>
-          <span className="adm-top-right">
-            <Share2 size={12} /><QrCode size={12} />
-            <span className="adm-pill is-violet"><Sparkles size={10} /> 240 créditos</span>
-            <span className="adm-pill is-violet"><Crown size={10} /> Avanzado</span>
-            <span className="adm-avatar">D</span> Daniel Soto
-          </span>
-        </header>
-        <div className="adm-body">{children}</div>
-      </div>
-    </div>
-  </div>
-);
-
-const products = [
-  { n: 1, name: "Ranch Life", stock: "∞ Infinito", price: 215 },
-  { n: 2, name: "Gamu Ranch", stock: "∞ Infinito", price: 195 },
-  { n: 3, name: "Cuerno Bravo", stock: "36", price: 225 },
-  { n: 4, name: "Beniu", stock: "24", price: 195 },
-  { n: 6, name: "Factory SnapBack", stock: "∞ Infinito", price: 185 },
-];
-
-const Row = ({ n, photo, name, stock, price, className = "" }: { n: number; photo: string; name: string; stock: string; price: number; className?: string }) => (
-  <div className={`adm-row ${className}`}>
-    <span className="adm-grip">⋮⋮</span><span className="adm-check" />
-    {/* La numeración se corre en 1 cuando aparece el producto nuevo arriba */}
-    <span className="adm-num adm-swap"><span className="adm-num-a">{n}</span><span className="adm-num-b">{n + 1}</span></span>
-    <img src={photo} alt="" width={40} height={40} />
-    <span className="adm-pname"><b>{name}</b><small className="adm-tag">AL MAYOR</small></span>
-    <span className="adm-stock">{stock}</span>
-    <span className="adm-input">C$ {price}</span>
-    <span className="adm-muted">-</span>
-    <span className="adm-actions"><i><Pencil size={10} /></i><i><Eye size={10} /></i><i><Share2 size={10} /></i><i><MoreVertical size={10} /></i></span>
-  </div>
-);
-
-/** Inventario: de la lista de productos a crear uno nuevo y verlo publicado. */
-export const InventoryScene = () => (
-  <div className="adm-scene adm-inv">
-    <AdminFrame active="productos" url="comercializadora-ds.catalogohoy.com/admin/products">
-      {/* Lista de productos */}
-      <div className="adm-layer adm-inv-list">
-        <div className="adm-head">
-          <h1>Productos</h1>
-          <span className="adm-btn"><ArrowUpDown size={11} /> Exportar/Importar</span>
-          <span className="adm-btn"><LayoutGrid size={11} /> Edición masiva</span>
-          <span className="adm-btn is-primary adm-press-create"><PlusCircle size={11} /> Crear producto</span>
-        </div>
-        <div className="adm-filters">
-          <span className="adm-search"><Search size={11} /> Buscar por nombre, descripción o SKU...</span>
-          <span className="adm-select">Categoría <ChevronDown size={11} /></span>
-          <span className="adm-select">Ordenar <ChevronDown size={11} /></span>
-        </div>
-        <div className="adm-table">
-          <div className="adm-thead"><span /><span>#</span><span>Producto</span><span>Stock</span><span>Precio</span><span>Promocional</span><span>Acciones</span></div>
-          <div className="adm-new-row">
-            <Row n={0} photo={P(5)} name="Fit Placa Premium" stock="60" price={350} className="is-new" />
-          </div>
-          {products.map((p, i) => <Row key={p.name} n={i + 1} photo={P(p.n)} name={p.name} stock={p.stock} price={p.price} />)}
-        </div>
-      </div>
-
-      {/* Crear producto */}
-      <div className="adm-layer adm-inv-form">
-        <div className="adm-head">
-          <h1>Crear producto</h1>
-          <span className="adm-btn">Cancelar</span>
-          <span className="adm-btn is-primary adm-save adm-press-save">Guardar cambios</span>
-        </div>
-        <div className="adm-form-viewport">
-          <div className="adm-form-scroll">
-            <section className="adm-card">
-              <h3>Nombre y Descripción</h3>
-              <label>Nombre <em>*</em></label>
-              <span className="adm-field adm-focus-name"><span className="adm-type adm-type-name">Fit Placa Premium</span><span className="adm-ph adm-ph-name">Franela de manga corta</span></span>
-              <label>Descripción <small>(Opcional)</small><span className="adm-ai"><Sparkles size={10} /> Mejorar con IA</span></label>
-              <div className="adm-editor">
-                <div className="adm-toolbar"><b>B</b><i>I</i><u>U</u><span>Normal</span></div>
-                <p><span className="adm-type adm-type-desc">Gorra con placa metálica premium y ajuste snapback.</span></p>
-              </div>
-            </section>
-            <section className="adm-card">
-              <h3>Categorías</h3>
-              <label>Seleccionar categorías</label>
-              <span className="adm-field adm-cat"><span className="adm-swap"><span className="adm-ph adm-ph-cat">Seleccionar categorías</span><span className="adm-chip-cat">Gorras <X size={9} /></span></span><ChevronDown size={11} className="ml-auto" /></span>
-            </section>
-            <section className="adm-card">
-              <h3>Fotos y multimedia</h3>
-              <div className="adm-drop">
-                <span className="adm-drop-empty"><ImagePlus size={18} /> Arrastrá, soltá o subí fotos o videos del producto</span>
-                <span className="adm-drop-photo"><img src={P(5)} alt="" width={180} height={320} /><small>Portada</small></span>
-              </div>
-              <span className="adm-btn is-ai"><Sparkles size={10} /> Generar imagen con IA</span>
-            </section>
-            <section className="adm-card">
-              <h3>Precios</h3>
-              <div className="adm-grid2">
-                <span><label>Precio de venta <em>*</em></label><span className="adm-field adm-focus-price">C$ <span className="adm-swap"><span className="adm-ph-price">0.00</span><span className="adm-type adm-type-price">350.00</span></span></span></span>
-                <span><label>Precio promocional</label><span className="adm-field">C$ 0.00</span></span>
-              </div>
-            </section>
-            <section className="adm-card">
-              <h3>Inventario</h3>
-              <label>Stock</label>
-              <span className="adm-radio-row adm-r-inf"><i /> Infinito</span>
-              <span className="adm-radio-row adm-r-lim"><i /> Limitado</span>
-              <span className="adm-field adm-stock-field">Unidades: <span className="adm-type adm-type-stock">60</span></span>
-            </section>
-          </div>
-        </div>
-      </div>
-
-      <div className="adm-toast adm-inv-toast"><span>✓</span> Producto guardado</div>
-      <span className="adm-cursor adm-inv-cursor"><span className="tour-cursor-dot" /></span>
-      <span className="adm-ripple adm-inv-ripple" />
-    </AdminFrame>
-  </div>
-);
+export { InventoryScene } from "./scenes/Inventory";
 
 const Status = ({ s }: { s: "Pendiente" | "A crédito" | "Completada" | "Cancelada" }) => (
   <span className={`adm-status is-${s === "A crédito" ? "credito" : s.toLowerCase()}`}><i />{s}<ChevronDown size={9} /></span>
@@ -207,7 +38,7 @@ const OrderCard = ({ id, date, name, status, photo, item, total, className = "" 
 /** Órdenes: llega un pedido, se revisa el detalle y se mueve en el tablero. */
 export const OrdersScene = () => (
   <div className="adm-scene adm-ord">
-    <AdminFrame active="ordenes" url="comercializadora-ds.catalogohoy.com/admin/orders">
+    <AdminFrame active="ordenes" url="/admin/orders">
       <div className="adm-layer adm-ord-board">
         <div className="adm-head">
           <span><h1>Órdenes</h1><small className="adm-sub-title">Gestiona los pedidos y el estado de ventas de tu catálogo</small></span>

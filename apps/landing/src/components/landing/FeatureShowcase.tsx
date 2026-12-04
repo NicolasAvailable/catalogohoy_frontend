@@ -1,7 +1,16 @@
-import { ChevronLeft, ChevronRight, ClipboardList, Package, Store, type LucideIcon } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, ClipboardList, FileText, Handshake, Instagram, MessagesSquare, Package, Palette, ShoppingCart, Store, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { OrderScene, ORDER_MS, orderSteps, StepChips } from "./ProductTour";
-import { InventoryScene, OrdersScene } from "./tour/AdminScenes";
+import { OrdersScene } from "./tour/AdminScenes";
+import { InventoryScene, INVENTORY_MS, inventorySteps } from "./tour/scenes/Inventory";
+import { EditorScene, EDITOR_MS, editorSteps } from "./tour/scenes/Editor";
+import { PosScene, POS_MS, posSteps } from "./tour/scenes/Pos";
+import { ChatsScene, CHATS_MS, chatsSteps } from "./tour/scenes/Chats";
+import { MetaScene, META_MS, metaSteps } from "./tour/scenes/Meta";
+import { ReportsScene, REPORTS_MS, reportsSteps } from "./tour/scenes/Reports";
+import { AnalyticsScene, ANALYTICS_MS, analyticsSteps } from "./tour/scenes/Analytics";
+import { SellersScene, SELLERS_MS, sellersSteps } from "./tour/scenes/Sellers";
+import { TeamScene, TEAM_MS, teamSteps } from "./tour/scenes/Team";
 import { useSceneSteps, type SceneStep } from "./tour/useSceneSteps";
 
 // ─── Carrusel de funciones con animaciones ───────────────────────────────────
@@ -42,14 +51,8 @@ const slides: Slide[] = [
     icon: Package,
     title: "Crea un producto en segundos",
     description: "Nombre, fotos, categoría, precio y stock en una sola pantalla. Se publica en tu catálogo al guardar.",
-    durationMs: ADMIN_MS,
-    steps: [
-      { id: "lista", label: "Productos", from: 0 },
-      { id: "crear", label: "Crear producto", from: 12 },
-      { id: "fotos", label: "Fotos y categoría", from: 34 },
-      { id: "precio", label: "Precio y stock", from: 50 },
-      { id: "publicado", label: "Publicado", from: 70 },
-    ],
+    durationMs: INVENTORY_MS,
+    steps: inventorySteps,
     scene: <InventoryScene />,
     kind: "desktop",
   },
@@ -67,6 +70,94 @@ const slides: Slide[] = [
       { id: "completada", label: "Completada", from: 64 },
     ],
     scene: <OrdersScene />,
+    kind: "desktop",
+  },
+  {
+    id: "editor",
+    tab: "Editar catálogo",
+    icon: Palette,
+    title: "Dale a tu catálogo el estilo de tu marca",
+    description: "Elige entre temas listos, cambia colores, fondo y botones, y mira el resultado al instante en la vista previa.",
+    durationMs: EDITOR_MS,
+    steps: editorSteps,
+    scene: <EditorScene />,
+    kind: "desktop",
+  },
+  {
+    id: "pos",
+    tab: "Punto de venta",
+    icon: ShoppingCart,
+    title: "Vende también en tu tienda física",
+    description: "Busca o escanea productos, cobra en efectivo, transferencia o tarjeta y entrega el recibo. El stock se descuenta solo.",
+    durationMs: POS_MS,
+    steps: posSteps,
+    scene: <PosScene />,
+    kind: "desktop",
+  },
+  {
+    id: "chats",
+    tab: "Chats",
+    icon: MessagesSquare,
+    title: "WhatsApp, Instagram, Messenger y TikTok en una sola bandeja",
+    description: "Conecta tus cuentas y habla con tus clientes desde CatalogoHoy: respuestas rápidas, notas para tu equipo y su historial de pedidos al lado.",
+    durationMs: CHATS_MS,
+    steps: chatsSteps,
+    scene: <ChatsScene />,
+    kind: "desktop",
+  },
+  {
+    id: "meta",
+    tab: "Instagram y Facebook",
+    icon: Instagram,
+    title: "Tu catálogo en Instagram y Facebook, con tu Píxel de Meta",
+    description: "Conecta tu cuenta de Meta en un paso: el catálogo se sincroniza solo y el Píxel con Conversions API registra cada visita, carrito y pedido.",
+    durationMs: META_MS,
+    steps: metaSteps,
+    scene: <MetaScene />,
+    kind: "desktop",
+  },
+  {
+    id: "reportes",
+    tab: "Reportes",
+    icon: FileText,
+    title: "Reportes de tu negocio en un clic",
+    description: "Elige el periodo y qué incluir: ventas, ganancia, métodos de pago, productos más vendidos y mejores días. Guárdalo como plantilla y repítelo cada mes.",
+    durationMs: REPORTS_MS,
+    steps: reportsSteps,
+    scene: <ReportsScene />,
+    kind: "desktop",
+  },
+  {
+    id: "analiticas",
+    tab: "Analíticas",
+    icon: BarChart3,
+    title: "Mira quién visita tu catálogo y cuándo",
+    description: "Visitas, visitantes únicos y las horas en que más te miran, para saber cuándo publicar y desde qué dispositivos compran.",
+    durationMs: ANALYTICS_MS,
+    steps: analyticsSteps,
+    scene: <AnalyticsScene />,
+    kind: "desktop",
+  },
+  {
+    id: "vendedores",
+    tab: "Vendedores",
+    icon: Handshake,
+    title: "Cada vendedor con su link y su comisión",
+    description: "Dale a cada vendedor su propio link del catálogo. Sus pedidos le llegan a su WhatsApp y la comisión se calcula sola con cada venta completada.",
+    durationMs: SELLERS_MS,
+    steps: sellersSteps,
+    scene: <SellersScene />,
+    kind: "desktop",
+  },
+  {
+    id: "equipo",
+    tab: "Equipo",
+    icon: Users,
+    title: "Trabaja en equipo, con permisos a tu medida",
+    description: "Invita a tu equipo por correo y elige qué puede ver, crear, editar o eliminar en cada módulo. Todo queda en el historial.",
+    durationMs: TEAM_MS,
+    steps: teamSteps,
+    scene: <TeamScene />,
     kind: "desktop",
   },
 ];
@@ -98,12 +189,21 @@ const FeatureShowcase = () => {
     if (auto) setIndex(i => (i + 1) % slides.length);
   });
 
+  // En móvil las pestañas se desplazan de lado: deja visible la activa.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = tabsRef.current;
+    const tab = row?.children[index] as HTMLElement | undefined;
+    if (!row || !tab || row.scrollWidth <= row.clientWidth) return;
+    row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: "smooth" });
+  }, [index]);
+
   return (
     <div className="feature-showcase">
-      <div className="mb-8 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Funciones de CatalogoHoy">
+      <div ref={tabsRef} className="relative -mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-auto md:max-w-4xl md:flex-wrap md:justify-center md:overflow-visible" role="tablist" aria-label="Funciones de CatalogoHoy">
         {slides.map((s, i) => (
           <button key={s.id} type="button" role="tab" aria-selected={i === index} onClick={() => go(i)}
-            className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-[15px] font-semibold transition-colors ${i === index ? "border-foreground bg-foreground text-white" : "border-border bg-white text-foreground/75 hover:bg-muted"}`}>
+            className={`inline-flex flex-none items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${i === index ? "border-foreground bg-foreground text-white" : "border-border bg-white text-foreground/75 hover:bg-muted"}`}>
             <s.icon className="h-4 w-4" /> {s.tab}
           </button>
         ))}

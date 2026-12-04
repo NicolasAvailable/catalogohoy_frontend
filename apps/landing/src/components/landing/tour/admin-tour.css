@@ -16,22 +16,29 @@
 .adm-dots { display: flex; gap: 6px; } .adm-dots i { width: 10px; height: 10px; border-radius: 99px; background: #ff5f57; } .adm-dots i:nth-child(2) { background: #febc2e; } .adm-dots i:nth-child(3) { background: #28c840; }
 .adm-url { flex: 0 1 420px; margin: 0 auto; padding: 3px 12px; border-radius: 6px; background: white; color: #6b7280; font-size: 10.5px; text-align: center; transform: translateX(-30px); }
 .adm-app { display: flex; height: 600px; }
-.adm-side { flex: none; width: 188px; padding: 10px 8px; border-right: 1px solid #eceef2; display: flex; flex-direction: column; gap: 1px; }
-.adm-brand { display: flex; align-items: center; gap: 7px; padding: 0 4px 10px; }
+.adm-side { flex: none; width: 188px; padding: 10px 8px 8px; border-right: 1px solid #eceef2; display: flex; flex-direction: column; background: white; }
+.adm-brand { display: flex; align-items: center; gap: 7px; padding: 0 4px 8px; }
 .adm-brand img { width: 28px; height: 28px; border-radius: 7px; object-fit: contain; border: 1px solid #eee; }
-.adm-brand b { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 128px; } .adm-brand small { display: block; font-size: 8px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 128px; }
-.adm-side p { margin: 9px 6px 3px; font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; color: #9ca3af; }
-.adm-side a { display: flex; align-items: center; gap: 8px; padding: 5px 7px; border-radius: 6px; font-size: 11.5px; color: #1f2937; }
-.adm-side a.is-open { background: #f3f5f9; }
+.adm-brand b { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 112px; } .adm-brand small { display: block; font-size: 8px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 112px; }
+.adm-brand-toggle { margin-left: auto; color: #6b7280; flex: none; }
+.adm-side-list { flex: 1; min-height: 0; overflow: hidden; }
+.adm-side-list > div { display: flex; flex-direction: column; gap: 0; }
+.adm-side p { margin: 7px 6px 2px; font-size: 8px; letter-spacing: .06em; text-transform: uppercase; color: #9ca3af; font-weight: 500; }
+.adm-side a { display: flex; align-items: center; gap: 7px; height: 20.5px; padding: 0 7px; border-radius: 6px; font-size: 10.5px; color: #1f2937; white-space: nowrap; }
+.adm-side a svg { flex: none; color: #374151; }
 .adm-side a.is-active { background: #eef3ff; }
-.adm-side .adm-sub { padding-left: 28px; font-size: 11px; }
-.adm-count { margin-left: auto; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: var(--adm-blue); color: white; font-size: 9px; text-align: center; }
+.adm-side .adm-sub { padding-left: 20px; font-size: 10.5px; }
+.adm-count { margin-left: auto; min-width: 20px; padding: 1px 5px; border-radius: 99px; background: var(--adm-blue); color: white; font-size: 8.5px; font-weight: 600; text-align: center; }
+.adm-new, .adm-beta { margin-left: auto; padding: 1px 5px; border-radius: 4px; background: #eef3ff; color: var(--adm-blue); font-size: 7.5px; font-weight: 600; }
+.adm-logout { display: flex; align-items: center; gap: 7px; padding: 8px 7px 0; border-top: 1px solid #eceef2; color: #ef4444; font-size: 11px; }
 .adm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fafafa; }
 .adm-top { display: flex; align-items: center; height: 44px; padding: 0 16px; border-bottom: 1px solid #eceef2; background: white; }
 .adm-logo { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
 .adm-top-right { margin-left: auto; display: flex; align-items: center; gap: 9px; font-size: 11px; font-weight: 500; color: #374151; }
 .adm-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 6px; font-size: 10px; }
-.adm-pill.is-violet { background: #f5f0ff; color: #7c3aed; }
+.adm-pill.is-violet { background: #f5f0ff; color: #7c3aed; font-weight: 600; }
+.adm-pill.is-plan { border: 1px solid #e9ddff; background: #faf7ff; color: #7c3aed; }
+.adm-lang { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; }
 .adm-avatar { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 99px; background: #c7d2fe; color: #3730a3; font-size: 9px; }
 .adm-body { position: relative; flex: 1; overflow: hidden; }
 .adm-layer { position: absolute; inset: 0; padding: 18px 24px; animation: var(--adm-dur) ease-out infinite; }
