@@ -16,7 +16,7 @@ begin
     from public.tenant_subscriptions ts
     where not coalesce(ts.is_trial, false)
       -- asignaciones anuladas (canceladas en $0) no cuentan como plan pagado
-      and not (ts.status = 'cancelled' and ts.amount_usd = 0)
+      and not (ts.status = 'cancelled' and coalesce(ts.amount_usd, -1) = 0)
     order by ts.tenant_id, ts.started_at desc
   )
   select
