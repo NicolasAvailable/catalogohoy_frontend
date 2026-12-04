@@ -14,7 +14,7 @@ const API_BASE = 'https://api.catalogohoy.com/functions/v1/public-api';
 type Access = 'none' | 'read' | 'write';
 
 interface Area {
-  key: 'products' | 'orders' | 'customers' | 'settings' | 'expenses';
+  key: 'products' | 'orders' | 'customers' | 'chats' | 'settings' | 'expenses';
   label: string;
   hint: string;
   canWrite: boolean;
@@ -24,6 +24,7 @@ const AREAS: Area[] = [
   { key: 'products', label: 'Productos y categorías', hint: 'Crear, editar, precios, stock, fotos', canWrite: true },
   { key: 'orders', label: 'Órdenes y métricas', hint: 'Crear, editar y cambiar estado de órdenes', canWrite: true },
   { key: 'customers', label: 'Clientes', hint: 'Solo lectura', canWrite: false },
+  { key: 'chats', label: 'Chats', hint: 'Leer conversaciones (solo lectura, no envía mensajes)', canWrite: false },
   { key: 'settings', label: 'Configuración de la tienda', hint: 'Horario, pagos, envíos, tasa de cambio', canWrite: true },
   { key: 'expenses', label: 'Gastos y facturas', hint: 'Registrar y editar gastos', canWrite: true },
 ];
@@ -307,7 +308,7 @@ export class ApiAccessComponent implements OnInit {
   }
 
   private defaultAccess(): Record<Area['key'], Access> {
-    return { products: 'write', orders: 'write', customers: 'read', settings: 'read', expenses: 'none' };
+    return { products: 'write', orders: 'write', customers: 'read', chats: 'none', settings: 'read', expenses: 'none' };
   }
 
   private async load(): Promise<void> {
