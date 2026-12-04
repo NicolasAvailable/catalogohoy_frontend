@@ -138,6 +138,11 @@ export default class ReportListComponent implements OnInit {
     this.router.navigate(['/admin/reports/new']);
   }
 
+  /** Ventas por producto en vivo: quién compró cada producto y en qué orden. */
+  goToProductSales() {
+    this.router.navigate(['/admin/reports/products']);
+  }
+
   goToDetail(report: Report): void {
     this.router.navigate(['/admin/reports', report.id]);
   }

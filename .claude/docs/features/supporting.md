@@ -28,6 +28,14 @@
   teléfono), `channels` (`orders.source`), `shipping`, `discounts`, `weekdays` (UTC).
   Reportes viejos no tienen esas claves → `normalizeMetricsConfig` las pone en false
   (paymentMethods en true, que antes se mostraba siempre).
+- **Ventas por producto** (`/admin/reports/products`, 2026-12-04, pedido de Motofox): elige un
+  producto y muestra quién lo compró, en qué orden y cuántas unidades, por periodo (presets de
+  `resolvePresetRange`) y por estados (por defecto `defaultProfitStatusKeys`, sin etapas con
+  comportamiento cancelada; avisa cuántas órdenes quedan fuera). Calcula en el cliente con
+  `buildProductSales()` (`@catalogohoy/order`) sobre `orders.products`. Las líneas escritas a mano
+  (`__custom__` / `isCustom`) se suman al producto si su nombre coincide con UN solo producto del
+  catálogo (`matchHandwrittenProduct`); si no, salen como fila "Escrito a mano". Esas líneas no
+  descuentan stock, por eso antes "faltaban" ventas. `?product=<id>` abre el detalle; exporta Excel.
 
 ## expenses (`@catalogohoy/expenses`)
 

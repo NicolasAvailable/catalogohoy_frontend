@@ -13,14 +13,25 @@
         </span>
       }
     </div>
-    <ui-button
-      [label]="'Crear reporte' | transloco"
-      icon="circle-plus"
-      severity="primary"
-      [fluid]="false"
-      [disabled]="limitReached() || !canCreate()"
-      (click)="goToCreate()"
-    />
+    <div class="flex items-center gap-2 shrink-0">
+      <ui-button
+        [label]="'Ventas por producto' | transloco"
+        icon="package-search"
+        variant="outlined"
+        severity="contrast"
+        [fluid]="false"
+        data-testid="open-product-sales"
+        (click)="goToProductSales()"
+      />
+      <ui-button
+        [label]="'Crear reporte' | transloco"
+        icon="circle-plus"
+        severity="primary"
+        [fluid]="false"
+        [disabled]="limitReached() || !canCreate()"
+        (click)="goToCreate()"
+      />
+    </div>
   </header>
 
   <div class="flex-1 overflow-y-auto min-h-0 pb-4">

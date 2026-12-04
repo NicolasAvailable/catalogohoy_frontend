@@ -3275,5 +3275,16 @@
   "Por cliente": "Par client",
   "Última compra": "Dernier achat",
   "Historial de ventas": "Historique des ventes",
-  "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.": "Choisissez un produit pour voir à quels clients il a été vendu, combien d’unités et quand. Utilisez la période et les statuts ci-dessus pour filtrer."
+  "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.": "Choisissez un produit pour voir à quels clients il a été vendu, combien d’unités et quand. Utilisez la période et les statuts ci-dessus pour filtrer.",
+  "Escrito a mano": "Saisi à la main",
+  "Escrito a mano en las órdenes, no es un producto del catálogo.": "Saisi à la main dans les commandes, ce n’est pas un produit du catalogue.",
+  "Estados que cuentan": "Statuts pris en compte",
+  "Excel": "Excel",
+  "Productos vendidos": "Produits vendus",
+  "Quién compró cada producto, en qué orden y cuántas unidades.": "Qui a acheté chaque produit, dans quelle commande et combien d’unités.",
+  "{count} órdenes del periodo no se cuentan por su estado ({labels}). Tócalo arriba para incluirlas.": "{count} commandes de la période ne sont pas comptées à cause de leur statut ({labels}). Touchez-le ci-dessus pour les inclure.",
+  "{units} escritas a mano": "{units} saisies à la main",
+  "{units} unidades": "{units} unités",
+  "{units} unidades se cargaron escribiendo el nombre a mano en la orden. Se suman aquí porque el nombre coincide con este producto, pero no descontaron stock.": "{units} unités ont été ajoutées en saisissant le nom à la main dans la commande. Elles sont comptées ici car le nom correspond à ce produit, mais elles n’ont pas déduit le stock.",
+  "Último año": "Dernière année"
 }

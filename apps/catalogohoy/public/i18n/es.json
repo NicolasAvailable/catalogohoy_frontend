@@ -3275,5 +3275,16 @@
   "Por cliente": "Por cliente",
   "Última compra": "Última compra",
   "Historial de ventas": "Historial de ventas",
-  "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.": "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar."
+  "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.": "Elige un producto para ver a qué clientes se vendió, cuántas unidades y cuándo. Usa el periodo y los estados de arriba para filtrar.",
+  "Escrito a mano": "Escrito a mano",
+  "Escrito a mano en las órdenes, no es un producto del catálogo.": "Escrito a mano en las órdenes, no es un producto del catálogo.",
+  "Estados que cuentan": "Estados que cuentan",
+  "Excel": "Excel",
+  "Productos vendidos": "Productos vendidos",
+  "Quién compró cada producto, en qué orden y cuántas unidades.": "Quién compró cada producto, en qué orden y cuántas unidades.",
+  "{count} órdenes del periodo no se cuentan por su estado ({labels}). Tócalo arriba para incluirlas.": "{count} órdenes del periodo no se cuentan por su estado ({labels}). Tócalo arriba para incluirlas.",
+  "{units} escritas a mano": "{units} escritas a mano",
+  "{units} unidades": "{units} unidades",
+  "{units} unidades se cargaron escribiendo el nombre a mano en la orden. Se suman aquí porque el nombre coincide con este producto, pero no descontaron stock.": "{units} unidades se cargaron escribiendo el nombre a mano en la orden. Se suman aquí porque el nombre coincide con este producto, pero no descontaron stock.",
+  "Último año": "Último año"
 }

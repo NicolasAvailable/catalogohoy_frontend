@@ -1,0 +1,285 @@
+<section class="container flex flex-col flex-1 max-w-5xl mx-auto px-1 pt-4 overflow-hidden" data-testid="report-product-sales">
+  <header class="flex justify-between items-center gap-2 pb-4">
+    <div class="flex items-center gap-2 min-w-0">
+      <ui-button icon="arrow-left" variant="outlined" severity="contrast" [fluid]="false" (click)="goBack()" />
+      <div class="min-w-0">
+        <h1 class="text-2xl sm:text-4xl font-bold truncate">{{ 'Ventas por producto' | transloco }}</h1>
+        <p class="text-sm text-grey-400">{{ 'Quién compró cada producto, en qué orden y cuántas unidades.' | transloco }}</p>
+      </div>
+    </div>
+    <ui-button
+      [label]="'Excel' | transloco"
+      icon="download"
+      variant="outlined"
+      severity="contrast"
+      [fluid]="false"
+      [disabled]="isLoading() || products().length === 0"
+      (click)="downloadExcel()"
+    />
+  </header>
+
+  <div class="flex-1 overflow-y-auto min-h-0 pb-6 flex flex-col gap-4">
+    <!-- Filtros -->
+    <div class="bg-white rounded-xl border border-grey-100 shadow-sm p-4 flex flex-col gap-4">
+      <div class="flex flex-col gap-2">
+        <p class="text-xs font-bold text-grey-500 uppercase tracking-wider">{{ 'Periodo' | transloco }}</p>
+        <div class="flex flex-wrap gap-2">
+          @for (p of presets; track p.key) {
+          <button
+            type="button"
+            class="px-3.5 py-2 rounded-full border text-[13px] font-medium transition-colors"
+            [class]="preset() === p.key ? 'bg-primary-500 border-primary-500 text-white' : 'bg-white border-grey-100 text-grey-600 hover:border-primary-200 hover:text-primary-600'"
+            [attr.data-testid]="'preset-' + p.key"
+            (click)="selectPreset(p.key)"
+          >{{ p.label | transloco }}</button>
+          }
+        </div>
+        @if (preset() === 'custom') {
+        <div class="grid grid-cols-2 gap-3 max-w-md">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-grey-400" for="psStart">{{ 'Desde' | transloco }}</label>
+            <ui-datepicker inputId="psStart" dateFormat="dd/mm/yy" mode="single" [placeholder]="'Selecciona una fecha' | transloco"
+              [ngModel]="customStart()" (ngModelChange)="onCustomRangeChange('start', $event)"
+              styleClass="w-full border! border-grey-100! rounded-xl!" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-grey-400" for="psEnd">{{ 'Hasta' | transloco }}</label>
+            <ui-datepicker inputId="psEnd" dateFormat="dd/mm/yy" mode="single" [placeholder]="'Selecciona una fecha' | transloco"
+              [ngModel]="customEnd()" (ngModelChange)="onCustomRangeChange('end', $event)" [minDate]="customStart()"
+              styleClass="w-full border! border-grey-100! rounded-xl!" />
+          </div>
+        </div>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-bold text-grey-500 uppercase tracking-wider">{{ 'Estados que cuentan' | transloco }}</p>
+          @if (statusSelection() !== null) {
+          <button type="button" class="text-xs text-primary-600 hover:underline" (click)="resetStatuses()">{{ 'Restablecer' | transloco }}</button>
+          }
+        </div>
+        <div class="flex flex-wrap gap-2">
+          @for (c of statusChips(); track c.key) {
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors"
+            [class]="c.selected ? 'bg-grey-800 border-grey-800 text-white' : 'bg-white border-grey-100 text-grey-400 line-through'"
+            [attr.data-testid]="'status-chip-' + c.label"
+            (click)="toggleStatus(c.key)"
+          >
+            <span class="w-2 h-2 rounded-full" [style.background-color]="c.color"></span>
+            {{ c.label }} <span class="opacity-70">({{ c.count }})</span>
+          </button>
+          }
+        </div>
+        @if (excludedOrders().count > 0) {
+        <p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2" data-testid="excluded-orders-note">
+          {{ '{count} órdenes del periodo no se cuentan por su estado ({labels}). Tócalo arriba para incluirlas.' | transloco: { count: excludedOrders().count, labels: excludedOrders().labels } }}
+        </p>
+        }
+      </div>
+    </div>
+
+    <!-- Detalle del producto elegido -->
+    @if (selected(); as p) {
+    <div id="product-sales-detail" class="bg-white rounded-xl border border-primary-100 shadow-sm p-4 flex flex-col gap-4 scroll-mt-4" data-testid="product-sales-detail">
+      <div class="flex items-start gap-3">
+        @if (p.photo) {
+        <img [src]="p.photo" alt="" class="w-14 h-14 rounded-lg object-cover border border-grey-100 shrink-0" />
+        } @else {
+        <div class="w-14 h-14 rounded-lg bg-grey-25 border border-grey-100 flex items-center justify-center shrink-0">
+          <ui-icon name="package-search" styleClass="size-5 text-grey-300" />
+        </div>
+        }
+        <div class="flex-1 min-w-0">
+          <p class="text-lg font-bold text-grey-800 leading-tight" data-testid="product-sales-name">{{ p.name }}</p>
+          @if (p.sku) { <p class="text-xs text-grey-400">SKU {{ p.sku }}</p> }
+          @if (p.isCustom) {
+          <p class="text-xs text-amber-700">{{ 'Escrito a mano en las órdenes, no es un producto del catálogo.' | transloco }}</p>
+          }
+        </div>
+        <button type="button" class="p-1.5 rounded-lg text-grey-400 hover:bg-grey-25" [attr.aria-label]="'Cerrar' | transloco" (click)="selectProduct(null)">
+          <ui-icon name="x" styleClass="size-4" />
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-lg bg-grey-25 px-3 py-2">
+          <p class="text-xs text-grey-400">{{ 'Unidades vendidas' | transloco }}</p>
+          <p class="text-xl font-bold text-grey-800" data-testid="product-sales-units">{{ p.quantity }}</p>
+        </div>
+        <div class="rounded-lg bg-grey-25 px-3 py-2">
+          <p class="text-xs text-grey-400">{{ 'Ventas' | transloco }}</p>
+          <p class="text-xl font-bold text-grey-800">{{ cs() }}{{ p.total | number:'1.2-2' }}</p>
+        </div>
+        <div class="rounded-lg bg-grey-25 px-3 py-2">
+          <p class="text-xs text-grey-400">{{ 'Clientes' | transloco }}</p>
+          <p class="text-xl font-bold text-grey-800">{{ p.customers }}</p>
+        </div>
+        <div class="rounded-lg bg-grey-25 px-3 py-2">
+          <p class="text-xs text-grey-400">{{ 'Órdenes' | transloco }}</p>
+          <p class="text-xl font-bold text-grey-800" data-testid="product-sales-orders">{{ p.orders }}</p>
+        </div>
+      </div>
+
+      @if (p.handwrittenQuantity > 0 && !p.isCustom) {
+      <p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
+        {{ '{units} unidades se cargaron escribiendo el nombre a mano en la orden. Se suman aquí porque el nombre coincide con este producto, pero no descontaron stock.' | transloco: { units: p.handwrittenQuantity } }}
+      </p>
+      }
+
+      <div class="flex flex-col gap-2">
+        <p class="text-xs font-bold text-grey-500 uppercase tracking-wider">{{ 'Órdenes' | transloco }}</p>
+        <div class="overflow-auto rounded-lg border border-grey-100">
+          <table class="w-full text-sm" data-testid="product-sales-rows">
+            <thead class="bg-grey-25 text-grey-400 text-[11px] uppercase tracking-wider font-bold">
+              <tr>
+                <th class="px-3 py-2 text-left">{{ 'Fecha' | transloco }}</th>
+                <th class="px-3 py-2 text-left">{{ 'Orden' | transloco }}</th>
+                <th class="px-3 py-2 text-left">{{ 'Cliente' | transloco }}</th>
+                <th class="px-3 py-2 text-left">{{ 'Estado' | transloco }}</th>
+                <th class="px-3 py-2 text-right">{{ 'Cantidad' | transloco }}</th>
+                <th class="px-3 py-2 text-right">{{ 'Total' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of p.rows; track r.orderId) {
+              <tr class="border-t border-grey-50 cursor-pointer hover:bg-grey-25" (click)="openOrder(r.orderId)">
+                <td class="px-3 py-2 text-grey-500 whitespace-nowrap">{{ r.date | date:'dd/MM/yy HH:mm' }}</td>
+                <td class="px-3 py-2 font-medium text-primary-600 whitespace-nowrap">#{{ r.orderNumber ?? r.orderId }}</td>
+                <td class="px-3 py-2">
+                  <p class="text-grey-700">{{ r.customer }}</p>
+                  @if (r.phone) { <p class="text-xs text-grey-400">{{ r.phone }}</p> }
+                  @if (r.detail) { <p class="text-xs text-grey-400">{{ r.detail }}</p> }
+                  @if (r.handwritten && r.lineName) {
+                  <p class="text-xs text-amber-700">{{ 'Escrito a mano' | transloco }}: "{{ r.lineName }}"</p>
+                  }
+                </td>
+                <td class="px-3 py-2">
+                  <span class="inline-flex items-center gap-1.5 text-xs text-grey-600 whitespace-nowrap">
+                    <span class="w-2 h-2 rounded-full" [style.background-color]="statusOf(r.statusKey).color"></span>{{ statusOf(r.statusKey).label }}
+                  </span>
+                </td>
+                <td class="px-3 py-2 text-right font-semibold text-grey-800">{{ r.quantity }}</td>
+                <td class="px-3 py-2 text-right text-grey-700 whitespace-nowrap">{{ cs() }}{{ r.total | number:'1.2-2' }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <p class="text-xs font-bold text-grey-500 uppercase tracking-wider">{{ 'Por cliente' | transloco }}</p>
+        <div class="overflow-auto rounded-lg border border-grey-100">
+          <table class="w-full text-sm">
+            <thead class="bg-grey-25 text-grey-400 text-[11px] uppercase tracking-wider font-bold">
+              <tr>
+                <th class="px-3 py-2 text-left">{{ 'Cliente' | transloco }}</th>
+                <th class="px-3 py-2 text-right">{{ 'Unidades' | transloco }}</th>
+                <th class="px-3 py-2 text-right">{{ 'Ventas' | transloco }}</th>
+                <th class="px-3 py-2 text-right">{{ 'Órdenes' | transloco }}</th>
+                <th class="px-3 py-2 text-right">{{ 'Última compra' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of p.byCustomer; track $index) {
+              <tr class="border-t border-grey-50">
+                <td class="px-3 py-2">
+                  <p class="font-medium text-grey-700">{{ c.customer }}</p>
+                  @if (c.phone) { <p class="text-xs text-grey-400">{{ c.phone }}</p> }
+                </td>
+                <td class="px-3 py-2 text-right font-semibold text-grey-800">{{ c.quantity }}</td>
+                <td class="px-3 py-2 text-right text-grey-700 whitespace-nowrap">{{ cs() }}{{ c.total | number:'1.2-2' }}</td>
+                <td class="px-3 py-2 text-right text-grey-700">{{ c.orders }}</td>
+                <td class="px-3 py-2 text-right text-grey-500 whitespace-nowrap">{{ c.last | date:'dd/MM/yy' }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    }
+
+    <!-- Todos los productos vendidos -->
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h3 class="text-sm font-bold text-grey-500 uppercase tracking-wider">{{ 'Productos vendidos' | transloco }}</h3>
+        <span class="text-xs text-grey-400">
+          {{ '{count} productos' | transloco: { count: totals().products } }} · {{ '{units} unidades' | transloco: { units: totals().units } }} · {{ cs() }}{{ totals().total | number:'1.2-2' }}
+        </span>
+      </div>
+      <div class="relative max-w-md">
+        <ui-icon name="search" styleClass="size-4 text-grey-300 absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="search"
+          class="w-full pl-9 pr-3 py-2 rounded-xl border border-grey-100 text-sm focus:outline-none focus:border-primary-300"
+          data-testid="product-sales-search"
+          [placeholder]="'Buscar producto...' | transloco"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </div>
+
+      <div class="bg-white rounded-xl border border-grey-100 shadow-sm overflow-hidden">
+        @if (isLoading()) {
+        <div class="p-8 flex items-center justify-center text-sm text-grey-300">
+          <ui-icon name="loader-circle" styleClass="size-4 animate-spin mr-2" /> {{ 'Cargando...' | transloco }}
+        </div>
+        } @else if (visibleProducts().length === 0) {
+        <div class="p-8 text-center text-sm text-grey-300">
+          {{ (products().length === 0 ? 'Sin ventas en el periodo y estados elegidos' : 'Ningún producto coincide con la búsqueda') | transloco }}
+        </div>
+        } @else {
+        <div class="max-h-[40rem] overflow-auto">
+          <table class="w-full text-sm" data-testid="product-sales-list">
+            <thead class="sticky top-0 z-10 bg-grey-25 text-grey-400 text-[11px] uppercase tracking-wider font-bold">
+              <tr>
+                <th class="px-3 py-3 text-left">{{ 'Producto' | transloco }}</th>
+                <th class="px-3 py-3 text-right">{{ 'Unidades' | transloco }}</th>
+                <th class="px-3 py-3 text-right hidden sm:table-cell">{{ 'Órdenes' | transloco }}</th>
+                <th class="px-3 py-3 text-right hidden sm:table-cell">{{ 'Clientes' | transloco }}</th>
+                <th class="px-3 py-3 text-right">{{ 'Ventas' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-grey-50">
+              @for (p of visibleProducts(); track p.key) {
+              <tr
+                class="cursor-pointer transition-colors"
+                [class]="selectedKey() === p.key ? 'bg-primary-50' : 'hover:bg-grey-25'"
+                [attr.data-testid]="'product-row-' + p.key"
+                (click)="selectProduct(p.key)"
+              >
+                <td class="px-3 py-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    @if (p.photo) {
+                    <img [src]="p.photo" alt="" class="w-9 h-9 rounded-md object-cover border border-grey-100 shrink-0" loading="lazy" />
+                    } @else {
+                    <div class="w-9 h-9 rounded-md bg-grey-25 border border-grey-100 shrink-0"></div>
+                    }
+                    <div class="min-w-0">
+                      <p class="font-medium text-grey-700 truncate">{{ p.name }}</p>
+                      <p class="text-xs text-grey-400">
+                        @if (p.sku) { SKU {{ p.sku }} }
+                        @if (p.isCustom) { <span class="text-amber-700">{{ 'Escrito a mano' | transloco }}</span> }
+                        @else if (p.handwrittenQuantity > 0) { <span class="text-amber-700">{{ '{units} escritas a mano' | transloco: { units: p.handwrittenQuantity } }}</span> }
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-3 py-2 text-right font-semibold text-grey-800">{{ p.quantity }}</td>
+                <td class="px-3 py-2 text-right text-grey-700 hidden sm:table-cell">{{ p.orders }}</td>
+                <td class="px-3 py-2 text-right text-grey-700 hidden sm:table-cell">{{ p.customers }}</td>
+                <td class="px-3 py-2 text-right text-grey-700 whitespace-nowrap">{{ cs() }}{{ p.total | number:'1.2-2' }}</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>
