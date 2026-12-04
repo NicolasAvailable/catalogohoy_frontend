@@ -158,7 +158,7 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 .catalog-hero {
   color: #171b34;
   background: white url("/hero-glow.webp") center top / max(100%, 45rem) clamp(12rem, 23vw, 21rem) no-repeat;
-  padding: clamp(6.5rem, 9vw, 9rem) 1.5rem clamp(3rem, 6vw, 6rem);
+  padding: clamp(6.5rem, 11vw, 11.5rem) 1.5rem clamp(1.5rem, 2.5vw, 2.25rem);
 }
 .catalog-spread {
   max-width: 60rem; margin: auto; display: grid; justify-items: center; text-align: center;
