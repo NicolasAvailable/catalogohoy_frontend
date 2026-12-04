@@ -109,6 +109,11 @@ import {
   PaymentFieldDef,
   PaymentMethodEntity,
   paymentMethodFields,
+  customPaymentFields,
+  withCustomPaymentFields,
+  CustomPaymentField,
+  detectPaymentMethodType,
+  missingRequiredPaymentFields,
 } from '../../domain';
 import {
   EcommerceConfigService,
@@ -2166,12 +2171,19 @@ export class EcommerceConfigComponent implements OnInit {
   async addPaymentMethod() {
     const name = this.newMethodName().trim();
     if (!name || this.isAddingMethod()) return;
+    const missing = missingRequiredPaymentFields(
+      this.fieldsFor(name),
+      this.newMethodDetails()
+    );
+    this.newMethodMissing.set(missing.map((f) => f.key));
+    if (missing.length) return;
     this.isAddingMethod.set(true);
     await this.configStore.addPaymentMethod(
       name,
       this.newMethodIcon(),
-      this.newMethodDetails()
+      withCustomPaymentFields(this.newMethodDetails(), this.newMethodCustom())
     );
+    this.newMethodCustom.set([]);
     this.newMethodName.set('');
     this.newMethodIcon.set('wallet');
     this.newMethodDetails.set({});
@@ -2181,6 +2193,9 @@ export class EcommerceConfigComponent implements OnInit {
   /** Setea un campo de los datos del método que se está por crear. */
   public setNewMethodDetailField(key: string, value: string): void {
     this.newMethodDetails.update((d) => ({ ...d, [key]: value }));
+    if (value?.trim()) {
+      this.newMethodMissing.update((m) => m.filter((k) => k !== key));
+    }
   }
 
   toggleMethodActive(id: number, isActive: boolean) {
@@ -2210,10 +2225,27 @@ export class EcommerceConfigComponent implements OnInit {
   public readonly detailsDraft = signal<Record<string, string>>({});
 
   /** Campos configurables de un método según su nombre (tipo inferido). Para
-   *  transferencia, el país (Venezuela o no) cambia el set de campos. */
+   *  transferencia, el país de la tienda cambia el set de campos y cuáles son
+   *  obligatorios (ver TRANSFER_FIELDS_BY_COUNTRY). */
   public fieldsFor(name: string): PaymentFieldDef[] {
-    return paymentMethodFields(name, this.isVenezuela());
+    return paymentMethodFields(name, this.draftCountryCode());
   }
+
+  /** Transferencia: sus campos dependen del país de la tienda. */
+  public isTransferMethod(name: string): boolean {
+    return detectPaymentMethodType(name) === 'transferencia';
+  }
+
+  /** Nombre del país de la tienda (para el aviso del form de transferencia). */
+  public readonly storeCountryLabel = computed(
+    () => findCountryByCode(this.draftCountryCode())?.label ?? null
+  );
+
+  /** Claves de los campos obligatorios que quedaron vacíos en el último
+   *  intento de guardar (form "Datos" de un método existente). */
+  public readonly detailsMissing = signal<string[]>([]);
+  /** Ídem para el form de "Agregar método". */
+  public readonly newMethodMissing = signal<string[]>([]);
 
   /** Abre/cierra el form de datos de un método (precarga el borrador). */
   public toggleMethodDetails(method: PaymentMethodEntity): void {
@@ -2222,16 +2254,62 @@ export class EcommerceConfigComponent implements OnInit {
       return;
     }
     this.detailsDraft.set({ ...(method.details ?? {}) });
+    this.detailsName.set(method.name);
+    this.customDraft.set(customPaymentFields(method.details));
+    this.detailsMissing.set([]);
     this.expandedMethodId.set(method.id);
   }
 
   public setDetailField(key: string, value: string): void {
     this.detailsDraft.update((d) => ({ ...d, [key]: value }));
+    if (value?.trim()) {
+      this.detailsMissing.update((m) => m.filter((k) => k !== key));
+    }
   }
 
   public saveMethodDetails(method: PaymentMethodEntity): void {
-    this.configStore.savePaymentMethodDetails(method.id, this.detailsDraft());
+    const name = this.detailsName().trim() || method.name;
+    const missing = missingRequiredPaymentFields(
+      this.fieldsFor(name),
+      this.detailsDraft()
+    );
+    this.detailsMissing.set(missing.map((f) => f.key));
+    if (missing.length) return;
+    this.configStore.savePaymentMethodDetails(
+      method.id,
+      withCustomPaymentFields(this.detailsDraft(), this.customDraft()),
+      name
+    );
     this.expandedMethodId.set(null);
+  }
+
+  // --- Nombre editable y campos propios del método ---
+  /** Nombre del método en edición (form "Datos"): se puede renombrar sin
+   *  borrarlo. Los campos sugeridos se adaptan al nombre nuevo. */
+  public readonly detailsName = signal('');
+  /** Campos propios (nombre + valor) del método en edición. */
+  public readonly customDraft = signal<CustomPaymentField[]>([]);
+  /** Campos propios del método que se está por crear. */
+  public readonly newMethodCustom = signal<CustomPaymentField[]>([]);
+
+  public addCustomField(target: 'edit' | 'new'): void {
+    const sig = target === 'edit' ? this.customDraft : this.newMethodCustom;
+    sig.update((l) => [...l, { label: '', value: '' }]);
+  }
+
+  public setCustomField(
+    target: 'edit' | 'new',
+    index: number,
+    prop: 'label' | 'value',
+    value: string
+  ): void {
+    const sig = target === 'edit' ? this.customDraft : this.newMethodCustom;
+    sig.update((l) => l.map((f, i) => (i === index ? { ...f, [prop]: value ?? '' } : f)));
+  }
+
+  public removeCustomField(target: 'edit' | 'new', index: number): void {
+    const sig = target === 'edit' ? this.customDraft : this.newMethodCustom;
+    sig.update((l) => l.filter((_, i) => i !== index));
   }
 
   // --- Ajuste por método de pago (descuento/recargo que se aplica al elegir

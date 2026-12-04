@@ -674,12 +674,21 @@ export const EcommerceConfigStore = signalStore(
     },
 
     /** Guarda los datos (banco, cuenta, etc.) de un método de pago. */
+    /** Guarda los datos de un método y, si viene, su nuevo nombre (renombrar
+     *  sin tener que borrarlo y crearlo de nuevo). */
     async savePaymentMethodDetails(
       id: number,
-      details: Record<string, string>
+      details: Record<string, string>,
+      name?: string
     ) {
+      const current = store.paymentMethodsList().find((m) => m.id === id);
+      const newName = name?.trim();
+      const rename = !!newName && newName !== current?.name;
       const loadingId = toast.loading('Guardando datos...');
-      const result = await service.updatePaymentMethod(id, { details });
+      const result = await service.updatePaymentMethod(
+        id,
+        rename ? { details, name: newName } : { details }
+      );
       toast.dismiss(loadingId);
       result.fold(
         () => {
@@ -688,7 +697,11 @@ export const EcommerceConfigStore = signalStore(
         () => {
           const updated = store
             .paymentMethodsList()
-            .map((m) => (m.id === id ? { ...m, details } : m));
+            .map((m) =>
+              m.id === id
+                ? { ...m, details, ...(rename ? { name: newName } : {}) }
+                : m
+            );
           patchState(store, { paymentMethodsList: updated });
           toast.success('Datos guardados');
         }
