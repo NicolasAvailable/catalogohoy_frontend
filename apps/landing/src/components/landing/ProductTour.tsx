@@ -42,9 +42,9 @@ const steps = [
 
 const store = {
   name: "Comercializadora DS",
-  location: "Esteli, Estelí, Nicaragua",
+  location: "Caracas, Distrito Capital, Venezuela",
   hours: "8:00 AM - 5:00 PM",
-  about: ["🧢 Gorras & mercadería al por mayor", "📍 Estelí, Nicaragua 🇳🇮"],
+  about: ["🧢 Gorras & mercadería al por mayor", "📍 Caracas, Venezuela 🇻🇪"],
   logo: "/tour/cds/logo.webp",
   banner: "/tour/cds/banner.webp",
   categories: ["Ver todos", "Gorras", "Pantalones", "Camisetas"],
@@ -103,7 +103,7 @@ const OrderScene = () => (
               <span className="tour-badge">Al mayor</span>
             </div>
             <p className="tour-card-name">{p.name}</p>
-            <p className="tour-card-tier"><span>{p.tier}</span><b>C${p.price}</b></p>
+            <p className="tour-card-tier"><span>{p.tier}</span><b>${p.price}</b></p>
             <span className={`tour-btn-outline ${i === 0 ? "tour-press-more" : ""}`}><Eye size={10} /> Ver más</span>
           </div>
         ))}
@@ -124,7 +124,7 @@ const OrderScene = () => (
         <div className="tour-modal-tiers">
           <small>Precios al mayor</small>
           <div className="tour-tier">
-            <span><small>{item.tier}</small><b>C${item.price}</b></span>
+            <span><small>{item.tier}</small><b>${item.price}</b></span>
             <span className="tour-btn-solid tour-press-buy"><ShoppingCart size={10} /> Comprar</span>
           </div>
         </div>
@@ -138,14 +138,14 @@ const OrderScene = () => (
       <div className="tour-panel-body">
         <div className="tour-cart-item">
           <img src={item.photo} alt="" width={56} height={56} />
-          <div><p>Ranch Life (12)</p><p className="tour-swap"><span className="tour-q1">C$215</span><span className="tour-q2">C$430</span></p></div>
+          <div><p>Ranch Life (12)</p><p className="tour-swap"><span className="tour-q1">$215</span><span className="tour-q2">$430</span></p></div>
           <span className="tour-qty"><i><Minus size={9} /></i><span className="tour-swap"><b className="tour-q1">1</b><b className="tour-q2">2</b></span><i className="tour-press-plus"><Plus size={9} /></i></span>
         </div>
       </div>
       <div className="tour-checkout-btn tour-press-pay">
         <span className="tour-checkout-count tour-swap"><b className="tour-q1">1</b><b className="tour-q2">2</b></span>
         <span>Ir a pagar</span>
-        <span className="tour-checkout-total tour-swap"><span className="tour-q1">C$215</span><span className="tour-q2">C$430</span></span>
+        <span className="tour-checkout-total tour-swap"><span className="tour-q1">$215</span><span className="tour-q2">$430</span></span>
         <ChevronRight size={13} />
       </div>
     </div>
@@ -164,11 +164,11 @@ const OrderScene = () => (
             <label>Nombre <em>*</em></label>
             <span className="tour-input"><span className="tour-typed">Carlos Méndez</span></span>
             <label>Número de WhatsApp <em>*</em></label>
-            <span className="tour-phone-row"><span className="tour-input">🇳🇮 +505</span><span className="tour-input tour-typed-phone"><span className="tour-typed tour-typed-2">8820 1234</span></span></span>
+            <span className="tour-phone-row"><span className="tour-input">🇻🇪 +58</span><span className="tour-input tour-typed-phone"><span className="tour-typed tour-typed-2">8820 1234</span></span></span>
           </section>
           <section className="tour-co-card">
             <h4>Artículos <small>Añadir artículo</small></h4>
-            <div className="tour-co-item"><img src={item.photo} alt="" width={56} height={56} /><span><p>Ranch Life (12)</p><p>C$430 · x2</p></span><X size={11} /></div>
+            <div className="tour-co-item"><img src={item.photo} alt="" width={56} height={56} /><span><p>Ranch Life (12)</p><p>$430 · x2</p></span><X size={11} /></div>
           </section>
           <section className="tour-co-card">
             <h4>Envío <em>*</em></h4>
@@ -182,9 +182,9 @@ const OrderScene = () => (
           </section>
           <section className="tour-co-card">
             <h4>Resumen del pedido</h4>
-            <p className="tour-sum"><span>Artículos (2)</span><span>C$430</span></p>
+            <p className="tour-sum"><span>Artículos (2)</span><span>$430</span></p>
             <p className="tour-sum tour-swap-row"><span className="tour-swap"><span className="tour-s-pickup">Recoger en el local</span><span className="tour-s-ship">Envío nacional</span></span><span>Gratis</span></p>
-            <p className="tour-sum is-total"><span>Total</span><span>C$430</span></p>
+            <p className="tour-sum is-total"><span>Total</span><span>$430</span></p>
           </section>
           <div className="tour-order-btn tour-press-order"><MessageCircle size={12} /> Realizar pedido (Vendedor 1)</div>
         </div>
@@ -205,9 +205,9 @@ const OrderScene = () => (
       <div className="tour-chat-body">
         <div className="tour-bubble tour-bubble-out tour-msg">
           <p>¡Hola! Me gustaría hacer un pedido:</p>
-          <p><b>Nombre:</b> Carlos Méndez<br /><b>Teléfono:</b> +505 8820 1234</p>
-          <p><b>Productos:</b><br />• Ranch Life (12) x2 - C$430</p>
-          <p><b>Total:</b> C$430</p>
+          <p><b>Nombre:</b> Carlos Méndez<br /><b>Teléfono:</b> +58 412 820 1234</p>
+          <p><b>Productos:</b><br />• Ranch Life (12) x2 - $430</p>
+          <p><b>Total:</b> $430</p>
           <p><b>Envío:</b> Envío nacional (Gratis)</p>
           <p><b>Método de pago:</b> Transferencia<br />Por favor compartir los datos para realizar el pago.</p>
           <span className="tour-ticks">4:12 p. m. <CheckCheck size={11} /></span>

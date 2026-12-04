@@ -54,7 +54,7 @@ const A = {
 const bars = (from: number, vals: number[], prop: "width" | "height") => vals.map((v, i) => tl.grow(from + i * 0.6, from + i * 0.6 + 2.5, prop, `${v}%`));
 const payBars = bars(50, [100, 62, 35], "width");
 const dayBars = bars(67, [46, 38, 55, 61, 100, 84, 30], "height");
-const kpi = [["Total de pedidos", "48"], ["Ventas", "C$18.450"], ["Ganancia estimada", "C$7.120"], ["Ticket promedio", "C$384"]];
+const kpi = [["Total de pedidos", "48"], ["Ventas", "$18.450"], ["Ganancia estimada", "$7.120"], ["Ticket promedio", "$384"]];
 
 const metrics = ["Órdenes", "Ventas", "Comparación con el periodo anterior", "Ganancia estimada", "Productos más vendidos", "Mejores clientes", "Clientes nuevos vs. recurrentes", "Métodos de pago", "Canales de venta", "Entregas", "Descuentos", "Mejores días de la semana"];
 
@@ -116,7 +116,7 @@ export const ReportsScene = () => (
           <p className="rep-doc-head"><img src="/tour/cds/logo.webp" alt="" width={30} height={30} /><span><b>Ventas de noviembre · mayoreo</b><small>Comercializadora DS</small></span><span className="rep-period"><CalendarDays size={10} /> 1 nov 2026 — 30 nov 2026<small>Generado 4 dic 2026, 16:40</small></span></p>
           <div className="rep-kpis">{kpi.map(([l, v]) => <p key={l}><small>{l}</small><b>{v}</b></p>)}</div>
           <section className="rep-card">
-            <p className="rep-card-title">Evolución de ventas <small>Total C$18.450</small></p>
+            <p className="rep-card-title">Evolución de ventas <small>Total $18.450</small></p>
             <svg viewBox="0 0 560 140" className="rep-chart" preserveAspectRatio="none">
               {[20, 55, 90, 125].map(y => <line key={y} x1="0" x2="560" y1={y} y2={y} stroke="#eef0f4" />)}
               <path d={`${chart} L560,140 L0,140 Z`} fill="#6366f11a" style={A.area} />
@@ -126,21 +126,21 @@ export const ReportsScene = () => (
           </section>
           <section className="rep-card">
             <p className="rep-card-title">Comparación con el periodo anterior <small>1 oct 2026 – 31 oct 2026</small></p>
-            <div className="rep-cmp">{[["Ventas", "C$18.450", "Antes: C$14.980", "▲ 23,2%"], ["Órdenes", "48", "Antes: 41", "▲ 17,1%"], ["Ticket promedio", "C$384", "Antes: C$365", "▲ 5,2%"]].map(([l, v, b, d]) => <p key={l}><small>{l}</small><b>{v}</b><small>{b}</small><em>{d}</em></p>)}</div>
+            <div className="rep-cmp">{[["Ventas", "$18.450", "Antes: $14.980", "▲ 23,2%"], ["Órdenes", "48", "Antes: 41", "▲ 17,1%"], ["Ticket promedio", "$384", "Antes: $365", "▲ 5,2%"]].map(([l, v, b, d]) => <p key={l}><small>{l}</small><b>{v}</b><small>{b}</small><em>{d}</em></p>)}</div>
           </section>
           <section className="rep-card">
             <p className="rep-card-title">Ganancia estimada <small>Sin órdenes canceladas · usa el costo actual de cada producto</small></p>
-            <div className="rep-profit"><p><small>Ventas de productos</small><b>C$18.450</b></p><p><small>Costo de productos</small><b>C$11.330</b></p><p className="is-green"><small>Ganancia</small><b>C$7.120</b></p></div>
+            <div className="rep-profit"><p><small>Ventas de productos</small><b>$18.450</b></p><p><small>Costo de productos</small><b>$11.330</b></p><p className="is-green"><small>Ganancia</small><b>$7.120</b></p></div>
           </section>
           <section className="rep-card">
             <p className="rep-card-title">Métodos de pago <small>3 métodos usados</small></p>
-            {[["Transferencia", "C$11.420"], ["Efectivo", "C$5.180"], ["Pago móvil", "C$1.850"]].map(([n, v], i) => (
+            {[["Transferencia", "$11.420"], ["Efectivo", "$5.180"], ["Pago móvil", "$1.850"]].map(([n, v], i) => (
               <div key={n} className="rep-pay"><p><span><i />{n}</span><b>{v}</b></p><span className="rep-track"><i style={payBars[i]} /></span></div>
             ))}
           </section>
           <section className="rep-card">
             <p className="rep-card-title">Productos más vendidos</p>
-            {[[P(1), "Ranch Life (12)", "64 u.", "C$6.880"], [P(3), "Cuerno Bravo (12)", "38 u.", "C$4.275"], [P(5), "Fit Placa Premium", "22 u.", "C$3.850"]].map(([ph, n, u, v]) => (
+            {[[P(1), "Ranch Life (12)", "64 u.", "$6.880"], [P(3), "Cuerno Bravo (12)", "38 u.", "$4.275"], [P(5), "Fit Placa Premium", "22 u.", "$3.850"]].map(([ph, n, u, v]) => (
               <p key={n} className="rep-top"><img src={ph} alt="" width={26} height={26} /><span>{n}</span><small>{u}</small><b>{v}</b></p>
             ))}
           </section>

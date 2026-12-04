@@ -84,12 +84,12 @@ const A = {
 };
 
 const rows = [
-  { n: 1, photo: P(1), name: "Ranch Life", sub: "", tag: "AL MAYOR", stock: "∞ Infinito", tiers: "C$215" },
-  { n: 2, photo: P(2), name: "Gamu Ranch", sub: "", tag: "AL MAYOR", stock: "∞ Infinito", tiers: "C$195" },
-  { n: 3, photo: P(3), name: "Cuerno Bravo", sub: "SKU: CDS-003", stock: "36", price: "C$ 225", promo: "C$ 210" },
-  { n: 4, photo: P(4), name: "Beniu", sub: "", tag: "AL MAYOR", stock: "24", tiers: "C$195" },
-  { n: 5, photo: P(6), name: "Factory SnapBack", sub: "SKU: CDS-006", hidden: true, stock: "∞ Infinito", price: "C$ 185" },
-  { n: 6, photo: P(3), name: "Cuerno Bravo Negra", sub: "SKU: CDS-007", stock: "18", price: "C$ 225" },
+  { n: 1, photo: P(1), name: "Ranch Life", sub: "", tag: "AL MAYOR", stock: "∞ Infinito", tiers: "$215" },
+  { n: 2, photo: P(2), name: "Gamu Ranch", sub: "", tag: "AL MAYOR", stock: "∞ Infinito", tiers: "$195" },
+  { n: 3, photo: P(3), name: "Cuerno Bravo", sub: "SKU: CDS-003", stock: "36", price: "$ 225", promo: "$ 210" },
+  { n: 4, photo: P(4), name: "Beniu", sub: "", tag: "AL MAYOR", stock: "24", tiers: "$195" },
+  { n: 5, photo: P(6), name: "Factory SnapBack", sub: "SKU: CDS-006", hidden: true, stock: "∞ Infinito", price: "$ 185" },
+  { n: 6, photo: P(3), name: "Cuerno Bravo Negra", sub: "SKU: CDS-007", stock: "18", price: "$ 225" },
 ];
 
 type RowData = (typeof rows)[number] & { tag?: string; tiers?: string; price?: string; promo?: string; hidden?: boolean };
@@ -133,7 +133,7 @@ export const InventoryScene = () => (
         <div className="inv-rows">
           <div className="inv-new" style={A.newRow}>
             <div style={A.newBg}>
-              <Row n={1} r={{ n: 0, photo: P(5), name: "Fit Placa Premium", sub: "SKU: FIT-PLA-001", stock: "60", price: "C$ 350" } as RowData} />
+              <Row n={1} r={{ n: 0, photo: P(5), name: "Fit Placa Premium", sub: "SKU: FIT-PLA-001", stock: "60", price: "$ 350" } as RowData} />
             </div>
           </div>
           {rows.map(r => (
@@ -210,12 +210,12 @@ export const InventoryScene = () => (
           <section className="inv-card">
             <h3>Precios</h3>
             <div className="inv-grid2">
-              <span><label>Precio de venta <em>*</em></label><span className="inv-field" data-tap="price" style={A.priceFocus}>C$ <Typed text="350.00" placeholder="0.00" style={A.priceType} phStyle={A.pricePh} /></span></span>
-              <span><label>Precio promocional</label><span className="inv-field">C$ 0.00</span></span>
+              <span><label>Precio de venta <em>*</em></label><span className="inv-field" data-tap="price" style={A.priceFocus}>$ <Typed text="350.00" placeholder="0.00" style={A.priceType} phStyle={A.pricePh} /></span></span>
+              <span><label>Precio promocional</label><span className="inv-field">$ 0.00</span></span>
             </div>
             <div className="inv-sep" />
             <label>Costo de producción <small>(Opcional)</small></label>
-            <span className="inv-field">C$ 0.00</span>
+            <span className="inv-field">$ 0.00</span>
             <p className="adm-hint">Información interna — no visible para los clientes.</p>
           </section>
 

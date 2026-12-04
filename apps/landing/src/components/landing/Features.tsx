@@ -7,7 +7,7 @@ import FeatureShowcase from "./FeatureShowcase";
 
 const Features = ({ embedded = false }: { embedded?: boolean }) => {
   return (
-    <section id="features" aria-labelledby="features-heading" className={`py-24 md:py-32 ${embedded ? "" : "bg-white"}`}>
+    <section id="features" aria-labelledby="features-heading" className={`pt-10 pb-24 md:pt-14 md:pb-32 ${embedded ? "" : "bg-white"}`}>
       <div className="container mx-auto max-w-6xl px-6">
         {/* Encabezado de sección */}
         <motion.div

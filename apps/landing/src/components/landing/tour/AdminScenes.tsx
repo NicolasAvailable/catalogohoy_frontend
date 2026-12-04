@@ -51,31 +51,31 @@ export const OrdersScene = () => (
           <div className="adm-cols">
             <div className="adm-col is-pendiente">
               <p className="adm-col-head"><i />Pendiente <span className="adm-swap"><b className="adm-n-a">2</b><b className="adm-n-b">3</b><b className="adm-n-c">2</b></span></p>
-              <div className="adm-slot-in"><OrderCard id={72} date="Hoy, 4:12 p. m." name="Carlos Méndez" status="Pendiente" photo={P(1)} item="Ranch Life (12)" total="C$430,00" className="adm-card-72 adm-press-card" /></div>
+              <div className="adm-slot-in"><OrderCard id={72} date="Hoy, 4:12 p. m." name="Carlos Méndez" status="Pendiente" photo={P(1)} item="Ranch Life (12)" total="$430,00" className="adm-card-72 adm-press-card" /></div>
               <div className="adm-slot-out" />
-              <OrderCard id={71} date="Hoy, 1:28 p. m." name="Kevin Rodríguez" status="Pendiente" photo={P(2)} item="Gamu Ranch (12)" total="C$195,00" />
-              <OrderCard id={68} date="Ayer, 11:46 a. m." name="Variedades Rosita" status="Pendiente" photo={P(4)} item="Beniu (12)" total="C$195,00" />
+              <OrderCard id={71} date="Hoy, 1:28 p. m." name="Kevin Rodríguez" status="Pendiente" photo={P(2)} item="Gamu Ranch (12)" total="$195,00" />
+              <OrderCard id={68} date="Ayer, 11:46 a. m." name="Variedades Rosita" status="Pendiente" photo={P(4)} item="Beniu (12)" total="$195,00" />
             </div>
             <div className="adm-col is-credito">
               <p className="adm-col-head"><i />A crédito <b>1</b></p>
-              <OrderCard id={66} date="23 nov, 12:41 p. m." name="Tienda El Gallo" status="A crédito" photo={P(3)} item="Cuerno Bravo (12)" total="C$450,00" />
+              <OrderCard id={66} date="23 nov, 12:41 p. m." name="Tienda El Gallo" status="A crédito" photo={P(3)} item="Cuerno Bravo (12)" total="$450,00" />
             </div>
             <div className="adm-col is-completada">
               <p className="adm-col-head"><i />Completada <span className="adm-swap"><b className="adm-k-a">16</b><b className="adm-k-b">17</b></span></p>
-              <div className="adm-slot-done"><OrderCard id={72} date="Hoy, 4:12 p. m." name="Carlos Méndez" status="Completada" photo={P(1)} item="Ranch Life (12)" total="C$430,00" className="is-dropped" /></div>
-              <OrderCard id={67} date="Hoy, 9:05 a. m." name="Venta en tienda" status="Completada" photo={P(6)} item="Factory SnapBack (12)" total="C$185,00" />
-              <OrderCard id={61} date="Ayer, 11:36 a. m." name="Juan Pérez" status="Completada" photo={P(1)} item="Ranch Life (12)" total="C$215,00" />
+              <div className="adm-slot-done"><OrderCard id={72} date="Hoy, 4:12 p. m." name="Carlos Méndez" status="Completada" photo={P(1)} item="Ranch Life (12)" total="$430,00" className="is-dropped" /></div>
+              <OrderCard id={67} date="Hoy, 9:05 a. m." name="Venta en tienda" status="Completada" photo={P(6)} item="Factory SnapBack (12)" total="$185,00" />
+              <OrderCard id={61} date="Ayer, 11:36 a. m." name="Juan Pérez" status="Completada" photo={P(1)} item="Ranch Life (12)" total="$215,00" />
             </div>
             <div className="adm-col is-cancelada">
               <p className="adm-col-head"><i />Cancelada <b>3</b></p>
-              <OrderCard id={70} date="30 nov, 12:26 p. m." name="Marlon" status="Cancelada" photo={P(6)} item="Factory SnapBack (12)" total="C$185,00" />
+              <OrderCard id={70} date="30 nov, 12:26 p. m." name="Marlon" status="Cancelada" photo={P(6)} item="Factory SnapBack (12)" total="$185,00" />
             </div>
           </div>
         </div>
       </div>
 
       {/* Tarjeta "arrastrada" de Pendiente a Completada */}
-      <div className="adm-ghost"><OrderCard id={72} date="Hoy, 4:12 p. m." name="Carlos Méndez" status="Pendiente" photo={P(1)} item="Ranch Life (12)" total="C$430,00" /></div>
+      <div className="adm-ghost"><OrderCard id={72} date="Hoy, 4:12 p. m." name="Carlos Méndez" status="Pendiente" photo={P(1)} item="Ranch Life (12)" total="$430,00" /></div>
 
       {/* Detalle de la orden */}
       <div className="adm-layer adm-ord-detail">
@@ -83,14 +83,14 @@ export const OrdersScene = () => (
           <p className="adm-panel-head"><b>Orden #72</b><Status s="Pendiente" /><X size={13} className="ml-auto adm-press-close" /></p>
           <div className="adm-panel-grid">
             <span><small>Cliente</small><b>Carlos Méndez</b></span>
-            <span><small>WhatsApp</small><b className="is-wa"><MessageCircle size={10} /> +505 8820 1234</b></span>
+            <span><small>WhatsApp</small><b className="is-wa"><MessageCircle size={10} /> +58 412 820 1234</b></span>
             <span><small>Envío</small><b><Truck size={10} /> Envío nacional</b></span>
             <span><small>Pago</small><b><Wallet size={10} /> Transferencia</b></span>
           </div>
           <div className="adm-panel-items">
-            <p><img src={P(1)} alt="" width={34} height={34} /><span><b>Ranch Life (12)</b><small>Al mayor · 12 piezas</small></span><span>x2</span><b>C$430,00</b></p>
+            <p><img src={P(1)} alt="" width={34} height={34} /><span><b>Ranch Life (12)</b><small>Al mayor · 12 piezas</small></span><span>x2</span><b>$430,00</b></p>
           </div>
-          <p className="adm-panel-total"><span>Total</span><b>C$430,00</b></p>
+          <p className="adm-panel-total"><span>Total</span><b>$430,00</b></p>
           <div className="adm-panel-actions"><span className="adm-btn is-wa"><MessageCircle size={11} /> Escribir por WhatsApp</span><span className="adm-btn"><Copy size={11} /> Descargar PDF</span></div>
         </div>
       </div>

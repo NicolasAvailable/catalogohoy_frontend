@@ -130,7 +130,7 @@ const StoreMini = ({ t, accent }: { t: Theme; accent?: string }) => {
       <div className="edt-store-banner"><img src="/tour/cds/banner.webp" alt="" width={320} height={133} /><span className="edt-store-acts"><i><Heart size={6} /></i><i><Share2 size={6} /></i><i><MessageCircle size={6} /></i></span></div>
       <img className="edt-store-logo" src="/tour/cds/logo.webp" alt="" width={44} height={44} />
       <p className="edt-store-name">Comercializadora DS</p>
-      <p className="edt-store-meta" style={{ color: t.muted }}>Estelí, Nicaragua · <b style={{ color: t.text }}>Abierto</b> 8:00 AM - 5:00 PM</p>
+      <p className="edt-store-meta" style={{ color: t.muted }}>Caracas, Venezuela · <b style={{ color: t.text }}>Abierto</b> 8:00 AM - 5:00 PM</p>
       <p className="edt-store-meta" style={{ color: t.muted }}>🧢 Gorras & mercadería al por mayor</p>
       <div className="edt-store-cats">
         <Search size={7} />
@@ -141,7 +141,7 @@ const StoreMini = ({ t, accent }: { t: Theme; accent?: string }) => {
           <div key={it.name} className="edt-store-card" style={card(t)}>
             <img src={it.photo} alt="" width={120} height={120} />
             <p className="edt-store-pname">{it.name}</p>
-            <p className="edt-store-price" style={{ color }}>C${it.price}</p>
+            <p className="edt-store-price" style={{ color }}>${it.price}</p>
             <span className="edt-store-btn" style={btnCss(t, color)}><Eye size={6} /> Ver más</span>
           </div>
         ))}
@@ -191,7 +191,7 @@ export const EditorScene = () => (
             <h2>General</h2><small>Información básica de tu tienda, plantilla y dirección del catálogo.</small>
             <section className="edt-card"><h3><span className="edt-ico"><Store size={11} /></span> Identidad de la Marca</h3>
               <label>Nombre Comercial</label><span className="inv-field">Comercializadora DS</span>
-              <label>Descripción del Catálogo</label><span className="inv-field edt-area">🧢 Gorras & mercadería al por mayor · 📍 Estelí, Nicaragua 🇳🇮</span>
+              <label>Descripción del Catálogo</label><span className="inv-field edt-area">🧢 Gorras & mercadería al por mayor · 📍 Caracas, Venezuela 🇻🇪</span>
             </section>
             <section className="edt-card"><h3><span className="edt-ico"><ImageIcon size={11} /></span> Diseño de tu catálogo</h3>
               <div className="edt-brand"><span><small>Logo (opcional)</small><img src="/tour/cds/logo.webp" alt="" width={56} height={56} /></span><span><small>Banner (opcional)</small><img src="/tour/cds/banner.webp" alt="" width={200} height={84} /></span></div>

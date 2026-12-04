@@ -65,9 +65,9 @@ export const PosScene = () => (
         <div className="pos-ok-card" style={A.okCard}>
           <span className="pos-ok-check" style={A.check}><CircleCheckBig size={40} strokeWidth={2} /></span>
           <h3>Venta cobrada</h3>
-          <p className="pos-ok-total">C$655,00</p>
+          <p className="pos-ok-total">$655,00</p>
           <p className="pos-ok-num">Comprobante #128</p>
-          <p className="pos-ok-change"><span>Vuelto</span><strong>C$345,00</strong></p>
+          <p className="pos-ok-change"><span>Vuelto</span><strong>$345,00</strong></p>
           <div className="pos-ok-actions">
             <span className="pos-btn is-outline"><Printer size={16} /> Imprimir recibo</span>
             <span className="pos-btn is-outline"><MessageCircle size={16} /> Enviar por WhatsApp</span>

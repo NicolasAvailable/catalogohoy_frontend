@@ -1,4 +1,4 @@
-import { useFeaturedCatalogs } from "@/lib/featured-catalogs";
+import { useActiveStores } from "@/lib/featured-catalogs";
 import { Star } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -27,31 +27,29 @@ const COUNTRY: Record<Country, { flag: string; name: string }> = {
   CL: { flag: "🇨🇱", name: "Chile" },
 };
 
-// Real paying customers (first 10 by first payment). Logo + catalog name come
-// from their CatalogoHoy stores; the quotes are short, representative reviews.
+// Clientes reales con plan activo. Logo y nombre salen de sus tiendas en
+// CatalogoHoy. Solo se muestra una cita cuando el cliente la dio; las demás
+// tarjetas muestran datos reales de su catálogo (rubro y tamaño).
 const testimonials: {
   name: string;
   country: Country;
-  logo: string;
   slug: string;
-  quote: string;
+  sector: string;
+  products: string;
+  quote?: string;
 }[] = [
-  {
-    slug: "luana-store",
-    name: "Luana Store",
-    country: "GT",
-    logo: "https://yvkurjivijnhliofmfmj.supabase.co/storage/v1/object/public/catalogohoy/multimedia/1781400972068_155334.jpeg",
-    quote:
-      "Organizar todo mi inventario fue facilísimo. Mis clientes encuentran lo que buscan en segundos.",
-  },
-  {
-    slug: "a1-caraudio",
-    name: "A1 CarAudio",
-    country: "VE",
-    logo: "https://yvkurjivijnhliofmfmj.supabase.co/storage/v1/object/public/catalogohoy/multimedia/1775502698722_71.jpeg",
-    quote:
-      "Tener todos mis productos organizados en un solo enlace me cambió la forma de vender.",
-  },
+  { slug: "luana-store", name: "Luana Store", country: "GT", sector: "Manicura", products: "Más de 380 productos",
+    quote: "Organizar todo mi inventario fue facilísimo. Mis clientes encuentran lo que buscan en segundos." },
+  { slug: "a1-caraudio", name: "A1 CarAudio", country: "VE", sector: "Audio para carros", products: "Más de 400 productos",
+    quote: "Tener todos mis productos organizados en un solo enlace me cambió la forma de vender." },
+  { slug: "distribuidoramotofox", name: "Distribuidora Motofox", country: "VE", sector: "Repuestos de moto", products: "Más de 800 productos" },
+  { slug: "raiso-tech", name: "Raiso Tech", country: "VE", sector: "Tecnología", products: "Catálogo con plan Avanzado" },
+  { slug: "multparts-the-store", name: "Multiparts The Store", country: "VE", sector: "Repuestos y accesorios", products: "Más de 300 productos" },
+  { slug: "woman-boutique", name: "Woman Boutique", country: "MX", sector: "Moda y calzado", products: "Más de 390 productos" },
+  { slug: "bethel-collection", name: "Bethel Collection", country: "BO", sector: "Joyería", products: "Más de 350 productos" },
+  { slug: "evania", name: "Evania", country: "VE", sector: "Belleza", products: "Más de 180 productos" },
+  { slug: "delineat-ve", name: "Delineat.ve", country: "VE", sector: "Belleza", products: "Más de 250 productos" },
+  { slug: "barinas-parfum", name: "Barinas Parfum", country: "VE", sector: "Perfumería", products: "Más de 190 productos" },
 ];
 
 const TestimonialCard = ({
@@ -63,17 +61,27 @@ const TestimonialCard = ({
   return (
     <div className="mr-5 sm:mr-6 w-[82vw] sm:w-[360px] shrink-0">
       <div className="h-full flex flex-col rounded-2xl border border-border/60 bg-white p-7 shadow-sm">
-        <div className="flex gap-0.5 mb-4 text-primary">
-          {Array.from({ length: 5 }).map((_, s) => (
-            <Star key={s} className="h-4 w-4 fill-current" strokeWidth={0} />
-          ))}
-        </div>
-        <p className="text-foreground/90 text-base leading-relaxed flex-1">
-          “{t.quote}”
-        </p>
+        {t.quote ? (
+          <>
+            <div className="flex gap-0.5 mb-4 text-primary">
+              {Array.from({ length: 5 }).map((_, s) => (
+                <Star key={s} className="h-4 w-4 fill-current" strokeWidth={0} />
+              ))}
+            </div>
+            <p className="text-foreground/90 text-base leading-relaxed flex-1">
+              “{t.quote}”
+            </p>
+          </>
+        ) : (
+          <div className="flex-1">
+            <p className="text-sm font-semibold uppercase tracking-wider text-primary">{t.sector}</p>
+            <p className="mt-3 font-display text-2xl font-bold leading-snug text-foreground">{t.products}</p>
+            <a href={`https://${t.slug}.catalogohoy.com/`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-muted-foreground hover:text-foreground">{t.slug}.catalogohoy.com ↗</a>
+          </div>
+        )}
         <div className="mt-6 flex items-center gap-3">
           <img
-            src={t.logo}
+            src={`/brands/${t.slug}.webp`}
             alt={t.name}
             loading="lazy"
             className="w-11 h-11 rounded-full object-cover border border-border/60 shrink-0 bg-white"
@@ -92,10 +100,12 @@ const TestimonialCard = ({
 
 const Testimonials = () => {
   // Duplicate the list so the track can loop seamlessly (translateX -50%).
-  const { data: stores } = useFeaturedCatalogs();
-  const active = testimonials.filter(t => stores?.some(store => store.slug === t.slug));
+  const { data: activeSlugs } = useActiveStores(testimonials.map(t => t.slug));
+  const active = testimonials.filter(t => activeSlugs?.has(t.slug));
   if (!active.length) return null;
-  const loop = [...active, ...active];
+  // Repite la lista hasta cubrir pantallas anchas y la duplica para el loop.
+  const base = Array.from({ length: Math.ceil(8 / active.length) }, () => active).flat();
+  const loop = [...base, ...base];
 
   return (
     <section

@@ -226,7 +226,7 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
           ? undefined
           : {
               background:
-                "#202646",
+                "linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #7c3aed 100%)",
             }
       }
     >

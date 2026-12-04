@@ -89,7 +89,7 @@ export const MobilePos = () => (
       <div className="pos-ok-card" style={V.okCard}>
         <span className="pos-ok-check" style={V.check}><CircleCheckBig size={40} strokeWidth={2} /></span>
         <h3>Venta cobrada</h3>
-        <p className="pos-ok-total">C$655,00</p>
+        <p className="pos-ok-total">$655,00</p>
         <p className="pos-ok-num">Comprobante #128</p>
         <div className="pos-ok-actions">
           <span className="pos-btn is-outline"><Printer size={16} /> Imprimir recibo</span>

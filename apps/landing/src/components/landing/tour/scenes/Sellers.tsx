@@ -43,10 +43,10 @@ const A = {
 const rowIn = [0, 1, 2, 3].map(i => tl.show(T.orders + 2 + i * 0.7, 100, "translateY(4px)", 0.8));
 
 const stats: [string, string, string][] = [
-  ["Ventas de vendedores", "C$14.260", "22 órdenes completadas"],
-  ["Comisiones del mes", "C$1.318", "3 vendedores"],
-  ["Pagado", "C$760", "Comisiones ya entregadas"],
-  ["Por pagar", "C$558", "Pendiente con tus vendedores"],
+  ["Ventas de vendedores", "$14.260", "22 órdenes completadas"],
+  ["Comisiones del mes", "$1.318", "3 vendedores"],
+  ["Pagado", "$760", "Comisiones ya entregadas"],
+  ["Por pagar", "$558", "Pendiente con tus vendedores"],
 ];
 
 const Seller = ({ name, slug, pct, sales, done, open, com, paid, due, tap, copyTap, style }: {
@@ -71,10 +71,10 @@ const Seller = ({ name, slug, pct, sales, done, open, com, paid, due, tap, copyT
 );
 
 const orders: [string, string, string, string, string, string, boolean][] = [
-  ["#73", "3 dic", "María González", "Completada", "C$1.240", "C$124", false],
-  ["#70", "1 dic", "José Ramírez", "Completada", "C$2.180", "C$218", false],
-  ["#66", "28 nov", "Ferretería El Sol", "Completada", "C$1.600", "C$160", true],
-  ["#61", "25 nov", "Karla Duarte", "Completada", "C$1.020", "C$102", true],
+  ["#73", "3 dic", "María González", "Completada", "$1.240", "$124", false],
+  ["#70", "1 dic", "José Ramírez", "Completada", "$2.180", "$218", false],
+  ["#66", "28 nov", "Ferretería El Sol", "Completada", "$1.600", "$160", true],
+  ["#61", "25 nov", "Karla Duarte", "Completada", "$1.020", "$102", true],
 ];
 
 export const SellersScene = () => (
@@ -91,9 +91,9 @@ export const SellersScene = () => (
         <div className="sel-stats">{stats.map(([l, v, s]) => <p key={l}><small>{l}</small><b>{v}</b><em>{s}</em></p>)}</div>
         <p className="sel-note"><Info size={10} /> La comisión se calcula sobre el subtotal sin envío y solo cuenta en órdenes completadas. Las canceladas no suman.</p>
         <div className="sel-grid">
-          <Seller name="Carlos Méndez" slug="carlos" pct={10} sales="C$8.420" done={14} open={3} com="C$842" paid="C$480" due="C$362" tap="orders" />
-          <Seller name="Ana Rivas" slug="ana" pct={8} sales="C$5.840" done={8} open={1} com="C$467" paid="C$280" due="C$187" />
-          <Seller name="Luis Herrera" slug="luis" pct={12} sales="C$0" done={0} open={0} com="C$0" paid="C$0" due="C$0" copyTap style={anims(A.card, A.cardHi)} />
+          <Seller name="Carlos Méndez" slug="carlos" pct={10} sales="$8.420" done={14} open={3} com="$842" paid="$480" due="$362" tap="orders" />
+          <Seller name="Ana Rivas" slug="ana" pct={8} sales="$5.840" done={8} open={1} com="$467" paid="$280" due="$187" />
+          <Seller name="Luis Herrera" slug="luis" pct={12} sales="$0" done={0} open={0} com="$0" paid="$0" due="$0" copyTap style={anims(A.card, A.cardHi)} />
           <section className="sel-orders" style={A.table}>
             <p className="sel-th"><span>Orden</span><span>Fecha</span><span>Cliente</span><span>Estado</span><span>Subtotal</span><span>Comisión</span><span>Pago</span></p>
             {orders.map(([o, f, c, e, s, cm, paid], i) => (
