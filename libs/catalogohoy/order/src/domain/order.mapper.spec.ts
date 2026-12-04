@@ -109,3 +109,28 @@ describe('OrderMapper.toDomain — payment_adjustment', () => {
     ).toBeNull();
   });
 });
+
+/** Producto adicional (línea manual) con costo de producción propio: el mapper
+ *  no puede descartarlo, si no la ganancia de Métricas no lo descuenta. */
+describe('OrderMapper.toDomain — producto adicional', () => {
+  const order = (products: unknown[]) =>
+    OrderMapper.toDomain({ id: 1, name: 'C', products, status: 'completed', tenant_id: 1, total_usd: 0, total_bs: 0, created_at: '', updated_at: '' } as any);
+
+  it('conserva isCustom, descripción y productionCost', () => {
+    const [it] = order([
+      { productId: '__custom__', name: 'Pastillas', price: 27, quantity: 2, total: 54, isCustom: true, description: 'Delanteras', productionCost: 15 },
+    ]).products;
+    expect(it.isCustom).toBe(true);
+    expect(it.description).toBe('Delanteras');
+    expect(it.productionCost).toBe(15);
+  });
+
+  it('sin costo no inventa uno, y los productos del catálogo no quedan como manuales', () => {
+    const [custom, catalog] = order([
+      { productId: '__custom__', name: 'Mano de obra', price: 20, quantity: 1, total: 20, isCustom: true, productionCost: null },
+      { productId: 5, name: 'Casco', price: 50, quantity: 1, total: 50 },
+    ]).products;
+    expect(custom.productionCost).toBeUndefined();
+    expect(catalog.isCustom).toBeUndefined();
+  });
+});

@@ -801,6 +801,7 @@ export default class OrderSave implements OnInit {
         total: 0,
         isCustom: false,
         description: undefined,
+        productionCost: null,
       };
       return updated;
     });
@@ -852,6 +853,7 @@ export default class OrderSave implements OnInit {
           photo: selectedProduct.photos?.[0],
           total: price * updated[index].quantity,
           isCustom: false,
+          productionCost: null,
           // Al mayor arranca en el primer tramo; el select de escala permite
           // cambiarlo (onTierSelect). Producto normal no lleva tramo.
           tierTitle: isWholesale ? selectedProduct.wholesaleTiers[0].title : null,
@@ -1154,6 +1156,16 @@ export default class OrderSave implements OnInit {
         price: safePrice,
         total: safePrice * updated[index].quantity,
       };
+      return updated;
+    });
+  }
+
+  /** Costo de producción por unidad del producto adicional (para la ganancia). */
+  public onCustomCostChange(index: number, cost: number | null) {
+    const safeCost = cost != null && Number.isFinite(cost) && cost > 0 ? cost : null;
+    this.products.update((products) => {
+      const updated = [...products];
+      updated[index] = { ...updated[index], productionCost: safeCost };
       return updated;
     });
   }
