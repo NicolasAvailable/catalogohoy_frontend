@@ -1,228 +1,95 @@
-import {
-  Banknote,
-  BarChart3,
-  Bell,
-  Building2,
-  Check,
-  CircleDollarSign,
-  CreditCard,
-  FileText,
-  HelpCircle,
-  LogOut,
-  MessageCircle,
-  Minus,
-  Percent,
-  Plus,
-  Printer,
-  Receipt,
-  RotateCcw,
-  ScanBarcode,
-  Search,
-  Settings,
-  ShoppingCart,
-  Smartphone,
-  StickyNote,
-  Tag,
-  Truck,
-  User,
-  Wallet,
-} from "lucide-react";
-import { DOMAIN, P, Typed, Veil } from "../AdminFrame";
-import "../admin-tour.css";
-import "../scenes.css";
+import { CircleCheckBig, MessageCircle, Printer } from "lucide-react";
+import { AdminFrame, Snap, Sonner, Veil } from "../AdminFrame";
 import { SceneCursor } from "../SceneCursor";
-import { anims, timeline } from "../timeline";
+import * as S from "../snaps/pos";
+import { hooks, timeline } from "../timeline";
 
-// Punto de venta (/pos): buscar productos, sumarlos al carrito, cobrar en
-// efectivo con vuelto y cerrar la venta. Textos de la vista real "venta".
-// Duración 18 s.
+// Punto de venta (/pos), con las pantallas reales: buscar productos en el
+// modal, sumarlos al carrito, cobrar en efectivo con vuelto y la confirmación
+// "Venta cobrada" (armada con los estilos de venta.css). Duración 18 s.
 
 export const POS_MS = 18000;
 export const posSteps = [
   { id: "buscar", label: "Buscar productos", from: 0 },
-  { id: "carrito", label: "Armar la venta", from: 14 },
-  { id: "cobrar", label: "Cobrar", from: 34 },
-  { id: "vuelto", label: "Efectivo y vuelto", from: 41 },
-  { id: "listo", label: "Venta cobrada", from: 56 },
+  { id: "carrito", label: "Armar la venta", from: 12 },
+  { id: "cobrar", label: "Cobrar", from: 29 },
+  { id: "vuelto", label: "Efectivo y vuelto", from: 35 },
+  { id: "listo", label: "Venta cobrada", from: 48 },
 ] as const;
 
-const T = { search: 7, ranch: 16, cuerno: 22, plus: 28, cobrar: 35, efectivo: 42, recibido: 47, confirm: 54, nueva: 78 };
+const T = { search: 5, ranch: 13, ranch2: 17, cuerno: 21, close: 26, cobrar: 31, cash: 36, confirm: 46, nueva: 80 };
 const tl = timeline("pos");
+const add = (t: number) => t + 0.3;
 const A = {
-  searchFocus: tl.focus(T.search, 14, "#3341b8"),
-  searchType: tl.type(T.search + 0.6, T.search + 3, 5), searchPh: tl.on(0, T.search + 0.6),
-  actions: tl.show(0, T.search + 3.4, "none", 0.6),
-  results: tl.show(T.search + 3.6, 100, "translateY(6px)", 1),
-  ranchPress: tl.press(T.ranch), cuernoPress: tl.press(T.cuerno),
-  empty: tl.show(0, T.ranch + 0.3, "none", 0.5),
-  item1: tl.grow(T.ranch + 0.3, T.ranch + 1.8, "max-height", "60px"),
-  item2: tl.grow(T.cuerno + 0.3, T.cuerno + 1.8, "max-height", "60px"),
-  q1a: tl.on(0, T.plus + 0.3), q1b: tl.on(T.plus + 0.3),
-  plusPress: tl.press(T.plus),
-  // Totales: 0 → 215 → 440 → 655
-  tot0: tl.on(0, T.ranch + 0.3), tot1: tl.on(T.ranch + 0.3, T.cuerno + 0.3), tot2: tl.on(T.cuerno + 0.3, T.plus + 0.3), tot3: tl.on(T.plus + 0.3),
-  cobrarBtn: tl.frames([[0, "background:#c7cbd6"], [T.ranch + 0.2, "background:#c7cbd6"], [T.ranch + 0.3, "background:#3341b8"]], "linear"),
+  searchPress: tl.press(T.search),
+  add: tl.show(T.search + 1, T.close + 0.4, "none", 0.8),
+  qbox: tl.focus(T.search + 1.2, T.close, "#1e43c0"),
+  q: tl.type(T.search + 2.4, T.search + 5, 5), qph: tl.on(0, T.search + 2.4),
+  pc1: tl.press(T.ranch), pc1b: tl.press(T.ranch2), pc3: tl.press(T.cuerno), close: tl.press(T.close),
+  toast1: tl.show(add(T.ranch), T.cuerno - 0.4, "translateY(-8px)", 0.6),
+  toast3: tl.show(add(T.cuerno), T.cuerno + 6, "translateY(-8px)", 0.6),
+  cart: tl.on(add(T.ranch), T.nueva + 1),
+  n1: tl.on(0, add(T.ranch2)), n2: tl.on(add(T.ranch2), add(T.cuerno)), n3: tl.on(add(T.cuerno)),
+  qa: tl.on(0, add(T.ranch2)), qb: tl.on(add(T.ranch2)),
+  row2: tl.frames([[0, "max-height:0;opacity:0"], [add(T.cuerno), "max-height:0;opacity:0"], [add(T.cuerno) + 1.5, "max-height:90px;opacity:1"]], "ease-out"),
   cobrarPress: tl.press(T.cobrar),
-  modal: tl.frames([[0, "opacity:0;visibility:hidden"], [T.cobrar + 0.4, "opacity:0;visibility:visible"], [T.cobrar + 1.4, "opacity:1;visibility:visible"], [T.nueva + 0.4, "opacity:1;visibility:visible"], [T.nueva + 1.4, "opacity:0;visibility:hidden"]], "ease-out"),
-  pay: tl.show(T.cobrar + 0.4, T.confirm + 2.5, "scale(.96)", 1, "scale(.98)"),
-  efe: tl.frames([[0, "border-color:#e5e7eb;background:#fff"], [T.efectivo, "border-color:#e5e7eb;background:#fff"], [T.efectivo + 0.1, "border-color:#3341b8;background:#eef0fb"]], "linear"),
-  cash: tl.grow(T.efectivo + 0.3, T.efectivo + 2, "max-height", "120px"),
-  recFocus: tl.focus(T.recibido, T.recibido + 3, "#3341b8"),
-  recType: tl.type(T.recibido + 0.5, T.recibido + 2.2, 5), recPh: tl.on(0, T.recibido + 0.5),
-  vuelto0: tl.on(0, T.recibido + 2.2), vuelto1: tl.on(T.recibido + 2.2),
+  pay: tl.show(T.cobrar + 1, T.confirm + 2.6, "none", 0.8),
+  cashFocus: tl.focus(T.cash, T.confirm, "#1e43c0"),
+  cashT: tl.type(T.cash + 0.6, T.cash + 3.4, 4),
+  v0: tl.on(0, T.cash + 3.6), v1: tl.on(T.cash + 3.6),
   confirmPress: tl.press(T.confirm),
-  confirmTxt: tl.on(0, T.confirm + 0.3), confirmLoad: tl.on(T.confirm + 0.3),
-  done: tl.show(T.confirm + 2.6, 100, "scale(.96)", 1),
-  check: tl.frames([[0, "transform:scale(0)"], [T.confirm + 2.8, "transform:scale(0)"], [T.confirm + 4, "transform:scale(1.15)"], [T.confirm + 4.6, "transform:scale(1)"]]),
+  c0: tl.on(0, T.confirm + 0.4), c1: tl.on(T.confirm + 0.4),
+  ok: tl.show(T.confirm + 3, T.nueva + 1, "none", 0.8),
+  okCard: tl.frames([[0, "transform:scale(.94)"], [T.confirm + 2.6, "transform:scale(.94)"], [T.confirm + 4, "transform:none"]], "cubic-bezier(.3,1.4,.5,1)"),
+  check: tl.frames([[0, "transform:scale(0)"], [T.confirm + 3.4, "transform:scale(0)"], [T.confirm + 4.6, "transform:scale(1.15)"], [T.confirm + 5.2, "transform:none"]]),
   nuevaPress: tl.press(T.nueva),
-  cartOut: tl.frames([[0, "opacity:1"], [T.nueva + 0.6, "opacity:1"], [T.nueva + 1.2, "opacity:0"]], "linear"),
 };
-
-const results = [
-  { id: "ranch", name: "Ranch Life (12)", price: "C$215,00", stock: "∞", photo: P(1) },
-  { id: "gamu", name: "Gamu Ranch (12)", price: "C$195,00", stock: "∞", photo: P(2) },
-  { id: "cuerno", name: "Cuerno Bravo (12)", price: "C$225,00", stock: "36", photo: P(3) },
-  { id: "beniu", name: "Beniu (12)", price: "C$195,00", stock: "24", photo: P(4) },
-  { id: "fit", name: "Fit Placa Premium", price: "C$350,00", stock: "60", photo: P(5) },
-  { id: "factory", name: "Factory SnapBack", price: "C$185,00", stock: "∞", photo: P(6) },
-];
-
-const Money = ({ v }: { v: [string, string, string, string] }) => (
-  <span className="adm-stack" style={{ display: "inline-grid" }}><span style={A.tot0}>{v[0]}</span><span style={A.tot1}>{v[1]}</span><span style={A.tot2}>{v[2]}</span><span style={A.tot3}>{v[3]}</span></span>
-);
+const css = hooks(".pos-empty", { search: A.searchPress })
+  + hooks(".pos-add", { qbox: A.qbox, q: A.q, qph: A.qph, pc1: { animation: `${A.pc1.animation}, ${A.pc1b.animation}` }, pc3: A.pc3, close: A.close })
+  + hooks(".pos-cart", { n1: A.n1, n2: A.n2, n3: A.n3, q1a: A.qa, q1b: A.qb, t1a: A.qa, t1b: A.qb, row2: A.row2, cobrar: A.cobrarPress })
+  + hooks(".pos-pay", { cash: A.cashFocus, cashT: A.cashT, v0: A.v0, v1: A.v1, confirm: A.confirmPress, c0: A.c0, c1: A.c1 })
+  + `.pos [data-stack]{display:inline-grid}.pos [data-stack]>*{grid-area:1/1}.pos-cart [data-stack]{justify-items:inherit}`
+  + `.pos-add>div,.pos-pay>div{position:absolute!important}`;
 
 export const PosScene = () => (
-  <div className="adm-window pos" aria-hidden="true" style={{ ["--adm-dur" as string]: `${POS_MS}ms` }}>
-    <style dangerouslySetInnerHTML={{ __html: tl.css() }} />
-    <div className="adm-chrome"><span className="adm-dots"><i /><i /><i /></span><span className="adm-url">{DOMAIN}/pos</span></div>
-    <div className="pos-app">
-      <nav className="pos-rail">
-        <img src="/tour/cds/logo.webp" alt="" width={26} height={26} />
-        <i className="is-on"><ShoppingCart size={13} /></i><i><Receipt size={13} /></i><i><CircleDollarSign size={13} /></i><i><RotateCcw size={13} /></i><i><Wallet size={13} /></i><i><BarChart3 size={13} /></i>
-        <span className="pos-rail-bottom"><i><Settings size={13} /></i><i><LogOut size={13} /></i></span>
-      </nav>
-      <div className="pos-body">
-        <header className="pos-top">
-          <Bell size={12} /><HelpCircle size={12} />
-          <span className="pos-user"><i><User size={11} /></i><span><b>Comercializadora DS</b><small><Wallet size={8} /> Caja abierta</small></span></span>
-          <LogOut size={12} />
-        </header>
-        <div className="pos-cols">
-          <section className="pos-left">
-            <h3>Agregar productos</h3>
-            <div className="pos-search-row">
-              <span className="pos-search" data-tap="search" style={A.searchFocus}><Search size={11} /> <Typed text="gorra" placeholder="Buscar por nombre, descripción o SKU" style={A.searchType} phStyle={A.searchPh} /></span>
-              <span className="pos-scan"><ScanBarcode size={13} /></span>
-            </div>
-            <div className="adm-stack">
-              <div className="pos-actions" style={A.actions}>
-                {[["Agregar cliente", <User size={12} key="i" />], ["Aplicar descuento", <Percent size={12} key="i" />], ["Agregar nota", <StickyNote size={12} key="i" />], ["Crear producto", <Tag size={12} key="i" />], ["Agregar envío", <Truck size={12} key="i" />]].map(([l, i]) => (
-                  <div key={l as string} className="pos-action"><span>{i}</span><b>{l}</b></div>
-                ))}
-              </div>
-              <div className="pos-results" style={A.results}>
-                {results.map(r => (
-                  <div key={r.id} className="pos-prod" data-tap={r.id} style={r.id === "ranch" ? A.ranchPress : r.id === "cuerno" ? A.cuernoPress : undefined}>
-                    <img src={r.photo} alt="" width={120} height={90} />
-                    <b>{r.name}</b>
-                    <span><em>{r.price}</em><small>{r.stock} en stock</small></span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
+  <AdminFrame active="pos" url="/pos" real bare style={{ ["--adm-dur" as string]: `${POS_MS}ms` }}>
+    <style>{S.css}{tl.css()}{css}</style>
+    <div className="pos">
+      <Snap html={S.empty} className="adm-layer-real pos-empty" />
+      <Snap html={S.cart} className="adm-layer-real pos-cart" style={A.cart} />
+      <Snap html={S.add} className="adm-layer-real pos-add" style={A.add} />
+      <Snap html={S.pay} className="adm-layer-real pos-pay" style={A.pay} />
 
-          <aside className="pos-cart">
-            <p className="pos-cart-head"><b>Venta</b><small>Vaciar</small></p>
-            <div className="pos-cart-body">
-              <div className="pos-empty" style={A.empty}>
-                <ShoppingCart size={24} />
-                <b>Carrito vacío</b>
-                <small>Escaneá o buscá los productos que el cliente quiere comprar</small>
-                <span className="pos-btn"><Search size={10} /> Buscar productos</span>
-                <span className="pos-btn is-ghost"><ScanBarcode size={10} /> Escanear productos</span>
-              </div>
-              <div className="pos-items" style={A.cartOut}>
-                <div style={{ ...A.item1, overflow: "hidden" }}>
-                  <div className="pos-item">
-                    <img src={P(1)} alt="" width={36} height={36} />
-                    <span><b>Ranch Life (12)</b><small>C$215,00 c/u</small></span>
-                    <span className="pos-qty"><i><Minus size={8} /></i><span className="adm-stack"><b style={A.q1a}>1</b><b style={A.q1b}>2</b></span><i data-tap="plus" style={A.plusPress}><Plus size={8} /></i></span>
-                    <span className="adm-stack pos-line"><b style={A.q1a}>C$215,00</b><b style={A.q1b}>C$430,00</b></span>
-                  </div>
-                </div>
-                <div style={{ ...A.item2, overflow: "hidden" }}>
-                  <div className="pos-item">
-                    <img src={P(3)} alt="" width={36} height={36} />
-                    <span><b>Cuerno Bravo (12)</b><small>C$225,00 c/u</small></span>
-                    <span className="pos-qty"><i><Minus size={8} /></i><b>1</b><i><Plus size={8} /></i></span>
-                    <b className="pos-line">C$225,00</b>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="pos-cart-foot">
-              <p><span>Subtotal (<Money v={["0", "1", "2", "3"]} /> productos)</span><b><Money v={["C$0,00", "C$215,00", "C$440,00", "C$655,00"]} /></b></p>
-              <span className="pos-cobrar" data-tap="cobrar" style={anims(A.cobrarBtn, A.cobrarPress)}>Cobrar <Money v={["C$0,00", "C$215,00", "C$440,00", "C$655,00"]} /></span>
-            </div>
-          </aside>
-        </div>
-      </div>
-
-      {/* Cobro */}
-      <div className="adm-dialog-veil pos-veil" style={A.modal}>
-        <div className="adm-stack">
-          <div className="adm-dialog pos-pay" style={A.pay}>
-            <p className="pos-pay-total"><small>Total</small><b>C$655,00</b></p>
-            <p className="pos-pay-label">Medio de pago</p>
-            <div className="pos-methods">
-              <span data-tap="efectivo" style={A.efe}><Banknote size={13} /> Efectivo</span>
-              <span><Building2 size={13} /> Transferencia</span>
-              <span><CreditCard size={13} /> Tarjeta</span>
-              <span><Smartphone size={13} /> Pago móvil</span>
-            </div>
-            <div style={{ ...A.cash, overflow: "hidden" }}>
-              <label className="pos-pay-label">Efectivo recibido</label>
-              <span className="inv-field" data-tap="recibido" style={A.recFocus}>C$ <Typed text="1.000" placeholder="0,00" style={A.recType} phStyle={A.recPh} /></span>
-              <p className="pos-vuelto"><span>Vuelto</span><b className="adm-stack"><span style={A.vuelto0}>C$0,00</span><span style={A.vuelto1}>C$345,00</span></b></p>
-            </div>
-            <p className="pos-split">Pagar por partes (varios métodos)</p>
-            <span className="pos-confirm" data-tap="confirm" style={A.confirmPress}>
-              <span className="adm-stack"><span style={A.confirmTxt}>Confirmar cobro</span><span style={A.confirmLoad}>Cobrando…</span></span>
-            </span>
-          </div>
-          <div className="adm-dialog pos-done" style={A.done}>
-            <span className="pos-check" style={A.check}><Check size={22} strokeWidth={3} /></span>
-            <b>Venta cobrada</b>
-            <div className="pos-receipt">
-              <p className="pos-receipt-title"><FileText size={10} /> Comprobante</p>
-              <p><span>Ranch Life (12) x2</span><span>C$430,00</span></p>
-              <p><span>Cuerno Bravo (12) x1</span><span>C$225,00</span></p>
-              <p className="is-total"><span>Total</span><span>C$655,00</span></p>
-              <p><span>Efectivo</span><span>C$1.000,00</span></p>
-              <p><span>Vuelto</span><span>C$345,00</span></p>
-            </div>
-            <div className="pos-done-btns">
-              <span className="pos-btn is-ghost"><Printer size={10} /> Imprimir recibo</span>
-              <span className="pos-btn is-wa"><MessageCircle size={10} /> Enviar por WhatsApp</span>
-            </div>
-            <span className="pos-confirm" data-tap="nueva" style={A.nuevaPress}>Nueva venta</span>
+      {/* Venta cobrada (estructura y estilos de venta.html / venta.css) */}
+      <div className="adm-layer-real pos-ok" style={A.ok}>
+        <div className="pos-ok-card" style={A.okCard}>
+          <span className="pos-ok-check" style={A.check}><CircleCheckBig size={40} strokeWidth={2} /></span>
+          <h3>Venta cobrada</h3>
+          <p className="pos-ok-total">C$655,00</p>
+          <p className="pos-ok-num">Comprobante #128</p>
+          <p className="pos-ok-change"><span>Vuelto</span><strong>C$345,00</strong></p>
+          <div className="pos-ok-actions">
+            <span className="pos-btn is-outline"><Printer size={16} /> Imprimir recibo</span>
+            <span className="pos-btn is-outline"><MessageCircle size={16} /> Enviar por WhatsApp</span>
+            <span className="pos-btn is-blue" data-tap="nueva" style={A.nuevaPress}>Nueva venta</span>
           </div>
         </div>
       </div>
     </div>
 
+    <Sonner text="Ranch Life (12) agregado" style={A.toast1} />
+    <Sonner text="Cuerno Bravo (12) agregado" style={A.toast3} />
     <SceneCursor taps={[
-      { t: T.search, at: "[data-tap=search]", dx: -60 },
-      { t: T.ranch, at: "[data-tap=ranch]" },
-      { t: T.cuerno, at: "[data-tap=cuerno]" },
-      { t: T.plus, at: "[data-tap=plus]" },
-      { t: T.cobrar, at: "[data-tap=cobrar]" },
-      { t: T.efectivo, at: "[data-tap=efectivo]" },
-      { t: T.recibido, at: "[data-tap=recibido]", dx: -40 },
-      { t: T.confirm, at: "[data-tap=confirm]" },
+      { t: T.search, at: ".pos-empty [data-a=search]", dx: -120 },
+      { t: T.ranch, at: ".pos-add [data-a=pc1]" },
+      { t: T.ranch2, at: ".pos-add [data-a=pc1]" },
+      { t: T.cuerno, at: ".pos-add [data-a=pc3]" },
+      { t: T.close, at: ".pos-add [data-a=close]" },
+      { t: T.cobrar, at: ".pos-cart [data-a=cobrar]" },
+      { t: T.cash, at: ".pos-pay [data-a=cash]", dx: -120 },
+      { t: T.confirm, at: ".pos-pay [data-a=confirm]" },
       { t: T.nueva, at: "[data-tap=nueva]" },
     ]} />
     <Veil />
-  </div>
+  </AdminFrame>
 );
