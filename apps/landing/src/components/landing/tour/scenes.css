@@ -93,7 +93,7 @@
 .edt-top { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; background: white; border-bottom: 1px solid #eceef2; }
 .edt-top b { display: block; font-size: 12px; } .edt-top small { display: block; font-size: 8.5px; color: #6b7280; }
 .edt-ml { margin-left: auto; }
-.edt-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 148px 1fr 318px; }
+.edt-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 148px 1fr 330px; }
 .edt-nav { position: relative; padding: 10px 8px; background: white; border-right: 1px solid #eceef2; }
 .edt-nav p { margin: 9px 6px 3px; font-size: 7.5px; letter-spacing: .06em; text-transform: uppercase; color: #9ca3af; font-weight: 600; }
 .edt-nav a { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 6px; font-size: 10.5px; color: #1f2937; }
@@ -122,14 +122,14 @@
 .edt-bgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .edt-bgs span { padding: 4px; border: 1px solid #e5e7eb; border-radius: 7px; font-size: 8.5px; text-align: center; color: #374151; }
 .edt-bgs i { display: block; height: 26px; margin-bottom: 3px; border-radius: 5px; border: 1px solid #f1f2f5; }
-.edt-preview { display: flex; flex-direction: column; align-items: center; padding-top: 10px; border-left: 1px solid #eceef2; }
+.edt-preview { display: flex; flex-direction: column; align-items: center; padding-top: 6px; border-left: 1px solid #eceef2; }
 .edt-seg { display: flex; padding: 2px; border: 1px solid #e5e7eb; border-radius: 8px; background: white; font-size: 9.5px; }
 .edt-seg span { display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; color: #6b7280; } .edt-seg .is-on { background: #f1f2f5; color: #111; font-weight: 600; }
-.edt-device { display: flex; align-items: center; gap: 4px; margin: 6px 0 8px; padding: 3px 9px; border: 1px solid #e5e7eb; border-radius: 6px; background: white; font-size: 8.5px; }
-.edt-phone { position: relative; width: 190px; height: 432px; padding: 7px; border-radius: 30px; background: #111; box-shadow: 0 20px 40px -20px #0008; }
+.edt-device { display: flex; align-items: center; gap: 4px; margin: 5px 0 6px; padding: 3px 9px; border: 1px solid #e5e7eb; border-radius: 6px; background: white; font-size: 8.5px; }
+.edt-phone { position: relative; width: 190px; height: 432px; padding: 7px; border-radius: 30px; background: #111; box-shadow: 0 20px 40px -20px #0008; transform: scale(1.12); transform-origin: 50% 0; }
 .edt-screen { height: 100%; overflow: hidden; border-radius: 24px; background: white; }
 .edt-island { position: absolute; left: 50%; top: 13px; width: 52px; height: 14px; margin-left: -26px; border-radius: 99px; background: #111; }
-.edt-store { min-height: 560px; padding-bottom: 10px; font-size: 7px; text-align: center; }
+.edt-store { width: 176px; min-height: 560px; padding-bottom: 10px; font-size: 7px; text-align: center; }
 .edt-store-banner { position: relative; } .edt-store-banner img { width: 100%; height: 74px; object-fit: cover; }
 .edt-store-acts { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 3px; } .edt-store-acts i { display: grid; place-items: center; width: 13px; height: 13px; border-radius: 99px; background: white; color: #111; }
 .edt-store-logo { width: 40px; height: 40px; margin: -20px auto 3px; border-radius: 99px; border: 2px solid white; background: white; object-fit: contain; position: relative; }
@@ -138,7 +138,7 @@
 .edt-store-cats { display: flex; align-items: center; gap: 4px; margin: 8px 6px 7px; overflow: hidden; }
 .edt-store-cats span { flex: none; padding: 2px 6px; border: 1px solid; font-size: 6.2px; white-space: nowrap; }
 .edt-store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 0 6px; text-align: left; }
-.edt-store-card { padding: 4px; border: 1px solid; overflow: hidden; }
+.edt-store-card { min-width: 0; padding: 4px; border: 1px solid; overflow: hidden; }
 .edt-store-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
 .edt-store-pname { margin-top: 3px; font-size: 6.8px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .edt-store-price { font-size: 7px; font-weight: 700; }
