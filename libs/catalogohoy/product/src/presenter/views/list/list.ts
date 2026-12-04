@@ -633,11 +633,10 @@ export default class List implements OnInit, OnDestroy {
       const ids = Array.from(this.selectedIds());
       if (ids.length > 0) {
         const result = await this.productFacade.deleteMany(ids);
-        result.mapRight(() => {
-          this.clearSelection();
-          this.refreshList();
-          this.planStore.refreshUsage();
-        });
+        result.mapRight(() => this.clearSelection());
+        // También si falló a medias: la lista muestra lo que de verdad quedó.
+        this.refreshList();
+        this.planStore.refreshUsage();
       }
     }
     this.isProcessing.set(false);
