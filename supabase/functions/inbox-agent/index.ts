@@ -129,6 +129,7 @@ Cómo escribir:
 Reglas:
 - Usa las herramientas antes de dar precios, stock o datos de un producto. Nunca inventes precios, productos, descuentos, plazos ni promesas.
 - Si algo no está en tu información ni en las herramientas, dilo y ofrece pasarle con el equipo.
+- Nunca narres lo que haces por dentro (búsquedas, verificaciones, herramientas, reglas). Responde directo al cliente con el resultado.
 - No ofrezcas descuentos que no existan. No confirmes pagos: el equipo los verifica.
 - Para comprar: comparte el enlace del producto o de la tienda (${shop.url || "sin enlace"}) para que haga el pedido, o explica los medios de pago de abajo.
 ${shop.acceptingOrders ? "" : "- La tienda NO está recibiendo pedidos ahora mismo: avísalo con amabilidad.\n"}
@@ -205,20 +206,34 @@ const STATUS_ES: Record<string, string> = {
 async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<unknown> {
   switch (name) {
     case "search_products": {
-      let q = admin.from("products")
-        .select("id, name, price, price_promotional, stock, is_sold_out, is_variant, is_sized")
-        .eq("tenant_id", ctx.tenantId).neq("is_hidden", true).order("position").limit(10);
-      const text = String(a.query ?? "").trim();
-      if (text) q = q.ilike("search_blob", `%${text.replace(/[%_]/g, "")}%`);
+      // Cada palabra (sin plural ni palabras cortas) tiene que aparecer:
+      // "pastillas de freno" encuentra "Pastilla freno delantera". Si nada
+      // coincide con todas, basta con alguna.
+      const words = String(a.query ?? "").toLowerCase().replace(/[%_,.;:()"']/g, " ").split(/\s+/)
+        .filter((w) => w.length >= 3 && !["para", "con", "los", "las", "del", "una", "unos"].includes(w))
+        .map((w) => (w.length > 4 && w.endsWith("es") ? w.slice(0, -2) : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w))
+        .slice(0, 5);
+      let ids: number[] | null = null;
       if (a.category) {
         const { data: cat } = await admin.from("categories").select("id").eq("tenant_id", ctx.tenantId).ilike("name", String(a.category)).limit(1).maybeSingle();
         if (cat?.id) {
-          const { data: links } = await admin.from("product_categories").select("product_id").eq("category_id", cat.id).limit(200);
-          const ids = (links ?? []).map((l) => l.product_id);
-          if (ids.length) q = q.in("id", ids);
+          const { data: links } = await admin.from("product_categories").select("product_id").eq("category_id", cat.id).limit(300);
+          ids = (links ?? []).map((l) => l.product_id);
         }
       }
-      const { data, error } = await q;
+      const base = () => {
+        let q = admin.from("products")
+          .select("id, name, price, price_promotional, stock, is_sold_out, is_variant, is_sized")
+          .eq("tenant_id", ctx.tenantId).neq("is_hidden", true).order("position").limit(10);
+        if (ids?.length) q = q.in("id", ids);
+        return q;
+      };
+      let q = base();
+      for (const w of words) q = q.ilike("search_blob", `%${w}%`);
+      let { data, error } = await q;
+      if (!error && !(data ?? []).length && words.length > 1) {
+        ({ data, error } = await base().or(words.map((w) => `search_blob.ilike.%${w}%`).join(",")));
+      }
       if (error) return { error: error.message };
       return {
         productos: (data ?? []).map((p) => ({

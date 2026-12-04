@@ -100,6 +100,7 @@
           <ui-icon name="chevron-down" size="16" styleClass="ml-auto text-grey-400" />
         </button>
         @if (traitMenuOpen() && availableTraits().length) {
+        <div class="fixed inset-0 z-10" (click)="traitMenuOpen.set(false)"></div>
         <div class="absolute z-20 mt-1 w-full rounded-lg border border-grey-100 bg-white shadow-lg py-1 max-h-60 overflow-y-auto">
           @for (t of availableTraits(); track t) {
           <button type="button" (click)="addTrait(t)" class="w-full text-left px-3 py-2 text-sm text-grey-700 hover:bg-grey-25">{{ t | transloco }}</button>
@@ -386,7 +387,7 @@
 
 <!-- Panel lateral: Agregar información -->
 @if (drawer() !== 'closed') {
-<div class="fixed inset-0 z-50 flex justify-end">
+<div class="fixed inset-0 z-[60] flex justify-end">
   <div class="absolute inset-0 bg-black/40" (click)="closeDrawer()"></div>
   <aside class="relative w-full max-w-md h-full bg-white shadow-xl flex flex-col" data-testid="knowledge-drawer">
     <div class="px-5 pt-5 pb-3 flex flex-col gap-3 border-b border-grey-50">
@@ -433,7 +434,7 @@
 
 <!-- Diálogo: detalle del escenario -->
 @if (hEditing(); as h) {
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+<div class="fixed inset-0 z-[60] flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-black/40" (click)="hEditing.set(null)"></div>
   <div class="relative w-full max-w-lg rounded-2xl bg-white shadow-xl p-5 flex flex-col gap-4" data-testid="handoff-dialog">
     <div class="flex items-center justify-between">
