@@ -223,7 +223,12 @@ const FeatureShowcase = () => {
 
   return (
     <div className="feature-showcase">
-      <div ref={tabsRef} className="relative -mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-auto md:max-w-4xl md:flex-wrap md:justify-center md:overflow-visible" role="tablist" aria-label="Funciones de CatalogoHoy">
+      <div className="mx-auto flex min-h-[12.5rem] max-w-xl flex-col justify-end text-center md:block md:min-h-0" aria-live="polite">
+        <h3 className="font-display text-2xl font-bold tracking-tight md:text-3xl">{slide.title}</h3>
+        <p className="mt-2 text-muted-foreground md:text-lg">{slide.description}</p>
+      </div>
+
+      <div ref={tabsRef} className="relative -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-auto md:max-w-4xl md:flex-wrap md:justify-center md:overflow-visible" role="tablist" aria-label="Funciones de CatalogoHoy">
         {slides.map((s, i) => (
           <button key={s.id} type="button" role="tab" aria-selected={i === index} onClick={() => go(i)}
             className={`inline-flex flex-none items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${i === index ? "border-foreground bg-foreground text-white" : "border-border bg-white text-foreground/75 hover:bg-muted"}`}>
@@ -232,12 +237,7 @@ const FeatureShowcase = () => {
         ))}
       </div>
 
-      <div className="mx-auto max-w-xl text-center" aria-live="polite">
-        <h3 className="font-display text-2xl font-bold tracking-tight md:text-3xl">{slide.title}</h3>
-        <p className="mt-2 text-muted-foreground md:text-lg">{slide.description}</p>
-      </div>
-
-      <div className="relative mt-8 flex items-center justify-center gap-3">
+      <div className="relative mt-6 flex items-center justify-center gap-3">
         <button type="button" onClick={() => go(index - 1)} aria-label="Función anterior" className="hidden h-11 w-11 flex-none items-center justify-center rounded-full border border-border bg-white shadow-sm hover:bg-muted md:flex"><ChevronLeft className="h-5 w-5" /></button>
         <div ref={stageRef} key={`${slide.id}-${slide.kind}`} className={`tour-stage flex min-w-0 flex-1 justify-center ${slide.kind === "desktop" ? "is-desktop" : ""}`}>
           {slide.kind === "desktop" ? <Scaled>{slide.scene}</Scaled> : slide.scene}

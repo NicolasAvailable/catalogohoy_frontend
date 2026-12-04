@@ -31,7 +31,7 @@ const Navbar = () => {
         {/* Logo */}
         <a href="/" className="flex items-center" aria-label="CatalogoHoy — Inicio">
           <img src={logo} alt="" className="h-11 w-11" aria-hidden="true" />
-          <span className="font-display font-bold text-xl text-foreground">
+          <span className="nav-brand font-display font-bold text-xl text-foreground">
             CatalogoHoy
           </span>
         </a>
@@ -61,7 +61,15 @@ const Navbar = () => {
           </a>
         </div>
 
-        {/* Mobile hamburger button */}
+        {/* Móvil: al hacer scroll se oculta el nombre y aparece "Comenzar gratis" junto al menú */}
+        <div className="lg:hidden flex items-center gap-1.5">
+        <a
+          href="https://auth.catalogohoy.com/signup" target="_blank" rel="noopener noreferrer"
+          className="nav-cta inline-flex items-center justify-center rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-semibold text-primary-foreground shadow-sm shadow-primary/25"
+          tabIndex={compact ? 0 : -1}
+        >
+          Comenzar gratis
+        </a>
         <button
           className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg text-foreground hover:bg-muted transition-colors"
           onClick={() => setIsOpen(!isOpen)}
@@ -70,6 +78,7 @@ const Navbar = () => {
         >
           {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
+        </div>
       </nav>
 
       {/* Mobile menu */}

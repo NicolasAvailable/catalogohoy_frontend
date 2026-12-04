@@ -1,13 +1,8 @@
-import { useFeaturedCatalogs } from "@/lib/featured-catalogs";
 import { ArrowRight, Play } from "lucide-react";
 
 function BusinessProof() {
-  const { data: stores } = useFeaturedCatalogs();
   return (
     <div className="business-proof">
-      <div className="proof-logos" aria-hidden="true">
-        {stores?.slice(0, 4).map(store => <img key={store.slug} src={`/brands/${store.slug}.webp`} alt="" width="32" height="32" />)}
-      </div>
       <p>Más de <strong>5.000 negocios</strong> ya usan CatalogoHoy</p>
     </div>
   );
