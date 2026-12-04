@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { uploadToS3 } from "../_shared/s3.ts";
 import { type Ctx, type Link, runTool, TOOLS } from "../_shared/catalog-tools.ts";
+import { CHAT_TOOLS, runChatTool } from "./chat-tools.ts";
 import { DOCS_MD } from "./docs.ts";
 
 // =============================================================================
@@ -17,6 +18,7 @@ import { DOCS_MD } from "./docs.ts";
 //   GET  /v1/tools              → herramientas permitidas (JSON Schema)
 //   POST /v1/tools/{name}       → ejecuta una herramienta (body = argumentos)
 //   GET  /v1/products[/{id}] · /v1/orders[/{id}] · /v1/categories · /v1/customers · /v1/store
+//   GET  /v1/chats · /v1/chats/{id}/messages   (solo lectura, scope chats:read)
 //   POST /mcp                   → servidor MCP (JSON-RPC 2.0, Streamable HTTP sin SSE)
 //
 // Seguridad:
@@ -72,6 +74,8 @@ const TOOL_SCOPES: Record<string, string> = {
   manage_order_status: "orders:write",
   delete_order: "orders:write",
   list_customers: "customers:read",
+  list_chats: "chats:read",
+  get_chat_messages: "chats:read",
   get_store_settings: "settings:read",
   get_exchange_rate: "settings:read",
   update_store_settings: "settings:write",
@@ -120,7 +124,7 @@ const DESCRIPTION_OVERRIDES: Record<string, string> = {
 type Schema = Record<string, any>;
 interface ApiTool { name: string; description: string; inputSchema: Schema; scope: string }
 
-const API_TOOLS: ApiTool[] = TOOLS.filter((t) => TOOL_SCOPES[t.name]).map((t) => {
+const API_TOOLS: ApiTool[] = [...TOOLS, ...CHAT_TOOLS].filter((t) => TOOL_SCOPES[t.name]).map((t) => {
   const schema: Schema = structuredClone(t.input_schema);
   const props: Schema = schema.properties ?? {};
   for (const k of ["photo_numbers", "use_pending_photos", "add_pending_photos", "attach_pending_photos",
@@ -328,6 +332,19 @@ async function callTool(auth: Auth, name: string, input: Record<string, any>): P
   } catch (e) {
     return { ok: false, status: 400, code: "invalid_file", message: e instanceof Error ? e.message : String(e) };
   }
+  // Chats: solo lectura, propias de la API (el bot de WhatsApp no las tiene).
+  if (tool.scope === "chats:read") {
+    try {
+      const out = await runChatTool(admin, auth.token.tenant_id, name, input ?? {});
+      if (out && typeof out === "object" && "error" in out && Object.keys(out).length === 1) {
+        return { ok: false, status: 422, code: "tool_error", message: String((out as { error: unknown }).error) };
+      }
+      return { ok: true, result: out };
+    } catch (e) {
+      console.error("[public-api] tool", name, e instanceof Error ? e.message : String(e));
+      return { ok: false, status: 500, code: "internal_error", message: "Error interno ejecutando la herramienta." };
+    }
+  }
   const link: Link = {
     id: 0,
     tenant_id: auth.token.tenant_id,
@@ -366,7 +383,8 @@ async function handleRpc(auth: Auth, req: Request, msg: Rpc, started: number): P
         serverInfo: { name: "catalogohoy", title: "CatalogoHoy", version: API_VERSION },
         instructions:
           `Gestionas la tienda "${auth.storeName}" en CatalogoHoy (${auth.shopUrl}). Precios en USD salvo que se indique. ` +
-          "Usa list_* para buscar ids antes de editar. Pide confirmación al usuario antes de borrar.",
+          "Usa list_* para buscar ids antes de editar. Pide confirmación al usuario antes de borrar. " +
+          "Los chats (list_chats, get_chat_messages) son solo lectura: no hay forma de enviar mensajes a clientes desde aquí.",
       });
     case "ping":
       return reply({});
@@ -430,6 +448,8 @@ const REST_ROUTES: { re: RegExp; tool: string; idKey?: string; numeric?: boolean
   { re: /^\/v1\/orders\/([\w-]+)$/, tool: "get_order", idKey: "order_number", numeric: true },
   { re: /^\/v1\/categories\/?$/, tool: "list_categories" },
   { re: /^\/v1\/customers\/?$/, tool: "list_customers" },
+  { re: /^\/v1\/chats\/?$/, tool: "list_chats" },
+  { re: /^\/v1\/chats\/(\d+)\/messages$/, tool: "get_chat_messages", idKey: "chat_id", numeric: true },
   { re: /^\/v1\/store\/?$/, tool: "get_store_settings" },
 ];
 
