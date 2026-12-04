@@ -113,8 +113,14 @@ export class InputNumberComponent implements OnInit {
   public onFocus(event: Event) {
     if (!this.selectOnFocus()) return;
     const el = event.target as HTMLInputElement | null;
-    // Tras el foco PrimeNG reposiciona el cursor; seleccionamos después.
-    setTimeout(() => el?.select());
+    if (!el) return;
+    el.select();
+    // Tras el foco PrimeNG reposiciona el cursor; volvemos a seleccionar después,
+    // salvo que el usuario ya haya empezado a escribir.
+    const atFocus = el.value;
+    setTimeout(() => {
+      if (el.value === atFocus) el.select();
+    });
   }
 
   public change(value: number) {

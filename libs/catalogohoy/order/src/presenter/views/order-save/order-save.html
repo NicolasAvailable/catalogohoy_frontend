@@ -785,6 +785,31 @@
                       [selectOnFocus]="true"
                     />
                   </div>
+                  <div class="flex flex-col gap-1">
+                    <div class="flex items-center gap-2">
+                      <label
+                        class="text-sm text-grey-400"
+                        [attr.for]="'custom-cost-' + $index"
+                        >{{ 'Costo de producción' | transloco }}</label
+                      >
+                      <span class="text-xs text-grey-300">{{ '(Opcional)' | transloco }}</span>
+                    </div>
+                    <ui-input-number
+                      [ngModel]="product.productionCost ?? null"
+                      (ngModelChange)="onCustomCostChange($index, $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      [min]="0"
+                      mode="decimal"
+                      [prefix]="cs() + ' '"
+                      [minFractionDigits]="2"
+                      [maxFractionDigits]="2"
+                      [showButtons]="false"
+                      [placeholder]="cs() + ' 0,00'"
+                      [inputId]="'custom-cost-' + $index"
+                      [selectOnFocus]="true"
+                    />
+                    <span class="text-xs text-grey-300">{{ 'Por unidad. Se descuenta para calcular tu ganancia; el cliente no lo ve.' | transloco }}</span>
+                  </div>
                 </div>
                 }
                 <div class="flex items-center sm:items-stretch sm:flex-col gap-4 sm:gap-1">

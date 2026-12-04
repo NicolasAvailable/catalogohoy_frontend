@@ -116,6 +116,13 @@ export class OrderMapper {
               quantity: Number(a.quantity) || 1,
             }))
           : null,
+      // Línea manual ("Producto adicional"): se marca y lleva su propio costo
+      // de producción por unidad (la ganancia lo descuenta).
+      ...(i.isCustom || i.productId === '__custom__' ? { isCustom: true } : {}),
+      ...(i.description ? { description: i.description } : {}),
+      ...(i.productionCost != null && Number.isFinite(Number(i.productionCost))
+        ? { productionCost: Number(i.productionCost) }
+        : {}),
     };
   }
 
