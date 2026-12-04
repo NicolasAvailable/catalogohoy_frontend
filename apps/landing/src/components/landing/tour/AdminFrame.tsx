@@ -32,6 +32,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Anim } from "./timeline";
 import "./admin-tour.css";
 import "./scenes.css";
+import * as frame from "./snaps/frame";
 
 // ─── Marco del panel de administración ───────────────────────────────────────
 // Ventana de navegador + barra lateral y barra superior del panel real
@@ -46,73 +47,36 @@ export type SideKey =
   | "inicio" | "productos" | "categorias" | "ordenes" | "asistente" | "clientes" | "analiticas" | "reportes"
   | "gastos" | "vendedores" | "tasas" | "equipo" | "referidos" | "catalogo" | "editar" | "pos" | "meta" | "chat";
 
-const NEW = <span className="adm-new">Nuevo</span>;
 
-const side: { k?: SideKey; label: string; icon?: ReactNode; sub?: boolean; badge?: ReactNode; section?: boolean; caret?: boolean }[] = [
-  { k: "inicio", label: "Inicio", icon: <Home size={13} /> },
-  { label: "Gestión", section: true },
-  { label: "Productos", icon: <Tag size={13} />, caret: true },
-  { k: "productos", label: "Listado de productos", sub: true },
-  { k: "categorias", label: "Categorías", sub: true },
-  { k: "ordenes", label: "Ordenes", icon: <ClipboardList size={13} />, badge: <span className="adm-count">51</span> },
-  { k: "asistente", label: "Asistente WhatsApp", icon: <MessageCircle size={13} />, badge: <span className="adm-beta">Beta</span> },
-  { k: "clientes", label: "Clientes", icon: <SquareUser size={13} /> },
-  { k: "analiticas", label: "Analíticas", icon: <BarChart3 size={13} /> },
-  { k: "reportes", label: "Reportes", icon: <FileText size={13} /> },
-  { k: "gastos", label: "Gastos y facturas", icon: <Receipt size={13} />, badge: NEW },
-  { k: "vendedores", label: "Vendedores", icon: <Handshake size={13} />, badge: NEW },
-  { k: "tasas", label: "Tasas del día", icon: <DollarSign size={13} /> },
-  { k: "equipo", label: "Equipo", icon: <Users size={13} /> },
-  { k: "referidos", label: "Referidos", icon: <Gift size={13} />, badge: NEW },
-  { label: "Canales de venta", section: true },
-  { k: "catalogo", label: "Mi catálogo", icon: <Store size={13} />, caret: true },
-  { label: "Ver mi catálogo", sub: true, badge: <ExternalLink size={10} className="ml-auto" /> },
-  { k: "editar", label: "Editar", sub: true },
-  { k: "pos", label: "Punto de venta", icon: <ShoppingCart size={13} />, badge: NEW },
-  { k: "meta", label: "Instagram y Facebook", icon: <Instagram size={13} />, badge: NEW },
-  { k: "chat", label: "Chat", icon: <MessagesSquare size={13} />, badge: <span className="adm-count">99+</span> },
-];
 
-export const AdminFrame = ({ active, url, children, sideScroll = 0, style }: { active: SideKey; url: string; children: ReactNode; sideScroll?: number; style?: CSSProperties }) => (
+/** Pinta una captura del panel real (html + css generados en snaps/). */
+export const Snap = ({ html, className = "", style }: { html: string; className?: string; style?: CSSProperties }) => (
+  <div className={`snap ${className}`} style={style} dangerouslySetInnerHTML={{ __html: html }} />
+);
+
+/**
+ * La ventana mide 960×628: 28 px de barra del navegador y 600 px de panel,
+ * que es el panel real de 1280×800 a escala 0,75. La barra lateral y la
+ * superior son capturas del panel real. Con `real`, el contenido de la
+ * escena también va en píxeles reales (1046×748); sin él, en la escala
+ * reducida de las escenas anteriores (784×561).
+ */
+export const AdminFrame = ({ active, url, children, sideScroll = 0, style, real = false, bare = false }: {
+  active: SideKey; url: string; children: ReactNode; sideScroll?: number; style?: CSSProperties; real?: boolean; bare?: boolean;
+}) => (
   <div className="adm-window" aria-hidden="true" style={style}>
     <div className="adm-chrome">
       <span className="adm-dots"><i /><i /><i /></span>
       <span className="adm-url">{DOMAIN}{url}</span>
     </div>
     <div className="adm-app">
-      <aside className="adm-side">
-        <div className="adm-brand">
-          <img src="/tour/cds/logo.webp" alt="" width={28} height={28} />
-          <span><b>{STORE}</b><small>{DOMAIN}</small></span>
-          <PanelLeft size={12} className="adm-brand-toggle" />
-        </div>
-        <nav className="adm-side-list">
-          <div style={{ transform: `translateY(${-sideScroll}px)` }}>
-            {side.map(item => item.section
-              ? <p key={item.label}>{item.label}</p>
-              : (
-                <a key={item.label} className={`${item.sub ? "adm-sub" : ""} ${item.k === active ? "is-active" : ""}`}>
-                  {item.icon}{item.label}{item.badge}{item.caret && <ChevronDown size={11} className="ml-auto" />}
-                </a>
-              ))}
-          </div>
-        </nav>
-        <span className="adm-logout"><LogOut size={12} /> Cerrar sesión</span>
-      </aside>
-      <div className="adm-main">
-        <header className="adm-top">
-          <span className="adm-logo"><ShoppingBag size={16} /> CatalogoHoy</span>
-          <span className="adm-top-right">
-            <Share2 size={12} /><QrCode size={12} />
-            <span className="adm-pill is-violet"><Sparkles size={10} /> 240 créditos</span>
-            <span className="adm-pill is-plan"><Crown size={10} /> Avanzado</span>
-            <HelpCircle size={12} />
-            <span className="adm-lang">ES <ChevronDown size={9} /></span>
-            <span className="adm-avatar">D</span> Daniel Soto
-          </span>
-        </header>
-        <div className="adm-body">{children}</div>
+      <style>{frame.css}{`.adm-real li[data-k="${active}"]{background-color:${frame.activeBg}}.adm-real [data-side-list]>li{transform:translateY(-${sideScroll / 0.75}px)}`}</style>
+      <div className="adm-real">
+        {!bare && <Snap html={frame.side} className="adm-real-side" />}
+        {!bare && <Snap html={frame.nav} className="adm-real-nav" />}
+        {real && <div className={bare ? "adm-real-full" : "adm-real-body"}>{children}</div>}
       </div>
+      {!real && <div className="adm-body">{children}</div>}
     </div>
   </div>
 );

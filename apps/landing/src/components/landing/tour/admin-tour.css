@@ -15,7 +15,14 @@
 .adm-chrome { display: flex; align-items: center; gap: 14px; height: 28px; padding: 0 12px; background: #f1f2f5; border-bottom: 1px solid #e4e6eb; }
 .adm-dots { display: flex; gap: 6px; } .adm-dots i { width: 10px; height: 10px; border-radius: 99px; background: #ff5f57; } .adm-dots i:nth-child(2) { background: #febc2e; } .adm-dots i:nth-child(3) { background: #28c840; }
 .adm-url { flex: 0 1 420px; margin: 0 auto; padding: 3px 12px; border-radius: 6px; background: white; color: #6b7280; font-size: 10.5px; text-align: center; transform: translateX(-30px); }
-.adm-app { display: flex; height: 600px; }
+.adm-app { position: relative; height: 600px; background: white; }
+.adm-real { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform: scale(.75); transform-origin: 0 0; font: 400 13px/1.5 "Inter var", Inter, ui-sans-serif, system-ui, sans-serif; color: #000; }
+.adm-real-side { position: absolute; left: 0; top: 0; width: 234px; height: 800px; }
+.adm-real-nav { position: absolute; left: 234px; top: 0; width: 1046px; height: 52px; }
+.adm-real-body { position: absolute; left: 234px; top: 52px; width: 1046px; height: 748px; overflow: hidden; }
+.adm-real-full { position: absolute; inset: 0; overflow: hidden; }
+.snap * { margin: 0; padding: 0; border: 0 solid; box-sizing: border-box; }
+.snap img, .snap svg { max-width: none; }
 .adm-side { flex: none; width: 188px; padding: 10px 8px 8px; border-right: 1px solid #eceef2; display: flex; flex-direction: column; background: white; }
 .adm-brand { display: flex; align-items: center; gap: 7px; padding: 0 4px 8px; }
 .adm-brand img { width: 28px; height: 28px; border-radius: 7px; object-fit: contain; border: 1px solid #eee; }
@@ -40,7 +47,7 @@
 .adm-pill.is-plan { border: 1px solid #e9ddff; background: #faf7ff; color: #7c3aed; }
 .adm-lang { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; }
 .adm-avatar { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 99px; background: #c7d2fe; color: #3730a3; font-size: 9px; }
-.adm-body { position: relative; flex: 1; overflow: hidden; }
+.adm-body { position: absolute; left: 175.5px; top: 39px; right: 0; bottom: 0; overflow: hidden; background: #fafafa; }
 .adm-layer { position: absolute; inset: 0; padding: 18px 24px; animation: var(--adm-dur) ease-out infinite; }
 .adm-swap { display: inline-grid; } .adm-swap > * { grid-area: 1 / 1; }
 

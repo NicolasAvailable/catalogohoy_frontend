@@ -1,7 +1,7 @@
 import { BarChart3, ChevronLeft, ChevronRight, ClipboardList, FileText, Handshake, Instagram, MessagesSquare, Package, Palette, ShoppingCart, Store, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { OrderScene, ORDER_MS, orderSteps, StepChips } from "./ProductTour";
-import { OrdersScene } from "./tour/AdminScenes";
+import { OrdersScene, ORDERS_MS, ordersSteps } from "./tour/scenes/Orders";
 import { InventoryScene, INVENTORY_MS, inventorySteps } from "./tour/scenes/Inventory";
 import { EditorScene, EDITOR_MS, editorSteps } from "./tour/scenes/Editor";
 import { PosScene, POS_MS, posSteps } from "./tour/scenes/Pos";
@@ -61,14 +61,9 @@ const slides: Slide[] = [
     tab: "Órdenes",
     icon: ClipboardList,
     title: "Cada pedido, ordenado y a la vista",
-    description: "Los pedidos del catálogo llegan solos a tu panel. Revisa el detalle y muévelos por estado en el tablero.",
-    durationMs: ADMIN_MS,
-    steps: [
-      { id: "nueva", label: "Nueva orden", from: 0 },
-      { id: "detalle", label: "Detalle", from: 15 },
-      { id: "tablero", label: "Mover en el tablero", from: 45 },
-      { id: "completada", label: "Completada", from: 64 },
-    ],
+    description: "Los pedidos del catálogo llegan solos a tu panel. Míralos en lista o en tablero y muévelos de estado arrastrándolos.",
+    durationMs: ORDERS_MS,
+    steps: ordersSteps,
     scene: <OrdersScene />,
     kind: "desktop",
   },

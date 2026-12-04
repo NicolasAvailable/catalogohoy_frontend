@@ -13,6 +13,10 @@ export type Anim = CSSProperties;
 /** Combina varias animaciones en un mismo elemento. */
 export const anims = (...xs: Anim[]): Anim => ({ animation: xs.map(x => x.animation).filter(Boolean).join(", ") });
 
+/** Reglas CSS que animan los ganchos data-a="..." de una captura del panel. */
+export const hooks = (scope: string, map: Record<string, Anim>) =>
+  Object.entries(map).map(([k, v]) => `${scope} [data-a="${k}"]{animation:${v.animation}}`).join("");
+
 export function timeline(prefix: string) {
   const rules: string[] = [];
   let i = 0;
