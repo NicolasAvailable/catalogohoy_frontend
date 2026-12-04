@@ -17,7 +17,8 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useSceneSteps, type SceneStep } from "./tour/useSceneSteps";
 import "./product-tour.css";
 
 // ─── Tour animado del producto ───────────────────────────────────────────────
@@ -221,29 +222,7 @@ const OrderScene = () => (
 );
 
 const ProductTour = () => {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-
-  const animations = useCallback(() => stageRef.current?.getAnimations({ subtree: true }) ?? [], []);
-
-  // Lee el tiempo de la animación para saber en qué vista va el recorrido.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const anim = animations()[0];
-      if (!anim || anim.currentTime == null) return;
-      const pct = ((Number(anim.currentTime) % TOUR_MS) / TOUR_MS) * 100;
-      let idx = 0;
-      steps.forEach((s, i) => { if (pct >= s.from) idx = i; });
-      setActive(prev => (prev === idx ? prev : idx));
-    }, 150);
-    return () => window.clearInterval(id);
-  }, [animations]);
-
-  const jumpTo = (i: number) => {
-    const ms = (steps[i].from / 100) * TOUR_MS + (i === 0 ? 0 : 400);
-    animations().forEach(a => { a.currentTime = ms; });
-    setActive(i);
-  };
+  const { stageRef, active, jumpTo } = useSceneSteps(steps, TOUR_MS);
 
   return (
     <section className="tour-section" aria-labelledby="tour-title">
@@ -251,15 +230,20 @@ const ProductTour = () => {
       <div className="tour-stage" ref={stageRef}>
         <OrderScene />
       </div>
-      <div className="tour-tabs" role="tablist" aria-label="Pasos de la compra">
-        {steps.map((s, i) => (
-          <button key={s.id} type="button" role="tab" aria-selected={i === active} className="tour-tab" onClick={() => jumpTo(i)}>
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <StepChips steps={steps} active={active} onSelect={jumpTo} label="Pasos de la compra" />
     </section>
   );
 };
 
+export const StepChips = ({ steps: list, active, onSelect, label }: { steps: readonly SceneStep[]; active: number; onSelect: (i: number) => void; label: string }) => (
+  <div className="tour-tabs" role="tablist" aria-label={label}>
+    {list.map((s, i) => (
+      <button key={s.id} type="button" role="tab" aria-selected={i === active} className="tour-tab" onClick={() => onSelect(i)}>
+        {s.label}
+      </button>
+    ))}
+  </div>
+);
+
+export { OrderScene, steps as orderSteps, TOUR_MS as ORDER_MS };
 export default ProductTour;
