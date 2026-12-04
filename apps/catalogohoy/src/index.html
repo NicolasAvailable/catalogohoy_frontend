@@ -1,7 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" translate="no">
   <head>
     <meta charset="utf-8" />
+    <!-- Google Translate reemplaza los nodos de texto por <font>…</font> y Angular sigue
+         actualizando los nodos originales (ya fuera del DOM): totales y subtotales se
+         quedan congelados en pantalla (bug "Producto adicional no suma", Arriaga Cars). -->
+    <meta name="google" content="notranslate" />
     <title>CatalogoHoy — Tu catálogo digital</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
