@@ -301,3 +301,15 @@ Ojo también: `products.delete()` con RLS puede borrar 0 filas sin error; ahora 
   `translate="no"` para ver el bug).
 - `ui-input-number` tiene `[selectOnFocus]="true"` para que escribir "25" sobre "0,00" no termine
   en "2,50" (los dígitos caían en los decimales).
+
+## MCP `send_message` y mensajes "fantasma" (2026-12-05)
+
+Hasta el 2026-12-05 la edge function `mcp` (servidor MCP que usa Otto) solo enviaba de verdad por
+WhatsApp e Instagram. En TikTok y Messenger caía en "registro-directo": insertaba el mensaje en
+`chat_messages` (se veía enviado en la bandeja) y devolvía `sent: true`, pero nunca salía al cliente.
+Se reconocen por `is_mine=true`, `delivery_status IS NULL`, `wa_message_id IS NULL` y `created_at`
+con microsegundos (default `now()`). Regla: **ningún camino de envío debe guardar un mensaje propio
+si la plataforma no lo aceptó** — sin envío real, error. Ojo también: `supabase/functions/` del repo
+va por detrás de prod (p. ej. `tiktok-send`); antes de editar una función, bajar la versión
+desplegada con `get_edge_function`.
+
