@@ -163,7 +163,12 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 .catalog-nav > div { border-radius: 0 0 1.8rem 1.8rem; }
 .catalog-hero {
   color: #171b34;
-  background: white url("/hero-glow.webp") center top / max(100%, 45rem) clamp(12rem, 23vw, 21rem) no-repeat;
+  /* La imagen no termina en blanco puro: el velo la lleva a blanco antes de su borde
+     para que no se vea una línea donde acaba. Ambas capas comparten el mismo alto. */
+  --glow-height: clamp(14rem, 27vw, 27rem);
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0) 25%, rgb(255 255 255 / .2) 42%, rgb(255 255 255 / .55) 60%, rgb(255 255 255 / .85) 78%, rgb(255 255 255 / .97) 90%, white 98%) center top / 100% var(--glow-height) no-repeat,
+    white url("/hero-glow.webp") center top / max(100%, 45rem) var(--glow-height) no-repeat;
   padding: clamp(6.5rem, 11vw, 11.5rem) 1.5rem clamp(1.5rem, 2.5vw, 2.25rem);
 }
 .catalog-spread {
