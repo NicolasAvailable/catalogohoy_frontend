@@ -2,39 +2,63 @@ import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
-  effect,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { PosthogService } from '@catalogohoy/core';
 import {
-  BillingPeriod,
   CheckoutService,
   PlanStore,
+  TrialOffer,
+  TrialService,
   resolveCheckoutCurrency,
 } from '@catalogohoy/plan';
 import { findCountryByCode, TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
 import { TenantStore } from '@catalogohoy/tenant';
 import { IconComponent } from '@ui';
 
-interface TrialPlan {
-  id: 'pro' | 'avanzado';
-  name: string;
-  price: number;
-  tagline: string;
-  features: string[];
-  /** Card destacada (Pro, el plan ancla). */
-  highlighted: boolean;
-}
+/** WhatsApp de soporte de CatalogoHoy (el mismo de plan-checkout / banners). */
+const SUPPORT_WHATSAPP = '584220240947';
+
+/** Lo que incluye Avanzado, en corto (la prueba es siempre de Avanzado). */
+const AVANZADO_FEATURES = [
+  'Productos ilimitados',
+  'Punto de Venta (caja registradora)',
+  'CRM de chats: WhatsApp, Instagram y TikTok',
+  'Analíticas y reportes de ventas',
+  'Dominio personalizado',
+];
+
+type View = 'loading' | 'offer' | 'activated';
+
+/** Plataforma nativa de Capacitor (sin depender del paquete JS: la app
+ *  inyecta `window.Capacitor`). `null` en navegador. */
+const nativePlatform = (): string | null => {
+  const cap = (
+    window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string };
+    }
+  ).Capacitor;
+  return cap?.isNativePlatform?.() ? (cap.getPlatform?.() ?? 'native') : null;
+};
 
 /**
- * Pantalla de bienvenida post-registro (Opción B): apenas se registra, el
- * usuario cae en `/bienvenida` (el signup redirige acá; el login sigue a
- * `/admin`). "Probar Pro/Avanzado" crea la sesión de Stripe (con el trial de 7
- * días que la edge function aplica sola) y redirige DIRECTO al checkout de
- * Stripe para poner la tarjeta — sin pasar por la pantalla de checkout interna.
- * "Continuar con el plan gratuito" sigue al admin en plan Gratis.
+ * Bienvenida post-onboarding (CAT-226). Al cerrar el wizard el comerciante cae
+ * acá y elige entre:
+ *
+ *  1. **Activar mi prueba gratuita**: 7 días del plan Avanzado.
+ *     - Venezuela → un botón, sin tarjeta (RPC `start_self_service_trial`).
+ *     - Resto de países → pide tarjeta: checkout de Stripe del plan Avanzado
+ *       (la edge function ya aplica el trial de 7 días en la 1ª suscripción).
+ *       En la app de iOS va a `/admin/plans`, que ahí es la compra por Apple.
+ *  2. **Hablar con soporte**: abre el WhatsApp de CatalogoHoy.
+ *
+ * Quién es "Venezuela" y si el catálogo todavía puede probar lo decide el
+ * servidor (`get_my_trial_offer`). Si ya no es elegible (usó su prueba, ya
+ * tiene plan o ya pagó) se va directo al panel.
  */
 @Component({
   selector: 'app-welcome',
@@ -47,74 +71,98 @@ interface TrialPlan {
 export default class Welcome implements OnInit {
   private readonly router = inject(Router);
   private readonly planStore = inject(PlanStore);
+  private readonly trialService = inject(TrialService);
   private readonly checkout = inject(CheckoutService);
   private readonly tenantStore = inject(TenantStore);
   private readonly tenantCurrency = inject(TenantCurrencyStore);
+  private readonly posthog = inject(PosthogService);
 
-  private readonly period: BillingPeriod = 'monthly';
-
-  /** Plan cuya sesión de Stripe se está creando (deshabilita los botones). */
-  public readonly loadingPlan = signal<string | null>(null);
+  public readonly features = AVANZADO_FEATURES;
+  public readonly view = signal<View>('loading');
+  public readonly offer = signal<TrialOffer | null>(null);
+  public readonly isWorking = signal(false);
   public readonly error = signal<string | null>(null);
+  public readonly expiresAt = signal<Date | null>(null);
 
-  public readonly plans: TrialPlan[] = [
-    {
-      id: 'pro',
-      name: 'Pro',
-      price: 19.99,
-      tagline: 'Para tiendas que venden todos los días.',
-      features: [
-        'Hasta 500 productos',
-        'Analíticas del catálogo',
-        'Notificaciones de órdenes por WhatsApp',
-        '350 créditos de IA por mes',
-      ],
-      highlighted: true,
-    },
-    {
-      id: 'avanzado',
-      name: 'Avanzado',
-      price: 34.99,
-      tagline: 'Para negocios con muchos productos.',
-      features: [
-        'Productos ilimitados',
-        'Punto de Venta (caja registradora)',
-        'CRM de chats: WhatsApp, Instagram y TikTok',
-        'Dominio personalizado',
-      ],
-      highlighted: false,
-    },
-  ];
+  public readonly requiresCard = computed(() => this.offer()?.requiresCard ?? true);
+  public readonly trialDays = computed(() => this.offer()?.trialDays ?? 7);
 
-  constructor() {
-    // Si el tenant ya tiene un plan pago (no debería en un alta nueva, pero por
-    // si alguien entra a /bienvenida a mano), no le ofrecemos el trial: al admin.
-    effect(() => {
-      const plan = this.planStore.currentPlan();
-      if (plan && !plan.isFree) this.router.navigate(['/admin']);
-    });
+  private tenantId: number | null = null;
+
+  async ngOnInit(): Promise<void> {
+    const tenantId = await this.tenantStore.getTenantIdAsync();
+    if (!tenantId) return this.goToPanel();
+    this.tenantId = Number(tenantId);
+    // La moneda del checkout de Stripe sale del país del catálogo.
+    this.tenantCurrency.load(tenantId);
+
+    const result = await this.trialService.getOffer(this.tenantId);
+    result
+      .mapRight((offer) => {
+        if (!offer.eligible) {
+          this.goToPanel();
+          return;
+        }
+        this.offer.set(offer);
+        this.view.set('offer');
+        this.posthog.captureOnboarding('trial_offer_shown', {
+          requires_card: offer.requiresCard,
+          country_code: offer.countryCode,
+          platform: nativePlatform() ?? 'web',
+        });
+      })
+      // Ante un error de red no bloqueamos al usuario: sigue al panel.
+      .mapLeft(() => this.goToPanel());
   }
 
-  ngOnInit(): void {
-    this.planStore.refreshUsage();
-    // La moneda del checkout se resuelve por el país del tenant; la precargamos
-    // para armar la sesión en la moneda correcta al tocar "Probar".
-    this.tenantStore.getTenantIdAsync().then((tid) => {
-      if (tid) this.tenantCurrency.load(tid);
-    });
-  }
-
-  /** Crea la sesión de Stripe (con trial) y redirige DIRECTO a Stripe para
-   *  poner la tarjeta. La edge function aplica `trial_period_days` sola. */
-  public async startTrial(planId: 'pro' | 'avanzado'): Promise<void> {
-    if (this.loadingPlan()) return;
-    this.loadingPlan.set(planId);
+  /** "Activar mi prueba gratuita". */
+  public async activate(): Promise<void> {
+    if (this.isWorking() || !this.tenantId) return;
+    this.isWorking.set(true);
     this.error.set(null);
 
-    const tenantId = await this.tenantStore.getTenantIdAsync();
-    if (!tenantId) {
-      this.error.set('No se pudo obtener la información de tu negocio.');
-      this.loadingPlan.set(null);
+    if (this.requiresCard()) {
+      await this.startCardTrial(this.tenantId);
+      return;
+    }
+
+    const result = await this.trialService.startWithoutCard(this.tenantId);
+    if (result.isLeft()) {
+      this.error.set(
+        result.value.message.includes('trial_not_available')
+          ? 'Este catálogo ya usó su prueba gratuita.'
+          : 'No pudimos activar tu prueba. Intenta de nuevo o escríbenos.'
+      );
+      this.isWorking.set(false);
+      return;
+    }
+
+    this.expiresAt.set(result.value);
+    this.posthog.captureOnboarding('trial_activated', {
+      requires_card: false,
+      tier: 'avanzado',
+      days: this.trialDays(),
+      country_code: this.offer()?.countryCode,
+      platform: nativePlatform() ?? 'web',
+    });
+    // El panel tiene que mostrar Avanzado sin recargar.
+    await this.planStore.refreshUsage();
+    this.view.set('activated');
+    this.isWorking.set(false);
+  }
+
+  /** Fuera de Venezuela la prueba pide tarjeta. */
+  private async startCardTrial(tenantId: number): Promise<void> {
+    this.posthog.captureOnboarding('trial_card_checkout_started', {
+      tier: 'avanzado',
+      country_code: this.offer()?.countryCode,
+      platform: nativePlatform() ?? 'web',
+    });
+
+    // App de iOS: Apple exige su propia compra (RevenueCat). /admin/plans
+    // muestra ahí la paywall de Apple; en web/Android sigue Stripe.
+    if (nativePlatform() === 'ios') {
+      this.router.navigate(['/admin/plans']);
       return;
     }
 
@@ -124,8 +172,8 @@ export default class Welcome implements OnInit {
     const slug = localStorage.getItem('slug') ?? this.tenantStore.tenantSlug() ?? '';
 
     const result = await this.checkout.createCheckoutSession({
-      planId,
-      billingPeriod: this.period,
+      planId: 'avanzado',
+      billingPeriod: 'monthly',
       tenantId,
       successUrl: `${origin}/admin/plans/success?slug=${slug}`,
       cancelUrl: `${origin}/bienvenida`,
@@ -138,13 +186,25 @@ export default class Welcome implements OnInit {
       })
       .mapLeft((err) => {
         this.error.set(err.message);
-        this.loadingPlan.set(null);
+        this.isWorking.set(false);
       });
   }
 
-  /** Omitir: seguir con el plan gratuito → al admin. */
-  public continueFree(): void {
-    if (this.loadingPlan()) return;
+  /** "Hablar con soporte": WhatsApp de CatalogoHoy. Se queda en Gratis. */
+  public talkToSupport(): void {
+    this.posthog.captureOnboarding('trial_offer_support_clicked', {
+      requires_card: this.requiresCard(),
+      country_code: this.offer()?.countryCode,
+    });
+    const slug = localStorage.getItem('slug') ?? this.tenantStore.tenantSlug() ?? '';
+    const text = encodeURIComponent(
+      `Hola, acabo de crear mi catálogo en CatalogoHoy (${slug}) y tengo una pregunta sobre la prueba gratuita del plan Avanzado.`
+    );
+    window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`, '_blank');
+  }
+
+  /** "Seguir con el plan gratuito" / "Ir a mi panel". */
+  public goToPanel(): void {
     this.router.navigate(['/admin']);
   }
 }

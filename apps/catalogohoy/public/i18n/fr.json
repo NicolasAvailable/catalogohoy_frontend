@@ -3299,5 +3299,20 @@
   "Tu prueba gratis terminó y tu catálogo pasó al plan Gratis.": "Votre essai gratuit est terminé et votre catalogue est passé à l'offre Gratuite.",
   "Elige un plan para seguir usando todas las funciones.": "Choisissez une offre pour continuer à utiliser toutes les fonctions.",
   "Elegir plan": "Choisir une offre",
-  "Por unidad. Se descuenta para calcular tu ganancia; el cliente no lo ve.": "Par unité. Déduit pour calculer votre bénéfice ; le client ne le voit pas."
+  "Por unidad. Se descuenta para calcular tu ganancia; el cliente no lo ve.": "Par unité. Déduit pour calculer votre bénéfice ; le client ne le voit pas.",
+  "Prueba gratis el plan Avanzado por {days} días y usa todas las funciones de CatalogoHoy.": "Essayez gratuitement le plan Avancé pendant {days} jours et utilisez toutes les fonctionnalités de CatalogoHoy.",
+  "{days} días gratis": "{days} jours gratuits",
+  "Plan Avanzado": "Plan Avancé",
+  "Analíticas y reportes de ventas": "Statistiques et rapports de ventes",
+  "Activando…": "Activation…",
+  "Activar mi prueba gratuita": "Activer mon essai gratuit",
+  "Te pediremos una tarjeta para empezar. No se te cobra durante la prueba y puedes cancelar cuando quieras.": "Nous vous demanderons une carte pour commencer. Vous ne serez pas débité pendant l'essai et pouvez annuler à tout moment.",
+  "Sin tarjeta. Al terminar la prueba tu catálogo vuelve al plan Gratis.": "Sans carte. À la fin de l'essai, votre catalogue repasse au plan Gratuit.",
+  "Hablar con soporte": "Parler au support",
+  "Te ayudamos por WhatsApp a configurar tu catálogo": "Nous vous aidons sur WhatsApp à configurer votre catalogue",
+  "Se activó tu plan Avanzado gratis por {days} días": "Votre plan Avancé est activé gratuitement pour {days} jours",
+  "Tu prueba termina el {date}.": "Votre essai se termine le {date}.",
+  "Ir a mi panel": "Aller à mon tableau de bord",
+  "Este catálogo ya usó su prueba gratuita.": "Ce catalogue a déjà utilisé son essai gratuit.",
+  "No pudimos activar tu prueba. Intenta de nuevo o escríbenos.": "Nous n'avons pas pu activer votre essai. Réessayez ou écrivez-nous."
 }
