@@ -22,7 +22,16 @@
           <ui-icon name="ellipsis-vertical" size="18" />
         </button>
         <p-popover #menu appendTo="body">
-          <div class="w-52 py-1">
+          <div class="w-56 py-1">
+            <a
+              routerLink="/admin/chat/agent"
+              (click)="menu.hide()"
+              data-testid="menu-configure-agent"
+              class="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-grey-25 text-left cursor-pointer text-sm text-grey-700"
+            >
+              <ui-icon name="sparkles" size="16" styleClass="text-primary-500" />
+              {{ 'Configurar agente IA' | transloco }}
+            </a>
             <a
               routerLink="/admin/chat/templates"
               (click)="menu.hide()"

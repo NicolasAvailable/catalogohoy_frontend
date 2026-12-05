@@ -14,6 +14,12 @@ export const CHAT_ROUTES: Route[] = [
       ),
   },
   {
+    // Agente IA de la bandeja: onboarding de 5 pasos (Avanzado / Enterprise).
+    path: 'agent',
+    loadComponent: () =>
+      import('./views/agent-setup/agent-setup').then((c) => c.AgentSetupComponent),
+  },
+  {
     path: 'templates',
     loadComponent: () =>
       import('./views/templates/templates').then((c) => c.TemplatesComponent),

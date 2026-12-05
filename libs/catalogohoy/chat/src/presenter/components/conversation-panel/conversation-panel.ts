@@ -30,9 +30,12 @@ import {
   ImageEditorResult,
   ImageEditorState,
   ImageEditorTool,
+  ToggleComponent,
 } from '@ui';
 import { ChatMessage } from '../../../domain';
 import { ChatStore } from '../../../infrastructure/chat.store';
+import { InboxAgentService } from '../../../infrastructure/inbox-agent.service';
+import { InboxAgentStore } from '../../../infrastructure/inbox-agent.store';
 import { ChatAudioPlayerComponent } from '../audio-player/audio-player';
 import { PhonePlusPipe } from '../phone-plus.pipe';
 import { WaFormatPipe } from '../wa-format.pipe';
@@ -68,6 +71,7 @@ interface PendingAttachment {
     ChatAudioPlayerComponent,
     PhonePlusPipe,
     WaFormatPipe,
+    ToggleComponent,
   ],
   templateUrl: './conversation-panel.html',
   styleUrl: './conversation-panel.css',
@@ -77,6 +81,30 @@ export class ConversationPanelComponent {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly messageInput = signal('');
+
+  // ------------------------------------------------------------ agente IA ---
+  private readonly agentStore = inject(InboxAgentStore);
+  private readonly agentService = inject(InboxAgentService);
+  /** El agente está activo para la tienda y responde en el canal de este chat. */
+  protected readonly agentAvailable = computed(() => {
+    const chat = this.chatStore.selectedChat();
+    const agent = this.agentStore.agent();
+    if (!chat || !agent || !this.agentStore.isActive()) return false;
+    return agent.channels.includes(chat.channel as never);
+  });
+  /** Hay texto en el composer de un chat con el agente encendido → el agente
+   *  espera (banner + `inbox_agent_hold` renovado cada AGENT_HOLD_PING_MS). */
+  protected readonly agentHolding = computed(
+    () =>
+      this.agentAvailable() &&
+      !!this.chatStore.selectedChat()?.agentEnabled &&
+      this.composerMode() === 'message' &&
+      !!this.messageInput().trim()
+  );
+  private agentHoldChatId: number | null = null;
+  private agentHoldTimer: ReturnType<typeof setInterval> | null = null;
+  private static readonly AGENT_HOLD_SECONDS = 15;
+  private static readonly AGENT_HOLD_PING_MS = 5000;
 
   /** Conversación cuyo borrador está cargado en el composer ahora mismo. */
   private draftChatId: number | null = null;
@@ -180,6 +208,16 @@ export class ConversationPanelComponent {
   private listenersAttached = false;
 
   constructor() {
+    // Agente IA: config de la tienda (interruptor del header) y "estoy
+    // escribiendo" mientras haya texto en el composer.
+    this.agentStore.load();
+    effect(() => {
+      const holding = this.agentHolding();
+      const chatId = this.chatStore.selectedChat()?.id ?? null;
+      untracked(() => this.syncAgentHold(holding ? chatId : null));
+    });
+    this.destroyRef.onDestroy(() => this.syncAgentHold(null));
+
     // Estado de conexión de IG/TikTok (una consulta) para el modo solo lectura.
     this.tenantStore.getTenantIdAsync().then(async (tenantId) => {
       if (!tenantId) return;
@@ -260,6 +298,20 @@ export class ConversationPanelComponent {
         this.persistDraft(this.draftChatId, this.messageInput());
       }
     });
+  }
+
+  /** Mantiene `chats.agent_hold_until` del chat donde estás escribiendo
+   *  (null = nadie): libera el anterior y renueva el actual cada pocos segundos. */
+  private syncAgentHold(chatId: number | null): void {
+    if (chatId === this.agentHoldChatId) return;
+    if (this.agentHoldTimer) clearInterval(this.agentHoldTimer);
+    this.agentHoldTimer = null;
+    if (this.agentHoldChatId != null) this.agentService.hold(this.agentHoldChatId, 0);
+    this.agentHoldChatId = chatId;
+    if (chatId == null) return;
+    const ping = () => this.agentService.hold(chatId, ConversationPanelComponent.AGENT_HOLD_SECONDS);
+    ping();
+    this.agentHoldTimer = setInterval(ping, ConversationPanelComponent.AGENT_HOLD_PING_MS);
   }
 
   private draftKey(chatId: number): string {
