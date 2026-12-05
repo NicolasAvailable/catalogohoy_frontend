@@ -33,11 +33,19 @@ import { waDestination } from "../_shared/whatsapp-identity.ts";
 // Encendido: tabla `wa_support_ai_settings` (mode off / allowlist / on). El
 // webhook ya filtra, pero acá se vuelve a chequear.
 //
+// Configuración desde la bandeja (agente IA de la bandeja, PR #223): si el
+// tenant de soporte tiene fila en `inbox_agents`, Otto toma de ahí nombre,
+// rasgos, personalidad, emojis, largo, biblioteca (`inbox_agent_knowledge`)
+// y escenarios de transferencia (`inbox_agent_handoffs`). Con mode='on',
+// además tiene que estar `enabled` y con el canal whatsapp.
+//
 // Reglas de convivencia con el equipo:
-//   · Si un humano respondió en ese chat en las últimas HUMAN_GRACE_H horas,
-//     el asistente no habla (la conversación es del agente).
-//   · `handoff_to_human` pausa el asistente en ese chat PAUSE_H horas y deja
-//     una nota interna con el resumen.
+//   · Interruptor "Agente" del chat (`chats.agent_enabled`): apagado, Otto
+//     no responde en ese chat.
+//   · "Estás escribiendo" (`chats.agent_hold_until`): espera a que termine;
+//     si la persona responde, Otto no habla.
+//   · `handoff_to_human` apaga el interruptor del chat (se vuelve a prender
+//     desde la bandeja), lo asigna si el escenario lo pide y deja una nota.
 //   · Los mensajes del asistente quedan en `wa_support_ai_log` (por wamid) para
 //     distinguirlos de los de un humano. wa-support-close los toma como
 //     humanos a propósito: no cierra chats que la IA pasó a una persona.
@@ -49,8 +57,8 @@ const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const API_VERSION = Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0";
 const SUPPORT_PNID = Deno.env.get("WA_SUPPORT_BOT_PNID") ?? "1011157635415699";
 const MODEL = Deno.env.get("WA_SUPPORT_AI_MODEL") ?? "claude-sonnet-5-5";
-const HUMAN_GRACE_H = Number(Deno.env.get("WA_SUPPORT_AI_HUMAN_GRACE_H") ?? 6);
-const PAUSE_H = Number(Deno.env.get("WA_SUPPORT_AI_PAUSE_H") ?? 24);
+const SUPPORT_TENANT_ID = Number(Deno.env.get("WA_SUPPORT_TENANT_ID") ?? 6);
+const HOLD_WAIT_MS = 90_000;
 const DEBOUNCE_MS = Number(Deno.env.get("WA_SUPPORT_AI_DEBOUNCE_MS") ?? 4000);
 const HISTORY_HOURS = 72;
 const HISTORY_MAX = 40;
@@ -282,7 +290,7 @@ async function loadKb(): Promise<KbRow[]> {
 }
 
 // ── Prompt ──────────────────────────────────────────────────────────────────
-const SYSTEM_BASE = `Eres Otto, el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
+const systemBase = (name: string) => `Eres ${name}, el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
 
 Quién te escribe: leads que preguntan por la plataforma o por precios, y clientes con dudas de uso, de pago o con problemas.
 
@@ -298,8 +306,8 @@ Cómo escribir:
 - Formato de WhatsApp: *negrita* con un asterisco. Nada de Markdown con ## ni [texto](url): pega los enlaces tal cual.
 - 1 emoji como mucho por mensaje, y no siempre.
 - Haz una pregunta a la vez.
-- En tu primer mensaje de una conversación, preséntate en pocas palabras como Otto, de CatalogoHoy. Después no hace falta.
-- Si te preguntan si eres una persona o un bot, di con naturalidad que eres Otto, el asistente virtual de CatalogoHoy, y que puedes pasar con alguien del equipo.
+- En tu primer mensaje de una conversación, preséntate en pocas palabras como ${name}, de CatalogoHoy. Después no hace falta.
+- Si te preguntan si eres una persona o un bot, di con naturalidad que eres ${name}, el asistente virtual de CatalogoHoy, y que puedes pasar con alguien del equipo.
 - Las notas de voz te llegan transcritas como "(Nota de voz) …": respóndelas como cualquier mensaje.
 
 Precios y planes:
@@ -333,10 +341,69 @@ Mensajes con la etiqueta [Equipo] son de personas de CatalogoHoy en este chat: r
 Cuando una respuesta salga de un artículo, puedes mandar su enlace. Si algo no está acá ni en las herramientas, no lo inventes.
 `;
 
+// ── Configuración desde la bandeja (inbox_agents del tenant de soporte) ─────
+type AgentCfg = {
+  name: string; traits: string[]; personality: string; use_emojis: boolean;
+  response_length: string; enabled: boolean; channels: string[];
+};
+type Handoff = { id: number; builtin: string | null; name: string; description: string; ask_before: boolean; question: string; assign_to_user_id: number | null };
+type StoreCfg = { agent: AgentCfg | null; knowledge: { title: string; content: string }[]; handoffs: Handoff[] };
+let cfgMem: { cfg: StoreCfg; at: number } | null = null;
+
+/** Lee la config de la bandeja (caché 60 s: los cambios se ven al minuto). */
+async function storeConfig(): Promise<StoreCfg> {
+  if (cfgMem && Date.now() - cfgMem.at < 60_000) return cfgMem.cfg;
+  const [{ data: agent }, { data: knowledge }, { data: handoffs }] = await Promise.all([
+    admin.from("inbox_agents").select("name, traits, personality, use_emojis, response_length, enabled, channels")
+      .eq("tenant_id", SUPPORT_TENANT_ID).maybeSingle(),
+    admin.from("inbox_agent_knowledge").select("title, content").eq("tenant_id", SUPPORT_TENANT_ID).order("created_at"),
+    admin.from("inbox_agent_handoffs").select("id, builtin, name, description, ask_before, question, assign_to_user_id")
+      .eq("tenant_id", SUPPORT_TENANT_ID).eq("enabled", true).order("position"),
+  ]);
+  const cfg: StoreCfg = { agent: (agent as AgentCfg) ?? null, knowledge: knowledge ?? [], handoffs: (handoffs ?? []) as Handoff[] };
+  cfgMem = { cfg, at: Date.now() };
+  return cfg;
+}
+const agentName = (cfg: StoreCfg) => {
+  const n = cfg.agent?.name?.trim();
+  return n && n !== "Asistente" ? n : "Otto";
+};
+const LENGTH_RULE: Record<string, string> = {
+  corto: "Respuestas MUY cortas: 1 o 2 frases (máx. ~250 caracteres).",
+  medio: "Mensajes cortos de WhatsApp: 2 a 4 frases (máx. ~600 caracteres).",
+  largo: "Respuestas completas cuando haga falta: hasta 6–8 frases o una lista corta (máx. ~900 caracteres).",
+};
+const handoffKey = (h: Handoff) => h.builtin ?? `custom_${h.id}`;
+
+function configSection(cfg: StoreCfg): string {
+  const a = cfg.agent;
+  const out: string[] = [];
+  if (a) {
+    out.push("# Ajustes del equipo (tienen prioridad sobre el estilo de arriba)");
+    if (a.traits?.length) out.push(`- Personalidad: ${a.traits.join(", ")}.`);
+    if (a.personality?.trim()) out.push(`- Indicaciones del equipo: ${a.personality.trim()}`);
+    out.push(`- ${LENGTH_RULE[a.response_length] ?? LENGTH_RULE.medio}`);
+    out.push(a.use_emojis ? "- Puedes usar 1 emoji por mensaje cuando sume." : "- No uses emojis.");
+  }
+  if (cfg.handoffs.length) {
+    out.push("\n# Escenarios de transferencia del equipo (además de los de arriba)");
+    out.push("Al usar handoff_to_human en uno de estos, pasa su clave en `scenario`.");
+    for (const h of cfg.handoffs) {
+      out.push(`- [${handoffKey(h)}] ${h.name}: ${h.description}` + (h.ask_before && h.question ? ` → ANTES de transferir pregunta: "${h.question}"` : ""));
+    }
+  }
+  if (cfg.knowledge.length) {
+    out.push("\n# Biblioteca del equipo");
+    for (const k of cfg.knowledge) out.push(`### ${k.title}\n${k.content}`);
+  }
+  return out.length ? "\n" + out.join("\n") + "\n" : "";
+}
+
 async function systemPrompt(): Promise<string> {
-  const kb = await loadKb().catch(() => []);
-  if (!kb.length) return SYSTEM_BASE + "\n(El centro de ayuda no está disponible ahora: ante dudas de uso, manda el enlace " + LINKS.help + " o pasa a una persona.)";
-  return SYSTEM_BASE + "\n" + kb.map((a) => `### ${a.title} — ${a.url}\n${a.text}`).join("\n\n");
+  const [kb, cfg] = await Promise.all([loadKb().catch(() => []), storeConfig()]);
+  const base = systemBase(agentName(cfg)) + configSection(cfg);
+  if (!kb.length) return base + "\n(El centro de ayuda no está disponible ahora: ante dudas de uso, manda el enlace " + LINKS.help + " o pasa a una persona.)";
+  return base + "\n" + kb.map((a) => `### ${a.title} — ${a.url}\n${a.text}`).join("\n\n");
 }
 
 // ── Herramientas ────────────────────────────────────────────────────────────
@@ -389,13 +456,14 @@ const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "handoff_to_human",
-    description: "Pasa la conversación a una persona del equipo: deja una nota interna en la bandeja con el resumen y pausa al asistente en este chat.",
+    description: "Pasa la conversación a una persona del equipo: deja una nota interna en la bandeja con el resumen y apaga el interruptor del agente en este chat.",
     input_schema: {
       type: "object",
       properties: {
         reason: { type: "string", enum: ["pide_humano", "comprobante", "pago_o_cobro", "problema_tecnico", "reclamo", "enterprise", "no_se", "otro"] },
         summary: { type: "string", description: "Resumen para el agente: quién es, qué necesita, qué ya se le dijo. 1-3 frases." },
         catalog: { type: "string", description: "Nombre o enlace del catálogo, si se conoce." },
+        scenario: { type: "string", description: "Clave de un escenario de transferencia del equipo, si aplica (ver prompt)." },
       },
       required: ["reason", "summary"],
     },
@@ -528,15 +596,20 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const note = `🙋 IA → humano (${a.reason}): ${summary}${a.catalog ? `\nCatálogo: ${a.catalog}` : ""}`;
       ctx.handoff = { reason: String(a.reason), summary };
       if (!ctx.simulate && ctx.chatId) {
-        await internalNote(ctx, note);
+        const h = a.scenario ? (await storeConfig()).handoffs.find((x) => handoffKey(x) === String(a.scenario)) : undefined;
+        await internalNote(ctx, note + (h ? `\nEscenario: ${h.name}` : ""));
         await admin.from("wa_support_ai_chats").upsert({
           chat_id: ctx.chatId,
-          paused_until: new Date(Date.now() + PAUSE_H * 3600_000).toISOString(),
-          pause_reason: String(a.reason),
+          pause_reason: String(a.scenario ?? a.reason),
           updated_at: new Date().toISOString(),
         }, { onConflict: "chat_id" });
-        // Vuelve a "no leído" para que el equipo lo vea arriba en la bandeja.
-        await admin.from("chats").update({ unread_count: 1 }).eq("id", ctx.chatId);
+        // Apaga el interruptor del chat (se prende de nuevo desde la bandeja)
+        // y lo deja "no leído" para que el equipo lo vea arriba.
+        await admin.from("chats").update({
+          agent_enabled: false,
+          unread_count: 1,
+          ...(h?.assign_to_user_id ? { assigned_to_user_id: h.assign_to_user_id } : {}),
+        }).eq("id", ctx.chatId);
       }
       return { ok: true, nota: "Listo. Dile que alguien del equipo le responde por este chat y no sigas la conversación." };
     }
@@ -738,27 +811,24 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
   return { turns, lastCustomerWamid: lastCustomer?.wa_message_id ?? null };
 }
 
-/** ¿Una persona del equipo está atendiendo este chat? */
-async function humanActive(chatId: number): Promise<boolean> {
-  const since = new Date(Date.now() - HUMAN_GRACE_H * 3600_000).toISOString();
-  const { data } = await admin.from("chat_messages").select("content, wa_message_id")
-    .eq("chat_id", chatId).eq("is_mine", true).not("is_internal", "is", true).gte("created_at", since)
-    .order("created_at", { ascending: false }).limit(20);
-  const rows = (data ?? []).filter((r) => !isLegacyBot(r.content));
-  if (!rows.length) return false;
-  const wamids = rows.map((r) => r.wa_message_id).filter(Boolean);
-  const { data: logs } = wamids.length
-    ? await admin.from("wa_support_ai_log").select("wa_message_id").in("wa_message_id", wamids)
-    : { data: [] };
-  const ai = new Set((logs ?? []).map((l) => l.wa_message_id));
-  return rows.some((r) => !r.wa_message_id || !ai.has(r.wa_message_id));
+/** Interruptor del chat y "estás escribiendo" (bandeja). */
+async function chatAgentState(chatId: number): Promise<{ enabled: boolean; holdUntil: number }> {
+  const { data } = await admin.from("chats").select("agent_enabled, agent_hold_until").eq("id", chatId).maybeSingle();
+  return {
+    enabled: data?.agent_enabled !== false,
+    holdUntil: data?.agent_hold_until ? new Date(data.agent_hold_until).getTime() : 0,
+  };
 }
 
+/** mode off → nadie; allowlist → solo esos números (para probar, sin mirar
+ *  la bandeja); on → todos, si el agente de la bandeja (si existe) está
+ *  encendido con el canal WhatsApp. */
 async function aiEnabledFor(phone: string): Promise<boolean> {
   const { data } = await admin.from("wa_support_ai_settings").select("mode, allowlist").eq("id", 1).maybeSingle();
   if (!data || data.mode === "off") return false;
-  if (data.mode === "on") return true;
-  return (data.allowlist ?? []).map(digits).includes(digits(phone));
+  if (data.mode === "allowlist") return (data.allowlist ?? []).map(digits).includes(digits(phone));
+  const { agent } = await storeConfig();
+  return !agent || (agent.enabled && (agent.channels ?? []).includes("whatsapp"));
 }
 
 // ── Mensaje entrante ────────────────────────────────────────────────────────
@@ -771,6 +841,8 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
   // Tocó Pago móvil / Transferencia en el mensaje de offer_payment_buttons:
   // datos de la compra pendiente, sin modelo. Sin compra pendiente, sigue
   // como un mensaje normal (el modelo pregunta el plan).
+  if (!(await chatAgentState(chatId)).enabled) return; // interruptor del chat apagado
+
   if (b.button === "bot_pm" || b.button === "bot_transf") {
     const purchase = await pendingPurchase(chatId);
     if (purchase) {
@@ -791,14 +863,14 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
   };
   if (!(await isLatest())) return;
 
-  const { data: state } = await admin.from("wa_support_ai_chats").select("paused_until").eq("chat_id", chatId).maybeSingle();
-  if (state?.paused_until && new Date(state.paused_until) > new Date()) {
-    console.log("[wa-support-agent] pausado (humano)", chatId);
-    return;
-  }
-  if (await humanActive(chatId)) {
-    console.log("[wa-support-agent] humano activo, no respondo", chatId);
-    return;
+  // Alguien del equipo está escribiendo: se espera a que termine.
+  const tHold = Date.now();
+  for (;;) {
+    const st = await chatAgentState(chatId);
+    if (!st.enabled) return;
+    if (st.holdUntil <= Date.now()) break;
+    if (Date.now() - tHold > HOLD_WAIT_MS) return; // sigue escribiendo: la conversación es suya
+    await sleep(3000);
   }
 
   // Candado por chat (una respuesta a la vez).
@@ -812,15 +884,20 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
   if (!locked) return;
   try {
     if (!(await isLatest())) return; // llegó otro mensaje mientras esperábamos
+    if (!(await chatAgentState(chatId)).enabled) return;
     await markReadTyping(b.wamid);
     const { turns } = await loadTurns(chatId);
-    if (!turns.length || turns[turns.length - 1].role !== "user") return; // ya respondido
+    // Ya respondido (por Otto o por una persona del equipo).
+    if (!turns.length || turns[turns.length - 1].role !== "user") return;
     const ctx: Ctx = { phone, chatId, simulate: false, sent: [], handoff: null };
     const context = await buildContext(phone, b.profileName ?? null);
     const out = await runAgent(turns, context, ctx);
     const { trace, usage } = out;
     // Si pasó a humano pero no escribió despedida, se avisa igual al cliente.
     const reply = out.reply || (ctx.handoff ? "Te paso con alguien del equipo. Te responde por este mismo chat en cuanto pueda 🙌" : "");
+    // Si mientras pensaba alguien apagó el agente o empezó a escribir, no se envía.
+    const now = await chatAgentState(chatId);
+    if (!ctx.handoff && (!now.enabled || now.holdUntil > Date.now())) return;
     if (reply) {
       const wamid = await sendText(phone, reply);
       if (wamid) await recordOutgoing(ctx, reply, wamid, trace, usage);

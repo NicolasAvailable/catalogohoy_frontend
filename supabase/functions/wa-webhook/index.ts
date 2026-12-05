@@ -459,8 +459,11 @@ const PLAN_PRICES_USD = {
   try {
     const { data } = await admin.from("wa_support_ai_settings").select("mode, allowlist").eq("id", 1).maybeSingle();
     if (!data || data.mode === "off") return false;
-    if (data.mode === "on") return true;
-    return (data.allowlist ?? []).map((p)=>digits(p)).includes(digits(phone));
+    if (data.mode === "allowlist") return (data.allowlist ?? []).map((p)=>digits(p)).includes(digits(phone));
+    // mode on: si la tienda de soporte configuró el agente en la bandeja,
+    // tiene que estar encendido con el canal WhatsApp.
+    const { data: agent } = await admin.from("inbox_agents").select("enabled, channels").eq("tenant_id", SUPPORT_TENANT_ID).maybeSingle();
+    return !agent || agent.enabled && (agent.channels ?? []).includes("whatsapp");
   } catch  {
     return false;
   }
