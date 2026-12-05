@@ -1,6 +1,14 @@
 {
   "_doc": "Backlog de temas del blog para la rutina diaria de contenido. La rutina toma SIEMPRE el primer tema de 'queue', escribe el artículo siguiendo src/blog/PLAYBOOK.md, lo registra y lo mueve a 'published' con la fecha. Orden = prioridad (intención de lead primero).",
-  "queue": [],
+  "queue": [
+    { "slug": "como-vender-a-credito-a-clientes-mayoristas-2026", "category": "emprender", "keyword": "vender a crédito a clientes mayoristas" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-panama-2026", "category": "por-pais", "keyword": "distribuidoras en Panamá" },
+    { "slug": "como-organizar-las-rutas-de-vendedores-de-una-distribuidora-2026", "category": "emprender", "keyword": "rutas de vendedores distribuidora" },
+    { "slug": "catalogo-digital-para-distribuidoras-de-productos-de-limpieza-2026", "category": "por-rubro", "keyword": "distribuidora de productos de limpieza" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-guatemala-2026", "category": "por-pais", "keyword": "distribuidoras en Guatemala" },
+    { "slug": "como-manejar-pedidos-recurrentes-de-clientes-mayoristas-2026", "category": "ventas-por-whatsapp", "keyword": "pedidos recurrentes clientes mayoristas" },
+    { "slug": "como-vender-ropa-al-mayor-por-whatsapp-2026", "category": "ventas-por-whatsapp", "keyword": "vender ropa al mayor por whatsapp" }
+  ],
   "published": [
     { "slug": "catalogo-digital-para-tiendas-de-ropa-2026", "date": "2026-10-09" },
     { "slug": "catalogo-digital-para-zapaterias-2026", "date": "2026-10-09" },
@@ -27,6 +35,21 @@
     { "slug": "catalogo-digital-para-boutiques-infantiles-2026", "date": "2026-11-17" },
     { "slug": "cuanto-cuesta-hacer-una-tienda-online-2026", "date": "2026-11-18" },
     { "slug": "como-cobrar-con-zelle-en-venezuela-negocios-2026", "date": "2026-11-19" },
-    { "slug": "catalogo-digital-para-barberias-y-salones-2026", "date": "2026-11-20" }
+    { "slug": "catalogo-digital-para-barberias-y-salones-2026", "date": "2026-11-20" },
+    { "slug": "catalogo-gratis-para-comercializadoras-2026", "date": "2026-12-02" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-venezuela-2026", "date": "2026-12-02" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-ecuador-2026", "date": "2026-12-02" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-colombia-2026", "date": "2026-12-02" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-mexico-2026", "date": "2026-12-02" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-argentina-2026", "date": "2026-12-02" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-peru-2026", "date": "2026-12-02" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-chile-2026", "date": "2026-12-02" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-republica-dominicana-2026", "date": "2026-12-02" },
+    { "slug": "como-vender-por-whatsapp-gratis-2026", "date": "2026-12-02" },
+    { "slug": "lista-de-precios-por-whatsapp-para-distribuidoras-2026", "date": "2026-12-02" },
+    { "slug": "como-conseguir-clientes-para-una-distribuidora-2026", "date": "2026-12-02" },
+    { "slug": "catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026", "date": "2026-12-02" },
+    { "slug": "como-calcular-el-precio-al-por-mayor-2026", "date": "2026-12-03" },
+    { "slug": "como-hacer-preventa-por-whatsapp-para-distribuidoras-2026", "date": "2026-12-04" }
   ]
 }
