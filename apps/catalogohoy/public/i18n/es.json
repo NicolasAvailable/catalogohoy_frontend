@@ -2221,7 +2221,7 @@
   "Órdenes del periodo": "Órdenes del periodo",
   "Cada orden contada en los totales de arriba, con sus productos y método de pago para verificar una por una.": "Cada orden contada en los totales de arriba, con sus productos y método de pago para verificar una por una.",
   "Sin órdenes en el periodo": "Sin órdenes en el periodo",
-  "Ganancia = ventas − costo de cada producto − comisión. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.": "Ganancia = ventas − costo de cada producto − comisión. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.",
+  "Ganancia = ventas − descuentos − costo de cada producto − comisión. Los descuentos salen de la ganancia; el costo no cambia. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.": "Ganancia = ventas − descuentos − costo de cada producto − comisión. Los descuentos salen de la ganancia; el costo no cambia. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.",
   "Monto fijo": "Monto fijo",
   "Monto recibido": "Monto recibido",
   "Mostrar precios sin símbolo de moneda": "Mostrar precios sin símbolo de moneda",
