@@ -374,6 +374,16 @@ const LENGTH_RULE: Record<string, string> = {
   largo: "Respuestas completas cuando haga falta: hasta 6–8 frases o una lista corta (máx. ~900 caracteres).",
 };
 const handoffKey = (h: Handoff) => h.builtin ?? `custom_${h.id}`;
+const HANDOFF_LABEL: Record<string, string> = {
+  pide_humano: "Pide hablar con una persona",
+  comprobante: "Envió comprobante de pago",
+  pago_o_cobro: "Problema de pago o cobro",
+  problema_tecnico: "Problema técnico",
+  reclamo: "Reclamo o cliente molesto",
+  enterprise: "Negocio grande (Enterprise)",
+  no_se: "Otto no supo responder",
+  otro: "Otro motivo",
+};
 
 function configSection(cfg: StoreCfg): string {
   const a = cfg.agent;
@@ -475,7 +485,8 @@ type Ctx = {
   chatId: number | null;
   simulate: boolean;
   sent: { kind: string; text: string }[];
-  handoff: { reason: string; summary: string } | null;
+  /** name: etiqueta legible (la bandeja la muestra en "Probar"). */
+  handoff: { reason: string; name: string; summary: string } | null;
   /** Mensaje con botones de pago a enviar DESPUÉS del texto de la respuesta. */
   buttons?: { body: string; purchase: Purchase } | null;
 };
@@ -594,9 +605,9 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
     case "handoff_to_human": {
       const summary = String(a.summary ?? "").slice(0, 800);
       const note = `🙋 IA → humano (${a.reason}): ${summary}${a.catalog ? `\nCatálogo: ${a.catalog}` : ""}`;
-      ctx.handoff = { reason: String(a.reason), summary };
+      const h = a.scenario ? (await storeConfig()).handoffs.find((x) => handoffKey(x) === String(a.scenario)) : undefined;
+      ctx.handoff = { reason: String(a.reason), name: h?.name ?? HANDOFF_LABEL[String(a.reason)] ?? String(a.reason), summary };
       if (!ctx.simulate && ctx.chatId) {
-        const h = a.scenario ? (await storeConfig()).handoffs.find((x) => handoffKey(x) === String(a.scenario)) : undefined;
         await internalNote(ctx, note + (h ? `\nEscenario: ${h.name}` : ""));
         await admin.from("wa_support_ai_chats").upsert({
           chat_id: ctx.chatId,
