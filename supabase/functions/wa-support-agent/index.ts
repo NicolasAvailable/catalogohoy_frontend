@@ -79,13 +79,21 @@ const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ── Datos de negocio ────────────────────────────────────────────────────────
-// ⚠️ Precios: espejo de PRICE_MAP (create-checkout-session) y PLAN_BASE_PRICES
-// (app). Anual = 50% off (se pagan 6 de 12 meses). Si cambian, actualizar acá.
-const PLAN_PRICES: Record<string, { monthly: number; annual: number }> = {
-  basico: { monthly: 11.99, annual: 71.94 },
-  pro: { monthly: 19.99, annual: 119.94 },
-  avanzado: { monthly: 34.99, annual: 209.94 },
-};
+// Precios: salen de la tabla `plans` (columna price = mensual en USD, la
+// misma que muestra la app). Anual = 50% off (se pagan 6 de 12 meses), como
+// en create-checkout-session.
+let pricesMem: { prices: Record<string, { monthly: number; annual: number }>; at: number } | null = null;
+async function planPrices(): Promise<Record<string, { monthly: number; annual: number }>> {
+  if (pricesMem && Date.now() - pricesMem.at < 600_000) return pricesMem.prices;
+  const { data } = await admin.from("plans").select("id, price").in("id", ["basico", "pro", "avanzado"]);
+  const prices: Record<string, { monthly: number; annual: number }> = {};
+  for (const p of data ?? []) {
+    const m = Number(p.price);
+    if (m > 0) prices[p.id] = { monthly: m, annual: Math.round(m * 6 * 100) / 100 };
+  }
+  pricesMem = { prices, at: Date.now() };
+  return prices;
+}
 const AI_CREDITS: Record<string, number> = { gratis: 40, basico: 200, pro: 350, avanzado: 500, enterprise: 2000 };
 const SELLERS: Record<string, number> = { gratis: 0, basico: 0, pro: 3, avanzado: 10 };
 const REPORTS: Record<string, number> = { gratis: 1, basico: 10, pro: 20, avanzado: 30 };
@@ -183,6 +191,31 @@ const COUNTRY_PREFIXES: [string, string][] = [
 ];
 const countryOf = (phone: string) =>
   [...COUNTRY_PREFIXES].sort((a, b) => b[0].length - a[0].length).find(([p]) => phone.startsWith(p))?.[1] ?? null;
+const isVenezuela = (phone: string) => phone.startsWith("58");
+
+// Moneda local por código del teléfono. Tasas: espejo de CHECKOUT_FX_RATES
+// (libs/catalogohoy/plan/src/domain/checkout.model.ts) = currency_options de
+// Stripe, que es lo que ve y paga el cliente en la web. Si cambian, actualizar acá.
+const FX_RATES: Record<string, number> = {
+  usd: 1, eur: 0.88, ars: 1550, bob: 12.5, brl: 6.0, cad: 1.4, clp: 990, cop: 4200, crc: 520, dop: 60, gtq: 7.8,
+  gyd: 210, htg: 130, hnl: 25, jmd: 158, mxn: 20.5, nio: 37, pen: 3.75, pyg: 7800, uyu: 43, bsd: 1, bbd: 2,
+  bzd: 2, srd: 38, ttd: 6.8,
+};
+const ZERO_DECIMAL = new Set(["clp", "pyg"]);
+const PHONE_CURRENCY: [string, string][] = [
+  ["1809", "dop"], ["1829", "dop"], ["1849", "dop"], ["1876", "jmd"], ["1868", "ttd"], ["1242", "bsd"], ["1246", "bbd"],
+  ["57", "cop"], ["54", "ars"], ["52", "mxn"], ["51", "pen"], ["56", "clp"], ["55", "brl"], ["506", "crc"],
+  ["502", "gtq"], ["504", "hnl"], ["505", "nio"], ["591", "bob"], ["595", "pyg"], ["598", "uyu"], ["592", "gyd"],
+  ["509", "htg"], ["501", "bzd"], ["597", "srd"], ["34", "eur"], ["33", "eur"], ["39", "eur"], ["49", "eur"],
+  ["351", "eur"], ["593", "usd"], ["503", "usd"], ["507", "usd"], ["1", "usd"],
+];
+const currencyOf = (phone: string): string =>
+  isVenezuela(phone) ? "usd" : [...PHONE_CURRENCY].sort((a, b) => b[0].length - a[0].length).find(([p]) => phone.startsWith(p))?.[1] ?? "usd";
+function toLocal(usd: number, cur: string): string {
+  const rate = FX_RATES[cur] ?? 1;
+  const n = ZERO_DECIMAL.has(cur) ? Math.round(usd * rate / 10) * 10 : Math.round(usd * rate * 100) / 100;
+  return `${n.toLocaleString("es", { minimumFractionDigits: ZERO_DECIMAL.has(cur) ? 0 : 2, maximumFractionDigits: 2 })} ${cur.toUpperCase()}`;
+}
 
 // ── Cuenta de quien escribe ─────────────────────────────────────────────────
 /** Busca las tiendas ligadas al teléfono que escribe (users.phone o el bot de
@@ -312,11 +345,17 @@ Cómo escribir:
 
 Precios y planes:
 - Usa SIEMPRE las herramientas get_plans o quote_plan antes de dar un precio o un límite. Nunca inventes precios, descuentos, funciones ni promesas.
-- Precios en USD. A clientes de Venezuela, ofrece también el monto en Bs (quote_plan lo calcula con la tasa BCV del día).
+- Los precios base son en USD. Habla en la moneda del país del número (va en el contexto):
+  • Venezuela (+58): USD y, cuando hables de pagar, el monto en Bs a tasa BCV del día (quote_plan con in_bolivares).
+  • Otros países: el monto en su moneda local (quote_plan lo trae en total_local, al mismo cambio con el que cobra la web) y el USD como referencia. Si su moneda es USD, solo USD.
+  • Fuera de Venezuela NUNCA hables de bolívares, BCV, pago móvil ni transferencia, salvo que el cliente lo pregunte expresamente.
 - No ofrezcas descuentos ni precios especiales. Si piden uno, pasa a una persona.
 
 Cómo se paga:
-- Con tarjeta: desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}). La primera suscripción a Pro o Avanzado tiene 7 días de prueba gratis con tarjeta.
+- Prueba gratis de 7 días:
+  • Venezuela: se activa sola al crear su catálogo, sin tarjeta. No le pidas tarjeta ni le digas que la prueba es con tarjeta.
+  • Otros países: la prueba de 7 días es del plan Avanzado y se activa al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.
+- Con tarjeta (otros países): desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}); ahí ve el precio en su moneda.
 - Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Cuando el cliente muestre intención de comprar ("lo quiero", "¿cómo pago?", "me interesa contratarlo") y ya esté claro el plan y el período, usa offer_payment_buttons: le llega un mensaje con el monto en Bs y los botones *Pago móvil* y *Transferencia*; al tocar uno recibe los datos. Si falta saber el plan o si es mensual o anual, pregúntalo antes (o recomiéndale uno). Tu texto en esa respuesta va ANTES de los botones: que sea corto y no repita el monto ni pregunte el método.
 - Si el cliente ya dijo el método por escrito ("por pago móvil"), usa send_ve_payment_details directamente. Tú nunca escribas datos bancarios: los mandan esas herramientas.
 - Otros países: con tarjeta desde el panel (ver arriba). No ofrezcas pago móvil ni transferencia.
@@ -425,14 +464,14 @@ const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "quote_plan",
-    description: "Cotiza un plan: total en USD del período y, si se pide en Bs, el monto a tasa BCV del día. Incluye catálogos extra si se piden.",
+    description: "Cotiza un plan: total en USD del período, el monto en la moneda local del cliente (según su número) y, si se pide en Bs, el monto a tasa BCV del día. Incluye catálogos extra si se piden.",
     input_schema: {
       type: "object",
       properties: {
         plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
         period: { type: "string", enum: ["monthly", "annual"] },
         extra_catalogs: { type: "integer", minimum: 0, maximum: 20, description: "Catálogos adicionales ($4.99/mes c/u)." },
-        in_bolivares: { type: "boolean", description: "true para clientes de Venezuela." },
+        in_bolivares: { type: "boolean", description: "true para clientes de Venezuela (o si alguien de otro país lo pide expresamente)." },
       },
       required: ["plan", "period"],
     },
@@ -504,9 +543,9 @@ async function pendingPurchase(chatId: number): Promise<Purchase | null> {
   return { plan: p.plan, period: p.period === "annual" ? "annual" : "monthly", extra_catalogs: Number(p.extra_catalogs) || 0 };
 }
 
-async function quote(a: Record<string, any>) {
+async function quote(a: Record<string, any>, phone = "") {
   const plan = PLAN_ALIASES[String(a.plan ?? "").toLowerCase()] ?? a.plan;
-  const prices = PLAN_PRICES[plan];
+  const prices = (await planPrices())[plan];
   if (!prices) return { error: "Plan sin precio público. Enterprise es a medida: pasar a una persona." };
   const period = a.period === "annual" ? "annual" : "monthly";
   const extras = Math.max(0, Math.min(20, Number(a.extra_catalogs) || 0));
@@ -523,6 +562,11 @@ async function quote(a: Record<string, any>) {
     total_usd: usd,
     equivale_por_mes_usd: Math.round((usd / months) * 100) / 100,
   };
+  const cur = currencyOf(phone);
+  if (phone && cur !== "usd") {
+    out.moneda_local = cur.toUpperCase();
+    out.total_local = toLocal(usd, cur);
+  }
   if (a.in_bolivares) {
     const rate = await bcvUsdRate();
     if (rate) {
@@ -536,6 +580,8 @@ async function quote(a: Record<string, any>) {
 async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<unknown> {
   switch (name) {
     case "get_plans": {
+      const PLAN_PRICES = await planPrices();
+      const cur = currencyOf(ctx.phone);
       const { data } = await admin.from("plans")
         .select("id, name, max_products, max_catalogs, max_team_members, max_variants, max_orders_month, max_photos")
         .in("id", ["gratis", "basico", "pro", "avanzado"]).order("position");
@@ -545,6 +591,9 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
           nombre: p.name,
           mensual_usd: PLAN_PRICES[p.id]?.monthly ?? 0,
           anual_usd: PLAN_PRICES[p.id]?.annual ?? 0,
+          ...(cur !== "usd" && PLAN_PRICES[p.id]
+            ? { mensual_local: toLocal(PLAN_PRICES[p.id].monthly, cur), anual_local: toLocal(PLAN_PRICES[p.id].annual, cur) }
+            : {}),
           productos: p.max_products === 0 ? "ilimitados" : p.max_products,
           catalogos: p.max_catalogs,
           miembros_de_equipo: p.max_team_members,
@@ -559,17 +608,19 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         notas: [
           "Anual: 50% de descuento (se pagan 6 de 12 meses).",
           `Catálogo extra: $${EXTRA_CATALOG_USD}/mes cada uno.`,
-          "Prueba gratis de 7 días con tarjeta en la primera suscripción a Pro o Avanzado.",
+          isVenezuela(ctx.phone)
+            ? "Venezuela: prueba gratis de 7 días que se activa sola al crear el catálogo, sin tarjeta."
+            : "Prueba gratis de 7 días del plan Avanzado al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.",
           "El plan Gratis no vence y no pide tarjeta.",
           "Enterprise: a medida (muchos catálogos o equipo grande). Se agenda una llamada.",
-          "Venezuela puede pagar en Bs (pago móvil o transferencia) a tasa BCV.",
+          ...(isVenezuela(ctx.phone) ? ["Venezuela paga en Bs (pago móvil o transferencia) a tasa BCV del día."] : []),
         ],
       };
     }
     case "quote_plan":
-      return await quote(a);
+      return await quote(a, ctx.phone);
     case "offer_payment_buttons": {
-      if (!ctx.phone.startsWith("58")) return { error: "Solo para números de Venezuela. Para otros países el pago es con tarjeta desde el panel." };
+      if (!isVenezuela(ctx.phone)) return { error: "Solo para números de Venezuela. Para otros países el pago es con tarjeta desde el panel." };
       const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
       if (q.error) return q;
       const purchase: Purchase = { plan: q.plan, period: a.period === "annual" ? "annual" : "monthly", extra_catalogs: q.catalogos_extra };
@@ -771,6 +822,7 @@ async function buildContext(phone: string, profileName: string | null) {
   return `[Contexto (no lo menciones tal cual) · Hoy: ${today} · WhatsApp: +${phone}` +
     (profileName ? ` · Nombre en WhatsApp: ${profileName}` : "") +
     (country ? ` · País por el número: ${country}` : "") +
+    ` · Moneda para hablarle: ${isVenezuela(phone) ? "USD + Bs (BCV)" : currencyOf(phone).toUpperCase()}` +
     ` · Cuenta: ${account ? JSON.stringify(account) : "no hay catálogos ligados a este número (puede ser un lead o registrarse con otro teléfono)"}]`;
 }
 
