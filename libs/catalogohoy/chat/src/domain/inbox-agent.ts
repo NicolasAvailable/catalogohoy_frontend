@@ -212,3 +212,24 @@ export const SUGGESTED_TEST_QUESTIONS = [
   '¿Qué productos tienen?',
   '¿Tienen tienda física?',
 ];
+
+/** Tienda de soporte de CatalogoHoy: su agente es Otto (wa-support-agent). */
+export const SUPPORT_TENANT_ID = 6;
+
+/** Países para simular el número del cliente en el paso Probar del soporte:
+ *  Otto cotiza en la moneda del país del número. */
+export const TEST_PHONE_COUNTRIES: { flag: string; name: string; phone: string }[] = [
+  { flag: '🇻🇪', name: 'Venezuela', phone: '584120000000' },
+  { flag: '🇨🇴', name: 'Colombia', phone: '573000000000' },
+  { flag: '🇦🇷', name: 'Argentina', phone: '5491100000000' },
+  { flag: '🇲🇽', name: 'México', phone: '5215500000000' },
+  { flag: '🇨🇱', name: 'Chile', phone: '56900000000' },
+  { flag: '🇵🇪', name: 'Perú', phone: '51900000000' },
+  { flag: '🇪🇨', name: 'Ecuador', phone: '593900000000' },
+  { flag: '🇩🇴', name: 'República Dominicana', phone: '18090000000' },
+  { flag: '🇵🇦', name: 'Panamá', phone: '50760000000' },
+  { flag: '🇨🇷', name: 'Costa Rica', phone: '50680000000' },
+  { flag: '🇺🇾', name: 'Uruguay', phone: '59890000000' },
+  { flag: '🇪🇸', name: 'España', phone: '34600000000' },
+  { flag: '🇺🇸', name: 'Estados Unidos', phone: '13050000000' },
+];

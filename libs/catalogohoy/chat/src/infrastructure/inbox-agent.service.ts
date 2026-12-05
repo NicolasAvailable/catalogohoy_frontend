@@ -174,13 +174,15 @@ export class InboxAgentService {
   /** Chat de prueba: el agente real en modo simulación (no envía nada). */
   async simulate(
     tenantId: number,
-    messages: AgentTestMessage[]
+    messages: AgentTestMessage[],
+    phone?: string
   ): Promise<E.Either<Error, { reply: string; extras: string[]; handoff: string | null; logId: number | null }>> {
     const { data, error } = await this.client.functions.invoke('inbox-agent', {
       body: {
         action: 'simulate',
         tenantId,
         messages: messages.map((m) => ({ role: m.role, text: m.text })),
+        ...(phone ? { phone } : {}),
       },
     });
     if (error || !data || data.error) {

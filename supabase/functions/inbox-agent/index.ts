@@ -387,8 +387,9 @@ async function simulateSupport(tenantId: number, body: any) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-internal-secret": SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
-    // Número de prueba venezolano ficticio: no existe ninguna cuenta ligada.
-    body: JSON.stringify({ simulate: true, phone: "584120000000", messages }),
+    // Número de prueba ficticio (el panel elige el país; por defecto Venezuela):
+    // Otto cotiza en la moneda del país del número.
+    body: JSON.stringify({ simulate: true, phone: /^\d{8,15}$/.test(String(body.phone ?? "")) ? String(body.phone) : "584120000000", messages }),
   });
   const out = await res.json().catch(() => ({}));
   if (!res.ok || out.error) return { error: out.error ?? "Otto no pudo responder. Intenta de nuevo." };

@@ -23,6 +23,8 @@ import {
   KNOWLEDGE_KINDS,
   KnowledgeKind,
   SUGGESTED_TEST_QUESTIONS,
+  SUPPORT_TENANT_ID,
+  TEST_PHONE_COUNTRIES,
 } from '../../../domain';
 import { InboxAgentService } from '../../../infrastructure/inbox-agent.service';
 import { InboxAgentStore } from '../../../infrastructure/inbox-agent.store';
@@ -156,6 +158,10 @@ export class AgentSetupComponent implements OnInit {
   protected readonly testInput = signal('');
   protected readonly testing = signal(false);
   protected readonly suggestedQuestions = SUGGESTED_TEST_QUESTIONS;
+  /** Solo en la tienda de soporte (Otto): país del número del cliente de prueba. */
+  protected readonly isSupportTenant = signal(false);
+  protected readonly testCountries = TEST_PHONE_COUNTRIES;
+  protected readonly testPhone = signal(TEST_PHONE_COUNTRIES[0].phone);
   private readonly testThread = viewChild<ElementRef<HTMLElement>>('testThread');
 
   // ── Paso 5: Conectar ───────────────────────────────────────────────────
@@ -175,6 +181,7 @@ export class AgentSetupComponent implements OnInit {
     this.teamStore.load();
     this.whatsAppStore.loadAccounts();
     this.loadSocial();
+    this.tenantStore.getTenantIdAsync().then((id) => this.isSupportTenant.set(id === SUPPORT_TENANT_ID));
     await this.store.load(true);
     const a = this.store.agent();
     if (!a) return;
@@ -367,6 +374,11 @@ export class AgentSetupComponent implements OnInit {
     this.testMessages.set([]);
     this.testInput.set('');
   }
+  /** Cambiar el país reinicia la conversación (es otro cliente). */
+  protected setTestPhone(phone: string): void {
+    this.testPhone.set(phone);
+    this.resetTest();
+  }
   protected async sendTest(text?: string): Promise<void> {
     const content = (text ?? this.testInput()).trim();
     if (!content || this.testing()) return;
@@ -376,7 +388,11 @@ export class AgentSetupComponent implements OnInit {
     this.testMessages.update((m) => [...m, { role: 'user', text: content }]);
     this.scrollTest();
     this.testing.set(true);
-    const result = await this.service.simulate(tenantId, this.testMessages());
+    const result = await this.service.simulate(
+      tenantId,
+      this.testMessages(),
+      tenantId === SUPPORT_TENANT_ID ? this.testPhone() : undefined
+    );
     this.testing.set(false);
     if (result.isLeft()) {
       this.testMessages.update((m) => [...m, { role: 'assistant', text: `⚠️ ${result.value.message}` }]);

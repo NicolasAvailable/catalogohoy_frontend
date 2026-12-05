@@ -275,6 +275,21 @@
       <button type="button" (click)="resetTest()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-grey-100 text-sm font-medium text-grey-700 hover:bg-grey-25">
         {{ 'Reiniciar chat' | transloco }} <ui-icon name="rotate-ccw" size="14" />
       </button>
+      @if (isSupportTenant()) {
+        <label class="inline-flex items-center gap-2 text-xs text-grey-500">
+          {{ 'Cliente desde' | transloco }}
+          <select
+            data-testid="test-country"
+            class="rounded-lg border border-grey-100 bg-white px-2 py-1 text-sm text-grey-700"
+            [value]="testPhone()"
+            (change)="setTestPhone($any($event.target).value)"
+          >
+            @for (c of testCountries; track c.phone) {
+              <option [value]="c.phone">{{ c.flag }} {{ c.name | transloco }}</option>
+            }
+          </select>
+        </label>
+      }
       <span class="text-xs text-grey-400 inline-flex items-center gap-1"><ui-icon name="flask-conical" size="13" /> {{ 'Modo prueba' | transloco }}</span>
     </div>
     <div #testThread class="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4 bg-lino-400/40" data-testid="test-thread">
