@@ -146,10 +146,15 @@ html {
 .catalog-nav.is-compact nav { height: 3.4rem; }
 /* Móvil: nombre de la marca ↔ botón "Comenzar gratis" con transición suave */
 @media (max-width: 1023px) {
-  .catalog-nav .nav-brand { display: inline-block; max-width: 12rem; overflow: hidden; white-space: nowrap; transition: max-width .35s ease, opacity .25s ease, transform .35s ease; }
-  .catalog-nav.is-compact .nav-brand { max-width: 0; opacity: 0; transform: translateX(-6px); }
+  /* Al hacer scroll el logo y el nombre se achican (no se ocultan) y todo el navbar queda a 36 px de alto */
+  .catalog-nav .nav-logo { transition: width .3s ease, height .3s ease; }
+  .catalog-nav.is-compact .nav-logo { width: 2.25rem; height: 2.25rem; }
+  .catalog-nav .nav-brand { white-space: nowrap; transition: font-size .3s ease; }
+  @media (max-width: 379px) { .catalog-nav .nav-cta svg { display: none; } }
+  .catalog-nav.is-compact .nav-brand { font-size: .95rem; margin-left: .1rem; }
+  .catalog-nav.is-compact .nav-burger { width: 2.25rem; height: 2.25rem; }
   .catalog-nav .nav-cta { max-width: 0; padding-left: 0; padding-right: 0; overflow: hidden; white-space: nowrap; opacity: 0; transform: scale(.96); pointer-events: none; transition: max-width .35s ease, padding .35s ease, opacity .3s ease, transform .3s ease; }
-  .catalog-nav.is-compact .nav-cta { max-width: 10rem; padding-left: .875rem; padding-right: .875rem; opacity: 1; transform: none; pointer-events: auto; }
+  .catalog-nav.is-compact .nav-cta { max-width: 10rem; padding-left: .8rem; padding-right: .8rem; opacity: 1; transform: none; pointer-events: auto; }
 }
 @media (min-width: 1024px) { .catalog-nav .nav-cta { display: none; } }
 .catalog-nav:not(.is-compact) { background: rgb(255 255 255 / 94%); }

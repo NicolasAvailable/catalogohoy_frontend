@@ -1,5 +1,5 @@
 import logo from "@/assets/logo.svg";
-import { Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -30,7 +30,7 @@ const Navbar = () => {
       <nav aria-label="Navegación principal" className="container mx-auto flex items-center justify-between h-16 px-4 max-w-6xl">
         {/* Logo */}
         <a href="/" className="flex items-center" aria-label="CatalogoHoy — Inicio">
-          <img src={logo} alt="" className="h-11 w-11" aria-hidden="true" />
+          <img src={logo} alt="" className="nav-logo h-11 w-11" aria-hidden="true" />
           <span className="nav-brand font-display font-bold text-xl text-foreground">
             CatalogoHoy
           </span>
@@ -65,13 +65,13 @@ const Navbar = () => {
         <div className="lg:hidden flex items-center gap-1.5">
         <a
           href="https://auth.catalogohoy.com/signup" target="_blank" rel="noopener noreferrer"
-          className="nav-cta inline-flex items-center justify-center rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-semibold text-primary-foreground shadow-sm shadow-primary/25"
+          className="nav-cta inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#171b34] text-[12.5px] font-semibold text-white shadow-sm"
           tabIndex={compact ? 0 : -1}
         >
-          Comenzar gratis
+          Comenzar gratis <ArrowRight className="h-3.5 w-3.5" />
         </a>
         <button
-          className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg text-foreground hover:bg-muted transition-colors"
+          className="nav-burger lg:hidden flex items-center justify-center w-10 h-10 rounded-lg text-foreground hover:bg-muted transition-colors"
           onClick={() => setIsOpen(!isOpen)}
           aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={isOpen}
