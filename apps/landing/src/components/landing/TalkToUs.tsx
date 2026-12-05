@@ -10,10 +10,12 @@ import { useState, type FormEvent } from "react";
 // "Agenda de citas" (Google Calendar → Crear → Agenda de citas → Compartir →
 // "Insertar en el sitio web", tipo
 // https://calendar.google.com/calendar/appointments/schedules/...).
-// Si la variable no está, la sección muestra solo el formulario.
+// Si la variable no está, se usa la agenda por defecto de abajo.
 
 const WHATSAPP_NUMBER = "584220240947";
-const RAW_BOOKING_URL = (import.meta.env.VITE_BOOKING_URL as string | undefined)?.trim() || "";
+// Agenda pública de info@catalogohoy.com (VITE_BOOKING_URL la reemplaza si se define).
+const DEFAULT_BOOKING_URL = "https://calendar.google.com/calendar/appointments/schedules/AcZssZ0JwsGSIvDFkjYzC-bBDkzUOa2sgjfEMsnlwunXCzFHgTKH-rHgwtZyuA1TfmA2eHjHkBVwufwf";
+const RAW_BOOKING_URL = (import.meta.env.VITE_BOOKING_URL as string | undefined)?.trim() || DEFAULT_BOOKING_URL;
 // Google pide ?gv=true para mostrar la agenda incrustada (el enlace corto
 // calendar.app.google no se deja incrustar: usa el largo de "Insertar").
 const BOOKING_URL = RAW_BOOKING_URL.includes("calendar.google.com") && !RAW_BOOKING_URL.includes("gv=true")
@@ -108,7 +110,7 @@ const TalkToUs = () => {
               </div>
               <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline">Abrir la agenda en otra pestaña</a>
             </div>
-            <iframe src={BOOKING_URL} title="Agenda una reunión con CatalogoHoy" loading="lazy" className="mt-6 h-[640px] w-full rounded-2xl border-0" />
+            <iframe src={BOOKING_URL} title="Agenda una reunión con CatalogoHoy" loading="lazy" className="mt-6 h-[1000px] md:h-[900px] w-full rounded-2xl border-0" />
           </div>
         )}
       </div>

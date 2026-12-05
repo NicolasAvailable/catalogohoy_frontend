@@ -12,7 +12,8 @@ type Country =
   | "DO"
   | "GT"
   | "BO"
-  | "CL";
+  | "CL"
+  | "HN";
 
 const COUNTRY: Record<Country, { flag: string; name: string }> = {
   VE: { flag: "🇻🇪", name: "Venezuela" },
@@ -25,11 +26,13 @@ const COUNTRY: Record<Country, { flag: string; name: string }> = {
   GT: { flag: "🇬🇹", name: "Guatemala" },
   BO: { flag: "🇧🇴", name: "Bolivia" },
   CL: { flag: "🇨🇱", name: "Chile" },
+  HN: { flag: "🇭🇳", name: "Honduras" },
 };
 
 // Clientes reales con plan activo. Logo y nombre salen de sus tiendas en
-// CatalogoHoy. Solo se muestra una cita cuando el cliente la dio; las demás
-// tarjetas muestran datos reales de su catálogo (rubro y tamaño).
+// CatalogoHoy. Las citas son palabras de los propios clientes en el soporte
+// por WhatsApp (solo con ortografía corregida y recortes); no se publica una
+// tienda sin comentario real.
 const testimonials: {
   name: string;
   country: Country;
@@ -38,18 +41,20 @@ const testimonials: {
   products: string;
   quote?: string;
 }[] = [
+  { slug: "multparts-the-store", name: "Multiparts The Store", country: "VE", sector: "Repuestos y accesorios", products: "Más de 300 productos",
+    quote: "Me ha servido un montón. Y la atención al cliente es primordial: de verdad le oyen al cliente y le dan solución." },
+  { slug: "raiso-tech", name: "Raiso Tech", country: "VE", sector: "Accesorios para iPhone", products: "Catálogo con plan Avanzado",
+    quote: "De verdad que estoy muy conforme con su sistema y, sobre todo, con su disponibilidad de mejora." },
   { slug: "luana-store", name: "Luana Store", country: "GT", sector: "Manicura", products: "Más de 380 productos",
     quote: "Organizar todo mi inventario fue facilísimo. Mis clientes encuentran lo que buscan en segundos." },
+  { slug: "carros-colombia-rc", name: "Carros Colombia RC", country: "CO", sector: "Carros a control remoto", products: "Más de 140 productos",
+    quote: "Son muy eficientes. Los voy a recomendar a todas las personas que necesiten un catálogo." },
+  { slug: "tucotillon", name: "Tu Cotillón", country: "VE", sector: "Cotillón y fiestas", products: "Más de 100 productos",
+    quote: "¡Súper chévere! Me ha ayudado un montón con el trabajo." },
   { slug: "a1-caraudio", name: "A1 CarAudio", country: "VE", sector: "Audio para carros", products: "Más de 400 productos",
     quote: "Tener todos mis productos organizados en un solo enlace me cambió la forma de vender." },
-  { slug: "distribuidoramotofox", name: "Distribuidora Motofox", country: "VE", sector: "Repuestos de moto", products: "Más de 800 productos" },
-  { slug: "raiso-tech", name: "Raiso Tech", country: "VE", sector: "Tecnología", products: "Catálogo con plan Avanzado" },
-  { slug: "multparts-the-store", name: "Multiparts The Store", country: "VE", sector: "Repuestos y accesorios", products: "Más de 300 productos" },
-  { slug: "woman-boutique", name: "Woman Boutique", country: "MX", sector: "Moda y calzado", products: "Más de 390 productos" },
-  { slug: "bethel-collection", name: "Bethel Collection", country: "BO", sector: "Joyería", products: "Más de 350 productos" },
-  { slug: "evania", name: "Evania", country: "VE", sector: "Belleza", products: "Más de 180 productos" },
-  { slug: "delineat-ve", name: "Delineat.ve", country: "VE", sector: "Belleza", products: "Más de 250 productos" },
-  { slug: "barinas-parfum", name: "Barinas Parfum", country: "VE", sector: "Perfumería", products: "Más de 190 productos" },
+  { slug: "thesleekfit", name: "The Sleek Fit", country: "HN", sector: "Ropa", products: "Catálogo con plan Pro",
+    quote: "Muchísimas gracias, excelente plataforma y atención." },
 ];
 
 const TestimonialCard = ({
