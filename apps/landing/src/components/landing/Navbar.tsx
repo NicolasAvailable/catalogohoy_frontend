@@ -65,7 +65,7 @@ const Navbar = () => {
         <div className="lg:hidden flex items-center gap-1.5">
         <a
           href="https://auth.catalogohoy.com/signup" target="_blank" rel="noopener noreferrer"
-          className="nav-cta inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#171b34] text-[12.5px] font-semibold text-white shadow-sm"
+          className="nav-cta inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-foreground/15 bg-white/40 text-[12.5px] font-semibold text-foreground"
           tabIndex={compact ? 0 : -1}
         >
           Comenzar gratis <ArrowRight className="h-3.5 w-3.5" />
