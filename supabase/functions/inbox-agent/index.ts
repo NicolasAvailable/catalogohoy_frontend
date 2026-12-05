@@ -31,6 +31,10 @@ const MAX_AGENT_STEPS = 6;
 const TEST_DAILY_MAX = Number(Deno.env.get("INBOX_AGENT_TEST_DAILY_MAX") ?? 150);
 const AGENT_PLANS = ["avanzado", "enterprise"];
 const CREDIT_USD = 0.01; // igual que wa-store-bot: 1 crédito por cada US$0,01 de IA
+// La tienda de soporte de CatalogoHoy (tenant 6, número +58 422-0240947) usa a
+// Otto (wa-support-agent) como cerebro: tiene planes, cotización en Bs, botones
+// de pago y centro de ayuda. El paso "Probar" se le reenvía.
+const SUPPORT_TENANT_ID = Number(Deno.env.get("SUPPORT_TENANT_ID") ?? 6);
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
@@ -353,6 +357,8 @@ async function simulate(tenantId: number, body: any) {
     .eq("tenant_id", tenantId).eq("simulate", true).gte("created_at", since);
   if ((count ?? 0) >= TEST_DAILY_MAX) return { error: "Llegaste al máximo de pruebas por hoy. Vuelve a intentar mañana." };
 
+  if (tenantId === SUPPORT_TENANT_ID) return simulateSupport(tenantId, body);
+
   const { data: agentRow } = await admin.from("inbox_agents").select("*").eq("tenant_id", tenantId).maybeSingle();
   const agent: Agent = agentRow ?? {
     tenant_id: tenantId, name: "Asistente", traits: ["Amigable"], personality: "", use_emojis: true,
@@ -372,6 +378,26 @@ async function simulate(tenantId: number, body: any) {
     credits: 0, input_tokens: usage.input + usage.cacheRead + usage.cacheWrite, output_tokens: usage.output, cost_usd: costUsd(usage),
   }).select("id").single();
   return { reply, sent: [], handoff: ctx.handoff, tools: trace, logId: log?.id ?? null, credits_if_real: creditsFor(usage) };
+}
+
+async function simulateSupport(tenantId: number, body: any) {
+  const messages = (Array.isArray(body.messages) ? body.messages : []).slice(-30)
+    .map((m: any) => ({ role: m.role === "assistant" ? "assistant" : "user", text: String(m.text ?? "").slice(0, 2000) }))
+    .filter((m: any) => m.text.trim());
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-internal-secret": SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
+    // Número de prueba venezolano ficticio: no existe ninguna cuenta ligada.
+    body: JSON.stringify({ simulate: true, phone: "584120000000", messages }),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || out.error) return { error: out.error ?? "Otto no pudo responder. Intenta de nuevo." };
+  const handoff = out.handoff ? { scenario: out.handoff.reason, name: out.handoff.reason, summary: out.handoff.summary } : null;
+  const { data: log } = await admin.from("inbox_agent_log").insert({
+    tenant_id: tenantId, simulate: true, reply: out.reply ?? "", tools: out.tools ?? [], handoff: handoff?.scenario ?? null,
+    credits: 0, cost_usd: out.cost_usd ?? 0,
+  }).select("id").single();
+  return { reply: out.reply ?? "", sent: out.sent ?? [], handoff, tools: out.tools ?? [], logId: log?.id ?? null, engine: "wa-support-agent" };
 }
 
 Deno.serve(async (req) => {
