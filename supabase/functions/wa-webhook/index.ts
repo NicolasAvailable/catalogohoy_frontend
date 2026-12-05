@@ -453,6 +453,21 @@ const PLAN_PRICES_USD = {
   }
   return wamid;
 }
+/** ¿El asistente de IA del soporte (CAT-221) atiende a este número?
+ *  Config en wa_support_ai_settings (mode off / allowlist / on). Ante error,
+ *  false: sigue el triaje de siempre. */ async function supportAiEnabled(phone) {
+  try {
+    const { data } = await admin.from("wa_support_ai_settings").select("mode, allowlist").eq("id", 1).maybeSingle();
+    if (!data || data.mode === "off") return false;
+    if (data.mode === "allowlist") return (data.allowlist ?? []).map((p)=>digits(p)).includes(digits(phone));
+    // mode on: si la tienda de soporte configuró el agente en la bandeja,
+    // tiene que estar encendido con el canal WhatsApp.
+    const { data: agent } = await admin.from("inbox_agents").select("enabled, channels").eq("tenant_id", SUPPORT_TENANT_ID).maybeSingle();
+    return !agent || agent.enabled && (agent.channels ?? []).includes("whatsapp");
+  } catch  {
+    return false;
+  }
+}
 /** Corre DESPUÉS de que processCustomerMessages ingirió el mensaje. Nunca
  *  lanza: un fallo del bot no puede afectar la ingesta del CRM. */ async function handleSupportBot(account, pnid, value) {
   try {
@@ -465,7 +480,8 @@ const PLAN_PRICES_USD = {
     if (!chat) return;
     // 1a) ¿Eligió un método de pago (flujo VE "adquirir plan")? → datos + monto.
     const btnId = first.interactive?.button_reply?.id ?? "";
-    if (btnId === "bot_pm" || btnId === "bot_transf") {
+    const aiOn = await supportAiEnabled(from);
+    if ((btnId === "bot_pm" || btnId === "bot_transf") && !aiOn) {
       const intent = await findPlanIntentInChat(chat.id);
       const rate = await bcvUsdRate();
       const details = vePaymentDetails(btnId, intent, rate);
@@ -487,6 +503,33 @@ const PLAN_PRICES_USD = {
         message_type: "text"
       });
       return;
+    }
+    // 1a') Asistente de IA (CAT-221): si está encendido para este número, él
+    //     atiende el resto (cotiza, datos de pago, paso a humano) en vez del
+    //     menú de triaje. Responde en background (202 inmediato).
+    //     Los botones Pago móvil / Transferencia también van al asistente: él
+    //     sabe qué plan ofreció (compra pendiente) y manda los datos.
+    if (aiOn) {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-internal-secret": SERVICE_ROLE_KEY
+        },
+        body: JSON.stringify({
+          chatId: chat.id,
+          from,
+          wamid: first?.id ?? null,
+          profileName: peer.name ?? null,
+          button: btnId || null
+        })
+      }).catch((e)=>{
+        console.error("[wa-webhook] wa-support-agent error", e instanceof Error ? e.message : String(e));
+        return null;
+      });
+      if (res && res.ok) return;
+      // Si el asistente no está disponible, sigue el triaje de siempre.
+      if (res) console.error("[wa-webhook] wa-support-agent", res.status, (await res.text()).slice(0, 200));
     }
     // 1b) Botón "Pagar o renovar": para clientes VE (+58) mostramos los métodos
     //    de pago locales (pago móvil / transferencia), igual que el flujo

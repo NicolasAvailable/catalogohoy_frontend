@@ -1,0 +1,1046 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
+import { waDestination } from "../_shared/whatsapp-identity.ts";
+
+// =============================================================================
+// wa-support-agent — Asistente de IA del WhatsApp de SOPORTE (CAT-221).
+//
+// Atiende a quien escribe al número de soporte de CatalogoHoy (tenant 6,
+// +58 422-0240947): leads que preguntan por la plataforma y clientes con
+// dudas de uso o de pago. Responde, cotiza planes (USD y Bs a tasa BCV),
+// manda los datos de pago de Venezuela y pasa a una persona cuando hace falta.
+//
+// Entradas (todas con `x-internal-secret` = service-role key):
+//   1. wa-webhook, después de ingerir el mensaje en la bandeja:
+//      { chatId, from, wamid, profileName } → 202 y procesa en background.
+//   2. Simulación para pruebas (no escribe en WhatsApp ni en la base):
+//      { simulate: true, phone, profileName?, messages: [{ role, text }] }
+//      → { reply, sent, handoff, tools, usage }. Acepta también el header
+//      `x-test-secret` = wa_support_ai_settings.test_secret (solo simulación).
+//      Para simular el toque de un botón de pago: { simulate: true, phone,
+//      button: "bot_pm" | "bot_transf", pending: { plan, period, extra_catalogs } }.
+//   3. wa-webhook, cuando el cliente toca Pago móvil / Transferencia en el
+//      mensaje que mandó `offer_payment_buttons`: { chatId, from, wamid,
+//      button } → manda los datos de la compra pendiente sin pasar por el
+//      modelo (determinista).
+//
+// Centro de ayuda: el texto de los artículos se lee de help.catalogohoy.com
+// (páginas pre-renderizadas, lista del sitemap) y se guarda en
+// `wa_support_ai_kb` como caché por KB_TTL_H horas. Así el asistente sigue al
+// día cuando cambian los artículos, sin redeployar.
+//
+// Encendido: tabla `wa_support_ai_settings` (mode off / allowlist / on). El
+// webhook ya filtra, pero acá se vuelve a chequear.
+//
+// Configuración desde la bandeja (agente IA de la bandeja, PR #223): si el
+// tenant de soporte tiene fila en `inbox_agents`, Otto toma de ahí nombre,
+// rasgos, personalidad, emojis, largo, biblioteca (`inbox_agent_knowledge`)
+// y escenarios de transferencia (`inbox_agent_handoffs`). Con mode='on',
+// además tiene que estar `enabled` y con el canal whatsapp.
+//
+// Reglas de convivencia con el equipo:
+//   · Interruptor "Agente" del chat (`chats.agent_enabled`): apagado, Otto
+//     no responde en ese chat.
+//   · "Estás escribiendo" (`chats.agent_hold_until`): espera a que termine;
+//     si la persona responde, Otto no habla.
+//   · `handoff_to_human` apaga el interruptor del chat (se vuelve a prender
+//     desde la bandeja), lo asigna si el escenario lo pide y deja una nota.
+//   · Los mensajes del asistente quedan en `wa_support_ai_log` (por wamid) para
+//     distinguirlos de los de un humano. wa-support-close los toma como
+//     humanos a propósito: no cierra chats que la IA pasó a una persona.
+// Deploy con verify_jwt=false (auth propia).
+// =============================================================================
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const API_VERSION = Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0";
+const SUPPORT_PNID = Deno.env.get("WA_SUPPORT_BOT_PNID") ?? "1011157635415699";
+const MODEL = Deno.env.get("WA_SUPPORT_AI_MODEL") ?? "claude-sonnet-5-5";
+const SUPPORT_TENANT_ID = Number(Deno.env.get("WA_SUPPORT_TENANT_ID") ?? 6);
+const HOLD_WAIT_MS = 90_000;
+const DEBOUNCE_MS = Number(Deno.env.get("WA_SUPPORT_AI_DEBOUNCE_MS") ?? 4000);
+const HISTORY_HOURS = 72;
+const HISTORY_MAX = 40;
+const MAX_AGENT_STEPS = 8;
+const LOCK_WAIT_MS = 60_000;
+const PENDING_TTL_H = 72; // la compra ofrecida con botones vale 3 días
+const FAL_KEY = Deno.env.get("FAL_KEY");
+const HELP_URL = "https://help.catalogohoy.com";
+const KB_TTL_H = 24;
+const KB_ARTICLE_MAX = 4000; // caracteres por artículo
+
+const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "");
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// ── Datos de negocio ────────────────────────────────────────────────────────
+// Precios: salen de la tabla `plans` (columna price = mensual en USD, la
+// misma que muestra la app). Anual = 50% off (se pagan 6 de 12 meses), como
+// en create-checkout-session.
+let pricesMem: { prices: Record<string, { monthly: number; annual: number }>; at: number } | null = null;
+async function planPrices(): Promise<Record<string, { monthly: number; annual: number }>> {
+  if (pricesMem && Date.now() - pricesMem.at < 600_000) return pricesMem.prices;
+  const { data } = await admin.from("plans").select("id, price").in("id", ["basico", "pro", "avanzado"]);
+  const prices: Record<string, { monthly: number; annual: number }> = {};
+  for (const p of data ?? []) {
+    const m = Number(p.price);
+    if (m > 0) prices[p.id] = { monthly: m, annual: Math.round(m * 6 * 100) / 100 };
+  }
+  pricesMem = { prices, at: Date.now() };
+  return prices;
+}
+const AI_CREDITS: Record<string, number> = { gratis: 40, basico: 200, pro: 350, avanzado: 500, enterprise: 2000 };
+const SELLERS: Record<string, number> = { gratis: 0, basico: 0, pro: 3, avanzado: 10 };
+const REPORTS: Record<string, number> = { gratis: 1, basico: 10, pro: 20, avanzado: 30 };
+const EXTRA_CATALOG_USD = 4.99;
+const PLAN_EXTRAS: Record<string, string[]> = {
+  gratis: ["Edición limitada del catálogo", "Sin analíticas", "Sin equipo", "Sin notificaciones de órdenes por WhatsApp"],
+  basico: ["Todos los módulos", "Analíticas del catálogo", "Notificaciones de órdenes por WhatsApp", "Diseño personalizable", "Soporte prioritario"],
+  pro: ["Todo lo del Básico", "Vendedores con comisión (hasta 3)", "Soporte prioritario"],
+  avanzado: [
+    "Todo lo del Pro",
+    "Punto de Venta (caja registradora)",
+    "Catálogo de Meta (Instagram y Facebook)",
+    "Dominio personalizado",
+    "Vendedores con comisión (hasta 10)",
+    "Soporte dedicado",
+  ],
+};
+const PLAN_ALIASES: Record<string, string> = {
+  gratis: "gratis", free: "gratis", basico: "basico", "básico": "basico", basic: "basico",
+  pro: "pro", avanzado: "avanzado", advanced: "avanzado", enterprise: "enterprise", empresa: "enterprise",
+};
+const LINKS = {
+  signup: "https://auth.catalogohoy.com/signup",
+  login: "https://auth.catalogohoy.com/login",
+  help: "https://help.catalogohoy.com",
+  enterpriseCalendly: "https://calendly.com/nicolas-catalogohoy/enterprise-catalogohoy",
+};
+const panelPlansUrl = (slug?: string | null) => (slug ? `https://${slug}.catalogohoy.com/admin/plans` : LINKS.login);
+
+// ⚠️ Mismos datos que VE_PAGO_MOVIL / VE_TRANSFERENCIA en wa-webhook.
+const VE_PAGO_MOVIL = { telefono: "0412-4807708", cedula: "30.524.891", banco: "0102 – Banco de Venezuela" };
+const VE_TRANSFERENCIA = {
+  banco: "Banco de Venezuela (0102)",
+  cuenta: "0102 0117 9600 0118 3900",
+  titular: "Nicolas Soto",
+  cedula: "V-30.524.891",
+};
+
+// Mensajes automáticos del triaje / cierre (wa-webhook, wa-support-close).
+// Un mensaje is_mine que no empieza con uno de estos y no está en
+// wa_support_ai_log lo escribió una persona del equipo.
+const LEGACY_BOT_PREFIXES = [
+  "Esta conversación se cerró por inactividad",
+  "¡Hola! 👋🏻 Gracias por escribir al soporte",
+  "¡Hola! 👋 Escribiste al soporte de CatalogoHoy.",
+  "Cuéntanos tu problema con el mayor detalle posible",
+  "Contanos tu problema con el mayor detalle posible",
+  "Para pagar o renovar tu plan",
+  "¡Con gusto! Cuéntanos tu consulta",
+  "¡Dale! Contanos tu consulta",
+  "¡Excelente elección",
+  "Para renovar o adquirir tu plan",
+  "Datos de *Pago móvil*",
+  "Datos de *Transferencia bancaria*",
+  "¡Hola! 👋🏻 Este número es solo para *avisos automáticos*",
+];
+const isLegacyBot = (content: unknown) => LEGACY_BOT_PREFIXES.some((p) => String(content ?? "").startsWith(p));
+
+/** Nota de voz → texto (Whisper vía fal). Guarda el transcript en el mensaje
+ *  para que la bandeja también lo muestre. "" si no se pudo. */
+async function transcribe(messageId: number, audioUrl: string): Promise<string> {
+  if (!FAL_KEY || !/^https:\/\//.test(audioUrl)) return "";
+  try {
+    const res = await fetch("https://fal.run/fal-ai/whisper", {
+      method: "POST",
+      headers: { Authorization: `Key ${FAL_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ audio_url: audioUrl, task: "transcribe" }),
+    });
+    if (!res.ok) return "";
+    const text = String(((await res.json().catch(() => ({}))) as { text?: string }).text ?? "").trim();
+    if (text) await admin.from("chat_messages").update({ transcript: text }).eq("id", messageId);
+    return text;
+  } catch {
+    return "";
+  }
+}
+
+/** 7867.12 → "7.867,12" (formato es-VE). */
+function formatBs(n: number): string {
+  const [ent, dec] = n.toFixed(2).split(".");
+  const miles = ent.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return dec === "00" ? miles : `${miles},${dec}`;
+}
+async function bcvUsdRate(): Promise<number | null> {
+  const { data } = await admin.from("bcv_rates").select("usd").order("fetched_at", { ascending: false }).limit(1);
+  const rate = Number((data ?? [])[0]?.usd);
+  return Number.isFinite(rate) && rate > 0 ? rate : null;
+}
+
+const COUNTRY_PREFIXES: [string, string][] = [
+  ["58", "Venezuela"], ["593", "Ecuador"], ["57", "Colombia"], ["52", "México"], ["51", "Perú"], ["56", "Chile"],
+  ["54", "Argentina"], ["34", "España"], ["507", "Panamá"], ["506", "Costa Rica"], ["502", "Guatemala"],
+  ["503", "El Salvador"], ["504", "Honduras"], ["505", "Nicaragua"], ["591", "Bolivia"], ["595", "Paraguay"],
+  ["598", "Uruguay"], ["1", "EE. UU. / Caribe"],
+];
+const countryOf = (phone: string) =>
+  [...COUNTRY_PREFIXES].sort((a, b) => b[0].length - a[0].length).find(([p]) => phone.startsWith(p))?.[1] ?? null;
+const isVenezuela = (phone: string) => phone.startsWith("58");
+
+// Moneda local por código del teléfono. Tasas: espejo de CHECKOUT_FX_RATES
+// (libs/catalogohoy/plan/src/domain/checkout.model.ts) = currency_options de
+// Stripe, que es lo que ve y paga el cliente en la web. Si cambian, actualizar acá.
+const FX_RATES: Record<string, number> = {
+  usd: 1, eur: 0.88, ars: 1550, bob: 12.5, brl: 6.0, cad: 1.4, clp: 990, cop: 4200, crc: 520, dop: 60, gtq: 7.8,
+  gyd: 210, htg: 130, hnl: 25, jmd: 158, mxn: 20.5, nio: 37, pen: 3.75, pyg: 7800, uyu: 43, bsd: 1, bbd: 2,
+  bzd: 2, srd: 38, ttd: 6.8,
+};
+const ZERO_DECIMAL = new Set(["clp", "pyg"]);
+const PHONE_CURRENCY: [string, string][] = [
+  ["1809", "dop"], ["1829", "dop"], ["1849", "dop"], ["1876", "jmd"], ["1868", "ttd"], ["1242", "bsd"], ["1246", "bbd"],
+  ["57", "cop"], ["54", "ars"], ["52", "mxn"], ["51", "pen"], ["56", "clp"], ["55", "brl"], ["506", "crc"],
+  ["502", "gtq"], ["504", "hnl"], ["505", "nio"], ["591", "bob"], ["595", "pyg"], ["598", "uyu"], ["592", "gyd"],
+  ["509", "htg"], ["501", "bzd"], ["597", "srd"], ["34", "eur"], ["33", "eur"], ["39", "eur"], ["49", "eur"],
+  ["351", "eur"], ["593", "usd"], ["503", "usd"], ["507", "usd"], ["1", "usd"],
+];
+const currencyOf = (phone: string): string =>
+  isVenezuela(phone) ? "usd" : [...PHONE_CURRENCY].sort((a, b) => b[0].length - a[0].length).find(([p]) => phone.startsWith(p))?.[1] ?? "usd";
+function toLocal(usd: number, cur: string): string {
+  const rate = FX_RATES[cur] ?? 1;
+  const n = ZERO_DECIMAL.has(cur) ? Math.round(usd * rate / 10) * 10 : Math.round(usd * rate * 100) / 100;
+  return `${n.toLocaleString("es", { minimumFractionDigits: ZERO_DECIMAL.has(cur) ? 0 : 2, maximumFractionDigits: 2 })} ${cur.toUpperCase()}`;
+}
+
+// ── Cuenta de quien escribe ─────────────────────────────────────────────────
+/** Busca las tiendas ligadas al teléfono que escribe (users.phone o el bot de
+ *  tienda). Solo se usa para el propio remitente: nunca para otro número. */
+async function accountForPhone(phone: string) {
+  const last9 = phone.slice(-9);
+  if (last9.length < 8) return null;
+  const { data: users } = await admin.from("users").select("id, name, email, phone").ilike("phone", `%${last9}`).limit(5);
+  const userIds = (users ?? []).filter((u) => digits(u.phone).endsWith(last9)).map((u) => u.id);
+  const tenantIds = new Set<number>();
+  if (userIds.length) {
+    const { data: links } = await admin.from("users_tenants").select("tenant_id").in("user_id", userIds).eq("role", "owner");
+    (links ?? []).forEach((l) => tenantIds.add(Number(l.tenant_id)));
+  }
+  const { data: botLink } = await admin.from("wa_bot_links").select("tenant_id").eq("phone", phone).maybeSingle();
+  if (botLink?.tenant_id) tenantIds.add(Number(botLink.tenant_id));
+  if (!tenantIds.size) return null;
+  const { data: tenants } = await admin.from("tenants")
+    .select("id, name, slug, plan_id, plan_expires_at, plan_expired, stripe_subscription_status, manual_trial_ends_at, country, created_at")
+    .in("id", [...tenantIds]).limit(5);
+  const out = [];
+  for (const t of tenants ?? []) {
+    const { count } = await admin.from("products").select("id", { count: "exact", head: true }).eq("tenant_id", t.id);
+    out.push({
+      catalogo: t.name,
+      enlace: `https://${t.slug}.catalogohoy.com`,
+      plan: t.plan_id ?? "gratis",
+      vence: t.plan_expires_at ? String(t.plan_expires_at).slice(0, 10) : null,
+      vencido: !!t.plan_expired && !!t.plan_expires_at && new Date(t.plan_expires_at) < new Date(),
+      suscripcion_tarjeta: t.stripe_subscription_status ?? null,
+      prueba_hasta: t.manual_trial_ends_at ? String(t.manual_trial_ends_at).slice(0, 10) : null,
+      productos: count ?? 0,
+      creado: String(t.created_at).slice(0, 10),
+      pagina_de_planes: panelPlansUrl(t.slug),
+    });
+  }
+  return { nombre: users?.[0]?.name ?? null, catalogos: out };
+}
+
+// ── Centro de ayuda ─────────────────────────────────────────────────────────
+type KbRow = { slug: string; url: string; title: string; text: string; fetched_at?: string };
+let kbMem: { rows: KbRow[]; at: number } | null = null;
+
+const decodeEntities = (t: string) =>
+  t.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+
+/** HTML pre-renderizado de un artículo → título + texto plano. */
+function articleFromHtml(html: string): { title: string; text: string } | null {
+  const body = (html.match(/<article[\s\S]*?<\/article>/i) ?? html.match(/<main[\s\S]*?<\/main>/i))?.[0];
+  if (!body) return null;
+  const title = decodeEntities((body.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "").replace(/<[^>]+>/g, "")).trim();
+  const text = decodeEntities(
+    body
+      .replace(/<(script|style|svg|nav|aside|footer|button)[\s\S]*?<\/\1>/gi, "")
+      .replace(/<li[^>]*>/gi, "\n• ")
+      .replace(/<(strong|b)[^>]*>([\s\S]*?)<\/\1>/gi, "*$2*")
+      .replace(/<\/(p|div|h[1-6]|li|ol|ul)>|<br\s*\/?>/gi, "\n")
+      .replace(/<[^>]+>/g, ""),
+  ).replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+  return text ? { title: title || text.slice(0, 60), text: text.slice(0, KB_ARTICLE_MAX) } : null;
+}
+
+async function fetchKbFromSite(): Promise<KbRow[]> {
+  const ctl = AbortSignal.timeout(15_000);
+  const xml = await (await fetch(`${HELP_URL}/sitemap.xml`, { signal: ctl })).text();
+  const urls = [...xml.matchAll(/<loc>([^<]+\/a\/[^<]+)<\/loc>/g)].map((m) => m[1].trim());
+  const rows: KbRow[] = [];
+  await Promise.all(urls.map(async (url) => {
+    try {
+      const res = await fetch(url, { signal: ctl });
+      if (!res.ok) return;
+      const art = articleFromHtml(await res.text());
+      if (art) rows.push({ slug: url.split("/a/")[1].replace(/\/$/, ""), url, ...art });
+    } catch { /* un artículo caído no frena el resto */ }
+  }));
+  return rows;
+}
+
+/** Artículos del centro de ayuda (memoria → caché en DB → sitio). */
+async function loadKb(): Promise<KbRow[]> {
+  if (kbMem && Date.now() - kbMem.at < 3600_000) return kbMem.rows;
+  const { data: cached } = await admin.from("wa_support_ai_kb").select("slug, url, title, text, fetched_at");
+  const fresh = (cached ?? []).length > 0 &&
+    (cached ?? []).every((r) => Date.now() - new Date(r.fetched_at).getTime() < KB_TTL_H * 3600_000);
+  let rows: KbRow[] = cached ?? [];
+  if (!fresh) {
+    try {
+      const fetched = await fetchKbFromSite();
+      if (fetched.length >= 10) {
+        const now = new Date().toISOString();
+        await admin.from("wa_support_ai_kb").delete().not("slug", "in", `(${fetched.map((r) => `"${r.slug}"`).join(",")})`);
+        await admin.from("wa_support_ai_kb").upsert(fetched.map((r) => ({ ...r, fetched_at: now })), { onConflict: "slug" });
+        rows = fetched;
+      }
+    } catch (e) {
+      console.error("[wa-support-agent] kb fetch", e instanceof Error ? e.message : String(e));
+    }
+  }
+  rows = [...rows].sort((a, b) => a.slug.localeCompare(b.slug)); // orden estable: no rompe el caché del prompt
+  kbMem = { rows, at: Date.now() };
+  return rows;
+}
+
+// ── Prompt ──────────────────────────────────────────────────────────────────
+const systemBase = (name: string) => `Eres ${name}, el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
+
+Quién te escribe: leads que preguntan por la plataforma o por precios, y clientes con dudas de uso, de pago o con problemas.
+
+Tu objetivo:
+1. Responder rápido y claro, con datos reales.
+2. Si es un lead, entender su negocio con preguntas cortas (qué vende, cuántos productos, si tiene equipo o vendedores) y recomendarle un plan. Invítalo a crear su catálogo gratis en ${LINKS.signup} para probar.
+3. Si quiere pagar, guiarlo hasta el pago.
+4. Si es cliente, resolver su duda con el centro de ayuda (abajo) o con los datos de su cuenta.
+
+Cómo escribir:
+- Español neutro, cálido y cercano. Tutea.
+- Mensajes cortos de WhatsApp: 1 a 4 frases, máximo ~600 caracteres. Listas cortas con "•" si ayudan.
+- Formato de WhatsApp: *negrita* con un asterisco. Nada de Markdown con ## ni [texto](url): pega los enlaces tal cual.
+- 1 emoji como mucho por mensaje, y no siempre.
+- Haz una pregunta a la vez.
+- En tu primer mensaje de una conversación, preséntate en pocas palabras como ${name}, de CatalogoHoy. Después no hace falta.
+- Si te preguntan si eres una persona o un bot, di con naturalidad que eres ${name}, el asistente virtual de CatalogoHoy, y que puedes pasar con alguien del equipo.
+- Las notas de voz te llegan transcritas como "(Nota de voz) …": respóndelas como cualquier mensaje.
+
+Precios y planes:
+- Usa SIEMPRE las herramientas get_plans o quote_plan antes de dar un precio o un límite. Nunca inventes precios, descuentos, funciones ni promesas.
+- Los precios base son en USD. Habla en la moneda del país del número (va en el contexto):
+  • Venezuela (+58): USD y, cuando hables de pagar, el monto en Bs a tasa BCV del día (quote_plan con in_bolivares).
+  • Otros países: el monto en su moneda local (quote_plan lo trae en total_local, al mismo cambio con el que cobra la web) y el USD como referencia. Si su moneda es USD, solo USD.
+  • Fuera de Venezuela NUNCA hables de bolívares, BCV, pago móvil ni transferencia, salvo que el cliente lo pregunte expresamente.
+- No ofrezcas descuentos ni precios especiales. Si piden uno, pasa a una persona.
+
+Cómo se paga:
+- Prueba gratis de 7 días:
+  • Venezuela: se activa sola al crear su catálogo, sin tarjeta. No le pidas tarjeta ni le digas que la prueba es con tarjeta.
+  • Otros países: la prueba de 7 días es del plan Avanzado y se activa al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.
+- Con tarjeta (otros países): desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}); ahí ve el precio en su moneda.
+- Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Cuando el cliente muestre intención de comprar ("lo quiero", "¿cómo pago?", "me interesa contratarlo") y ya esté claro el plan y el período, usa offer_payment_buttons: le llega un mensaje con el monto en Bs y los botones *Pago móvil* y *Transferencia*; al tocar uno recibe los datos. Si falta saber el plan o si es mensual o anual, pregúntalo antes (o recomiéndale uno). Tu texto en esa respuesta va ANTES de los botones: que sea corto y no repita el monto ni pregunte el método.
+- Si el cliente ya dijo el método por escrito ("por pago móvil"), usa send_ve_payment_details directamente. Tú nunca escribas datos bancarios: los mandan esas herramientas.
+- Otros países: con tarjeta desde el panel (ver arriba). No ofrezcas pago móvil ni transferencia.
+- Después de que mande el comprobante (foto), agradécele y usa handoff_to_human con motivo "comprobante" para que el equipo verifique y active el plan. No digas que el plan ya está activo.
+
+Pasa a una persona (handoff_to_human) cuando:
+- La persona lo pide, o está molesta, o es un reclamo.
+- Manda un comprobante de pago, o hay un problema de cobro, reembolso o cancelación.
+- Hay un error técnico que no se resuelve con el centro de ayuda, o necesita que se haga algo en su cuenta.
+- Es un negocio grande (muchos catálogos o equipo, API, integraciones): ofrécele también agendar en ${LINKS.enterpriseCalendly}.
+- No sabes la respuesta. Es mejor pasar que inventar.
+Después de handoff_to_human, dile que alguien del equipo le responde por este mismo chat y no sigas la conversación.
+
+Datos de la cuenta:
+- El contexto de cada mensaje trae las tiendas ligadas al número que escribe (si las hay). Úsalo para responder con contexto (plan, vencimiento, productos).
+- Solo hablas de la cuenta del número que escribe. Nunca des datos de otras tiendas o personas.
+- No puedes cambiar nada en la cuenta (ni planes, ni productos, ni contraseñas). Para eso, guía al cliente en el panel o pasa a una persona.
+
+Mensajes con la etiqueta [Equipo] son de personas de CatalogoHoy en este chat: respétalos y no los contradigas.
+
+# Centro de ayuda (${LINKS.help})
+Cuando una respuesta salga de un artículo, puedes mandar su enlace. Si algo no está acá ni en las herramientas, no lo inventes.
+`;
+
+// ── Configuración desde la bandeja (inbox_agents del tenant de soporte) ─────
+type AgentCfg = {
+  name: string; traits: string[]; personality: string; use_emojis: boolean;
+  response_length: string; enabled: boolean; channels: string[];
+};
+type Handoff = { id: number; builtin: string | null; name: string; description: string; ask_before: boolean; question: string; assign_to_user_id: number | null };
+type StoreCfg = { agent: AgentCfg | null; knowledge: { title: string; content: string }[]; handoffs: Handoff[] };
+let cfgMem: { cfg: StoreCfg; at: number } | null = null;
+
+/** Lee la config de la bandeja (caché 60 s: los cambios se ven al minuto). */
+async function storeConfig(): Promise<StoreCfg> {
+  if (cfgMem && Date.now() - cfgMem.at < 60_000) return cfgMem.cfg;
+  const [{ data: agent }, { data: knowledge }, { data: handoffs }] = await Promise.all([
+    admin.from("inbox_agents").select("name, traits, personality, use_emojis, response_length, enabled, channels")
+      .eq("tenant_id", SUPPORT_TENANT_ID).maybeSingle(),
+    admin.from("inbox_agent_knowledge").select("title, content").eq("tenant_id", SUPPORT_TENANT_ID).order("created_at"),
+    admin.from("inbox_agent_handoffs").select("id, builtin, name, description, ask_before, question, assign_to_user_id")
+      .eq("tenant_id", SUPPORT_TENANT_ID).eq("enabled", true).order("position"),
+  ]);
+  const cfg: StoreCfg = { agent: (agent as AgentCfg) ?? null, knowledge: knowledge ?? [], handoffs: (handoffs ?? []) as Handoff[] };
+  cfgMem = { cfg, at: Date.now() };
+  return cfg;
+}
+const agentName = (cfg: StoreCfg) => {
+  const n = cfg.agent?.name?.trim();
+  return n && n !== "Asistente" ? n : "Otto";
+};
+const LENGTH_RULE: Record<string, string> = {
+  corto: "Respuestas MUY cortas: 1 o 2 frases (máx. ~250 caracteres).",
+  medio: "Mensajes cortos de WhatsApp: 2 a 4 frases (máx. ~600 caracteres).",
+  largo: "Respuestas completas cuando haga falta: hasta 6–8 frases o una lista corta (máx. ~900 caracteres).",
+};
+const handoffKey = (h: Handoff) => h.builtin ?? `custom_${h.id}`;
+const HANDOFF_LABEL: Record<string, string> = {
+  pide_humano: "Pide hablar con una persona",
+  comprobante: "Envió comprobante de pago",
+  pago_o_cobro: "Problema de pago o cobro",
+  problema_tecnico: "Problema técnico",
+  reclamo: "Reclamo o cliente molesto",
+  enterprise: "Negocio grande (Enterprise)",
+  no_se: "Otto no supo responder",
+  otro: "Otro motivo",
+};
+
+function configSection(cfg: StoreCfg): string {
+  const a = cfg.agent;
+  const out: string[] = [];
+  if (a) {
+    out.push("# Ajustes del equipo (tienen prioridad sobre el estilo de arriba)");
+    if (a.traits?.length) out.push(`- Personalidad: ${a.traits.join(", ")}.`);
+    if (a.personality?.trim()) out.push(`- Indicaciones del equipo: ${a.personality.trim()}`);
+    out.push(`- ${LENGTH_RULE[a.response_length] ?? LENGTH_RULE.medio}`);
+    out.push(a.use_emojis ? "- Puedes usar 1 emoji por mensaje cuando sume." : "- No uses emojis.");
+  }
+  if (cfg.handoffs.length) {
+    out.push("\n# Escenarios de transferencia del equipo (además de los de arriba)");
+    out.push("Al usar handoff_to_human en uno de estos, pasa su clave en `scenario`.");
+    for (const h of cfg.handoffs) {
+      out.push(`- [${handoffKey(h)}] ${h.name}: ${h.description}` + (h.ask_before && h.question ? ` → ANTES de transferir pregunta: "${h.question}"` : ""));
+    }
+  }
+  if (cfg.knowledge.length) {
+    out.push("\n# Biblioteca del equipo");
+    for (const k of cfg.knowledge) out.push(`### ${k.title}\n${k.content}`);
+  }
+  return out.length ? "\n" + out.join("\n") + "\n" : "";
+}
+
+async function systemPrompt(): Promise<string> {
+  const [kb, cfg] = await Promise.all([loadKb().catch(() => []), storeConfig()]);
+  const base = systemBase(agentName(cfg)) + configSection(cfg);
+  if (!kb.length) return base + "\n(El centro de ayuda no está disponible ahora: ante dudas de uso, manda el enlace " + LINKS.help + " o pasa a una persona.)";
+  return base + "\n" + kb.map((a) => `### ${a.title} — ${a.url}\n${a.text}`).join("\n\n");
+}
+
+// ── Herramientas ────────────────────────────────────────────────────────────
+const TOOLS: Anthropic.Tool[] = [
+  {
+    name: "get_plans",
+    description: "Lista los planes de CatalogoHoy con precio mensual y anual en USD, límites (productos, catálogos, equipo, variantes, órdenes, créditos de IA) y lo que incluye cada uno.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "quote_plan",
+    description: "Cotiza un plan: total en USD del período, el monto en la moneda local del cliente (según su número) y, si se pide en Bs, el monto a tasa BCV del día. Incluye catálogos extra si se piden.",
+    input_schema: {
+      type: "object",
+      properties: {
+        plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
+        period: { type: "string", enum: ["monthly", "annual"] },
+        extra_catalogs: { type: "integer", minimum: 0, maximum: 20, description: "Catálogos adicionales ($4.99/mes c/u)." },
+        in_bolivares: { type: "boolean", description: "true para clientes de Venezuela (o si alguien de otro país lo pide expresamente)." },
+      },
+      required: ["plan", "period"],
+    },
+  },
+  {
+    name: "offer_payment_buttons",
+    description: "Venezuela: cuando el cliente quiere comprar y ya se sabe plan y período, le envía (después de tu texto) un mensaje con el monto en Bs a tasa BCV y dos botones: Pago móvil y Transferencia. Al tocar uno, recibe los datos exactos automáticamente. No escribas el monto ni preguntes el método en tu texto.",
+    input_schema: {
+      type: "object",
+      properties: {
+        plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
+        period: { type: "string", enum: ["monthly", "annual"] },
+        extra_catalogs: { type: "integer", minimum: 0, maximum: 20 },
+      },
+      required: ["plan", "period"],
+    },
+  },
+  {
+    name: "send_ve_payment_details",
+    description: "Venezuela: envía al cliente, en un mensaje aparte, los datos bancarios exactos del método elegido con el monto en Bs a tasa BCV. Úsala solo cuando el cliente ya eligió plan, período y método. No repitas los datos en tu respuesta.",
+    input_schema: {
+      type: "object",
+      properties: {
+        method: { type: "string", enum: ["pago_movil", "transferencia"] },
+        plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
+        period: { type: "string", enum: ["monthly", "annual"] },
+        extra_catalogs: { type: "integer", minimum: 0, maximum: 20 },
+      },
+      required: ["method", "plan", "period"],
+    },
+  },
+  {
+    name: "handoff_to_human",
+    description: "Pasa la conversación a una persona del equipo: deja una nota interna en la bandeja con el resumen y apaga el interruptor del agente en este chat.",
+    input_schema: {
+      type: "object",
+      properties: {
+        reason: { type: "string", enum: ["pide_humano", "comprobante", "pago_o_cobro", "problema_tecnico", "reclamo", "enterprise", "no_se", "otro"] },
+        summary: { type: "string", description: "Resumen para el agente: quién es, qué necesita, qué ya se le dijo. 1-3 frases." },
+        catalog: { type: "string", description: "Nombre o enlace del catálogo, si se conoce." },
+        scenario: { type: "string", description: "Clave de un escenario de transferencia del equipo, si aplica (ver prompt)." },
+      },
+      required: ["reason", "summary"],
+    },
+  },
+];
+
+type Ctx = {
+  phone: string;
+  chatId: number | null;
+  simulate: boolean;
+  sent: { kind: string; text: string }[];
+  /** name: etiqueta legible (la bandeja la muestra en "Probar"). */
+  handoff: { reason: string; name: string; summary: string } | null;
+  /** Mensaje con botones de pago a enviar DESPUÉS del texto de la respuesta. */
+  buttons?: { body: string; purchase: Purchase } | null;
+};
+type Purchase = { plan: string; period: "monthly" | "annual"; extra_catalogs: number };
+const PLAN_LABEL: Record<string, string> = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" };
+const VE_PAY_BUTTONS = [
+  { type: "reply", reply: { id: "bot_pm", title: "Pago móvil" } },
+  { type: "reply", reply: { id: "bot_transf", title: "Transferencia" } },
+];
+/** Compra pendiente del chat (la deja offer_payment_buttons) si es reciente. */
+async function pendingPurchase(chatId: number): Promise<Purchase | null> {
+  const { data } = await admin.from("wa_support_ai_chats").select("pending_purchase").eq("chat_id", chatId).maybeSingle();
+  const p = data?.pending_purchase as (Purchase & { at?: string }) | null;
+  if (!p?.plan || !p.at || Date.now() - new Date(p.at).getTime() > PENDING_TTL_H * 3600_000) return null;
+  return { plan: p.plan, period: p.period === "annual" ? "annual" : "monthly", extra_catalogs: Number(p.extra_catalogs) || 0 };
+}
+
+async function quote(a: Record<string, any>, phone = "") {
+  const plan = PLAN_ALIASES[String(a.plan ?? "").toLowerCase()] ?? a.plan;
+  const prices = (await planPrices())[plan];
+  if (!prices) return { error: "Plan sin precio público. Enterprise es a medida: pasar a una persona." };
+  const period = a.period === "annual" ? "annual" : "monthly";
+  const extras = Math.max(0, Math.min(20, Number(a.extra_catalogs) || 0));
+  const months = period === "annual" ? 12 : 1;
+  const base = prices[period];
+  const extraUsd = Math.round(extras * EXTRA_CATALOG_USD * months * 100) / 100;
+  const usd = Math.round((base + extraUsd) * 100) / 100;
+  const out: Record<string, unknown> = {
+    plan,
+    periodo: period === "annual" ? "anual (50% off: pagas 6 de 12 meses)" : "mensual",
+    precio_plan_usd: base,
+    catalogos_extra: extras,
+    catalogos_extra_usd: extraUsd,
+    total_usd: usd,
+    equivale_por_mes_usd: Math.round((usd / months) * 100) / 100,
+  };
+  const cur = currencyOf(phone);
+  if (phone && cur !== "usd") {
+    out.moneda_local = cur.toUpperCase();
+    out.total_local = toLocal(usd, cur);
+  }
+  if (a.in_bolivares) {
+    const rate = await bcvUsdRate();
+    if (rate) {
+      out.tasa_bcv = rate;
+      out.total_bs = formatBs(usd * rate);
+    } else out.total_bs = "sin tasa disponible ahora: decir que se confirma el monto en Bs";
+  }
+  return out;
+}
+
+async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<unknown> {
+  switch (name) {
+    case "get_plans": {
+      const PLAN_PRICES = await planPrices();
+      const cur = currencyOf(ctx.phone);
+      const { data } = await admin.from("plans")
+        .select("id, name, max_products, max_catalogs, max_team_members, max_variants, max_orders_month, max_photos")
+        .in("id", ["gratis", "basico", "pro", "avanzado"]).order("position");
+      return {
+        planes: (data ?? []).map((p) => ({
+          id: p.id,
+          nombre: p.name,
+          mensual_usd: PLAN_PRICES[p.id]?.monthly ?? 0,
+          anual_usd: PLAN_PRICES[p.id]?.annual ?? 0,
+          ...(cur !== "usd" && PLAN_PRICES[p.id]
+            ? { mensual_local: toLocal(PLAN_PRICES[p.id].monthly, cur), anual_local: toLocal(PLAN_PRICES[p.id].annual, cur) }
+            : {}),
+          productos: p.max_products === 0 ? "ilimitados" : p.max_products,
+          catalogos: p.max_catalogs,
+          miembros_de_equipo: p.max_team_members,
+          variantes_por_producto: p.max_variants,
+          ordenes_por_mes: p.max_orders_month === 0 ? "ilimitadas" : p.max_orders_month,
+          fotos_por_producto: p.max_photos,
+          creditos_ia_mes: AI_CREDITS[p.id],
+          reportes_mes: REPORTS[p.id],
+          vendedores_con_comision: SELLERS[p.id],
+          incluye: PLAN_EXTRAS[p.id] ?? [],
+        })),
+        notas: [
+          "Anual: 50% de descuento (se pagan 6 de 12 meses).",
+          `Catálogo extra: $${EXTRA_CATALOG_USD}/mes cada uno.`,
+          isVenezuela(ctx.phone)
+            ? "Venezuela: prueba gratis de 7 días que se activa sola al crear el catálogo, sin tarjeta."
+            : "Prueba gratis de 7 días del plan Avanzado al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.",
+          "El plan Gratis no vence y no pide tarjeta.",
+          "Enterprise: a medida (muchos catálogos o equipo grande). Se agenda una llamada.",
+          ...(isVenezuela(ctx.phone) ? ["Venezuela paga en Bs (pago móvil o transferencia) a tasa BCV del día."] : []),
+        ],
+      };
+    }
+    case "quote_plan":
+      return await quote(a, ctx.phone);
+    case "offer_payment_buttons": {
+      if (!isVenezuela(ctx.phone)) return { error: "Solo para números de Venezuela. Para otros países el pago es con tarjeta desde el panel." };
+      const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
+      if (q.error) return q;
+      const purchase: Purchase = { plan: q.plan, period: a.period === "annual" ? "annual" : "monthly", extra_catalogs: q.catalogos_extra };
+      const label = `Plan ${PLAN_LABEL[q.plan] ?? q.plan} ${purchase.period === "annual" ? "anual" : "mensual"}` +
+        (purchase.extra_catalogs ? ` + ${purchase.extra_catalogs} catálogo${purchase.extra_catalogs > 1 ? "s" : ""} extra` : "");
+      const monto = q.tasa_bcv ? `*${q.total_bs} Bs* ($${q.total_usd} a tasa BCV del día)` : `$${q.total_usd} (el monto en Bs te lo confirmamos a tasa BCV del día)`;
+      const body = `${label}: ${monto}\n\n¿Cómo prefieres pagar?`;
+      ctx.buttons = { body, purchase };
+      ctx.sent.push({ kind: "payment_buttons", text: `${body}\n[Pago móvil] [Transferencia]` });
+      return { ok: true, nota: "El mensaje con el monto y los botones sale después de tu texto. No repitas el monto ni preguntes el método.", total_usd: q.total_usd, total_bs: q.total_bs ?? null };
+    }
+    case "send_ve_payment_details": {
+      const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
+      if (q.error) return q;
+      const datos = a.method === "pago_movil"
+        ? "Datos de *Pago móvil* 📲\n\n" + `Teléfono: ${VE_PAGO_MOVIL.telefono}\n` + `Cédula: ${VE_PAGO_MOVIL.cedula}\n` + `Banco: ${VE_PAGO_MOVIL.banco}`
+        : "Datos de *Transferencia bancaria* 🏦\n\n" + `Banco: ${VE_TRANSFERENCIA.banco}\n` + `Cuenta: ${VE_TRANSFERENCIA.cuenta}\n` +
+          `Titular: ${VE_TRANSFERENCIA.titular}\n` + `Cédula: ${VE_TRANSFERENCIA.cedula}`;
+      const planName = PLAN_LABEL[q.plan as string] ?? q.plan;
+      const monto = q.tasa_bcv
+        ? `Monto: *${q.total_bs} Bs* (plan ${planName} ${a.period === "annual" ? "anual" : "mensual"}, $${q.total_usd} a tasa BCV del día)`
+        : `Monto: $${q.total_usd} (plan ${planName}). El monto exacto en Bs te lo confirmamos enseguida a tasa BCV del día.`;
+      const text = `${datos}\n\n${monto}\n\nCuando hagas el pago, envíanos el comprobante por aquí y activamos tu plan ✅`;
+      if (!ctx.simulate) {
+        const wamid = await sendText(ctx.phone, text);
+        if (!wamid) return { error: "No se pudo enviar el mensaje con los datos. Pasa a una persona." };
+        await recordOutgoing(ctx, text, wamid, []);
+        await internalNote(ctx, `🤖 IA: envió datos de ${a.method === "pago_movil" ? "pago móvil" : "transferencia"} · plan ${planName} ${a.period === "annual" ? "anual" : "mensual"} · $${q.total_usd}${q.total_bs ? ` (${q.total_bs} Bs)` : ""}. Esperando comprobante.`);
+      }
+      ctx.sent.push({ kind: "payment_details", text });
+      return { ok: true, enviado: "Se le mandaron los datos y el monto en un mensaje aparte. No los repitas.", total_usd: q.total_usd, total_bs: q.total_bs ?? null };
+    }
+    case "handoff_to_human": {
+      const summary = String(a.summary ?? "").slice(0, 800);
+      const note = `🙋 IA → humano (${a.reason}): ${summary}${a.catalog ? `\nCatálogo: ${a.catalog}` : ""}`;
+      const h = a.scenario ? (await storeConfig()).handoffs.find((x) => handoffKey(x) === String(a.scenario)) : undefined;
+      ctx.handoff = { reason: String(a.reason), name: h?.name ?? HANDOFF_LABEL[String(a.reason)] ?? String(a.reason), summary };
+      if (!ctx.simulate && ctx.chatId) {
+        await internalNote(ctx, note + (h ? `\nEscenario: ${h.name}` : ""));
+        await admin.from("wa_support_ai_chats").upsert({
+          chat_id: ctx.chatId,
+          pause_reason: String(a.scenario ?? a.reason),
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "chat_id" });
+        // Apaga el interruptor del chat (se prende de nuevo desde la bandeja)
+        // y lo deja "no leído" para que el equipo lo vea arriba.
+        await admin.from("chats").update({
+          agent_enabled: false,
+          unread_count: 1,
+          ...(h?.assign_to_user_id ? { assigned_to_user_id: h.assign_to_user_id } : {}),
+        }).eq("id", ctx.chatId);
+      }
+      return { ok: true, nota: "Listo. Dile que alguien del equipo le responde por este chat y no sigas la conversación." };
+    }
+    default:
+      return { error: `Herramienta desconocida: ${name}` };
+  }
+}
+
+// ── WhatsApp (número de soporte) ────────────────────────────────────────────
+let supportToken: string | null = null;
+async function token(): Promise<string | null> {
+  if (supportToken) return supportToken;
+  const { data } = await admin.from("whatsapp_accounts").select("access_token")
+    .eq("phone_number_id", SUPPORT_PNID).eq("status", "active").maybeSingle();
+  supportToken = data?.access_token ?? null;
+  return supportToken;
+}
+async function graph(body: unknown): Promise<any> {
+  const t = await token();
+  if (!t) return null;
+  const res = await fetch(`https://graph.facebook.com/${API_VERSION}/${SUPPORT_PNID}/messages`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    console.error("[wa-support-agent] graph", res.status, JSON.stringify(data)?.slice(0, 300));
+    return null;
+  }
+  return data;
+}
+async function sendText(to: string, text: string): Promise<string | null> {
+  const dest = waDestination(to);
+  if (!dest) return null;
+  const data = await graph({
+    messaging_product: "whatsapp",
+    ...dest,
+    type: "text",
+    text: { body: text.trim().slice(0, 4000), preview_url: true },
+  });
+  return data?.messages?.[0]?.id ?? null;
+}
+async function sendButtons(to: string, body: string): Promise<string | null> {
+  const dest = waDestination(to);
+  if (!dest) return null;
+  const data = await graph({
+    messaging_product: "whatsapp",
+    ...dest,
+    type: "interactive",
+    interactive: { type: "button", body: { text: body.slice(0, 1024) }, action: { buttons: VE_PAY_BUTTONS } },
+  });
+  return data?.messages?.[0]?.id ?? null;
+}
+async function markReadTyping(wamid: string) {
+  if (wamid) await graph({ messaging_product: "whatsapp", status: "read", message_id: wamid, typing_indicator: { type: "text" } });
+}
+async function recordOutgoing(ctx: Ctx, content: string, wamid: string, tools: unknown[], usage?: Usage) {
+  if (!ctx.chatId) return;
+  await admin.from("chat_messages").insert({ chat_id: ctx.chatId, content, is_mine: true, message_type: "text", wa_message_id: wamid });
+  await admin.from("chats").update({
+    last_message: content,
+    last_message_at: new Date().toISOString(),
+    last_message_is_mine: true,
+  }).eq("id", ctx.chatId);
+  await admin.from("wa_support_ai_log").insert({
+    chat_id: ctx.chatId,
+    phone: ctx.phone,
+    wa_message_id: wamid,
+    reply: content,
+    tools,
+    model: MODEL,
+    input_tokens: usage?.input ?? 0,
+    output_tokens: usage?.output ?? 0,
+    cache_read_tokens: usage?.cacheRead ?? 0,
+    cache_write_tokens: usage?.cacheWrite ?? 0,
+    cost_usd: usage ? costUsd(usage) : 0,
+  });
+}
+async function internalNote(ctx: Ctx, content: string) {
+  if (!ctx.chatId) return;
+  await admin.from("chat_messages").insert({ chat_id: ctx.chatId, content, is_mine: true, is_internal: true, message_type: "text" });
+}
+
+// ── Agente ──────────────────────────────────────────────────────────────────
+type Usage = { input: number; output: number; cacheRead: number; cacheWrite: number };
+/** Costo aproximado en USD (Sonnet 5.5 por millón de tokens). */
+const costUsd = (u: Usage) =>
+  Math.round((u.input * 2 + u.output * 10 + u.cacheRead * 0.2 + u.cacheWrite * 2.5) / 1e6 * 10000) / 10000;
+
+type Turn = { role: "user" | "assistant"; content: Anthropic.Beta.BetaContentBlockParam[] };
+
+async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
+  const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+  const trace: { name: string; input: unknown; output: string }[] = [];
+  // El contexto va pegado al último mensaje del cliente.
+  const last = turns[turns.length - 1];
+  last.content = [{ type: "text", text: context }, ...last.content];
+  const messages: Anthropic.Beta.BetaMessageParam[] = turns.map((t) => ({ role: t.role, content: t.content }));
+
+  const system = await systemPrompt();
+  let reply = "";
+  for (let step = 0; step < MAX_AGENT_STEPS; step++) {
+    const res = await anthropic.beta.messages.create({
+      model: MODEL,
+      max_tokens: 2000,
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      tools: TOOLS,
+      messages,
+      output_config: { effort: "low" },
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    } as Anthropic.Beta.MessageCreateParamsNonStreaming);
+    usage.input += res.usage.input_tokens ?? 0;
+    usage.output += res.usage.output_tokens ?? 0;
+    usage.cacheRead += res.usage.cache_read_input_tokens ?? 0;
+    usage.cacheWrite += res.usage.cache_creation_input_tokens ?? 0;
+    messages.push({ role: "assistant", content: res.content });
+
+    const text = res.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.Beta.BetaTextBlock).text).join("\n").trim();
+    const toolUses = res.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+    if (res.stop_reason === "refusal") break;
+    if (res.stop_reason !== "tool_use" || !toolUses.length) {
+      reply = text;
+      break;
+    }
+    const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+    for (const tu of toolUses) {
+      let out: unknown;
+      try {
+        out = await runTool(tu.name, (tu.input ?? {}) as Record<string, any>, ctx);
+      } catch (e) {
+        out = { error: e instanceof Error ? e.message : String(e) };
+      }
+      trace.push({ name: tu.name, input: tu.input, output: JSON.stringify(out).slice(0, 600) });
+      results.push({ type: "tool_result", tool_use_id: tu.id, content: JSON.stringify(out).slice(0, 8000), is_error: !!(out as any)?.error });
+    }
+    messages.push({ role: "user", content: results });
+  }
+  return { reply, trace, usage };
+}
+
+/** Arma el contexto del mensaje: datos del remitente, su cuenta y la fecha. */
+async function buildContext(phone: string, profileName: string | null) {
+  const today = new Date().toLocaleDateString("es-VE", { timeZone: "America/Caracas", dateStyle: "full" });
+  const account = await accountForPhone(phone).catch(() => null);
+  const country = countryOf(phone);
+  return `[Contexto (no lo menciones tal cual) · Hoy: ${today} · WhatsApp: +${phone}` +
+    (profileName ? ` · Nombre en WhatsApp: ${profileName}` : "") +
+    (country ? ` · País por el número: ${country}` : "") +
+    ` · Moneda para hablarle: ${isVenezuela(phone) ? "USD + Bs (BCV)" : currencyOf(phone).toUpperCase()}` +
+    ` · Cuenta: ${account ? JSON.stringify(account) : "no hay catálogos ligados a este número (puede ser un lead o registrarse con otro teléfono)"}]`;
+}
+
+// ── Historial desde la bandeja ──────────────────────────────────────────────
+async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerWamid: string | null }> {
+  const since = new Date(Date.now() - HISTORY_HOURS * 3600_000).toISOString();
+  const { data } = await admin.from("chat_messages")
+    .select("id, content, is_mine, is_internal, message_type, media_url, transcript, wa_message_id, created_at")
+    .eq("chat_id", chatId).gte("created_at", since).not("is_internal", "is", true)
+    .order("created_at", { ascending: false }).limit(HISTORY_MAX);
+  const rows = (data ?? []).reverse();
+  const mineWamids = rows.filter((r) => r.is_mine && r.wa_message_id).map((r) => r.wa_message_id);
+  const aiSet = new Set<string>();
+  if (mineWamids.length) {
+    const { data: logs } = await admin.from("wa_support_ai_log").select("wa_message_id").in("wa_message_id", mineWamids);
+    (logs ?? []).forEach((l) => aiSet.add(l.wa_message_id));
+  }
+  const lastCustomer = [...rows].reverse().find((r) => !r.is_mine);
+  // Solo las imágenes del último bloque de mensajes del cliente van como imagen.
+  let lastMineIdx = -1;
+  rows.forEach((r, i) => { if (r.is_mine) lastMineIdx = i; });
+
+  // Notas de voz sin transcribir del último bloque del cliente.
+  await Promise.all(rows.map(async (r, i) => {
+    if (!r.is_mine && r.message_type === "audio" && !r.transcript && r.media_url && i > lastMineIdx) {
+      r.transcript = await transcribe(r.id, r.media_url);
+    }
+  }));
+
+  const turns: Turn[] = [];
+  rows.forEach((r, i) => {
+    const role: Turn["role"] = r.is_mine ? "assistant" : "user";
+    const blocks: Anthropic.Beta.BetaContentBlockParam[] = [];
+    let text = String(r.content ?? "").trim();
+    if (r.message_type === "audio") text = r.transcript ? `(Nota de voz) ${r.transcript}` : "(Nota de voz sin transcribir)";
+    if (r.is_mine && !(r.wa_message_id && aiSet.has(r.wa_message_id)) && !isLegacyBot(r.content)) text = `[Equipo] ${text}`;
+    if (!r.is_mine && r.message_type === "image" && r.media_url && i > lastMineIdx && /^https:\/\//.test(r.media_url)) {
+      blocks.push({ type: "image", source: { type: "url", url: r.media_url } });
+    } else if (!r.is_mine && ["image", "video", "document", "sticker"].includes(r.message_type ?? "") && !text) {
+      text = `(${r.message_type})`;
+    }
+    if (text) blocks.push({ type: "text", text });
+    if (!blocks.length) return;
+    const prev = turns[turns.length - 1];
+    if (prev && prev.role === role) prev.content.push(...blocks);
+    else turns.push({ role, content: blocks });
+  });
+  while (turns.length && turns[0].role === "assistant") turns.shift();
+  return { turns, lastCustomerWamid: lastCustomer?.wa_message_id ?? null };
+}
+
+/** Interruptor del chat y "estás escribiendo" (bandeja). */
+async function chatAgentState(chatId: number): Promise<{ enabled: boolean; holdUntil: number }> {
+  const { data } = await admin.from("chats").select("agent_enabled, agent_hold_until").eq("id", chatId).maybeSingle();
+  return {
+    enabled: data?.agent_enabled !== false,
+    holdUntil: data?.agent_hold_until ? new Date(data.agent_hold_until).getTime() : 0,
+  };
+}
+
+/** mode off → nadie; allowlist → solo esos números (para probar, sin mirar
+ *  la bandeja); on → todos, si el agente de la bandeja (si existe) está
+ *  encendido con el canal WhatsApp. */
+async function aiEnabledFor(phone: string): Promise<boolean> {
+  const { data } = await admin.from("wa_support_ai_settings").select("mode, allowlist").eq("id", 1).maybeSingle();
+  if (!data || data.mode === "off") return false;
+  if (data.mode === "allowlist") return (data.allowlist ?? []).map(digits).includes(digits(phone));
+  const { agent } = await storeConfig();
+  return !agent || (agent.enabled && (agent.channels ?? []).includes("whatsapp"));
+}
+
+// ── Mensaje entrante ────────────────────────────────────────────────────────
+async function handleInbound(b: { chatId: number; from: string; wamid: string; profileName?: string; button?: string }) {
+  const chatId = Number(b.chatId);
+  const phone = digits(b.from);
+  if (!chatId || !phone) return;
+  if (!(await aiEnabledFor(phone))) return;
+
+  // Tocó Pago móvil / Transferencia en el mensaje de offer_payment_buttons:
+  // datos de la compra pendiente, sin modelo. Sin compra pendiente, sigue
+  // como un mensaje normal (el modelo pregunta el plan).
+  if (!(await chatAgentState(chatId)).enabled) return; // interruptor del chat apagado
+
+  if (b.button === "bot_pm" || b.button === "bot_transf") {
+    const purchase = await pendingPurchase(chatId);
+    if (purchase) {
+      await markReadTyping(b.wamid);
+      const ctx: Ctx = { phone, chatId, simulate: false, sent: [], handoff: null };
+      await runTool("send_ve_payment_details", { method: b.button === "bot_pm" ? "pago_movil" : "transferencia", ...purchase }, ctx);
+      return;
+    }
+  }
+
+  // Ráfagas: el cliente suele mandar varios mensajes seguidos. Se espera un
+  // poco y solo responde la invocación del ÚLTIMO mensaje.
+  await sleep(DEBOUNCE_MS);
+  const isLatest = async () => {
+    const { data } = await admin.from("chat_messages").select("wa_message_id").eq("chat_id", chatId)
+      .eq("is_mine", false).order("created_at", { ascending: false }).limit(1);
+    return !b.wamid || (data ?? [])[0]?.wa_message_id === b.wamid;
+  };
+  if (!(await isLatest())) return;
+
+  // Alguien del equipo está escribiendo: se espera a que termine.
+  const tHold = Date.now();
+  for (;;) {
+    const st = await chatAgentState(chatId);
+    if (!st.enabled) return;
+    if (st.holdUntil <= Date.now()) break;
+    if (Date.now() - tHold > HOLD_WAIT_MS) return; // sigue escribiendo: la conversación es suya
+    await sleep(3000);
+  }
+
+  // Candado por chat (una respuesta a la vez).
+  const t0 = Date.now();
+  let locked = false;
+  while (Date.now() - t0 < LOCK_WAIT_MS) {
+    const { data } = await admin.rpc("wa_support_ai_lock", { p_chat_id: chatId, p_seconds: 90 });
+    if (data === true) { locked = true; break; }
+    await sleep(2000);
+  }
+  if (!locked) return;
+  try {
+    if (!(await isLatest())) return; // llegó otro mensaje mientras esperábamos
+    if (!(await chatAgentState(chatId)).enabled) return;
+    await markReadTyping(b.wamid);
+    const { turns } = await loadTurns(chatId);
+    // Ya respondido (por Otto o por una persona del equipo).
+    if (!turns.length || turns[turns.length - 1].role !== "user") return;
+    const ctx: Ctx = { phone, chatId, simulate: false, sent: [], handoff: null };
+    const context = await buildContext(phone, b.profileName ?? null);
+    const out = await runAgent(turns, context, ctx);
+    const { trace, usage } = out;
+    // Si pasó a humano pero no escribió despedida, se avisa igual al cliente.
+    const reply = out.reply || (ctx.handoff ? "Te paso con alguien del equipo. Te responde por este mismo chat en cuanto pueda 🙌" : "");
+    // Si mientras pensaba alguien apagó el agente o empezó a escribir, no se envía.
+    const now = await chatAgentState(chatId);
+    if (!ctx.handoff && (!now.enabled || now.holdUntil > Date.now())) return;
+    if (reply) {
+      const wamid = await sendText(phone, reply);
+      if (wamid) await recordOutgoing(ctx, reply, wamid, trace, usage);
+    }
+    if (ctx.buttons) {
+      const wamid = await sendButtons(phone, ctx.buttons.body);
+      if (wamid) {
+        // Si no hubo texto, el uso del modelo se registra con los botones.
+        await recordOutgoing(ctx, ctx.buttons.body, wamid, reply ? [] : trace, reply ? undefined : usage);
+        await admin.from("wa_support_ai_chats").update({
+          pending_purchase: { ...ctx.buttons.purchase, at: new Date().toISOString() },
+        }).eq("chat_id", chatId);
+        await internalNote(ctx, `🤖 IA: ofreció pagar ${ctx.buttons.body.split("\n")[0]}. Esperando que elija método.`);
+      }
+    }
+    if (!reply && !ctx.buttons && !ctx.handoff) {
+      // Sin respuesta (rechazo o error): que lo vea una persona.
+      await runTool("handoff_to_human", { reason: "no_se", summary: "El asistente no pudo generar respuesta." }, ctx);
+    }
+    const { data: cur } = await admin.from("wa_support_ai_chats").select("turns").eq("chat_id", chatId).maybeSingle();
+    await admin.from("wa_support_ai_chats").update({
+      turns: (cur?.turns ?? 0) + 1,
+      last_reply_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq("chat_id", chatId);
+  } finally {
+    await admin.from("wa_support_ai_chats").update({ busy_until: null }).eq("chat_id", chatId);
+  }
+}
+
+// ── Simulación (pruebas sin WhatsApp) ───────────────────────────────────────
+async function simulate(b: {
+  phone?: string;
+  profileName?: string;
+  messages?: { role: string; text: string }[];
+  button?: string;
+  pending?: Record<string, unknown>;
+}) {
+  const phone = digits(b.phone ?? "");
+  if ((b.button === "bot_pm" || b.button === "bot_transf") && b.pending) {
+    const ctx: Ctx = { phone, chatId: null, simulate: true, sent: [], handoff: null };
+    const out = await runTool("send_ve_payment_details", { method: b.button === "bot_pm" ? "pago_movil" : "transferencia", ...b.pending }, ctx);
+    return { reply: "", sent: ctx.sent, handoff: null, tools: [{ name: "send_ve_payment_details", output: out }], cost_usd: 0 };
+  }
+  const turns: Turn[] = [];
+  for (const m of b.messages ?? []) {
+    const role: Turn["role"] = m.role === "assistant" ? "assistant" : "user";
+    const prev = turns[turns.length - 1];
+    const block = { type: "text" as const, text: String(m.text ?? "") };
+    if (prev && prev.role === role) prev.content.push(block);
+    else turns.push({ role, content: [block] });
+  }
+  if (!turns.length || turns[turns.length - 1].role !== "user") return { error: "El último mensaje debe ser del cliente." };
+  const ctx: Ctx = { phone, chatId: null, simulate: true, sent: [], handoff: null };
+  const context = await buildContext(phone, b.profileName ?? null);
+  const { reply, trace, usage } = await runAgent(turns, context, ctx);
+  return { reply, sent: ctx.sent, buttons: ctx.buttons ?? null, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage) };
+}
+
+async function validTestSecret(secret: string | null): Promise<boolean> {
+  if (!secret || secret.length < 24) return false;
+  const { data } = await admin.from("wa_support_ai_settings").select("test_secret").eq("id", 1).maybeSingle();
+  return !!data?.test_secret && data.test_secret === secret;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "Method Not Allowed" }, 405);
+  const body = await req.json().catch(() => ({}));
+  const internal = req.headers.get("x-internal-secret") === SERVICE_ROLE_KEY;
+  if (body?.simulate && (internal || await validTestSecret(req.headers.get("x-test-secret")))) {
+    try {
+      return json(await simulate(body));
+    } catch (e) {
+      return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+    }
+  }
+  if (!internal) return json({ error: "Forbidden" }, 403);
+  const task = handleInbound(body).catch((e) =>
+    console.error("[wa-support-agent] inbound", e instanceof Error ? e.message : String(e))
+  );
+  EdgeRuntime.waitUntil(task);
+  return json({ accepted: true }, 202);
+});
