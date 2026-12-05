@@ -48,6 +48,7 @@ import { listaDePreciosWhatsappDistribuidoras2026 } from "./articles/lista-de-pr
 import { comoConseguirClientesDistribuidora2026 } from "./articles/como-conseguir-clientes-para-una-distribuidora-2026";
 import { comoCalcularPrecioAlPorMayor2026 } from "./articles/como-calcular-el-precio-al-por-mayor-2026";
 import { comoHacerPreventaWhatsappDistribuidoras2026 } from "./articles/como-hacer-preventa-por-whatsapp-para-distribuidoras-2026";
+import { comoVenderACreditoClientesMayoristas2026 } from "./articles/como-vender-a-credito-a-clientes-mayoristas-2026";
 import { catalogoParaDistribuidorasDeViveres2026 } from "./articles/catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026";
 
 export const CATEGORIES: BlogCategory[] = [
@@ -98,6 +99,7 @@ export const CATEGORIES: BlogCategory[] = [
 /** Registro editorial: a igual fecha manda este orden (el primero es el destacado). */
 const REGISTRY: BlogArticle[] = [
   // Rutina diaria: línea mayoristas/distribuidoras (2026-12)
+  comoVenderACreditoClientesMayoristas2026,
   comoHacerPreventaWhatsappDistribuidoras2026,
   comoCalcularPrecioAlPorMayor2026,
   catalogoParaDistribuidorasDeViveres2026,
