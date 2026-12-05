@@ -7,17 +7,6 @@ export default function CatalogExamples() {
   if (!stores?.length) return null;
   return (
     <section className="catalog-examples" aria-labelledby="examples-title">
-      <div className="showcase-mask">
-        <div className="showcase-track brand-track">
-          {[false, true].map(copy => (
-            <ul key={String(copy)} aria-label="Empresas que usan CatalogoHoy" aria-hidden={copy || undefined}>
-              {stores.map(({slug, name}) => (
-                <li key={slug}><img src={`/brands/${slug}.webp`} alt="" width="64" height="64" /><span>{name}</span></li>
-              ))}
-            </ul>
-          ))}
-        </div>
-      </div>
       <h2 id="examples-title">Ya has visto nuestros catálogos.<span>Quizá sin saberlo.</span></h2>
       <div className="showcase-mask phone-row">
           <div className="showcase-track phone-track">

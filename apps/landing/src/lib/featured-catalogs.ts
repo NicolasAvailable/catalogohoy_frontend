@@ -7,6 +7,9 @@ const candidates = [
   { slug: "bethel-collection", name: "Bethel Collection", sector: "Joyería" },
   { slug: "a1-caraudio", name: "A1 Caraudio", sector: "Audio" },
   { slug: "luana-store", name: "Luana Store", sector: "Manicura" },
+  { slug: "woman-boutique", name: "Woman Boutique", sector: "Moda y calzado" },
+  { slug: "carneando", name: "Carneando", sector: "Carnicería" },
+  { slug: "fabimar", name: "Fabimar", sector: "Pescados y mariscos" },
 ];
 
 interface StoreResult {
@@ -32,8 +35,9 @@ async function eligibleCatalogs({ signal }: { signal: AbortSignal }) {
   });
   if (!response.ok) throw new Error("No se pudieron verificar los catálogos destacados");
   const rows: StoreResult[] = await response.json();
+  // La captura del catálogo ya está en /public, así que basta con logo y productos.
   const eligible = new Set(rows.filter(row => row.tenant_ecommerce_config.logo?.trim()
-    && row.tenant_ecommerce_config.banner?.trim() && row.products[0]?.count > 5).map(row => row.slug));
+    && row.products[0]?.count > 5).map(row => row.slug));
   return candidates.filter(store => eligible.has(store.slug));
 }
 
