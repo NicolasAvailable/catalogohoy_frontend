@@ -7,7 +7,7 @@ export default function CatalogExamples() {
   if (!stores?.length) return null;
   return (
     <section className="catalog-examples" aria-labelledby="examples-title">
-      <h2 id="examples-title">Ya has visto nuestros catálogos.<span>Quizá sin saberlo.</span></h2>
+      <h2 id="examples-title">Ya has visto nuestros catálogos.{" "}<span>Quizá sin saberlo.</span></h2>
       <div className="showcase-mask phone-row">
           <div className="showcase-track phone-track">
             {[false, true].map(copy => (

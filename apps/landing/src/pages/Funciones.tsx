@@ -1,5 +1,8 @@
 import Navbar from "@/components/landing/Navbar";
-import FeatureShowcase from "@/components/landing/FeatureShowcase";
+import { lazy, Suspense } from "react";
+
+// Chunk aparte (escenas animadas del tour); el hueco reserva su alto.
+const FeatureShowcase = lazy(() => import("@/components/landing/FeatureShowcase"));
 import Features from "@/components/landing/Features";
 import AiFeatures from "@/components/landing/AiFeatures";
 import CTA from "@/components/landing/CTA";
@@ -42,7 +45,9 @@ const Funciones = () => {
           </section>
           {/* Showcase estilo teléfono anotado (la demo en video vive en el
               home, #how-it-works — acá iba duplicada). */}
-          <FeatureShowcase />
+          <Suspense fallback={<div aria-hidden="true" className="min-h-[900px] md:min-h-[820px]" />}>
+            <FeatureShowcase />
+          </Suspense>
           <Features embedded />
           <AiFeatures embedded />
         </div>

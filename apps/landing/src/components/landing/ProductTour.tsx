@@ -17,7 +17,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useSceneSteps, type SceneStep } from "./tour/useSceneSteps";
 import "./product-tour.css";
 
@@ -221,7 +221,19 @@ const OrderScene = () => (
   </Phone>
 );
 
+// Fuentes que solo usa el tour (temas del catálogo en el editor): se piden al
+// montar el tour para no cargarlas en el <head> de todas las páginas.
+const TOUR_FONTS = "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Nunito:wght@600;800&family=Poppins:wght@500;600&display=swap";
+const useTourFonts = () => useEffect(() => {
+  if (document.querySelector(`link[href="${TOUR_FONTS}"]`)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = TOUR_FONTS;
+  document.head.appendChild(link);
+}, []);
+
 const ProductTour = () => {
+  useTourFonts();
   const { stageRef, active, jumpTo } = useSceneSteps(steps, TOUR_MS);
 
   return (

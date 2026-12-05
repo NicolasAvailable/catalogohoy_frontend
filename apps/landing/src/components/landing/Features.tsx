@@ -1,5 +1,8 @@
 import { motion } from "framer-motion";
-import FeatureShowcase from "./FeatureShowcase";
+import { lazy, Suspense } from "react";
+
+// Chunk aparte (escenas animadas del tour); el hueco reserva su alto.
+const FeatureShowcase = lazy(() => import("@/components/landing/FeatureShowcase"));
 
 // Sección "Qué incluye": encabezado + carrusel animado de funciones. Las filas
 // con mockups estáticos (catálogo, pedidos, tasas/sin comisión) se reemplazaron
@@ -31,7 +34,9 @@ const Features = ({ embedded = false }: { embedded?: boolean }) => {
         </motion.div>
 
         {/* Carrusel animado de funciones (catálogo, inventario, órdenes) */}
-        <FeatureShowcase />
+        <Suspense fallback={<div aria-hidden="true" className="min-h-[900px] md:min-h-[820px]" />}>
+          <FeatureShowcase />
+        </Suspense>
       </div>
     </section>
   );

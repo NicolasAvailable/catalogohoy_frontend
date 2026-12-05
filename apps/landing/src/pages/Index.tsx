@@ -1,5 +1,4 @@
 import TalkToUs from "@/components/landing/TalkToUs";
-import ProductTour from "@/components/landing/ProductTour";
 import CatalogExamples from "@/components/landing/CatalogExamples";
 import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
@@ -11,6 +10,11 @@ import FAQ from "@/components/landing/FAQ";
 import Contact from "@/components/landing/Contact";
 import Footer from "@/components/landing/Footer";
 import { usePageMeta } from "@/hooks/use-page-meta";
+import { lazy, Suspense } from "react";
+
+// El tour (escenas animadas + capturas) es el bloque más pesado del home: va en
+// su propio chunk para no frenar el primer render. El hueco reserva su alto.
+const ProductTour = lazy(() => import("@/components/landing/ProductTour"));
 
 const JSON_LD = {
   "@context": "https://schema.org",
@@ -34,7 +38,9 @@ const Index = () => {
       <Navbar />
       <main>
         <Hero />
-        <ProductTour />
+        <Suspense fallback={<div aria-hidden="true" className="min-h-[808px] md:min-h-[760px]" />}>
+          <ProductTour />
+        </Suspense>
         <CatalogExamples />
         <HowItWorks />
         <Features />

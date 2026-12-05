@@ -824,3 +824,33 @@ for (const p of PAGES) {
 }
 
 console.log(`[prerender-pages] ${PAGES.length} páginas de marketing estáticas generadas en dist/`);
+
+// ---- 8. Home ----------------------------------------------------------------
+// La home también es SPA: sin esto, un crawler sin JS ve <div id="root"></div>.
+// Se escribe el hero con las mismas clases que Hero.tsx (React lo reemplaza al
+// montar, sin salto) + enlaces internos y las preguntas frecuentes, que ya van
+// en el JSON-LD FAQPage de index.html. Va al final: las páginas de arriba usan
+// la plantilla vacía.
+const HOME_LINKS = [
+  ["/features", "Funciones"],
+  ["/pricing", "Precios"],
+  ["/catalogo-digital", "Catálogo digital"],
+  ["/catalogo-por-whatsapp", "Catálogo por WhatsApp"],
+  ["/crear-catalogo-online-gratis", "Crear catálogo online gratis"],
+  ["/catalogo-para-tiendas-de-ropa", "Catálogo para tiendas de ropa"],
+  ["/menu-digital-para-restaurantes", "Menú digital para restaurantes"],
+  ["/blog", "Blog"],
+  ["/faq", "Preguntas frecuentes"],
+];
+const homeBody =
+  `<section class="catalog-hero" aria-labelledby="hero-title"><div class="catalog-spread"><div class="catalog-intro">` +
+  `<h1 id="hero-title" class="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl md:text-6xl xl:text-[4.2rem]">Crea tu catálogo <br />digital en <span class="text-primary">minutos</span></h1>` +
+  `<p>Reúne tus productos en un enlace. Tus clientes eligen lo que quieren y tú recibes su pedido por WhatsApp.</p>` +
+  `<div class="hero-actions"><a class="catalog-primary" href="${SIGNUP}">Comenzar gratis</a><a class="catalog-secondary" href="#how-it-works">Ver cómo funciona</a></div>` +
+  `</div><div class="business-proof"><p>Más de <strong>5.000 negocios</strong> ya usan CatalogoHoy</p></div></div></section>` +
+  `<nav aria-label="Secciones" class="container mx-auto px-4 max-w-3xl py-8"><ul class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">` +
+  HOME_LINKS.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join("") +
+  `</ul></nav>` +
+  faqSection(HOME_FAQS);
+await writeFile(path.join(DIST, "index.html"), template.replace('<div id="root"></div>', `<div id="root">${homeBody}</div>`));
+console.log("[prerender-pages] home con contenido estático en dist/index.html");
