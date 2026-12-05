@@ -2221,7 +2221,7 @@
   "Órdenes del periodo": "Pedidos do período",
   "Cada orden contada en los totales de arriba, con sus productos y método de pago para verificar una por una.": "Cada pedido contado nos totais acima, com seus produtos e método de pagamento para verificar um por um.",
   "Sin órdenes en el periodo": "Sem pedidos no período",
-  "Ganancia = ventas − costo de cada producto − comisión. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.": "Lucro = vendas − custo de cada produto − comissão. Os produtos adicionais descontam o custo informado no pedido. Estimado: produtos sem custo registrado não são descontados.",
+  "Ganancia = ventas − descuentos − costo de cada producto − comisión. Los descuentos salen de la ganancia; el costo no cambia. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.": "Lucro = vendas − descontos − custo de cada produto − comissão. Os descontos saem do lucro; o custo não muda. Os produtos adicionais descontam o custo que você definiu no pedido. Estimado: produtos sem custo registrado não são descontados.",
   "Monto fijo": "Valor fixo",
   "Monto recibido": "Valor recebido",
   "Mostrar precios sin símbolo de moneda": "Mostrar preços sem símbolo de moeda",
