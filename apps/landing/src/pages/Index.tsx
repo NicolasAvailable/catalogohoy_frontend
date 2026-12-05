@@ -1,7 +1,6 @@
 import TalkToUs from "@/components/landing/TalkToUs";
 import ProductTour from "@/components/landing/ProductTour";
 import CatalogExamples from "@/components/landing/CatalogExamples";
-import BlogHighlights from "@/components/landing/BlogHighlights";
 import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
 import HowItWorks from "@/components/landing/HowItWorks";
@@ -41,7 +40,6 @@ const Index = () => {
         <Features />
         <Testimonials />
         <Pricing />
-        <BlogHighlights />
         <TalkToUs />
         <FAQ />
         <Contact />

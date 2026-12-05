@@ -20,7 +20,7 @@ const FAQ = ({ embedded = false }: { embedded?: boolean }) => {
       id="faq"
       aria-labelledby={embedded ? undefined : "faq-heading"}
       aria-label={embedded ? "Preguntas frecuentes" : undefined}
-      className={embedded ? "pt-4 pb-20 md:pb-24" : "py-24 md:py-32"}
+      className={embedded ? "pt-4 pb-20 md:pb-24" : "py-16 md:py-20"}
       style={
         embedded
           ? {

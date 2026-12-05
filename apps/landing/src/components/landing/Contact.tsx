@@ -10,7 +10,7 @@ const Contact = () => {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="py-24 md:py-32 bg-white"
+      className="py-16 md:py-20 bg-white"
     >
       <div className="container mx-auto px-6 max-w-3xl">
         <motion.div

@@ -10,7 +10,7 @@
      72,5-100  WhatsApp ........ mensaje 77 %, leído 84 %, respuesta 89 %
    Si cambias un tiempo, ajusta también `steps` en ProductTour.tsx. */
 
-.tour-section { padding: 1rem 1.5rem 4rem; display: grid; justify-items: center; background: white; }
+.tour-section { padding: 1rem 1.5rem 2.5rem; display: grid; justify-items: center; background: white; }
 .tour-stage { position: relative; display: grid; place-items: center; padding-top: 1rem; }
 .tour-stage::before { content: ""; position: absolute; inset: 10% -35%; background: radial-gradient(closest-side, #9a5b2524, transparent); z-index: 0; }
 .tour-tabs { margin-inline: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.75rem; max-width: 44rem; }

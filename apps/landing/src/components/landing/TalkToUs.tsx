@@ -45,7 +45,7 @@ const TalkToUs = () => {
   };
 
   return (
-    <section id="hablanos" aria-labelledby="talk-heading" className="bg-[#f6f7fb] py-20 md:py-28">
+    <section id="hablanos" aria-labelledby="talk-heading" className="bg-[#f6f7fb] py-16 md:py-20">
       <div className="container mx-auto max-w-5xl px-6">
         <div className="grid gap-10 md:grid-cols-[1fr_1.15fr] md:gap-14">
           <div>

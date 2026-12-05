@@ -76,7 +76,7 @@ const steps = [
 
 const HowItWorks = ({ embedded = false }: { embedded?: boolean }) => {
   return (
-    <section id="how-it-works" aria-labelledby="how-it-works-heading" className={`pt-24 pb-10 md:pt-32 md:pb-14 ${embedded ? "" : "bg-white"}`}>
+    <section id="how-it-works" aria-labelledby="how-it-works-heading" className={`pt-14 pb-10 md:pt-20 md:pb-14 ${embedded ? "" : "bg-white"}`}>
       <div className="container mx-auto max-w-6xl px-6">
         <div className="workflow-intro">
           <h2 id="how-it-works-heading">Del primer producto<br />al primer pedido.</h2>

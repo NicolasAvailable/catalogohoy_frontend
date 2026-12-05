@@ -211,7 +211,7 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 @media (prefers-reduced-motion: reduce) {
   .catalog-nav { transition: none; }
 }
-.catalog-examples { padding: 2rem 0 4rem; background: white; }
+.catalog-examples { padding: 1rem 0 3rem; background: white; }
 .showcase-mask { overflow: clip; mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent); }
 .showcase-track, .showcase-track ul { display: flex; width: max-content; }
 .showcase-track { animation: showcase-drift 65s linear infinite; }
@@ -219,7 +219,7 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 .brand-track li { display: grid; justify-items: center; gap: .45rem; width: clamp(8rem, 15vw, 13rem); padding-inline: .6rem; color: #47474d; font-size: .75rem; font-weight: 500; text-align: center; }
 .brand-track img { filter: grayscale(1) contrast(1.12); width: 3.5rem; height: 3.5rem; object-fit: contain; border-radius: .5rem; }
 @keyframes showcase-drift { to { transform: translateX(-50%); } }
-.catalog-examples h2 { margin: clamp(3rem, 6vw, 6rem) 1rem 2.5rem; text-align: center; font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.06; letter-spacing: -.048em; font-weight: 500; text-wrap: balance; }
+.catalog-examples h2 { margin: clamp(.5rem, 1.5vw, 1.5rem) 1rem 2.5rem; text-align: center; font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.06; letter-spacing: -.048em; font-weight: 500; text-wrap: balance; }
 .phone-row { margin-top: 1.5rem; padding-block: .4rem; }
 
 .brand-track { padding-block: 1rem; }
