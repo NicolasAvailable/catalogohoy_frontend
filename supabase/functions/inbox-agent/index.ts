@@ -392,7 +392,7 @@ async function simulateSupport(tenantId: number, body: any) {
   });
   const out = await res.json().catch(() => ({}));
   if (!res.ok || out.error) return { error: out.error ?? "Otto no pudo responder. Intenta de nuevo." };
-  const handoff = out.handoff ? { scenario: out.handoff.reason, name: out.handoff.reason, summary: out.handoff.summary } : null;
+  const handoff = out.handoff ? { scenario: out.handoff.reason, name: out.handoff.name ?? out.handoff.reason, summary: out.handoff.summary } : null;
   const { data: log } = await admin.from("inbox_agent_log").insert({
     tenant_id: tenantId, simulate: true, reply: out.reply ?? "", tools: out.tools ?? [], handoff: handoff?.scenario ?? null,
     credits: 0, cost_usd: out.cost_usd ?? 0,
