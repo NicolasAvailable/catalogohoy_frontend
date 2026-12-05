@@ -451,6 +451,21 @@ await supabase.from('exchange_rates')
 
 ---
 
+### `landing_leads`
+
+Envíos del formulario "Háblanos de tu negocio" de la landing (2026-12-05). **RLS ON sin policies**
+y sin grants para anon/authenticated: solo se escribe por el RPC `submit_landing_lead` (SECURITY
+DEFINER, ejecutable por anon), que valida nombre/negocio/teléfono, recorta largos, ignora bots
+(`p_hp`), no duplica el mismo envío en 10 minutos y corta a 200 envíos por hora. Devuelve `boolean`.
+
+Columnas: `id`, `created_at`, `name`, `business_name`, `phone` (obligatorios), `sector`,
+`products_range`, `message`, `status` (`new|contacted|won|lost`, default `new`).
+
+Cliente: `apps/landing/src/lib/landing-lead.ts`. El formulario abre WhatsApp de soporte aunque el
+guardado falle. Todavía no hay vista en el panel interno: se consulta en Supabase.
+
+---
+
 ## RLS Summary
 
 | Table | RLS | Public SELECT | Auth INSERT | Auth UPDATE | Auth DELETE | Notes |
