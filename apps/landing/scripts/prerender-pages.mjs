@@ -852,5 +852,8 @@ const homeBody =
   HOME_LINKS.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join("") +
   `</ul></nav>` +
   faqSection(HOME_FAQS);
-await writeFile(path.join(DIST, "index.html"), template.replace('<div id="root"></div>', `<div id="root">${homeBody}</div>`));
+const homeHtml = template
+  .replace("</head>", `<link rel="canonical" href="${BASE_URL}/" />\n  </head>`)
+  .replace('<div id="root"></div>', `<div id="root">${homeBody}</div>`);
+await writeFile(path.join(DIST, "index.html"), homeHtml);
 console.log("[prerender-pages] home con contenido estático en dist/index.html");
