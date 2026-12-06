@@ -72,9 +72,6 @@ import { PlanStore } from '../../infrastructure/plan.store';
           <button class="expiration-banner__cta" (click)="goToPlans()">
             {{ 'Elegir plan' | transloco }}
           </button>
-          <button class="expiration-banner__close" (click)="dismiss()">
-            <lucide-angular name="x" [size]="16" />
-          </button>
           } @else {
           <button class="expiration-banner__cta" (click)="renewPlan()">
             {{ 'Renovar plan' | transloco }}
