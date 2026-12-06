@@ -5,3 +5,4 @@ export * from './plan-features.const';
 export * from './plan.model';
 export * from './plan.service';
 export * from './plan-limits';
+export * from './trial.service';

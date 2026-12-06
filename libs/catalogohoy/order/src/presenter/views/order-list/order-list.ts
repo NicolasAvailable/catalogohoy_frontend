@@ -74,6 +74,7 @@ import { OrderStageStore } from '../../../infrastructure/order-stage.store';
 import { openOrderStagesEditor } from '../../components/order-stages-modal/order-stages-modal';
 import { OrderBoardComponent } from '../../components/order-board/order-board';
 import { isVentaFeatureEnabled } from '../../../domain/venta-feature';
+import { orderLineNetFactor, orderPriceAdjustment } from '../../../domain/order-profit';
 import {
   CreditSummaryRow,
   OrderService,
@@ -794,10 +795,13 @@ export class OrderListComponent implements OnInit, OnDestroy {
       { key: string; name: string; photo: string | null; quantity: number; revenue: number; profit: number | null }
     >();
     for (const order of this.profitOrders()) {
+      // CAT-228: el descuento de la orden (POS / método de pago) se prorratea
+      // en las líneas → baja ventas y ganancia, nunca el costo.
+      const factor = orderLineNetFactor(order);
       for (const item of order.products ?? []) {
         const key = item.isCustom ? `custom:${item.name}` : String(item.productId);
         const qty = Number(item.quantity) || 0;
-        const revenue = Number(item.total) || 0;
+        const revenue = (Number(item.total) || 0) * factor;
         const cost = item.isCustom
           ? (OrderListComponent.customUnitCost(item) ?? undefined)
           : costs[String(item.productId)];
@@ -1407,6 +1411,8 @@ export class OrderListComponent implements OnInit, OnDestroy {
    *     restan costo. Las líneas manuales ("Producto adicional") restan el
    *     `productionCost` que se les puso al crear la orden (snapshot).
    *   - Comisión: la que paga el vendedor (oculta al cliente) sí resta.
+   *   - Descuentos (POS / método de pago): restan de la ganancia; el costo
+   *     queda fijo (CAT-228). Los recargos suman.
    *   - Envío: no entra — la base son las ventas de producto, que no incluyen
    *     el flete (el flete lo paga el cliente y se despacha aparte).
    *  null = no hay costos cargados → la fila no muestra ganancia. */
@@ -1422,8 +1428,12 @@ export class OrderListComponent implements OnInit, OnDestroy {
         : costs[String(item.productId)];
       if (cost != null) cogs += cost * (Number(item.quantity) || 0);
     }
+    // CAT-228: el descuento/recargo de la orden (POS, método de pago) no está
+    // en las líneas; se suma aquí para que el descuento salga de la ganancia
+    // y no "se coma" el costo (total $9 con costo $5 → ganancia $4, no $5).
+    const adjustment = orderPriceAdjustment(order);
     const commission = Number(order.commission) || 0;
-    return revenue - cogs - commission;
+    return revenue + adjustment - cogs - commission;
   }
 
   getWhatsAppLink(phone: string): string {

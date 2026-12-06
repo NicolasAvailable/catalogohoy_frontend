@@ -164,6 +164,12 @@
             <span class="kpi__label">{{ 'Costo de productos' | transloco }}</span>
             <span class="kpi__value">${{ p.cost | number:'1.2-2' }}</span>
           </div>
+          @if ((p.discounts ?? 0) > 0) {
+            <div class="kpi">
+              <span class="kpi__label">{{ 'Descuentos' | transloco }}</span>
+              <span class="kpi__value">−${{ p.discounts | number:'1.2-2' }}</span>
+            </div>
+          }
           @if (p.commission > 0) {
             <div class="kpi">
               <span class="kpi__label">{{ 'Comisiones' | transloco }}</span>
