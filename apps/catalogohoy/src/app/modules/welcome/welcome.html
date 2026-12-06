@@ -1,5 +1,5 @@
 <div class="welcome-shell">
-  <div class="w-full max-w-xl mx-auto px-5 sm:px-6 py-10 flex flex-col items-center gap-7">
+  <div class="w-full max-w-2xl mx-auto px-5 sm:px-6 py-10 flex flex-col items-center gap-7">
 
     @switch (view()) {
     @case ('loading') {
@@ -34,11 +34,12 @@
         <p class="text-sm text-grey-500 leading-relaxed">{{ 'Para negocios con muchos productos.' | transloco }}</p>
       </div>
 
-      <ul class="flex flex-col gap-2">
-        @for (feature of features; track feature) {
-        <li class="flex items-center gap-2 text-sm text-grey-600">
-          <ui-icon name="check" styleClass="size-4 shrink-0 text-green-500" />
-          <span>{{ feature | transloco }}</span>
+      <p class="text-xs font-semibold uppercase tracking-wide text-grey-400">{{ 'Todo lo que incluye' | transloco }}</p>
+      <ul class="grid sm:grid-cols-2 gap-x-5 gap-y-2" data-testid="trial-features">
+        @for (feature of features; track feature.text) {
+        <li class="flex items-start gap-2 text-sm text-grey-600">
+          <ui-icon name="check" styleClass="size-4 shrink-0 text-green-500 mt-0.5" />
+          <span>{{ feature.text | transloco }}</span>
         </li>
         }
       </ul>
