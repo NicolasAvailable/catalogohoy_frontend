@@ -237,34 +237,57 @@ async function logDebug(admin: Admin, msg: string): Promise<void> {
   }
 }
 
-/** WhatsApp con el template UTILITY `trial_ending`:
- *  {{1}} nombre, {{2}} plan, {{3}} cuándo termina ("hoy", "mañana", "el dd/mm/aaaa"). */
+/** WhatsApp con las plantillas UTILITY de la plataforma, directo a la Cloud API
+ *  (mismo número y log que send-whatsapp-notification):
+ *  trial_ending: {{1}} nombre, {{2}} plan, {{3}} cuándo ("hoy", "mañana", "el dd/mm/aaaa").
+ *  trial_ended:  {{1}} nombre, {{2}} plan. */
 async function sendWhatsApp(admin: Admin, cand: Candidate): Promise<boolean> {
-  const waSecret = Deno.env.get("WHATSAPP_WEBHOOK_SECRET");
-  if (!waSecret) return false;
+  const token = Deno.env.get("WHATSAPP_TOKEN");
+  const phoneId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
+  if (!token || !phoneId) return false;
   const { data: recipient } = await admin.rpc("resolve_billing_wa_recipient", {
     p_tenant_id: cand.tenant_id, p_type: "plan_expiring",
   });
-  if (!recipient) return false;
+  const to = String(recipient ?? "").replace(/\D/g, "");
+  if (to.length < 8) return false;
   const firstName = (cand.owner_name ?? "").trim().split(" ")[0] || cand.tenant_name;
+  const plan = planLabel(cand.plan_id ?? "avanzado");
+  const templateType = cand.stage === "ended" ? "trial_ended" : "trial_ending";
+  const variables = cand.stage === "ended"
+    ? [firstName, plan]
+    : [firstName, plan, whenLabel(cand.stage, cand.trial_ends_at)];
+  let status: "sent" | "failed" = "failed";
+  let messageId: string | null = null;
+  let error: string | null = null;
   try {
-    const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-whatsapp-notification`, {
+    const version = Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0";
+    const res = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-webhook-secret": waSecret },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        tenantId: cand.tenant_id,
-        to: recipient,
-        templateType: cand.stage === "ended" ? "trial_ended" : "trial_ending",
-        variables: cand.stage === "ended"
-          ? [firstName, planLabel(cand.plan_id ?? "avanzado")]
-          : [firstName, planLabel(cand.plan_id ?? "avanzado"), whenLabel(cand.stage, cand.trial_ends_at)],
+        messaging_product: "whatsapp",
+        to,
+        type: "template",
+        template: {
+          name: templateType,
+          language: { code: "es" },
+          components: [{ type: "body", parameters: variables.map((text) => ({ type: "text", text })) }],
+        },
       }),
     });
-    const result = await res.json().catch(() => null);
-    return res.ok && result?.success === true && !result?.skipped;
-  } catch {
-    return false;
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) { status = "sent"; messageId = body?.messages?.[0]?.id ?? null; }
+    else error = body?.error?.message ?? `HTTP ${res.status}`;
+  } catch (e) {
+    error = (e as Error).message;
   }
+  try {
+    await admin.from("whatsapp_notification_logs").insert({
+      tenant_id: cand.tenant_id, template_type: templateType, recipient: to,
+      status, message_id: messageId, error, variables, url_button_param: null,
+    });
+  } catch { /* noop */ }
+  return status === "sent";
 }
 
 /** Push a la app móvil (todos los dispositivos del equipo del catálogo). */

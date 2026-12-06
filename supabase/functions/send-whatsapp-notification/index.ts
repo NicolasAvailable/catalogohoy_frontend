@@ -49,10 +49,7 @@ type Payload = {
     // Lanzamiento app móvil: aviso de disponibilidad en App Store / Play Store.
     | "app_launch_announcement"
     // Facturas de proveedores por vencer / vencidas (send-expense-reminders).
-    | "expense_due_reminder"
-    // Fin de la prueba gratis sin tarjeta (send-trial-ending-reminders).
-    | "trial_ending"
-    | "trial_ended";
+    | "expense_due_reminder";
   // Parámetros posicionales del body del template aprobado ({{1}}, {{2}}, ...).
   variables?: string[];
   // Valor del botón URL dinámico (índice 0), p.ej. el order id para `/o/{{1}}`.
@@ -71,9 +68,6 @@ const CS_TEMPLATES: Record<string, { name: string; lang: string }> = {
   app_launch_announcement: { name: "app_launch_announcement", lang: "es" },
   // UTILITY: aviso de facturas de proveedores (Gastos y facturas).
   expense_due_reminder: { name: "expense_due_reminder", lang: "es" },
-  // UTILITY: fin de la prueba gratis (send-trial-ending-reminders).
-  trial_ending: { name: "trial_ending", lang: "es" },
-  trial_ended: { name: "trial_ended", lang: "es" },
 };
 
 // Marketing deshabilitado (2026-09-01, pedido del dueño): el número solo envía
