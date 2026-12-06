@@ -3299,5 +3299,20 @@
   "Tu prueba gratis terminó y tu catálogo pasó al plan Gratis.": "Your free trial ended and your catalog moved to the Free plan.",
   "Elige un plan para seguir usando todas las funciones.": "Choose a plan to keep using every feature.",
   "Elegir plan": "Choose plan",
-  "Por unidad. Se descuenta para calcular tu ganancia; el cliente no lo ve.": "Per unit. Deducted to calculate your profit; the customer doesn't see it."
+  "Por unidad. Se descuenta para calcular tu ganancia; el cliente no lo ve.": "Per unit. Deducted to calculate your profit; the customer doesn't see it.",
+  "Prueba gratis el plan Avanzado por {days} días y usa todas las funciones de CatalogoHoy.": "Try the Advanced plan free for {days} days and use every CatalogoHoy feature.",
+  "{days} días gratis": "{days} days free",
+  "Plan Avanzado": "Advanced plan",
+  "Analíticas y reportes de ventas": "Analytics and sales reports",
+  "Activando…": "Activating…",
+  "Activar mi prueba gratuita": "Start my free trial",
+  "Te pediremos una tarjeta para empezar. No se te cobra durante la prueba y puedes cancelar cuando quieras.": "We'll ask for a card to start. You won't be charged during the trial and you can cancel anytime.",
+  "Sin tarjeta. Al terminar la prueba tu catálogo vuelve al plan Gratis.": "No card needed. When the trial ends your catalog goes back to the Free plan.",
+  "Hablar con soporte": "Talk to support",
+  "Te ayudamos por WhatsApp a configurar tu catálogo": "We'll help you set up your catalog on WhatsApp",
+  "Se activó tu plan Avanzado gratis por {days} días": "Your Advanced plan is active for free for {days} days",
+  "Tu prueba termina el {date}.": "Your trial ends on {date}.",
+  "Ir a mi panel": "Go to my dashboard",
+  "Este catálogo ya usó su prueba gratuita.": "This catalog already used its free trial.",
+  "No pudimos activar tu prueba. Intenta de nuevo o escríbenos.": "We couldn't start your trial. Try again or message us."
 }
