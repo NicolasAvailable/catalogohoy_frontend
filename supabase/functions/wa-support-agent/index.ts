@@ -44,8 +44,11 @@ import { waDestination } from "../_shared/whatsapp-identity.ts";
 //     no responde en ese chat.
 //   · "Estás escribiendo" (`chats.agent_hold_until`): espera a que termine;
 //     si la persona responde, Otto no habla.
+//   · Si una persona del equipo responde en el chat, Otto apaga el
+//     interruptor de ese chat y no vuelve a hablar hasta que lo prendan.
 //   · `handoff_to_human` apaga el interruptor del chat (se vuelve a prender
-//     desde la bandeja), lo asigna si el escenario lo pide y deja una nota.
+//     desde la bandeja), lo asigna si el escenario lo pide, deja una nota y
+//     avisa por Slack (SLACK_SUPPORT_AI_WEBHOOK, o el de pagos si no existe).
 //   · Los mensajes del asistente quedan en `wa_support_ai_log` (por wamid) para
 //     distinguirlos de los de un humano. wa-support-close los toma como
 //     humanos a propósito: no cierra chats que la IA pasó a una persona.
@@ -59,7 +62,9 @@ const SUPPORT_PNID = Deno.env.get("WA_SUPPORT_BOT_PNID") ?? "1011157635415699";
 const MODEL = Deno.env.get("WA_SUPPORT_AI_MODEL") ?? "claude-sonnet-5-5";
 const SUPPORT_TENANT_ID = Number(Deno.env.get("WA_SUPPORT_TENANT_ID") ?? 6);
 const HOLD_WAIT_MS = 90_000;
-const DEBOUNCE_MS = Number(Deno.env.get("WA_SUPPORT_AI_DEBOUNCE_MS") ?? 4000);
+const DEBOUNCE_MS = Number(Deno.env.get("WA_SUPPORT_AI_DEBOUNCE_MS") ?? 2500);
+// Avisos de casos escalados (pide humano, comprobante, molesto, tema sensible…).
+const SLACK_WEBHOOK = Deno.env.get("SLACK_SUPPORT_AI_WEBHOOK") ?? Deno.env.get("SLACK_PAYMENTS_WEBHOOK_URL");
 const HISTORY_HOURS = 72;
 const HISTORY_MAX = 40;
 const MAX_AGENT_STEPS = 8;
@@ -366,6 +371,7 @@ Pasa a una persona (handoff_to_human) cuando:
 - Manda un comprobante de pago, o hay un problema de cobro, reembolso o cancelación.
 - Hay un error técnico que no se resuelve con el centro de ayuda, o necesita que se haga algo en su cuenta.
 - Es un negocio grande (muchos catálogos o equipo, API, integraciones): ofrécele también agendar en ${LINKS.enterpriseCalendly}.
+- Es un tema sensible: te comparte contraseñas, credenciales o accesos, datos personales o bancarios, temas legales, amenazas o algo delicado de su negocio. Usa motivo "tema_sensible", no repitas esos datos y dile que una persona del equipo lo atiende.
 - No sabes la respuesta. Es mejor pasar que inventar.
 Después de handoff_to_human, dile que alguien del equipo le responde por este mismo chat y no sigas la conversación.
 
@@ -419,6 +425,7 @@ const HANDOFF_LABEL: Record<string, string> = {
   pago_o_cobro: "Problema de pago o cobro",
   problema_tecnico: "Problema técnico",
   reclamo: "Reclamo o cliente molesto",
+  tema_sensible: "Tema sensible (credenciales, datos, legal)",
   enterprise: "Negocio grande (Enterprise)",
   no_se: "Otto no supo responder",
   otro: "Otro motivo",
@@ -509,7 +516,7 @@ const TOOLS: Anthropic.Tool[] = [
     input_schema: {
       type: "object",
       properties: {
-        reason: { type: "string", enum: ["pide_humano", "comprobante", "pago_o_cobro", "problema_tecnico", "reclamo", "enterprise", "no_se", "otro"] },
+        reason: { type: "string", enum: ["pide_humano", "comprobante", "pago_o_cobro", "problema_tecnico", "reclamo", "tema_sensible", "enterprise", "no_se", "otro"] },
         summary: { type: "string", description: "Resumen para el agente: quién es, qué necesita, qué ya se le dijo. 1-3 frases." },
         catalog: { type: "string", description: "Nombre o enlace del catálogo, si se conoce." },
         scenario: { type: "string", description: "Clave de un escenario de transferencia del equipo, si aplica (ver prompt)." },
@@ -672,11 +679,40 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
           unread_count: 1,
           ...(h?.assign_to_user_id ? { assigned_to_user_id: h.assign_to_user_id } : {}),
         }).eq("id", ctx.chatId);
+        await notifySlack(ctx, ctx.handoff.name, summary, a.catalog ? String(a.catalog) : null);
       }
       return { ok: true, nota: "Listo. Dile que alguien del equipo le responde por este chat y no sigas la conversación." };
     }
     default:
       return { error: `Herramienta desconocida: ${name}` };
+  }
+}
+
+// ── Slack ───────────────────────────────────────────────────────────────────
+const SLACK_EMOJI: Record<string, string> = {
+  pide_humano: "🙋", comprobante: "🧾", pago_o_cobro: "💳", problema_tecnico: "🛠️", reclamo: "😤",
+  tema_sensible: "🔒", enterprise: "🏢", no_se: "❓", otro: "💬",
+};
+async function notifySlack(ctx: Ctx, title: string, summary: string, catalog: string | null) {
+  if (!SLACK_WEBHOOK || !ctx.chatId) return;
+  const { data: chat } = await admin.from("chats").select("customer_name").eq("id", ctx.chatId).maybeSingle();
+  const who = `${chat?.customer_name ?? "Cliente"} · +${ctx.phone}`;
+  const emoji = SLACK_EMOJI[ctx.handoff?.reason ?? ""] ?? "🙋";
+  const text = `*${who}*${catalog ? `\nCatálogo: ${catalog}` : ""}\n${summary}\n<https://catalogohoy.catalogohoy.com/admin/chat?chat=${ctx.chatId}|Abrir chat en la bandeja>`;
+  try {
+    await fetch(SLACK_WEBHOOK, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: `${emoji} Soporte · ${title} · ${who}`,
+        blocks: [
+          { type: "header", text: { type: "plain_text", text: `${emoji} Soporte: ${title}`.slice(0, 150), emoji: true } },
+          { type: "section", text: { type: "mrkdwn", text: text.slice(0, 2900) } },
+        ],
+      }),
+    });
+  } catch (e) {
+    console.error("[wa-support-agent] slack", e instanceof Error ? e.message : String(e));
   }
 }
 
@@ -875,6 +911,33 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
 }
 
 /** Interruptor del chat y "estás escribiendo" (bandeja). */
+/** Si una persona del equipo escribió en el chat después de la última vez
+ *  que se revisó, Otto apaga el interruptor del chat (la conversación es de
+ *  ella). `human_seen_at` evita volver a apagarlo por el mismo mensaje cuando
+ *  el equipo lo prende de nuevo desde la bandeja. Devuelve true si lo apagó. */
+async function humanTookOver(chatId: number): Promise<boolean> {
+  const { data: st } = await admin.from("wa_support_ai_chats").select("human_seen_at").eq("chat_id", chatId).maybeSingle();
+  const since = st?.human_seen_at ?? new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { data } = await admin.from("chat_messages").select("content, wa_message_id, created_at")
+    .eq("chat_id", chatId).eq("is_mine", true).not("is_internal", "is", true).gt("created_at", since)
+    .order("created_at", { ascending: false }).limit(20);
+  const rows = (data ?? []).filter((r) => !isLegacyBot(r.content));
+  if (!rows.length) return false;
+  const wamids = rows.map((r) => r.wa_message_id).filter(Boolean);
+  const { data: logs } = wamids.length
+    ? await admin.from("wa_support_ai_log").select("wa_message_id").in("wa_message_id", wamids)
+    : { data: [] };
+  const ai = new Set((logs ?? []).map((l) => l.wa_message_id));
+  const human = rows.find((r) => !r.wa_message_id || !ai.has(r.wa_message_id));
+  if (!human) return false;
+  await admin.from("wa_support_ai_chats").upsert({
+    chat_id: chatId, human_seen_at: human.created_at, pause_reason: "humano", updated_at: new Date().toISOString(),
+  }, { onConflict: "chat_id" });
+  await admin.from("chats").update({ agent_enabled: false }).eq("id", chatId);
+  console.log("[wa-support-agent] respondió una persona: interruptor apagado", chatId);
+  return true;
+}
+
 async function chatAgentState(chatId: number): Promise<{ enabled: boolean; holdUntil: number }> {
   const { data } = await admin.from("chats").select("agent_enabled, agent_hold_until").eq("id", chatId).maybeSingle();
   return {
@@ -905,6 +968,7 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
   // datos de la compra pendiente, sin modelo. Sin compra pendiente, sigue
   // como un mensaje normal (el modelo pregunta el plan).
   if (!(await chatAgentState(chatId)).enabled) return; // interruptor del chat apagado
+  if (await humanTookOver(chatId)) return;
 
   if (b.button === "bot_pm" || b.button === "bot_transf") {
     const purchase = await pendingPurchase(chatId);
