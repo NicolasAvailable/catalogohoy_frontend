@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: tenantRow } = await admin
       .from("tenants")
-      .select("stripe_customer_id, stripe_subscription_id, referred_by_tenant_id, trial_used_at, stripe_llc_billing_accounts(customer_id)")
+      .select("stripe_customer_id, stripe_subscription_id, referred_by_tenant_id, trial_used_at, plan_id, manual_trial_ends_at, stripe_llc_billing_accounts(customer_id)")
       .eq("id", tenantId)
       .single();
 
@@ -163,6 +163,22 @@ Deno.serve(async (req: Request) => {
     const eligibleForTrial =
       !previousSubscriptionId && !tenantRow?.trial_used_at && addonQty === 0 && creditsQty === 0 &&
       planId === "avanzado";
+
+    // Compra DURANTE la prueba gratis sin tarjeta (prueba de 7 días o free
+    // trial manual) del MISMO plan que está probando: el cobro arranca cuando
+    // termina la prueba, así no pierde días gratis (decisión 2026-12-06).
+    // Stripe exige que trial_end esté al menos 48 h en el futuro; con menos
+    // margen, o con catálogos/créditos extra, se cobra de una (el front
+    // `paysAfterTrial` del checkout muestra la misma regla). El trigger
+    // `tenants_convert_manual_trial` limpia manual_trial_ends_at al llegar la
+    // suscripción, para que el cron de pruebas vencidas no lo baje a Gratis.
+    const manualTrialEndsMs = tenantRow?.manual_trial_ends_at
+      ? Date.parse(tenantRow.manual_trial_ends_at as string)
+      : 0;
+    const deferToTrialEnd =
+      !eligibleForTrial && !previousSubscriptionId && addonQty === 0 && creditsQty === 0 &&
+      tenantRow?.plan_id === planId &&
+      manualTrialEndsMs - Date.now() >= 48 * 60 * 60 * 1000;
 
     if (!customerId) {
       const customer = await stripe.customers.create({
@@ -342,6 +358,7 @@ Deno.serve(async (req: Request) => {
       subscription_data: {
         metadata: { tenant_id: String(tenantId), plan_id: planId },
         ...(eligibleForTrial ? { trial_period_days: 7 } : {}),
+        ...(deferToTrialEnd ? { trial_end: Math.floor(manualTrialEndsMs / 1000) } : {}),
       },
     };
     if (discounts) sessionParams.discounts = discounts;
