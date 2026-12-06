@@ -1201,10 +1201,11 @@ export class Onboarding implements OnInit {
     }
 
     // En la app nativa no hay subdominios (el host es localhost y el slug se
-    // resuelve del perfil): nunca hay handoff cross-subdominio, y /bienvenida
-    // es la oferta de prueba (upsell) → vamos directo al admin.
+    // resuelve del perfil): nunca hay handoff cross-subdominio. Igual que en
+    // la web pasa por /bienvenida (prueba gratuita sin tarjeta, CAT-226); si
+    // el catálogo no es elegible, /bienvenida sigue sola al /admin.
     if (isNativeApp()) {
-      this.router.navigate(['/admin']);
+      this.router.navigate(['/bienvenida']);
       return;
     }
 
