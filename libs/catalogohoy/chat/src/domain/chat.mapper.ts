@@ -29,6 +29,7 @@ export class ChatMapper {
         ? (raw['internal_notes'] as ChatNote[])
         : [],
       tags: Array.isArray(raw['tags']) ? (raw['tags'] as string[]) : [],
+      agentEnabled: (raw['agent_enabled'] as boolean | undefined) ?? true,
     };
   }
 
