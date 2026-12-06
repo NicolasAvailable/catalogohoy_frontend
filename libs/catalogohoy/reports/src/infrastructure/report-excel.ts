@@ -98,6 +98,7 @@ export function buildReportSheets(
   }
   if (m.profit && s.profit?.hasCosts) {
     summary.push([`Ventas de productos (${cur})`, num(s.profit.revenue)]);
+    if (s.profit.discounts) summary.push([`Descuentos (${cur})`, num(s.profit.discounts)]);
     summary.push([`Costo de productos (${cur})`, num(s.profit.cost)]);
     summary.push([`Comisiones (${cur})`, num(s.profit.commission)]);
     summary.push([`Ganancia estimada (${cur})`, num(s.profit.profit)]);

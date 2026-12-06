@@ -2221,7 +2221,7 @@
   "Órdenes del periodo": "Commandes de la période",
   "Cada orden contada en los totales de arriba, con sus productos y método de pago para verificar una por una.": "Chaque commande comptée dans les totaux ci-dessus, avec ses produits et son mode de paiement pour vérifier une par une.",
   "Sin órdenes en el periodo": "Aucune commande dans la période",
-  "Ganancia = ventas − costo de cada producto − comisión. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.": "Bénéfice = ventes − coût de chaque produit − commission. Les produits supplémentaires déduisent le coût saisi dans la commande. Estimé : les produits sans coût enregistré ne sont pas déduits.",
+  "Ganancia = ventas − descuentos − costo de cada producto − comisión. Los descuentos salen de la ganancia; el costo no cambia. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.": "Bénéfice = ventes − remises − coût de chaque produit − commission. Les remises sortent du bénéfice ; le coût ne change pas. Les produits supplémentaires déduisent le coût indiqué dans la commande. Estimé : les produits sans coût enregistré ne sont pas déduits.",
   "Monto fijo": "Montant fixe",
   "Monto recibido": "Montant reçu",
   "Mostrar precios sin símbolo de moneda": "Afficher les prix sans symbole monétaire",
