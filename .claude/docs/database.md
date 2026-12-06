@@ -265,8 +265,13 @@ Junction table — many-to-many between products and categories.
 | id | int8 | `nextval(...)` | PK (auto-sequence) |
 | product_id | int8 | NULL | FK → products.id |
 | category_id | int8 | NULL | FK → categories.id |
-| position | int4 | `0` | |
+| position | int4 | `0` | Orden de las categorías **de un producto** (lo usan `list_tenant_products_admin` y el bot/MCP). No es el orden dentro de la categoría. |
+| category_position | int4 | NULL | Orden del producto **dentro de la categoría** (CAT-209, 2026-12-01). NULL = sin orden propio → al final, por `products.position`. Lo escribe la RPC `reorder_category_products(p_category_id, p_product_ids)` (invoker + `_pos_can_access_tenant`). |
 | created_at | timestamp | `now()` | |
+
+> **No borrar+reinsertar vínculos** al editar categorías de un producto: se perdería `category_position`. `ProductService.syncCategories`/`replaceCategories` y `relinkCategories` (catalog-tools) solo quitan los que sobran e insertan los nuevos.
+>
+> **Storefront con categoría + orden manual** consulta desde `product_categories` (`products!inner(*)`), ordena por `category_position nullslast, products(position), product_id` (PostgREST no ordena `products` por una relación a-muchos). Ojo: `order=products(col)` exige que `col` esté en el select embebido.
 
 **RLS:** Enabled
 
@@ -611,6 +616,21 @@ overload de 6 args para pagos únicos, el de 5 delega en él con mes NULL) y
 selector de mes: el total del mes = recurrentes + pagos únicos de ese mes.
 
 ---
+
+### `tenant_audit_log` (historial general, 2026-12-04)
+
+Un trigger genérico `trg_zz_audit` → `audit_tenant_change()` (security definer) en ~34 tablas del
+catálogo (tenants, products, product_categories, categories, orders, order_stages, customers,
+payment_methods, configs, sellers, users_tenants, gastos, tokens…) anota cada alta/cambio/baja:
+`entity_type`, `entity_id`, `entity_name`, `event` (created/updated/deleted), `changes` (en
+updated `[{field,from,to}]` solo lo que cambió; en altas/bajas la fila completa), `stock_before/after`
+(solo productos, unidades totales), `actor_kind` (equipo/cliente/sistema), `actor_email`, `source`
+(`request.path` de PostgREST), `order_id` + `reason` cuando el stock lo movió una orden
+(`orders_sync_stock` deja el GUC `catalogohoy.audit_order`, p. ej. "orden #768: credit → cancelled
+[Despachado]"). Ignora columnas de ruido (`_audit_ignored_column`) y enmascara secretos
+(`_audit_secret_column` → "***"). Nunca bloquea un guardado (exception → warning). RLS: solo
+lectura para miembros (`_is_service_or_member`); nadie escribe directo. Reemplazó a
+`product_audit_log` (vivió unas horas el mismo día). Aún no tiene UI: se consulta por SQL.
 
 ## RLS Summary
 

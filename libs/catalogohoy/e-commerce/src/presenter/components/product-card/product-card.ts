@@ -7,7 +7,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { Product, totalStockOf } from '@catalogohoy/product';
+import { Product, publicStockOf, variantStock } from '@catalogohoy/product';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstImageUrl, isVideoUrl } from '@shared/domain';
 import { StripHtmlPipe } from '@shared/presenter';
@@ -65,7 +65,7 @@ export class ProductCard {
   );
 
   /** Units left across sizes/variants (`null` = unlimited). */
-  private readonly totalStock = computed(() => totalStockOf(this.product()));
+  private readonly totalStock = computed(() => publicStockOf(this.product()));
 
   public readonly isOutOfStock = computed(() => {
     const p = this.product();
@@ -93,8 +93,11 @@ export class ProductCard {
   public readonly availableSizes = computed(() => {
     // De-dup names: with variants the same size label can repeat across
     // variants, but the card only needs to list each label once.
-    const names = this.product()
-      .sizes.filter((s) => s.stock === null || s.stock > 0)
+    const product = this.product();
+    const sizes = product.isVariant && product.sellBase === false && product.variants.length
+      ? product.variants.filter(v => !v.isHidden).flatMap(v => v.sizes ?? [])
+      : product.sizes;
+    const names = sizes.filter((s) => s.stock === null || s.stock > 0)
       .map((s) => s.name);
     return [...new Set(names)];
   });
@@ -129,10 +132,10 @@ export class ProductCard {
   public readonly variantPriceRange = computed(() => {
     const p = this.product();
     const basePrice = p.pricePromotional > 0 ? p.pricePromotional : p.price;
-    if (basePrice > 0) {
+    if (p.sellBase !== false && basePrice > 0) {
       return { min: basePrice, max: basePrice };
     }
-    const prices = p.variants.filter((v) => !v.isHidden).map((v) => v.price);
+    const prices = p.variants.filter(v => !v.isHidden && (p.sellBase !== false || (variantStock(v) ?? Infinity) > 0)).map((v) => v.price);
     if (!prices.length) {
       return { min: p.price, max: p.price };
     }

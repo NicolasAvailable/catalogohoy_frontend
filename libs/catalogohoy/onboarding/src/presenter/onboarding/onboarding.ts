@@ -1177,9 +1177,9 @@ export class Onboarding implements OnInit {
   }
 
   /** `reason` distingue en el embudo quién terminó el wizard de quién lo saltó
-   *  en el paso final. Al cerrar el onboarding se entra directo al /admin.
-   *  (La paywall /bienvenida quedó deshabilitada por ahora; el componente y la
-   *  ruta siguen existiendo para restaurarla fácil cuando se decida.) */
+   *  en el paso final. Al cerrar el onboarding se va a /bienvenida, que ofrece
+   *  la prueba gratuita de 7 días de Avanzado (CAT-226); si el catálogo ya no
+   *  es elegible, /bienvenida sigue sola al /admin. */
   private async complete(reason: 'finished' | 'skipped' = 'finished'): Promise<void> {
     this.posthog.captureOnboarding('onboarding_completed', {
       reason,
@@ -1222,11 +1222,11 @@ export class Onboarding implements OnInit {
     ) {
       const key = authenticationTokenService.AUTH_CONFIG_KEY;
       const value = encodeURIComponent(authenticationTokenService.authConfigValue ?? '');
-      window.location.href = `https://${target}/admin?${key}=${value}`;
+      window.location.href = `https://${target}/bienvenida?${key}=${value}`;
       return;
     }
 
-    this.router.navigate(['/admin']);
+    this.router.navigate(['/bienvenida']);
   }
 }
 

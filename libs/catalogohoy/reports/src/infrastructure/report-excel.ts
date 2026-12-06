@@ -98,6 +98,7 @@ export function buildReportSheets(
   }
   if (m.profit && s.profit?.hasCosts) {
     summary.push([`Ventas de productos (${cur})`, num(s.profit.revenue)]);
+    if (s.profit.discounts) summary.push([`Descuentos (${cur})`, num(s.profit.discounts)]);
     summary.push([`Costo de productos (${cur})`, num(s.profit.cost)]);
     summary.push([`Comisiones (${cur})`, num(s.profit.commission)]);
     summary.push([`Ganancia estimada (${cur})`, num(s.profit.profit)]);
@@ -169,6 +170,22 @@ export function buildReportSheets(
       rows: [
         ['Producto', 'Unidades', `Ingresos (${cur})`],
         ...s.topProducts.map((p) => [p.name, num(p.quantity), num(p.revenue)]),
+      ],
+    });
+  }
+
+  // ── Ventas por producto: una fila por producto y orden ────────────────
+  if (m.productSales && (s.productSales?.products.length ?? 0) > 0) {
+    sheets.push({
+      name: 'Ventas por producto',
+      rows: [
+        ['Producto', 'SKU', 'Fecha', 'Orden', 'Cliente', 'Teléfono', 'Talla / variante', 'Estado', 'Cantidad', `Total (${cur})`, 'Escrito a mano'],
+        ...s.productSales!.products.flatMap((p) =>
+          p.rows.map((r) => [
+            p.name, p.sku ?? '', day(r.date), r.orderNumber ?? r.orderId, r.customer, r.phone,
+            r.detail, r.status, num(r.quantity), num(r.total), r.lineName ?? '',
+          ])
+        ),
       ],
     });
   }

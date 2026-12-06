@@ -85,7 +85,12 @@ export interface TimeToPayMonth {
   buckets: { bucket: DaysBucket; count: number }[];
 }
 
+export type AcquisitionChannel = 'general' | 'organic' | 'meta';
+
 export interface TimeToPay {
+  channels?: Record<Exclude<AcquisitionChannel, 'general'>, TimeToPay>;
+  unattributed?: number;
+  lastYearTiming?: { avgDays: number | null; medianDays: number | null };
   days: number;
   /** Últimos 12 meses, del más reciente al más viejo. */
   months?: TimeToPayMonth[];

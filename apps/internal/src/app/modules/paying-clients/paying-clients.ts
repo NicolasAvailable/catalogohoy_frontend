@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatepickerComponent, IconComponent } from '@ui';
 import { cycleLabel, tierLabel } from '../shared/plan-cycle.model';
@@ -29,7 +30,7 @@ import {
 } from './paying-clients.model';
 import { PayingClientsStore } from './paying-clients.store';
 
-type StatusFilter = 'all' | PayingClientStatus;
+type StatusFilter = 'all' | PayingClientStatus | 'trial';
 
 @Component({
   selector: 'app-paying-clients',
@@ -38,6 +39,7 @@ type StatusFilter = 'all' | PayingClientStatus;
     IconComponent,
     DatepickerComponent,
     FormsModule,
+    RouterLink,
     DatePipe,
     ClientDetailDialog,
     AssignPlanDialog,
@@ -52,9 +54,20 @@ type StatusFilter = 'all' | PayingClientStatus;
           Catálogos con suscripción activa. Click en uno para ver el historial
           de planes que ha tenido.
         </p>
+        <a routerLink="/registros-por-origen" class="text-sm font-semibold text-primary-500 underline self-start">Ver registros por origen</a>
       </header>
 
-      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 shrink-0">
+      <section class="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-6 gap-4 shrink-0">
+        <article class="flex items-center gap-3 p-4 bg-white rounded-xl border border-grey-50">
+          <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-50">
+            <ui-icon name="store" size="18" styleClass="text-blue-600" />
+          </div>
+          <div class="flex flex-col">
+            <span class="text-xs text-grey-400">Total con plan vigente</span>
+            <strong class="text-xl font-bold text-grey-700">{{ store.counts().active + store.counts().expiring + store.counts().grace }}</strong>
+            <span class="text-xs text-grey-400">Activos, por vencer y en gracia</span>
+          </div>
+        </article>
         <article
           class="flex items-center gap-3 p-4 bg-white rounded-xl border border-grey-50"
         >
@@ -89,6 +102,27 @@ type StatusFilter = 'all' | PayingClientStatus;
             </strong>
           </div>
         </article>
+        <button
+          type="button"
+          data-testid="free-trials-card"
+          (click)="statusFilter.set('trial')"
+          class="flex items-center gap-3 p-4 bg-white rounded-xl border text-left cursor-pointer transition-colors hover:bg-grey-25"
+          [class.border-fuchsia-300]="statusFilter() === 'trial'"
+          [class.border-grey-50]="statusFilter() !== 'trial'"
+        >
+          <div
+            class="flex items-center justify-center w-10 h-10 rounded-lg bg-fuchsia-50"
+          >
+            <ui-icon name="gift" size="18" styleClass="text-fuchsia-500" />
+          </div>
+          <div class="flex flex-col">
+            <span class="text-xs text-grey-400">Free trials</span>
+            <strong class="text-xl font-bold text-grey-700">
+              {{ store.counts().trial }}
+            </strong>
+            <span class="text-xs text-grey-400">No suman en el total</span>
+          </div>
+        </button>
         <article
           class="flex items-center gap-3 p-4 bg-white rounded-xl border border-grey-50"
         >
@@ -367,7 +401,9 @@ type StatusFilter = 'all' | PayingClientStatus;
                         vencido por definición; computeStatus no aplica a los
                         degradados (sus fechas vienen del último período). -->
                       @let status =
-                        statusFilter() === 'expired'
+                        statusFilter() === 'trial'
+                          ? 'trial'
+                          : statusFilter() === 'expired'
                           ? 'expired'
                           : computeStatus(
                               client.daysUntilExpiry,
@@ -383,16 +419,23 @@ type StatusFilter = 'all' | PayingClientStatus;
                         [class.text-red-600]="status === 'expired'"
                         [class.bg-violet-50]="status === 'grace'"
                         [class.text-violet-600]="status === 'grace'"
+                        [class.bg-fuchsia-50]="status === 'trial'"
+                        [class.text-fuchsia-600]="status === 'trial'"
                         [title]="
                           status === 'grace'
                             ? 'Renovación activada, Stripe está reintentando el cobro'
-                            : ''
+                            : status === 'trial'
+                              ? trialTitle(client)
+                              : ''
                         "
                       >
                         @if (status === 'grace') {
                           <ui-icon name="hourglass" size="12" />
                         }
-                        {{ statusLabel(status) }}
+                        @if (status === 'trial') {
+                          <ui-icon name="gift" size="12" />
+                        }
+                        {{ status === 'trial' ? trialLabel(client) : statusLabel(status) }}
                       </span>
                     </td>
                     <td class="px-4 py-3 text-right border-b border-grey-50">
@@ -447,6 +490,8 @@ type StatusFilter = 'all' | PayingClientStatus;
                         <p class="text-sm text-grey-400">
                           @if (statusFilter() === 'expired') {
                             No hay catálogos vencidos en este período.
+                          } @else if (statusFilter() === 'trial') {
+                            No hay catálogos en free trial ahora mismo.
                           } @else {
                             Todavía no hay catálogos con plan activo. Asigná
                             un plan desde la sección Catálogos.
@@ -498,6 +543,7 @@ export class PayingClients implements OnInit {
     { value: 'active', label: 'Activos' },
     { value: 'expiring', label: 'Por vencer' },
     { value: 'grace', label: 'En gracia' },
+    { value: 'trial', label: 'Free trials' },
     { value: 'expired', label: 'Vencidos' },
   ];
 
@@ -513,8 +559,14 @@ export class PayingClients implements OnInit {
     const status = this.statusFilter();
     // El tab Vencidos muestra el histórico completo (RPC dedicado); el resto
     // de tabs sigue trabajando sobre los planes vigentes.
+    // El tab Free trials sale de su propio RPC: esos catálogos no están en
+    // `clients` porque no cuentan como plan pagado.
     const source =
-      status === 'expired' ? this.store.expiredClients() : this.store.clients();
+      status === 'expired'
+        ? this.store.expiredClients()
+        : status === 'trial'
+          ? this.store.trials()
+          : this.store.clients();
     return source.filter((c) => {
       const matchesTerm =
         !term ||
@@ -525,6 +577,7 @@ export class PayingClients implements OnInit {
       const matchesStatus =
         status === 'all' ||
         status === 'expired' ||
+        status === 'trial' ||
         computeStatus(c.daysUntilExpiry, c.stripeSubscriptionStatus) === status;
       return matchesTerm && matchesStatus && this.matchesExpiredRange(c);
     });
@@ -595,11 +648,21 @@ export class PayingClients implements OnInit {
   }
 
   protected async onAssign(payload: AssignPlanPayload): Promise<void> {
+    if (payload.trialDays) {
+      await this.tenantsStore.assignTrial(
+        payload.tenantId,
+        payload.tier,
+        payload.trialDays
+      );
+      await this.store.load();
+      return;
+    }
     await this.tenantsStore.assignPlan(
       payload.tenantId,
       payload.tier,
       payload.cycle,
-      payload.amountUsd
+      payload.amountUsd,
+      payload.consumeCreditUsd
     );
     await this.store.load();
   }
@@ -661,6 +724,16 @@ export class PayingClients implements OnInit {
   protected tierLabel = tierLabel;
   protected cycleLabel = cycleLabel;
   protected countryLabel = countryLabel;
+
+  protected trialLabel(client: PayingClient): string {
+    return client.trialSource === 'stripe' ? 'Free trial · Stripe' : 'Free trial';
+  }
+
+  protected trialTitle(client: PayingClient): string {
+    return client.trialSource === 'stripe'
+      ? 'Prueba con tarjeta: Stripe cobra solo al vencer'
+      : 'Prueba manual: al vencer baja a Gratis';
+  }
 
   protected statusLabel(status: PayingClientStatus): string {
     switch (status) {

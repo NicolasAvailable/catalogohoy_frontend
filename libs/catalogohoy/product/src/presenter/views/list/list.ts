@@ -33,7 +33,7 @@ import {
   SelectComponent,
   SkeletonListComponent,
   TooltipDirective, ModuleEmptyComponent } from '@ui';
-import { firstImageUrl } from '@shared/domain';
+import { Exception, firstImageUrl } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
 import { debounceTime, distinctUntilChanged, Subscription } from 'rxjs';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
@@ -142,6 +142,24 @@ export default class List implements OnInit, OnDestroy {
   public readonly bulkCategoryIds = signal<string[]>([]);
   public readonly filterCategoryId = signal<string | null>(null);
 
+  /** Orden propio de la categoría filtrada (CAT-209): `productId → posición`
+   *  dentro de esa categoría. `null` mientras carga (o sin filtro): sin este
+   *  mapa no se puede reordenar la categoría. Los productos ausentes del mapa
+   *  nunca se ordenaron ahí y van al final, por el orden global — igual que el
+   *  catálogo público. */
+  public readonly categoryPositions = signal<Map<string, number> | null>(null);
+  private categoryPositionsRequest = 0;
+
+  /** Nombre de la categoría filtrada, para el aviso "ordenando dentro de…". */
+  public readonly filterCategoryName = computed(() => {
+    const id = this.filterCategoryId();
+    if (!id) return '';
+    return (
+      this.categoryStore.categoryList().categories.find((c) => c.id === id)
+        ?.name ?? ''
+    );
+  });
+
   /** Orden del listado. `null`/`default` = orden manual (por `position`, con
    *  drag-drop); `az`/`za` = alfabético por nombre. Arranca en `null` para que
    *  el select muestre su placeholder gris (consistente con el de Categoría) en
@@ -167,7 +185,16 @@ export default class List implements OnInit, OnDestroy {
       : products;
 
     const order = this.sortOrder();
-    if (order !== 'az' && order !== 'za') return base; // null / 'default' = orden manual
+    if (order !== 'az' && order !== 'za') {
+      // Orden manual. Filtrando por categoría: el orden propio de esa
+      // categoría; los que no tienen posición van al final conservando el
+      // orden global (sort estable).
+      const positions = categoryId ? this.categoryPositions() : null;
+      if (!positions || positions.size === 0) return base;
+      const rank = (p: Product) =>
+        positions.get(String(p.id)) ?? Number.POSITIVE_INFINITY;
+      return [...base].sort((a, b) => rank(a) - rank(b));
+    }
     // Copia antes de ordenar (no mutar el array del store). Locale es + numeric
     // para que "Camiseta 2" venga antes que "Camiseta 10".
     const sorted = [...base].sort((a, b) =>
@@ -180,20 +207,26 @@ export default class List implements OnInit, OnDestroy {
   });
 
   /** El reordenamiento por arrastre solo tiene sentido en orden manual y
-   *  paginado (no en alfabético ni en "Todos"/virtual scroll). */
+   *  paginado (no en alfabético ni en "Todos"/virtual scroll). Sin filtro
+   *  reordena el catálogo completo (`products.position`); filtrando por una
+   *  categoría reordena SOLO esa categoría (`category_position`, CAT-209). */
   public readonly canReorder = computed(() => {
     const order = this.sortOrder();
-    // Con búsqueda o filtro de categoría el store/listado es solo un subconjunto:
-    // `drop` renumeraría ese subconjunto desde 0 y chocaría con las posiciones
-    // del resto (productos repetidos/saltados en el catálogo paginado).
+    // Con búsqueda el store/listado es solo un subconjunto: `drop` renumeraría
+    // ese subconjunto desde 0 y chocaría con las posiciones del resto.
     return (
       !this.showAll() &&
       order !== 'az' &&
       order !== 'za' &&
-      !this.filterCategoryId() &&
-      !this.searchTerm()
+      !this.searchTerm() &&
+      (!this.filterCategoryId() || this.categoryPositions() !== null)
     );
   });
+
+  /** Se está ordenando dentro de una categoría (para el aviso en pantalla). */
+  public readonly isCategoryReorder = computed(
+    () => !!this.filterCategoryId() && this.canReorder()
+  );
 
   public readonly currentPageItems = computed(() => {
     const products = this.filteredProducts();
@@ -337,6 +370,24 @@ export default class List implements OnInit, OnDestroy {
     this.filterCategoryId.set(resolvedId);
     this.pageFirst.set(0);
     this.clearSelection();
+    void this.loadCategoryPositions(resolvedId);
+  }
+
+  /** Trae el orden propio de la categoría filtrada. Descarta respuestas de una
+   *  categoría que ya no está seleccionada (cambios rápidos de filtro). */
+  private async loadCategoryPositions(categoryId: string | null): Promise<void> {
+    const request = ++this.categoryPositionsRequest;
+    this.categoryPositions.set(null);
+    if (!categoryId) return;
+    const result = await this.productService.getCategoryPositions(categoryId);
+    if (request !== this.categoryPositionsRequest) return;
+    result
+      .mapRight((positions) => this.categoryPositions.set(positions))
+      .mapLeft(() =>
+        this.toastService.error(
+          new Exception('No se pudo cargar el orden de la categoría')
+        )
+      );
   }
 
   public onSortChange(order: 'default' | 'az' | 'za' | null): void {
@@ -356,6 +407,12 @@ export default class List implements OnInit, OnDestroy {
   public async drop(event: CdkDragDrop<Product[]>) {
     if (event.previousIndex === event.currentIndex) return;
 
+    const categoryId = this.filterCategoryId();
+    if (categoryId) {
+      await this.dropInCategory(categoryId, event);
+      return;
+    }
+
     const offset = this.pageFirst();
     const products = [...this.productStore.productList().products];
     const movedItem = products.splice(offset + event.previousIndex, 1)[0];
@@ -363,6 +420,37 @@ export default class List implements OnInit, OnDestroy {
 
     this.productStore.set(ProductList.from(products));
     await this.productService.updatePositions(products);
+  }
+
+  /** Reordena dentro de la categoría filtrada: renumera TODOS sus productos
+   *  (0..n-1) en el orden que se ve y lo guarda en una sola llamada. El orden
+   *  global del catálogo no cambia. */
+  private async dropInCategory(
+    categoryId: string,
+    event: CdkDragDrop<Product[]>
+  ): Promise<void> {
+    const previous = this.categoryPositions();
+    const offset = this.pageFirst();
+    const ordered = [...this.filteredProducts()];
+    const [moved] = ordered.splice(offset + event.previousIndex, 1);
+    ordered.splice(offset + event.currentIndex, 0, moved);
+
+    const ids = ordered.map((p) => String(p.id));
+    this.categoryPositions.set(new Map(ids.map((id, index) => [id, index])));
+
+    const result = await this.productService.updateCategoryPositions(
+      categoryId,
+      ids
+    );
+    result.mapLeft(() => {
+      // Si el filtro sigue en la misma categoría, volver al orden anterior.
+      if (this.filterCategoryId() === categoryId) {
+        this.categoryPositions.set(previous);
+      }
+      this.toastService.error(
+        new Exception('No se pudo guardar el orden de la categoría')
+      );
+    });
   }
 
   public toggleProduct(product: Product) {
@@ -548,11 +636,10 @@ export default class List implements OnInit, OnDestroy {
       const ids = Array.from(this.selectedIds());
       if (ids.length > 0) {
         const result = await this.productFacade.deleteMany(ids);
-        result.mapRight(() => {
-          this.clearSelection();
-          this.refreshList();
-          this.planStore.refreshUsage();
-        });
+        result.mapRight(() => this.clearSelection());
+        // También si falló a medias: la lista muestra lo que de verdad quedó.
+        this.refreshList();
+        this.planStore.refreshUsage();
       }
     }
     this.isProcessing.set(false);

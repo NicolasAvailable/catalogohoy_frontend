@@ -286,3 +286,40 @@
 
 ## Posiciones de producto repetidas (2026-10-28)
 `products.position` no es único. Reordenar con búsqueda o filtro de categoría activo renumeraba solo ese subconjunto desde 0 y chocaba con el resto; el catálogo paginado por rangos repetía/saltaba productos (Tu Cotillón "veía 95" teniendo 100). Ahora el arrastre se desactiva con filtro/búsqueda y las consultas desempatan por `id`. ~100 tiendas aún tienen posiciones repetidas en datos (solo se renumeró tenant 3090).
+
+## Vercel certs for Venezuela (geo-DNS)
+
+Route 53 geo-DNS sends Venezuela to Vercel (76.76.21.21) and everyone else to CloudFront (ACM cert).
+Because the DNS is not Vercel's, Vercel can only renew its Let's Encrypt certs (apex + `*.catalogohoy.com`)
+if `_acme-challenge.catalogohoy.com` is delegated to Vercel with an NS record in Route 53
+(`ns1.vercel-dns.com`, `ns2.vercel-dns.com`). Without it the certs expire silently (happened 2026-11-19).
+Manual fallback: `vercel certs issue "*.catalogohoy.com" catalogohoy.com --challenge-only`, add the TXT
+records in Route 53, re-run, delete them. Uploading our own cert needs Vercel Enterprise.
+`.github/workflows/vercel-cert-check.yml` checks expiry daily against 76.76.21.21 and alerts Slack (via the `notify-error` edge function) + fails
+if any host has < 20 days left.
+
+## `activity_log` no es un historial completo (2026-12-04)
+Equipo → Historial (`activity_log`) lo escribe el cliente con el RPC `log_activity`, que **no anota nada
+del dueño** y solo lo que cada pantalla decide anotar (no el catálogo público, bot, MCP, cron ni SQL).
+Para debuguear "lo borré y volvió" / "el stock no cuadra" usar `tenant_audit_log` (ver `database.md`).
+Ojo también: `products.delete()` con RLS puede borrar 0 filas sin error; ahora el servicio usa
+`.select('id')` y avisa si no se borró nada.
+
+## Traductor de Chrome congela los montos (2026-12-04)
+
+- Google Translate reemplaza cada nodo de texto por `<font><font>…</font></font>`. Angular sigue
+  actualizando el nodo original (ya fuera del DOM), así que **subtotales y totales se quedan en
+  "$ 0.00"** aunque el modelo esté bien (caso Arriaga Cars: "Producto adicional" no sumaba en
+  Crear orden). Arreglo: `<html translate="no">` + `<meta name="google" content="notranslate">`
+  en `apps/catalogohoy/src/index.html`. No quitarlo; la app ya tiene su selector ES/EN.
+- Prueba: `scripts/cuba/order-custom-product-total.e2e.js` simula el traductor (`MODE=antes` quita
+  `translate="no"` para ver el bug).
+- `ui-input-number` tiene `[selectOnFocus]="true"` para que escribir "25" sobre "0,00" no termine
+  en "2,50" (los dígitos caían en los decimales).
+
+## Ganancia y descuentos de la orden (CAT-228)
+`orders.products[].total` guarda el precio ANTES del descuento global del POS y del ajuste
+del método de pago / cupón (`payment_adjustment`); ese descuento solo vive en `total_usd`.
+Toda ganancia debe usar `orderPriceAdjustment()` (`libs/catalogohoy/order/src/domain/order-profit.ts`):
+`ajuste = (total_usd + comisión − envío) − Σ líneas`. El descuento sale de la ganancia; el
+costo de producción no cambia. El reporte (`build_report_snapshot`) hace lo mismo en SQL.

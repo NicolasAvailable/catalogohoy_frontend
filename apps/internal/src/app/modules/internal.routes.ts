@@ -14,6 +14,11 @@ export const internalRoutes: Route[] = [
       ),
   },
   {
+    path: 'registros-por-origen',
+    data: { acquisitionOnly: true },
+    loadComponent: () => import('./business-metrics/business-metrics').then(m => m.BusinessMetrics),
+  },
+  {
     path: 'editor-usage',
     loadChildren: () =>
       import('./editor-usage/editor-usage.routes').then(

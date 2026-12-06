@@ -71,8 +71,12 @@ export class ChatService {
       // conserva y el chat aparece cuando el cliente realmente escribe.
       .not('last_message_at', 'is', null);
 
-    if (search?.trim()) {
-      query = query.ilike('customer_name', `%${search.trim()}%`);
+    const term = search?.trim();
+    if (term) {
+      // PostgREST needs quoted values so punctuation inside a name stays literal.
+      const namePattern = JSON.stringify(`%${term}%`);
+      const usernamePattern = JSON.stringify(`%${term.replace(/^@/, '')}%`);
+      query = query.or(`customer_name.ilike.${namePattern},customer_username.ilike.${usernamePattern}`);
     }
 
     const { data, error } = await query.order('last_message_at', {

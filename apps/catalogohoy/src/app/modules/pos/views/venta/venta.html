@@ -117,7 +117,7 @@
                     <ui-icon name="minus" styleClass="size-3.5" />
                   </button>
                   <span>{{ l.quantity }}</span>
-                  <button type="button" (click)="cart.increment(l.key)" [attr.aria-label]="'Sumar' | transloco">
+                  <button type="button" (click)="incrementLine(l)" [attr.aria-label]="'Sumar' | transloco">
                     <ui-icon name="plus" styleClass="size-3.5" />
                   </button>
                 </div>

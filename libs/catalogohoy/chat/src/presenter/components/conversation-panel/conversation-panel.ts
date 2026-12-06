@@ -26,12 +26,29 @@ import {
   ButtonComponent,
   IconComponent,
   ImageComponent,
+  ImageEditorComponent,
+  ImageEditorResult,
+  ImageEditorState,
+  ImageEditorTool,
 } from '@ui';
 import { ChatMessage } from '../../../domain';
 import { ChatStore } from '../../../infrastructure/chat.store';
 import { ChatAudioPlayerComponent } from '../audio-player/audio-player';
 import { PhonePlusPipe } from '../phone-plus.pipe';
 import { WaFormatPipe } from '../wa-format.pipe';
+
+/** Adjunto pendiente en el overlay de preview. Si la imagen se editó, `file`
+ *  es el resultado y `original` + `editState` permiten reabrir el editor sobre
+ *  el original sin perder calidad. */
+interface PendingAttachment {
+  file: File;
+  preview: string;
+  caption: string;
+  kind: 'image' | 'document';
+  name: string;
+  original?: File;
+  editState?: ImageEditorState;
+}
 
 @Component({
   selector: 'lib-conversation-panel',
@@ -45,6 +62,7 @@ import { WaFormatPipe } from '../wa-format.pipe';
     ButtonComponent,
     ImageComponent,
     ImageGalleryComponent,
+    ImageEditorComponent,
     PickerComponent,
     TranslocoPipe,
     ChatAudioPlayerComponent,
@@ -131,15 +149,7 @@ export class ConversationPanelComponent {
   /** Adjuntos pendientes de enviar (imágenes o documentos), cada uno con su
    *  caption (estilo WhatsApp Web). Cada uno se manda como un mensaje separado:
    *  la Cloud API es 1 archivo por mensaje. */
-  protected readonly pendingMedia = signal<
-    {
-      file: File;
-      preview: string;
-      caption: string;
-      kind: 'image' | 'document';
-      name: string;
-    }[]
-  >([]);
+  protected readonly pendingMedia = signal<PendingAttachment[]>([]);
   protected readonly maxAttachments = 10;
   /** Galería de la app (fotos de productos / subidas) abierta como picker para
    *  enviar una imagen ya hosteada, sin re-subirla. */
@@ -232,6 +242,8 @@ export class ConversationPanelComponent {
         this.persistDraft(this.draftChatId, untracked(() => this.messageInput()));
       }
       this.draftChatId = chatId;
+      this.closeSlashMenu();
+      this.slashDismissedAt = -1;
       this.messageInput.set(chatId != null ? this.readDraft(chatId) : '');
     });
 
@@ -303,6 +315,31 @@ export class ConversationPanelComponent {
   }
 
   onKeydown(event: KeyboardEvent) {
+    // Menú "/" de respuestas rápidas abierto: flechas navegan, Enter/Tab
+    // insertan, Escape cierra. Sin coincidencias, Enter envía como siempre.
+    if (this.slashQuery() !== null && !event.isComposing) {
+      const items = this.slashMatches();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.slashDismissedAt = this.slashStart;
+        this.closeSlashMenu();
+        return;
+      }
+      if (items.length) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          this.slashIndex.set((this.slashIndex() + step + items.length) % items.length);
+          this.scrollSlashItemIntoView();
+          return;
+        }
+        if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'Tab') {
+          event.preventDefault();
+          this.applySlashReply(items[this.slashIndex()] ?? items[0]);
+          return;
+        }
+      }
+    }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       this.send();
@@ -310,6 +347,7 @@ export class ConversationPanelComponent {
   }
 
   send() {
+    this.closeSlashMenu();
     // Canal desvinculado → conversación en solo lectura.
     if (this.channelDisconnected()) return;
     // Al enviar siempre volvemos al fondo.
@@ -351,6 +389,46 @@ export class ConversationPanelComponent {
     );
   }
 
+  /** Editor de imagen (recortar, rotar, dibujar, texto) abierto sobre el
+   *  adjunto activo, estilo WhatsApp Business Web. */
+  protected readonly editorOpen = signal(false);
+  protected readonly editorTool = signal<ImageEditorTool>('crop');
+
+  openEditor(tool: ImageEditorTool): void {
+    if (this.activeItem()?.kind !== 'image') return;
+    this.editorTool.set(tool);
+    this.editorOpen.set(true);
+  }
+
+  /** Reemplaza la imagen activa por la editada (conservando el original). */
+  onEditorDone(result: ImageEditorResult): void {
+    const idx = this.activeIndex();
+    this.pendingMedia.update((list) =>
+      list.map((m, i) => {
+        if (i !== idx) return m;
+        const original = m.original ?? m.file;
+        const unchanged = result.file === original;
+        if (result.file === m.file) {
+          return {
+            ...m,
+            original: unchanged ? undefined : original,
+            editState: unchanged ? undefined : result.state,
+          };
+        }
+        URL.revokeObjectURL(m.preview);
+        return {
+          ...m,
+          file: result.file,
+          name: result.file.name,
+          preview: URL.createObjectURL(result.file),
+          original: unchanged ? undefined : original,
+          editState: unchanged ? undefined : result.state,
+        };
+      })
+    );
+    this.editorOpen.set(false);
+  }
+
   /** Descarga la imagen activa del overlay (es un object URL local). */
   downloadActive(): void {
     const item = this.activeItem();
@@ -384,6 +462,7 @@ export class ConversationPanelComponent {
   }
 
   private clearAttachments(): void {
+    this.editorOpen.set(false);
     for (const m of this.pendingMedia()) URL.revokeObjectURL(m.preview);
     this.pendingMedia.set([]);
     this.activeIndex.set(0);
@@ -440,6 +519,115 @@ export class ConversationPanelComponent {
   insertQuickReply(content: string): void {
     this.messageInput.set(content);
     this.quickRepliesOpen.set(false);
+  }
+
+  // ------------------------------------------- "/" respuestas rápidas ---
+  // Como WhatsApp Business: escribir "/" al inicio del mensaje o después de un
+  // espacio abre un menú con las respuestas rápidas; lo que sigue al "/" filtra
+  // por atajo (y por texto). Elegir una reemplaza "/atajo" por su contenido.
+
+  /** Texto escrito después del "/" (null = menú cerrado). */
+  protected readonly slashQuery = signal<string | null>(null);
+  /** Posición del "/" dentro del textarea. */
+  private slashStart = -1;
+  /** "/" que el usuario cerró con Escape: no se reabre hasta que lo borre. */
+  private slashDismissedAt = -1;
+  /** Ítem resaltado en el menú. */
+  protected readonly slashIndex = signal(0);
+  private readonly slashList =
+    viewChild<ElementRef<HTMLDivElement>>('slashList');
+
+  protected readonly slashMatches = computed(() => {
+    const q = this.slashQuery();
+    if (q === null) return [];
+    const replies = this.chatStore.quickReplies();
+    const needle = normalizeForSearch(q);
+    if (!needle) return replies;
+    const prefix: typeof replies = [];
+    const rest: typeof replies = [];
+    for (const qr of replies) {
+      const shortcut = normalizeForSearch(qr.shortcut);
+      if (shortcut.startsWith(needle)) prefix.push(qr);
+      else if (
+        shortcut.includes(needle) ||
+        normalizeForSearch(qr.content).includes(needle)
+      ) {
+        rest.push(qr);
+      }
+    }
+    return [...prefix, ...rest];
+  });
+
+  /** Recalcula el menú según el texto y la posición del cursor. Se llama al
+   *  escribir, al mover el cursor (click/flechas) y al hacer foco. */
+  updateSlashMenu(): void {
+    const el = this.composerTextarea()?.nativeElement;
+    if (!el || el.selectionStart !== el.selectionEnd) {
+      this.closeSlashMenu();
+      return;
+    }
+    const caret = el.selectionStart ?? 0;
+    const before = el.value.slice(0, caret);
+    const match = /(^|\s)\/([^\s/]*)$/.exec(before);
+    if (!match) {
+      this.slashDismissedAt = -1;
+      this.closeSlashMenu();
+      return;
+    }
+    const query = match[2];
+    const start = caret - query.length - 1;
+    if (start === this.slashDismissedAt) return;
+    if (this.slashQuery() !== query || this.slashStart !== start) {
+      this.slashIndex.set(0);
+    }
+    this.slashStart = start;
+    this.slashQuery.set(query);
+  }
+
+  /** Mover el cursor con el teclado (←/→/Inicio/Fin) también abre/cierra el
+   *  menú; las teclas que el menú ya maneja no recalculan. */
+  onComposerKeyup(event: KeyboardEvent): void {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+      this.updateSlashMenu();
+    }
+  }
+
+  closeSlashMenu(): void {
+    if (this.slashQuery() === null) return;
+    this.slashQuery.set(null);
+    this.slashStart = -1;
+    this.slashIndex.set(0);
+  }
+
+  /** Reemplaza "/consulta" por el contenido de la respuesta y deja el cursor
+   *  justo después del texto insertado. */
+  applySlashReply(qr: { content: string }): void {
+    const el = this.composerTextarea()?.nativeElement;
+    const value = this.messageInput();
+    const start = this.slashStart;
+    if (start < 0) return;
+    const end = el?.selectionStart ?? start + 1 + (this.slashQuery()?.length ?? 0);
+    const next = value.slice(0, start) + qr.content + value.slice(end);
+    const caret = start + qr.content.length;
+    this.messageInput.set(next);
+    this.closeSlashMenu();
+    if (el) {
+      // Sincroniza el DOM ya (ngModel actualiza en el próximo ciclo) para
+      // poder ubicar el cursor.
+      el.value = next;
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    }
+  }
+
+  private scrollSlashItemIntoView(): void {
+    requestAnimationFrame(() => {
+      const list = this.slashList()?.nativeElement;
+      const item = list?.querySelector<HTMLElement>(
+        `[data-slash-index="${this.slashIndex()}"]`
+      );
+      item?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   formatTime(dateStr: string): string {
@@ -538,6 +726,13 @@ export class ConversationPanelComponent {
     if (this.attachMenuOpen() && !target.closest('.attach-popover-wrap')) {
       this.attachMenuOpen.set(false);
     }
+    if (
+      this.slashQuery() !== null &&
+      !target.closest('.slash-menu-wrap') &&
+      target !== this.composerTextarea()?.nativeElement
+    ) {
+      this.closeSlashMenu();
+    }
   }
 
   // ------------------------------------------------------ quoted replies ---
@@ -627,13 +822,7 @@ export class ConversationPanelComponent {
       return;
     }
 
-    const added: {
-      file: File;
-      preview: string;
-      caption: string;
-      kind: 'image' | 'document';
-      name: string;
-    }[] = [];
+    const added: PendingAttachment[] = [];
     let skipped = false;
     for (const file of files) {
       if (added.length >= room) {
@@ -700,4 +889,12 @@ export class ConversationPanelComponent {
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
+}
+
+/** Minúsculas y sin tildes, para filtrar "/envio" ≈ "/envío". */
+function normalizeForSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 }

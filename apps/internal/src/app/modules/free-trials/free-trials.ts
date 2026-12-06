@@ -6,8 +6,9 @@ import { tierLabel } from '../shared/plan-cycle.model';
 import { FreeTrial, FreeTrialsService } from './free-trials.service';
 
 /**
- * Vista interna "Free trials": lista los tenants en prueba de 7 días
- * (stripe_subscription_status = 'trialing'), ordenados por el que vence primero.
+ * Vista interna "Free trials": lista los tenants en prueba gratis — Stripe
+ * (stripe_subscription_status = 'trialing') y manuales (tenants.manual_trial_ends_at)
+ * — ordenados por el que vence primero.
  * Cada fila lleva al detalle del catálogo (/tenants/:id). Datos vía RPC
  * `list_trialing_tenants_admin` (gateado por _assert_internal_admin).
  */
@@ -23,7 +24,8 @@ import { FreeTrial, FreeTrialsService } from './free-trials.service';
         <div>
           <h1 class="text-xl font-bold text-grey-700">Free trials</h1>
           <p class="text-sm text-grey-400 mt-0.5">
-            Catálogos probando 7 días gratis un plan pago. Se cobran al vencer si no cancelan.
+            Catálogos probando gratis un plan pago. Los de Stripe se cobran al vencer si no
+            cancelan; los manuales (dados desde "Asignar plan") bajan a Gratis al vencer.
           </p>
         </div>
         <button
@@ -66,7 +68,7 @@ import { FreeTrial, FreeTrialsService } from './free-trials.service';
         <table class="w-full text-sm border-separate border-spacing-0">
           <thead>
             <tr>
-              @for (h of ['Comercio', 'Dueño', 'Plan', 'Empezó', 'Vence', 'Restan']; track h) {
+              @for (h of ['Comercio', 'Dueño', 'Plan', 'Tipo', 'Empezó', 'Vence', 'Restan']; track h) {
               <th class="sticky top-0 z-10 text-left text-xs uppercase tracking-wide font-semibold text-grey-500 px-4 py-3 bg-white border-b border-grey-100">
                 {{ h }}
               </th>
@@ -75,9 +77,9 @@ import { FreeTrial, FreeTrialsService } from './free-trials.service';
           </thead>
           <tbody>
             @if (isLoading()) {
-            <tr><td colspan="6" class="px-4 py-10 text-center text-grey-400">Cargando…</td></tr>
+            <tr><td colspan="7" class="px-4 py-10 text-center text-grey-400">Cargando…</td></tr>
             } @else if (error()) {
-            <tr><td colspan="6" class="px-4 py-10 text-center text-red-500">{{ error() }}</td></tr>
+            <tr><td colspan="7" class="px-4 py-10 text-center text-red-500">{{ error() }}</td></tr>
             } @else {
             @for (t of trials(); track t.tenantId) {
             <tr class="hover:bg-grey-25 cursor-pointer transition-colors" (click)="openDetail(t)">
@@ -116,6 +118,17 @@ import { FreeTrial, FreeTrialsService } from './free-trials.service';
                   {{ tierLabel(t.tier) }}
                 </span>
               </td>
+              <td class="px-4 py-3 border-b border-grey-50 whitespace-nowrap">
+                @if (t.source === 'manual') {
+                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-700" title="Dada desde el interno. Al vencer baja a Gratis.">
+                  Manual
+                </span>
+                } @else {
+                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-semibold bg-indigo-50 text-indigo-600" title="Con tarjeta en Stripe. Al vencer se cobra.">
+                  Stripe
+                </span>
+                }
+              </td>
               <td class="px-4 py-3 border-b border-grey-50 text-grey-500 whitespace-nowrap">
                 {{ t.startedAt ? (t.startedAt | date: 'd MMM') : '—' }}
               </td>
@@ -133,7 +146,7 @@ import { FreeTrial, FreeTrialsService } from './free-trials.service';
             </tr>
             } @empty {
             <tr>
-              <td colspan="6" class="px-4 py-14 text-center">
+              <td colspan="7" class="px-4 py-14 text-center">
                 <div class="flex flex-col items-center gap-2 text-grey-400">
                   <ui-icon name="gift" size="28" styleClass="text-grey-200" />
                   <span>No hay free trials activos en este momento.</span>
