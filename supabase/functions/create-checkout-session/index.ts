@@ -25,7 +25,8 @@
 // inertes para las subs grandfathered (precio anclado en Stripe).
 // ═══════════════════════════════════════════════════════════════════════════
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import Stripe from "npm:stripe@17";
+import { billingAccount, billingStripe, billingPrice } from "../_shared/stripe-billing.ts";
+import type Stripe from "npm:stripe@17";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   creditsAmountMinor,
@@ -130,15 +131,22 @@ Deno.serve(async (req: Request) => {
 
     const resolvedCurrency = resolveCurrency(currency);
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!);
     const admin  = createClient(supabaseUrl, serviceKey);
 
     const { data: tenantRow } = await admin
       .from("tenants")
-      .select("stripe_customer_id, stripe_subscription_id, referred_by_tenant_id, trial_used_at")
+      .select("stripe_customer_id, stripe_subscription_id, referred_by_tenant_id, trial_used_at, stripe_llc_billing_accounts(customer_id)")
       .eq("id", tenantId)
       .single();
 
+    if (!tenantRow) throw new Error("No se pudo cargar el catálogo");
+    const { data: membership } = await admin.from("users_tenants")
+      .select("users!inner(auth_user_id)").eq("tenant_id", tenantId)
+      .eq("users.auth_user_id", user.id).in("role", ["owner", "admin"]).limit(1).maybeSingle();
+    if (!membership) return Response.json({ error: "Forbidden" }, { status: 403, headers: CORS });
+    const account = billingAccount(tenantRow);
+    const stripe = billingStripe(account);
+    const planPrice = await billingPrice(stripe, account, priceId);
     let customerId: string = tenantRow?.stripe_customer_id ?? "";
     const previousSubscriptionId: string = tenantRow?.stripe_subscription_id ?? "";
     const referredByTenantId: number | null = tenantRow?.referred_by_tenant_id ?? null;
@@ -161,11 +169,16 @@ Deno.serve(async (req: Request) => {
         email: user.email,
         metadata: { tenant_id: String(tenantId), auth_user_id: user.id },
       });
-      customerId = customer.id;
-      await admin
+      const updateCustomer = admin
         .from("tenants")
-        .update({ stripe_customer_id: customerId })
+        .update({ stripe_customer_id: customer.id })
         .eq("id", tenantId);
+      const expected = tenantRow.stripe_customer_id;
+      const { data: saved, error: saveError } = await (expected === null
+        ? updateCustomer.is("stripe_customer_id", null) : updateCustomer.eq("stripe_customer_id", expected))
+        .select("id").maybeSingle();
+      if (saveError || !saved) throw new Error("La facturación del catálogo cambió. Vuelve a abrir el checkout.");
+      customerId = customer.id;
     }
 
     // Stripe FIJA la moneda de un customer con su primera factura/suscripción.
@@ -187,13 +200,13 @@ Deno.serve(async (req: Request) => {
     }
 
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-      { price: priceId, quantity: 1 },
+      { price: planPrice, quantity: 1 },
     ];
 
     if (addonQty > 0) {
       const catalogAddonPriceId = CATALOG_ADDON_PRICE_MAP[billingPeriod];
       if (catalogAddonPriceId) {
-        lineItems.push({ price: catalogAddonPriceId, quantity: addonQty });
+        lineItems.push({ price: await billingPrice(stripe, account, catalogAddonPriceId), quantity: addonQty });
       }
     }
 
