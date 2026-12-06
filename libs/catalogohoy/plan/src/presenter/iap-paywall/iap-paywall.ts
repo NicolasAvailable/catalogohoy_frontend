@@ -77,8 +77,15 @@ export class IapPaywall implements OnInit {
     () => this.planStore.tenantPlanUsage()?.stripeSubscriptionStatus === 'active'
   );
 
-  public readonly currentPlanId = computed(
-    () => this.planStore.currentPlan()?.id ?? 'gratis'
+  /** Plan que el catálogo está probando gratis (prueba sin tarjeta). Durante
+   *  la prueba se trata como Gratis: todos los planes se pueden comprar y el
+   *  probado lleva el badge "En prueba gratis". */
+  public readonly trialPlanId = computed(() =>
+    this.planStore.isManualTrial() ? (this.planStore.currentPlan()?.id ?? null) : null
+  );
+
+  public readonly currentPlanId = computed(() =>
+    this.trialPlanId() ? 'gratis' : (this.planStore.currentPlan()?.id ?? 'gratis')
   );
 
   async ngOnInit(): Promise<void> {
@@ -154,7 +161,7 @@ export class IapPaywall implements OnInit {
   /** Plan INFERIOR al activo: no se ofrece (solo upgrade, no downgrade). Con
    *  el plan vencido o en gratis no aplica: ahí puede elegir cualquiera. */
   public isLower(card: PlanCard): boolean {
-    if (this.planStore.isFreePlan() || this.planStore.isPlanExpired()) return false;
+    if (this.planStore.isFreePlan() || this.planStore.isPlanExpired() || this.trialPlanId()) return false;
     const rank = (id: string) => [...PLAN_ORDER, 'enterprise'].indexOf(id);
     const current = rank(this.currentPlanId());
     return current >= 0 && rank(card.id) < current;

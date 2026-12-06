@@ -201,3 +201,10 @@
   font-size: 0.875rem;
   color: #334155;
 }
+
+/* Plan que el catálogo está probando gratis (se puede comprar igual). */
+.badge-inline--trial {
+  background: #f5f3ff;
+  color: #7c3aed;
+  border: 1px solid #ddd6fe;
+}

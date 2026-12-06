@@ -85,9 +85,6 @@ import { PlanStore } from '../../infrastructure/plan.store';
           <button class="expiration-banner__cta" data-testid="trial-ending-buy" (click)="goToPlans()">
             {{ 'Comprar plan' | transloco }}
           </button>
-          <button class="expiration-banner__close" (click)="dismiss()">
-            <lucide-angular name="x" [size]="16" />
-          </button>
           } @else if (isTrial() || isTrialEnded()) {
           <button class="expiration-banner__cta" (click)="goToPlans()">
             {{ 'Elegir plan' | transloco }}
