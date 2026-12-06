@@ -24,7 +24,8 @@
   plantilla no borra sus reportes (`on delete set null`). Rango en `resolvePresetRange()`.
 - **Métricas** (`METRIC_OPTIONS`): además de orders/sales/topProducts/topCustomers, el
   snapshot trae `comparison` (periodo anterior de igual duración), `profit` (igual que
-  Órdenes → Métricas: costo actual, sin canceladas), `customers` (nuevos vs recurrentes por
+  Órdenes → Métricas: costo actual, sin canceladas; `profit.discounts` = descuentos de la
+  orden que restan de la ganancia, CAT-228), `customers` (nuevos vs recurrentes por
   teléfono), `channels` (`orders.source`), `shipping`, `discounts`, `weekdays` (UTC).
   Reportes viejos no tienen esas claves → `normalizeMetricsConfig` las pone en false
   (paymentMethods en true, que antes se mostraba siempre).

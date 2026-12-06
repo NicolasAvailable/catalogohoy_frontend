@@ -923,7 +923,7 @@
       @if (hasCostData()) {
       <div
         class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4"
-        [title]="'Ganancia = ventas − costo de cada producto − comisión. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.' | transloco"
+        [title]="'Ganancia = ventas − descuentos − costo de cada producto − comisión. Los descuentos salen de la ganancia; el costo no cambia. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.' | transloco"
       >
         <div class="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center text-green-600 shrink-0">
           <ui-icon name="hand-coins" styleClass="size-6" />
