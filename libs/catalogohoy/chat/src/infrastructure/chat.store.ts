@@ -725,6 +725,7 @@ export const ChatStore = signalStore(
                   assignedToUserId: incoming.assignedToUserId,
                   muted: incoming.muted,
                   tags: incoming.tags,
+                  agentEnabled: incoming.agentEnabled,
                 }
               : c
           ),
@@ -809,6 +810,19 @@ export const ChatStore = signalStore(
             .map((c) => (c.id === chatId ? { ...c, pipelineStatus: status } : c)),
         });
         await chatService.updateStatus(chatId, status);
+      },
+
+      /** Interruptor "Agente" de la conversación (optimista). */
+      async setAgentEnabled(chatId: number, enabled: boolean) {
+        patchState(store, {
+          chats: store.chats().map((c) => (c.id === chatId ? { ...c, agentEnabled: enabled } : c)),
+        });
+        const result = await chatService.setAgentEnabled(chatId, enabled);
+        if (result.isLeft()) {
+          patchState(store, {
+            chats: store.chats().map((c) => (c.id === chatId ? { ...c, agentEnabled: !enabled } : c)),
+          });
+        }
       },
 
       async assignChat(chatId: number, userId: number | null) {
