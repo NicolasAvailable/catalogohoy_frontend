@@ -88,9 +88,8 @@ export class ConversationPanelComponent {
   /** El agente está activo para la tienda y responde en el canal de este chat. */
   protected readonly agentAvailable = computed(() => {
     const chat = this.chatStore.selectedChat();
-    const agent = this.agentStore.agent();
-    if (!chat || !agent || !this.agentStore.isActive()) return false;
-    return agent.channels.includes(chat.channel as never);
+    if (!chat || !this.agentStore.isActive()) return false;
+    return this.agentStore.activeChannels().includes(chat.channel);
   });
   /** Hay texto en el composer de un chat con el agente encendido → el agente
    *  espera (banner + `inbox_agent_hold` renovado cada AGENT_HOLD_PING_MS). */

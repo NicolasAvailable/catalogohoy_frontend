@@ -216,6 +216,13 @@ export const SUGGESTED_TEST_QUESTIONS = [
 /** Tienda de soporte de CatalogoHoy: su agente es Otto (wa-support-agent). */
 export const SUPPORT_TENANT_ID = 6;
 
+/** Beta: por ahora la interfaz del agente (menú ⋮, onboarding, interruptor por
+ *  chat) solo se ve en estas tiendas. Para abrirla a todos, quitar el filtro en
+ *  `isAgentBetaTenant`. */
+export const AGENT_BETA_TENANT_IDS: readonly number[] = [SUPPORT_TENANT_ID];
+export const isAgentBetaTenant = (tenantId: number | null | undefined): boolean =>
+  !!tenantId && AGENT_BETA_TENANT_IDS.includes(tenantId);
+
 /** Países para simular el número del cliente en el paso Probar del soporte:
  *  Otto cotiza en la moneda del país del número. */
 export const TEST_PHONE_COUNTRIES: { flag: string; name: string; phone: string }[] = [

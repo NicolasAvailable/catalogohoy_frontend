@@ -23,6 +23,7 @@
         </button>
         <p-popover #menu appendTo="body">
           <div class="w-56 py-1">
+            @if (agentBeta()) {
             <a
               routerLink="/admin/chat/agent"
               (click)="menu.hide()"
@@ -32,6 +33,7 @@
               <ui-icon name="sparkles" size="16" styleClass="text-primary-500" />
               {{ 'Configurar agente IA' | transloco }}
             </a>
+            }
             <a
               routerLink="/admin/chat/templates"
               (click)="menu.hide()"

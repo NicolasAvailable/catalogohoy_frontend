@@ -6,7 +6,9 @@ import {
   AgentKnowledge,
   DEFAULT_AGENT,
   InboxAgent,
+  isAgentBetaTenant,
   KnowledgeKind,
+  SUPPORT_TENANT_ID,
 } from '../domain/inbox-agent';
 import { InboxAgentService } from './inbox-agent.service';
 
@@ -17,6 +19,12 @@ interface InboxAgentState {
   isLoading: boolean;
   loaded: boolean;
   isSaving: boolean;
+  /** La tienda ve la interfaz del agente (beta). */
+  beta: boolean;
+  /** Tienda de soporte: el agente es Otto, que ya responde aunque no haya fila. */
+  isSupport: boolean;
+  /** Existe la fila en inbox_agents. */
+  rowExists: boolean;
 }
 
 const initialState: InboxAgentState = {
@@ -26,6 +34,9 @@ const initialState: InboxAgentState = {
   isLoading: false,
   loaded: false,
   isSaving: false,
+  beta: false,
+  isSupport: false,
+  rowExists: false,
 };
 
 export const InboxAgentStore = signalStore(
@@ -33,14 +44,29 @@ export const InboxAgentStore = signalStore(
   withState(initialState),
   withComputed((store) => ({
     /** Onboarding terminado y agente encendido en algún canal. */
-    isActive: computed(() => !!store.agent()?.enabled && !!store.agent()?.onboardedAt),
+    isActive: computed(() => {
+      if (!store.beta()) return false;
+      // Otto (soporte) responde mientras no haya fila o la fila esté encendida.
+      if (store.isSupport()) return !store.rowExists() || !!store.agent()?.enabled;
+      return !!store.agent()?.enabled && !!store.agent()?.onboardedAt;
+    }),
     onboarded: computed(() => !!store.agent()?.onboardedAt),
+    /** Canales donde responde (Otto sin fila: WhatsApp). */
+    activeChannels: computed<string[]>(() =>
+      store.isSupport() && !store.rowExists() ? ['whatsapp'] : store.agent()?.channels ?? []
+    ),
   })),
   withMethods((store, service = inject(InboxAgentService), tenantStore = inject(TenantStore)) => ({
     async load(force = false): Promise<void> {
       if (store.loaded() && !force) return;
       const tenantId = await tenantStore.getTenantIdAsync();
       if (!tenantId) return;
+      const beta = isAgentBetaTenant(tenantId);
+      patchState(store, { beta, isSupport: tenantId === SUPPORT_TENANT_ID });
+      if (!beta) {
+        patchState(store, { loaded: true });
+        return;
+      }
       patchState(store, { isLoading: true });
       const [agent, knowledge, handoffs] = await Promise.all([
         service.getAgent(tenantId),
@@ -51,6 +77,7 @@ export const InboxAgentStore = signalStore(
         agent: agent.isRight() ? agent.value ?? { tenantId, ...DEFAULT_AGENT } : { tenantId, ...DEFAULT_AGENT },
         knowledge: knowledge.isRight() ? knowledge.value : [],
         handoffs: handoffs.isRight() ? handoffs.value : [],
+        rowExists: agent.isRight() && !!agent.value,
         isLoading: false,
         loaded: true,
       });
@@ -60,10 +87,16 @@ export const InboxAgentStore = signalStore(
       const tenantId = await tenantStore.getTenantIdAsync();
       if (!tenantId) return false;
       patchState(store, { isSaving: true });
-      const result = await service.saveAgent(tenantId, patch);
+      // Soporte: Otto ya está respondiendo. Si el onboarding crea la fila,
+      // nace encendida en WhatsApp para no apagarlo a mitad de la configuración.
+      const firstSupportRow = tenantId === SUPPORT_TENANT_ID && !store.rowExists();
+      const result = await service.saveAgent(
+        tenantId,
+        firstSupportRow ? { enabled: true, channels: ['whatsapp'], ...patch } : patch
+      );
       patchState(store, { isSaving: false });
       if (result.isLeft()) return false;
-      patchState(store, { agent: result.value });
+      patchState(store, { agent: result.value, rowExists: true });
       return true;
     },
 
