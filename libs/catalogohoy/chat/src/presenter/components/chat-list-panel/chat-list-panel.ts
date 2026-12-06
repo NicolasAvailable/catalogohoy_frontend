@@ -6,6 +6,7 @@ import { WhatsAppService, WhatsAppStore } from '@catalogohoy/whatsapp';
 import { IconComponent, InputSearchComponent, ToddComponent } from '@ui';
 import { PopoverModule } from 'primeng/popover';
 import { ChatStore } from '../../../infrastructure/chat.store';
+import { isAgentBetaTenant } from '../../../domain/inbox-agent';
 
 @Component({
   selector: 'lib-chat-list-panel',
@@ -35,9 +36,13 @@ export class ChatListPanelComponent {
       this.fbConnected() === false
   );
 
+  /** Beta: "Configurar agente IA" solo en las tiendas habilitadas. */
+  protected readonly agentBeta = signal(false);
+
   constructor() {
     this.tenantStore.getTenantIdAsync().then(async (tenantId) => {
       if (!tenantId) return;
+      this.agentBeta.set(isAgentBetaTenant(tenantId));
       const [ig, tt, fb] = await Promise.all([
         this.whatsAppService.getInstagramAccount(tenantId),
         this.whatsAppService.getTikTokAccount(tenantId),

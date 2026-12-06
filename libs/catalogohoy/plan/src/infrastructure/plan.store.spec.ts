@@ -64,6 +64,8 @@ function buildUsage(overrides: Partial<TenantPlanUsage> = {}): TenantPlanUsage {
     stripeSubscriptionStatus: null,
     lockedPlanPrice: null,
     trialUsedAt: null,
+    manualTrialEndsAt: null,
+    manualTrialEndedAt: null,
     ...overrides,
   };
 }
@@ -258,6 +260,64 @@ describe('PlanStore', () => {
       );
       await store.loadTenantPlanUsage();
       expect(store.showExpirationBanner()).toBe(false);
+    });
+  });
+
+  describe('manual free trial', () => {
+    beforeEach(() => jest.useFakeTimers().setSystemTime(new Date('2026-04-18')));
+    afterEach(() => jest.useRealTimers());
+
+    it('shows the banner during the whole manual trial (even >6 days out)', async () => {
+      const ends = new Date('2026-05-01').toISOString(); // 13 days out
+      planService.getTenantPlanUsage.mockResolvedValue(
+        E.right(buildUsage({ plan: paidPlan, planExpiresAt: ends, manualTrialEndsAt: ends }))
+      );
+      await store.loadTenantPlanUsage();
+      expect(store.isManualTrial()).toBe(true);
+      expect(store.showExpirationBanner()).toBe(true);
+    });
+
+    it('never enters the grace period for a manual trial', async () => {
+      const ends = new Date('2026-04-17').toISOString();
+      planService.getTenantPlanUsage.mockResolvedValue(
+        E.right(
+          buildUsage({
+            plan: paidPlan,
+            planExpiresAt: ends,
+            planExpired: true,
+            manualTrialEndsAt: ends,
+          })
+        )
+      );
+      await store.loadTenantPlanUsage();
+      expect(store.inGracePeriod()).toBe(false);
+    });
+
+    it('flags the ended trial while the tenant is on the free plan (30 days)', async () => {
+      planService.getTenantPlanUsage.mockResolvedValue(
+        E.right(
+          buildUsage({
+            plan: freePlan,
+            manualTrialEndedAt: new Date('2026-04-15').toISOString(),
+          })
+        )
+      );
+      await store.loadTenantPlanUsage();
+      expect(store.isManualTrial()).toBe(false);
+      expect(store.manualTrialEnded()).toBe(true);
+    });
+
+    it('stops flagging the ended trial after 30 days', async () => {
+      planService.getTenantPlanUsage.mockResolvedValue(
+        E.right(
+          buildUsage({
+            plan: freePlan,
+            manualTrialEndedAt: new Date('2026-03-01').toISOString(),
+          })
+        )
+      );
+      await store.loadTenantPlanUsage();
+      expect(store.manualTrialEnded()).toBe(false);
     });
   });
 

@@ -34,6 +34,7 @@ Authorization: Bearer cht_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 | \`orders:read\` | Ver órdenes, estados y métricas de ventas |
 | \`orders:write\` | Crear, editar, cambiar estado y borrar órdenes; gestionar estados propios |
 | \`customers:read\` | Ver clientes |
+| \`chats:read\` | Leer la bandeja de chats (WhatsApp, Instagram, TikTok, Messenger). Solo lectura: no envía mensajes |
 | \`settings:read\` | Ver configuración de la tienda y tasa de cambio |
 | \`settings:write\` | Cambiar configuración, horario, pagos, envíos, WhatsApp, tasa de cambio |
 | \`expenses:read\` | Ver gastos y facturas de proveedores |
@@ -78,6 +79,8 @@ Ejemplo de configuración de cliente MCP:
 | \`GET /v1/orders/{número}\` | = \`get_order\` |
 | \`GET /v1/categories\` | = \`list_categories\` |
 | \`GET /v1/customers\` | = \`list_customers\` |
+| \`GET /v1/chats\` | = \`list_chats\` (query: \`search\`, \`channel\`, \`unread_only\`, \`limit\`, \`offset\`) |
+| \`GET /v1/chats/{id}/messages\` | = \`get_chat_messages\` (query: \`limit\`, \`before_id\`, \`since\`) |
 | \`GET /v1/store\` | = \`get_store_settings\` |
 
 Respuesta correcta: \`{ "data": … }\`. Error: \`{ "error": { "code": "…", "message": "…" } }\`.

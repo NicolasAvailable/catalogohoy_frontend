@@ -21,6 +21,12 @@ PRODUCTS_JSON=/tmp/demo-products.json CHROME_PATH=/opt/pw-browsers/chromium OUT=
 PRODUCTS_JSON=/tmp/demo-products.json CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/products-mobile-actions.e2e.js
 # Editor de imágenes del chat (CAT-208): pegar captura → recortar/rotar/dibujar/texto → enviar. Video + capturas
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-chat-editor node scripts/cuba/chat-image-editor.e2e.js
+# Crear orden con "Producto adicional" (sin inventario): precio escrito y con +/- suma en vivo, con traductor de Chrome simulado. MODE=antes muestra el bug
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/order-custom-product-total.e2e.js
+# Producto adicional con costo de producción (Arriaga Cars): se guarda en la línea y Métricas lo descuenta de la ganancia
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/order-custom-product-cost.e2e.js
+# Descuento en la orden (CAT-228, Vania): sale de la ganancia, no del costo. MODE=antes sobre main muestra el bug
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/order-discount-profit.e2e.js
 # Onboarding paso 4 "¿Cómo nos conociste?" (CAT-122)
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/onboarding-source.e2e.js
 ```

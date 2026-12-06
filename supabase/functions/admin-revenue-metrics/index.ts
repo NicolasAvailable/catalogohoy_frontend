@@ -217,7 +217,8 @@ Deno.serve(async (req) => {
     };
 
     // ======================= STRIPE ========================================
-    const currentStatuses = new Set(['active', 'past_due', 'trialing']);
+    // 'trialing' (prueba gratis de 7 días) NO cuenta: todavía no pagó nada.
+    const currentStatuses = new Set(['active', 'past_due']);
 
     const [allSubs, balanceTx] = await Promise.all([
       // status=all para poder contar activas + altas del mes por `created`.

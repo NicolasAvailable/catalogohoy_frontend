@@ -24,10 +24,25 @@
   plantilla no borra sus reportes (`on delete set null`). Rango en `resolvePresetRange()`.
 - **Métricas** (`METRIC_OPTIONS`): además de orders/sales/topProducts/topCustomers, el
   snapshot trae `comparison` (periodo anterior de igual duración), `profit` (igual que
-  Órdenes → Métricas: costo actual, sin canceladas), `customers` (nuevos vs recurrentes por
+  Órdenes → Métricas: costo actual, sin canceladas; `profit.discounts` = descuentos de la
+  orden que restan de la ganancia, CAT-228), `customers` (nuevos vs recurrentes por
   teléfono), `channels` (`orders.source`), `shipping`, `discounts`, `weekdays` (UTC).
   Reportes viejos no tienen esas claves → `normalizeMetricsConfig` las pone en false
   (paymentMethods en true, que antes se mostraba siempre).
+- **Ventas por producto** (métrica `productSales`, 2026-12-04, pedido de Motofox): sección del
+  reporte con cada producto vendido; al tocarlo muestra quién lo compró, en qué orden y cuántas
+  unidades (+ por cliente), con buscador. NO la calcula `build_report_snapshot`: la arma
+  `ProductSalesSnapshotService` en el cliente al generar (ReportStore.create → `extraSnapshot`) con
+  `buildProductSales()` (`@catalogohoy/order`), y queda en `snapshot.productSales` (inmutable, se ve
+  igual en el link público y sale en el Excel como hoja "Ventas por producto"). Cuenta los estados
+  de `defaultProfitStatusKeys` (sin etapas con comportamiento cancelada) y guarda `excluded`
+  (cuántas órdenes y de qué estados quedaron fuera). Las líneas escritas a mano (`__custom__` /
+  `isCustom`) se suman al producto si su nombre coincide con UN solo producto del catálogo
+  (`matchHandwrittenProduct`); si no, salen como "Escrito a mano". Esas líneas no descuentan stock,
+  por eso antes "faltaban" ventas.
+- **Plantillas sugeridas** (`SUGGESTED_REPORT_TEMPLATES`): en "Nuevo reporte" (Ventas por producto,
+  Resumen del mes, Clientes) rellenan título/periodo/métricas y activan "Guardar como plantilla".
+  `/admin/reports/new?plantilla=product-sales` la preselecciona.
 
 ## expenses (`@catalogohoy/expenses`)
 
@@ -82,3 +97,13 @@
 
 - Ver `architecture.md` (Core: SupabaseClientProvider, MetaPixel, iconos, PrimeNG; Environments:
   config por sub-módulo, se importa de `@catalogohoy/env`).
+
+## Agente IA de la bandeja (`@catalogohoy/chat`, ruta `/admin/chat/agent`) — CAT-221 v2 (2026-12-04)
+
+- Onboarding de 5 pasos estilo Tiendanube (`AgentSetupComponent`): Personalización → Biblioteca → Atención humana → Probar → Conectar. Cada "Próximo paso" guarda (`onboarding_step`); se reabre desde el ⋮ de la bandeja ("Configurar agente IA").
+- Estado: `InboxAgentStore` (`isActive` = `enabled && onboardedAt`) + `InboxAgentService` (CRUD, `simulate`, `feedback`, `hold`).
+- Interruptor "Agente" en la cabecera de cada conversación (`chats.agent_enabled`, default true), visible solo si el agente está activo en el canal del chat.
+- Si alguien del equipo tiene texto en el composer, el agente NO se apaga: se marca `chats.agent_hold_until` (RPC `inbox_agent_hold`, máx. 60 s, renovado cada 5 s) y aparece el aviso "Estás escribiendo…". Al borrar el texto o salir del chat se libera.
+- **Beta (2026-12-06): solo visible en la tienda de soporte (tenant 6)** vía `isAgentBetaTenant` / `AGENT_BETA_TENANT_IDS` (menú ⋮, ruta con `canMatch`, interruptor por chat). Para abrirlo a todos, quitar ese filtro. En el tenant 6 la primera fila de `inbox_agents` nace `enabled=true, channels=['whatsapp']` para no apagar a Otto (que con mode=on se apaga si la fila existe y está apagada).
+- Solo Avanzado/Enterprise (`canConnectChannels`); en otros planes se puede configurar y probar pero no activar. Cada respuesta real gasta créditos de IA.
+- Backend: edge function `inbox-agent` (ver `integrations.md`). Prueba E2E: `/mnt/project-files/agente-ia-bandeja/e2e-agente.mjs` (bloquea todos los `*-send`).

@@ -17,6 +17,8 @@ export interface PayingClient {
   countryCode: string | null;
   /** Raw Stripe subscription status from `tenants`; null for manual plans. */
   stripeSubscriptionStatus: string | null;
+  /** Solo en el tab Free trials: de dónde viene la prueba. */
+  trialSource?: 'manual' | 'stripe';
 }
 
 export type PayingClientStatus = 'active' | 'expiring' | 'expired' | 'grace';

@@ -170,6 +170,8 @@ export class PlanService implements BasePlanService {
           stripeSubscriptionStatus: null,
           lockedPlanPrice: null,
           trialUsedAt: null,
+          manualTrialEndsAt: null,
+          manualTrialEndedAt: null,
         };
 
     return E.right({
@@ -189,6 +191,8 @@ export class PlanService implements BasePlanService {
       autoRenews: expiration.stripeSubscriptionStatus === 'active',
       lockedPlanPrice: expiration.lockedPlanPrice,
       trialUsedAt: expiration.trialUsedAt,
+      manualTrialEndsAt: expiration.manualTrialEndsAt,
+      manualTrialEndedAt: expiration.manualTrialEndedAt,
     });
   }
 
@@ -243,7 +247,7 @@ export class PlanService implements BasePlanService {
     const { data, error } = await this.client
       .from('tenants')
       .select(
-        'plan_started_at, plan_expires_at, plan_expired, stripe_subscription_id, stripe_subscription_status, locked_plan_price, trial_used_at'
+        'plan_started_at, plan_expires_at, plan_expired, stripe_subscription_id, stripe_subscription_status, locked_plan_price, trial_used_at, manual_trial_ends_at, manual_trial_ended_at'
       )
       .eq('id', tenantId)
       .single();
@@ -272,6 +276,8 @@ export class PlanService implements BasePlanService {
       stripeSubscriptionStatus: data.stripe_subscription_status ?? null,
       lockedPlanPrice: data.locked_plan_price != null ? Number(data.locked_plan_price) : null,
       trialUsedAt: data.trial_used_at ?? null,
+      manualTrialEndsAt: data.manual_trial_ends_at ?? null,
+      manualTrialEndedAt: data.manual_trial_ended_at ?? null,
     });
   }
 

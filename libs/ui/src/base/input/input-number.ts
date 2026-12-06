@@ -25,6 +25,7 @@ import { IconComponent } from '../icon';
     <p-inputnumber
       [(ngModel)]="value"
       (ngModelChange)="change($event)"
+      (onFocus)="onFocus($event)"
       [showButtons]="showButtons()"
       [inputId]="inputId()"
       [fluid]="true"
@@ -70,6 +71,9 @@ export class InputNumberComponent implements OnInit {
   public readonly prefix = input<string | undefined>(undefined);
   public readonly minFractionDigits = input<number | undefined>(undefined);
   public readonly maxFractionDigits = input<number | undefined>(undefined);
+  /** Selecciona todo el texto al enfocar: escribir "25" reemplaza el "0,00"
+   *  en vez de meter los dígitos en los decimales ("2,50"). */
+  public readonly selectOnFocus = input<boolean>(false);
 
   public readonly value = signal<number | null>(null);
   public readonly disabled = signal(false);
@@ -104,6 +108,19 @@ export class InputNumberComponent implements OnInit {
 
   public setDisabledState(isDisabled: boolean): void {
     this.disabled.set(isDisabled);
+  }
+
+  public onFocus(event: Event) {
+    if (!this.selectOnFocus()) return;
+    const el = event.target as HTMLInputElement | null;
+    if (!el) return;
+    el.select();
+    // Tras el foco PrimeNG reposiciona el cursor; volvemos a seleccionar después,
+    // salvo que el usuario ya haya empezado a escribir.
+    const atFocus = el.value;
+    setTimeout(() => {
+      if (el.value === atFocus) el.select();
+    });
   }
 
   public change(value: number) {

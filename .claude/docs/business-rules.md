@@ -90,6 +90,48 @@
 
 Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por email (SES) y WhatsApp (template `plan_expiry_warning`). Lo manda el cron diario `send-plan-expiry-warnings-daily` → `send-plan-expiry-warning` (`THRESHOLDS = [6]`). Antes salían 4 (6/4/2/0 días) y los clientes se quejaban de recibir el mismo aviso repetido (cambiado 2026-10-27). No se avisa en free trial (`trialing`) ni si el dueño apagó `notify_plan_expiry`. El CHECK de `tenant_expiry_warnings.days_before` solo admite 0/2/4/6: para usar otro día hay que cambiar ese CHECK.
 
+## Free trials manuales (interno, 2026-12-01)
+
+- En el interno, **Asignar plan → pestaña "Free trial"**: plan + N días (1–365, atajos 7/14/30).
+  RPC `assign_tenant_trial_admin(tenant, tier, days)`: setea `plan_expires_at = now()+N días`,
+  `tenants.manual_trial_ends_at` (= ese vencimiento), estampa `trial_used_at` (el checkout ya no
+  ofrece el trial de Stripe) y deja una fila `$0` en `tenant_subscriptions` con `is_trial = true`.
+- Al vencer, el cron **horario** `expire-manual-trials` (`expire_manual_trials()`, minuto 5) baja el
+  catálogo a **Gratis sin días de gracia** (guarda `previous_plan_id` y `manual_trial_ended_at`).
+  El panel muestra banner violeta "Estás probando gratis el plan X · termina en N días" durante la
+  prueba y, al terminar, "Tu prueba gratis terminó… Elige un plan" por 30 días (CTA → `/admin/plans`).
+- Trigger `trg_manual_trial_bookkeeping`: si el plan cambia por otra vía (pago manual, Stripe,
+  quitar plan → cambia `plan_expires_at` o pasa a gratis) se limpia `manual_trial_ends_at`, así el
+  cron nunca baja un plan ya pagado.
+- **Los free trials no cuentan como pago**: ni los manuales ni los de Stripe (`trialing`) suman en
+  MRR/ARR (`admin-revenue-metrics`, `admin_manual_paying_rows`, `get_revenue_metrics_admin`,
+  `snapshot_mrr_monthly`), ni en `payingCount`/Clientes que pagan. Se ven en la vista **Free trials**
+  (columna Tipo: Manual / Stripe). Tampoco reciben el aviso de vencimiento por email/WhatsApp.
+- **Catálogos activos** tiene tarjeta + tab **Free trials** (mismo RPC `list_trialing_tenants_admin`):
+  no suman en "Total con plan vigente" ni en los otros tabs. "Vencidos" (`list_expired_clients_admin`)
+  ignora filas `is_trial` y asignaciones anuladas (`cancelled` en `$0`), así quien solo probó gratis
+  no figura como cliente vencido. El free trial se puede dar desde **todos** los "Asignar/Editar/Ajustar
+  plan" (Catálogos, detalle, Catálogos activos, Clientes pagos): todos ramifican por `payload.trialDays`.
+
+## Prueba gratuita al terminar el onboarding (CAT-226, 2026-12-05)
+
+- Al cerrar el wizard (`onboarding.ts → complete()`) se va a **`/bienvenida`** (`modules/welcome`):
+  "Activar mi prueba gratuita" (siempre **Avanzado, 7 días**) o "Hablar con soporte" (WhatsApp
+  584220240947). Un link chico "Seguir con el plan gratuito" lleva al panel.
+- **Venezuela → sin tarjeta**, un botón: RPC `start_self_service_trial(tenant)` (mismo modelo que los
+  manuales: `manual_trial_ends_at`, `trial_used_at`, fila `$0` `is_trial`, nota "Free trial automático
+  onboarding"). Vence con el mismo cron `expire-manual-trials` → Gratis sin gracia.
+- **Sin tarjeta para todos (decisión de Nicolas 2026-12-05):** `get_my_trial_offer` devuelve `requires_card = false` en todos los países (interruptor `v_card_outside_ve` en `20261206040000_trial_without_card_for_all.sql`). Para volver a pedir tarjeta fuera de Venezuela: ponerlo en `true`; el frontend ya tiene el camino con tarjeta (y oculta la oferta si `requiresCard`, ver PR #229).
+- **Resto de países → con tarjeta**: checkout de Stripe de Avanzado mensual (`create-checkout-session`
+  ya da 7 días de trial en la 1ª sub). En la **app nativa (iOS y Android)** va a `/admin/plans` (compra de Apple/Google; el trial depende de la oferta configurada en cada tienda).
+- "Venezuela" lo decide el **servidor** (`get_my_trial_offer`): `tenants.country_code = 'VE'` **y** el
+  WhatsApp de ventas (`whatsapp_buttons[0].number`) vacío o `+58`. El 2º chequeo existe porque
+  `handle_new_user` siembra `'VE'` si el signup no mandó país.
+- Elegible solo si: dueño del catálogo, plan `gratis`, `trial_used_at IS NULL`, sin sub de Stripe/IAP
+  y sin pagos manuales > $0. Si no, `/bienvenida` sigue sola al `/admin`.
+- PostHog (`captureOnboarding`): `trial_offer_shown`, `trial_activated`, `trial_card_checkout_started`,
+  `trial_offer_support_clicked`.
+
 ## Reportes semanales (email)
 
 - Se envían **solo a planes pagos** (`plan_id IS DISTINCT FROM 'gratis'`) con el toggle
