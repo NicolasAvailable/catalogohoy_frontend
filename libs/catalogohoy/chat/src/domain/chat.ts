@@ -28,6 +28,9 @@ export interface Chat {
   /** Admin-only notes thread (never sent to the customer). */
   internalNotes: ChatNote[];
   tags: string[];
+  // --- Agente IA ---
+  /** Interruptor "Agente" de la cabecera: si el agente IA responde en este chat. */
+  agentEnabled: boolean;
 }
 
 export interface ChatNote {

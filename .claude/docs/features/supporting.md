@@ -97,3 +97,13 @@
 
 - Ver `architecture.md` (Core: SupabaseClientProvider, MetaPixel, iconos, PrimeNG; Environments:
   config por sub-módulo, se importa de `@catalogohoy/env`).
+
+## Agente IA de la bandeja (`@catalogohoy/chat`, ruta `/admin/chat/agent`) — CAT-221 v2 (2026-12-04)
+
+- Onboarding de 5 pasos estilo Tiendanube (`AgentSetupComponent`): Personalización → Biblioteca → Atención humana → Probar → Conectar. Cada "Próximo paso" guarda (`onboarding_step`); se reabre desde el ⋮ de la bandeja ("Configurar agente IA").
+- Estado: `InboxAgentStore` (`isActive` = `enabled && onboardedAt`) + `InboxAgentService` (CRUD, `simulate`, `feedback`, `hold`).
+- Interruptor "Agente" en la cabecera de cada conversación (`chats.agent_enabled`, default true), visible solo si el agente está activo en el canal del chat.
+- Si alguien del equipo tiene texto en el composer, el agente NO se apaga: se marca `chats.agent_hold_until` (RPC `inbox_agent_hold`, máx. 60 s, renovado cada 5 s) y aparece el aviso "Estás escribiendo…". Al borrar el texto o salir del chat se libera.
+- **Beta (2026-12-06): solo visible en la tienda de soporte (tenant 6)** vía `isAgentBetaTenant` / `AGENT_BETA_TENANT_IDS` (menú ⋮, ruta con `canMatch`, interruptor por chat). Para abrirlo a todos, quitar ese filtro. En el tenant 6 la primera fila de `inbox_agents` nace `enabled=true, channels=['whatsapp']` para no apagar a Otto (que con mode=on se apaga si la fila existe y está apagada).
+- Solo Avanzado/Enterprise (`canConnectChannels`); en otros planes se puede configurar y probar pero no activar. Cada respuesta real gasta créditos de IA.
+- Backend: edge function `inbox-agent` (ver `integrations.md`). Prueba E2E: `/mnt/project-files/agente-ia-bandeja/e2e-agente.mjs` (bloquea todos los `*-send`).
