@@ -11,6 +11,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { PosthogService } from '@catalogohoy/core';
 import {
   CheckoutService,
+  PLAN_FEATURES_DETAILED,
   PlanStore,
   TrialOffer,
   TrialService,
@@ -22,15 +23,6 @@ import { IconComponent } from '@ui';
 
 /** WhatsApp de soporte de CatalogoHoy (el mismo de plan-checkout / banners). */
 const SUPPORT_WHATSAPP = '584220240947';
-
-/** Lo que incluye Avanzado, en corto (la prueba es siempre de Avanzado). */
-const AVANZADO_FEATURES = [
-  'Productos ilimitados',
-  'Punto de Venta (caja registradora)',
-  'CRM de chats: WhatsApp, Instagram y TikTok',
-  'Analíticas y reportes de ventas',
-  'Dominio personalizado',
-];
 
 type View = 'loading' | 'offer' | 'activated';
 
@@ -53,7 +45,7 @@ const nativePlatform = (): string | null => {
  *     - Venezuela → un botón, sin tarjeta (RPC `start_self_service_trial`).
  *     - Resto de países → pide tarjeta: checkout de Stripe del plan Avanzado
  *       (la edge function ya aplica el trial de 7 días en la 1ª suscripción).
- *       En la app de iOS va a `/admin/plans`, que ahí es la compra por Apple.
+ *       En la app nativa (iOS/Android) va a `/admin/plans`: compra de la tienda.
  *  2. **Hablar con soporte**: abre el WhatsApp de CatalogoHoy.
  *
  * Quién es "Venezuela" y si el catálogo todavía puede probar lo decide el
@@ -77,7 +69,9 @@ export default class Welcome implements OnInit {
   private readonly tenantCurrency = inject(TenantCurrencyStore);
   private readonly posthog = inject(PosthogService);
 
-  public readonly features = AVANZADO_FEATURES;
+  /** Lista COMPLETA de Avanzado (misma fuente que "Tu plan incluye" en Mi
+   *  Perfil): la prueba tiene que mostrar todo lo que se desbloquea. */
+  public readonly features = PLAN_FEATURES_DETAILED['avanzado'];
   public readonly view = signal<View>('loading');
   public readonly offer = signal<TrialOffer | null>(null);
   public readonly isWorking = signal(false);
@@ -99,7 +93,10 @@ export default class Welcome implements OnInit {
     const result = await this.trialService.getOffer(this.tenantId);
     result
       .mapRight((offer) => {
-        if (!offer.eligible) {
+        // Por ahora solo Venezuela (sin tarjeta) ve la oferta: la prueba con
+        // tarjeta para el resto de países está en pausa hasta que Nicolas lo
+        // defina (2026-12-05). Fuera de Venezuela se entra al panel como antes.
+        if (!offer.eligible || offer.requiresCard) {
           this.goToPanel();
           return;
         }
@@ -159,9 +156,10 @@ export default class Welcome implements OnInit {
       platform: nativePlatform() ?? 'web',
     });
 
-    // App de iOS: Apple exige su propia compra (RevenueCat). /admin/plans
-    // muestra ahí la paywall de Apple; en web/Android sigue Stripe.
-    if (nativePlatform() === 'ios') {
+    // App nativa (iOS y Android): Apple y Google exigen su propia compra
+    // (RevenueCat). /admin/plans muestra ahí la paywall de la tienda, que
+    // aplica la oferta de prueba configurada en App Store / Play. Web: Stripe.
+    if (nativePlatform()) {
       this.router.navigate(['/admin/plans']);
       return;
     }

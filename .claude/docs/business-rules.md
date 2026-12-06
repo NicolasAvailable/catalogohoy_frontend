@@ -121,8 +121,9 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - **Venezuela → sin tarjeta**, un botón: RPC `start_self_service_trial(tenant)` (mismo modelo que los
   manuales: `manual_trial_ends_at`, `trial_used_at`, fila `$0` `is_trial`, nota "Free trial automático
   onboarding"). Vence con el mismo cron `expire-manual-trials` → Gratis sin gracia.
+- **⏸ En pausa (2026-12-05, pedido de Nicolas):** fuera de Venezuela `/bienvenida` NO muestra la oferta y va directo al panel (`offer.requiresCard` → panel) hasta definir si se pide tarjeta. El camino con tarjeta queda en el código.
 - **Resto de países → con tarjeta**: checkout de Stripe de Avanzado mensual (`create-checkout-session`
-  ya da 7 días de trial en la 1ª sub). En la **app de iOS** va a `/admin/plans` (compra por Apple).
+  ya da 7 días de trial en la 1ª sub). En la **app nativa (iOS y Android)** va a `/admin/plans` (compra de Apple/Google; el trial depende de la oferta configurada en cada tienda).
 - "Venezuela" lo decide el **servidor** (`get_my_trial_offer`): `tenants.country_code = 'VE'` **y** el
   WhatsApp de ventas (`whatsapp_buttons[0].number`) vacío o `+58`. El 2º chequeo existe porque
   `handle_new_user` siembra `'VE'` si el signup no mandó país.
