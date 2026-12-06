@@ -301,3 +301,10 @@ Ojo también: `products.delete()` con RLS puede borrar 0 filas sin error; ahora 
   `translate="no"` para ver el bug).
 - `ui-input-number` tiene `[selectOnFocus]="true"` para que escribir "25" sobre "0,00" no termine
   en "2,50" (los dígitos caían en los decimales).
+
+## Ganancia y descuentos de la orden (CAT-228)
+`orders.products[].total` guarda el precio ANTES del descuento global del POS y del ajuste
+del método de pago / cupón (`payment_adjustment`); ese descuento solo vive en `total_usd`.
+Toda ganancia debe usar `orderPriceAdjustment()` (`libs/catalogohoy/order/src/domain/order-profit.ts`):
+`ajuste = (total_usd + comisión − envío) − Σ líneas`. El descuento sale de la ganancia; el
+costo de producción no cambia. El reporte (`build_report_snapshot`) hace lo mismo en SQL.
