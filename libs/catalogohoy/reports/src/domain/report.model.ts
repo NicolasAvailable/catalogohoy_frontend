@@ -227,6 +227,9 @@ export interface ReportProfit {
   revenue: number;
   cost: number;
   commission: number;
+  /** Descuentos de la orden (POS / método de pago) que restan de la ganancia
+   *  (CAT-228). Positivo = descuento neto. Ausente en snapshots viejos. */
+  discounts?: number;
   profit: number;
 }
 

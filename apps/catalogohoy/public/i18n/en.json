@@ -2221,7 +2221,7 @@
   "Órdenes del periodo": "Orders in the period",
   "Cada orden contada en los totales de arriba, con sus productos y método de pago para verificar una por una.": "Each order counted in the totals above, with its products and payment method so you can verify one by one.",
   "Sin órdenes en el periodo": "No orders in the period",
-  "Ganancia = ventas − costo de cada producto − comisión. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.": "Profit = sales − each product's cost − commission. Additional products deduct the cost you entered on the order. Estimated: products without a recorded cost are not deducted.",
+  "Ganancia = ventas − descuentos − costo de cada producto − comisión. Los descuentos salen de la ganancia; el costo no cambia. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.": "Profit = sales − discounts − each product's cost − commission. Discounts come out of the profit; the cost doesn't change. Additional products subtract the cost you set on the order. Estimated: products without a recorded cost aren't subtracted.",
   "Monto fijo": "Fixed amount",
   "Monto recibido": "Amount received",
   "Mostrar precios sin símbolo de moneda": "Show prices without currency symbol",
