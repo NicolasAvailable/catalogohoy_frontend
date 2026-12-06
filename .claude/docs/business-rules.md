@@ -121,7 +121,7 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - **Venezuela → sin tarjeta**, un botón: RPC `start_self_service_trial(tenant)` (mismo modelo que los
   manuales: `manual_trial_ends_at`, `trial_used_at`, fila `$0` `is_trial`, nota "Free trial automático
   onboarding"). Vence con el mismo cron `expire-manual-trials` → Gratis sin gracia.
-- **⏸ En pausa (2026-12-05, pedido de Nicolas):** fuera de Venezuela `/bienvenida` NO muestra la oferta y va directo al panel (`offer.requiresCard` → panel) hasta definir si se pide tarjeta. El camino con tarjeta queda en el código.
+- **Sin tarjeta para todos (decisión de Nicolas 2026-12-05):** `get_my_trial_offer` devuelve `requires_card = false` en todos los países (interruptor `v_card_outside_ve` en `20261206040000_trial_without_card_for_all.sql`). Para volver a pedir tarjeta fuera de Venezuela: ponerlo en `true`; el frontend ya tiene el camino con tarjeta (y oculta la oferta si `requiresCard`, ver PR #229).
 - **Resto de países → con tarjeta**: checkout de Stripe de Avanzado mensual (`create-checkout-session`
   ya da 7 días de trial en la 1ª sub). En la **app nativa (iOS y Android)** va a `/admin/plans` (compra de Apple/Google; el trial depende de la oferta configurada en cada tienda).
 - "Venezuela" lo decide el **servidor** (`get_my_trial_offer`): `tenants.country_code = 'VE'` **y** el
