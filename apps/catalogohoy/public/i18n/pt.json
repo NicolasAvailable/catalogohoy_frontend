@@ -3444,5 +3444,7 @@
   "¿Quieres que el agente pregunte algo antes de transferir?": "Quer que o agente pergunte algo antes de transferir?",
   "¿Qué formas de pago aceptan?": "Quais formas de pagamento vocês aceitam?",
   "¿Qué productos tienen?": "Quais produtos vocês têm?",
-  "¿Tienen tienda física?": "Vocês têm loja física?"
+  "¿Tienen tienda física?": "Vocês têm loja física?",
+  "El agente IA responde en este chat. Apágalo para responder solo tú.": "O agente de IA responde neste chat. Desligue-o para responder só você.",
+  "Respondes tú. Enciéndelo para que el agente IA responda.": "Você responde. Ligue-o para que o agente de IA responda."
 }

@@ -3444,5 +3444,7 @@
   "¿Quieres que el agente pregunte algo antes de transferir?": "Do you want the agent to ask something before transferring?",
   "¿Qué formas de pago aceptan?": "What payment methods do you accept?",
   "¿Qué productos tienen?": "What products do you have?",
-  "¿Tienen tienda física?": "Do you have a physical store?"
+  "¿Tienen tienda física?": "Do you have a physical store?",
+  "El agente IA responde en este chat. Apágalo para responder solo tú.": "The AI agent replies in this chat. Turn it off to reply only yourself.",
+  "Respondes tú. Enciéndelo para que el agente IA responda.": "You reply. Turn it on so the AI agent replies."
 }

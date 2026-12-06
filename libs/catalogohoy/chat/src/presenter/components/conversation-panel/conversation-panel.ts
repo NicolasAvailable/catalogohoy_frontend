@@ -30,7 +30,6 @@ import {
   ImageEditorResult,
   ImageEditorState,
   ImageEditorTool,
-  ToggleComponent,
 } from '@ui';
 import { ChatMessage } from '../../../domain';
 import { ChatStore } from '../../../infrastructure/chat.store';
@@ -71,7 +70,6 @@ interface PendingAttachment {
     ChatAudioPlayerComponent,
     PhonePlusPipe,
     WaFormatPipe,
-    ToggleComponent,
   ],
   templateUrl: './conversation-panel.html',
   styleUrl: './conversation-panel.css',
