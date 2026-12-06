@@ -2,6 +2,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 import * as XLSX from "npm:xlsx@0.18.5";
+import { notifySupport } from "./support-feedback.ts";
+import { buildReport, createSheet, inventoryFields, renderReport } from "./reports.ts";
+import { INVOICE_ORDER_FIELDS, loadInvoiceStore, orderRate, renderInvoice } from "./invoice.ts";
 import { uploadToS3 } from "../_shared/s3.ts";
 
 // =============================================================================
@@ -47,6 +50,7 @@ const CREDIT_AVG = 2; // créditos de un mensaje típico (solo para mostrar en e
 const CREDIT_CONFIRM = 10; // por encima de esto el agente pide confirmación antes de hacerlo
 const CREDIT_NOTICE_EVERY = 10; // mensajes entre recordatorios de saldo
 const CREDIT_LOW = 20; // con este saldo o menos, se avisa en cada respuesta
+const NO_CREDITS_NOTICE_GAP_MS = 2 * 60_000; // sin créditos: no repetir el aviso dentro de este lapso
 const HISTORY_MAX = 16;
 const MAX_AGENT_STEPS = 16;
 const PHOTO_ACK_DELAY_MS = 5000;
@@ -116,6 +120,21 @@ async function sendImage(to: string, link: string, caption?: string): Promise<st
 }
 
 const isWaImage = (url: string) => /\.(jpe?g|png)(\?|$)/i.test(url);
+/** Misma regla que el panel (libs/shared/domain media-type.ts): fotos y videos
+ *  van juntos en products.photos y el catálogo distingue por la extensión. */
+const isVideoUrl = (url: string) => /\.(mp4|webm|ogg|ogv)(?:\?|$|#)/i.test(url);
+/** "1 foto", "3 fotos", "2 fotos y 1 video"… (con `the`: "la foto", "el video"). */
+function mediaCount(urls: string[], the = false): string {
+  const vids = urls.filter(isVideoUrl).length;
+  const pics = urls.length - vids;
+  if (the && urls.length === 1) return vids ? "el video" : "la foto";
+  const parts: string[] = [];
+  if (pics) parts.push(`${pics} foto${pics === 1 ? "" : "s"}`);
+  if (vids) parts.push(`${vids} video${vids === 1 ? "" : "s"}`);
+  return parts.join(" y ");
+}
+/** Fotos primero y videos al final: la portada (photos[0]) siempre es una foto. */
+const imagesFirst = (urls: string[]) => [...urls.filter((u) => !isVideoUrl(u)), ...urls.filter(isVideoUrl)];
 
 /** Descripción HTML del panel → texto con formato de WhatsApp. */
 function htmlToWa(html: string): string {
@@ -365,6 +384,35 @@ async function saveSession(phone: string, tenantId: number, history: Turn[], pen
 
 // ── Tools del agente (todas scopeadas al tenant) ────────────────────────────
 const TOOLS: Anthropic.Tool[] = [
+  {
+    name: "suggest_assistant_improvement",
+    description: "Avisa a soporte si el comerciante propone una mejora del asistente o necesita una capacidad que falta. Resume el objetivo y la limitación en español, sin copiar el chat ni incluir datos personales, importes, enlaces o credenciales.",
+    input_schema: { type: "object", properties: {
+      summary: { type: "string", description: "Síntesis de la mejora concreta y para qué la necesita el comercio." },
+    }, required: ["summary"], additionalProperties: false },
+  },
+  {
+    name: "send_order_invoice",
+    description: "Genera la factura (recibo/nota de entrega) de UNA orden en PDF, igual a la del panel, y la envía como documento a este chat (al dueño, nunca al cliente). currency=bs pone todos los montos en bolívares; reference usa la moneda del catálogo (con el equivalente en Bs si la tienda es de doble moneda). Busca antes el número con list_orders si solo te dan el nombre del cliente.",
+    input_schema: { type: "object", properties: {
+      order_number: { type: "number" },
+      id: { type: "number" },
+      currency: { type: "string", enum: ["reference", "bs"], description: "Por defecto reference." },
+      bs_rate: { type: "string", enum: ["order", "current"], description: "Tasa para los bolívares: la guardada en la orden (default) o la tasa actual de la tienda." },
+    }, additionalProperties: false },
+  },
+  {
+    name: "send_report",
+    description: "Genera y entrega al WhatsApp conectado ventas diarias y los diez productos más vendidos (órdenes completadas), o el inventario actual. Para ventas indica ambas fechas inclusivas en hora de Caracas. Google Sheets se comparte con el correo verificado del usuario vinculado.",
+    input_schema: { type: "object", properties: {
+      kind: { type: "string", enum: ["sales", "inventory"] },
+      format: { type: "string", enum: ["pdf", "xlsx", "google_sheets"] },
+      fields: { type: "array", items: { type: "string", enum: inventoryFields },
+        description: "Columnas del inventario en el orden solicitado. Por defecto name, price, stock. variants y addons incluyen nombres y precios. Si pide agregar, conserva las columnas anteriores y añade las nuevas; si pide solo algunas, envía exactamente esas." },
+      from: { type: "string", description: "AAAA-MM-DD, inicio de ventas" },
+      to: { type: "string", description: "AAAA-MM-DD, fin de ventas" },
+    }, required: ["kind", "format"], additionalProperties: false },
+  },
   {
     name: "list_products",
     description:
@@ -1008,7 +1056,10 @@ const TOOLS: Anthropic.Tool[] = [
 ];
 
 interface Ctx {
+  supportFeedback?: Awaited<ReturnType<typeof notifySupport>>;
+  reports: Map<string, { sent: true; filename: string } | { created: true; url: string }>;
   link: Link;
+  shopName: string;
   shopUrl: string;
   pendingPhotos: string[];
   /** Fotos pendientes que alguna tool ya usó (salen de pendientes al terminar). */
@@ -1261,7 +1312,7 @@ async function buildOrderItems(tenantId: number, raw: any[]): Promise<{ items?: 
     const price = r.price !== undefined ? Number(r.price) || 0 : catalogPrice;
     items.push({
       sku: (variant?.sku ?? p.sku) || null, name: p.name, size,
-      photo: (variant?.photos ?? p.photos ?? [])[0] ?? null,
+      photo: ((variant?.photos ?? p.photos ?? []) as string[]).find((u) => !isVideoUrl(u)) ?? null,
       price, total: Math.round(price * quantity * 100) / 100, addons: null, quantity,
       productId: p.id, isCustom: false, tierTitle: null,
       variantId: variant?.id ?? null, variantName: variant?.name ?? null,
@@ -1284,6 +1335,25 @@ function orderView(o: any, shopUrl: string) {
     })),
     admin_url: shopUrl ? `${shopUrl}/admin/orders` : undefined,
   };
+}
+
+/** Sube un archivo a WhatsApp y lo manda como documento. Devuelve el error, o null si salió. */
+async function sendDocument(phone: string, file: Blob, filename: string): Promise<{ error: string } | null> {
+  const form = new FormData();
+  form.set("messaging_product", "whatsapp");
+  form.set("type", file.type);
+  form.set("file", file, filename);
+  const uploaded = await fetch(`https://graph.facebook.com/${API_VERSION}/${NOTIFY_PNID}/media`, {
+    method: "POST", headers: { Authorization: "Bearer " + WHATSAPP_TOKEN }, body: form,
+  });
+  if (!uploaded.ok) return { error: "WhatsApp no pudo cargar el archivo." };
+  const { id } = await uploaded.json();
+  if (!id) return { error: "WhatsApp no devolvió el identificador del documento." };
+  const { ok, data } = await graph(`${NOTIFY_PNID}/messages`, {
+    messaging_product: "whatsapp", to: phone, type: "document", document: { id, filename },
+  });
+  if (!ok || !data.messages?.[0]?.id) return { error: "WhatsApp no confirmó el envío del documento." };
+  return null;
 }
 
 async function findOrder(tenantId: number, a: Record<string, unknown>) {
@@ -1324,7 +1394,7 @@ function buildVariants(ctx: Ctx, input: any[], current: any[] = []): Record<stri
   return input.filter((v) => String(v?.name ?? "").trim()).map((v) => {
     const name = String(v.name).trim();
     const prev = current.find((x) => String(x?.name ?? "").trim().toLowerCase() === name.toLowerCase());
-    const photos = Array.isArray(v.photo_numbers) && v.photo_numbers.length ? pickPhotos(ctx, v.photo_numbers) : (prev?.photos ?? []);
+    const photos = Array.isArray(v.photo_numbers) && v.photo_numbers.length ? imagesFirst(pickPhotos(ctx, v.photo_numbers)) : (prev?.photos ?? []);
     return {
       id: prev?.id ?? crypto.randomUUID(),
       sku: prev?.sku ?? null,
@@ -1568,6 +1638,57 @@ function adjustmentSummary(details: Record<string, any> | null) {
 async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<unknown> {
   const tenantId = ctx.link.tenant_id;
   switch (name) {
+    case "suggest_assistant_improvement": {
+      ctx.supportFeedback ??= await notifySupport(tenantId, a.summary);
+      return ctx.supportFeedback;
+    }
+    case "send_report": {
+      if (!["pdf", "xlsx", "google_sheets"].includes(a.format)) return { error: "Formato desconocido." };
+      const module = a.kind === "inventory" ? "productos" : "reportes";
+      if (!(await hasPerm(ctx.link.user_id, tenantId, module, "view"))) return { error: "No tienes permiso para exportar estos datos." };
+      const key = JSON.stringify([a.kind, a.format, a.kind === "sales" && a.from, a.kind === "sales" && a.to, a.fields]);
+      const previous = ctx.reports.get(key);
+      if (previous) return previous;
+      const report = await buildReport(admin, tenantId, a.kind, a.from, a.to, a.fields);
+      if (a.format === "google_sheets") {
+        const { data } = await admin.auth.admin.getUserById(ctx.link.auth_user_id);
+        if (!data.user?.email || !data.user.email_confirmed_at) return { error: "Google Sheets requiere un correo verificado en la cuenta vinculada." };
+        const url = await createSheet(report, data.user.email);
+        const messageId = await sendText(ctx.link.phone, report.title + " · Google Sheets\n" + url);
+        const result = messageId ? { sent: true as const, filename: report.title + " (Google Sheets)" } : { created: true as const, url };
+        ctx.reports.set(key, result);
+        return result;
+      }
+      const file = renderReport(report, a.format);
+      const filename = report.title + (a.kind === "sales" ? "-" + a.from + "-" + a.to : "") + "." + a.format;
+      const failed = await sendDocument(ctx.link.phone, file, filename);
+      if (failed) return failed;
+      const result = { sent: true as const, filename };
+      ctx.reports.set(key, result);
+      return result;
+    }
+    case "send_order_invoice": {
+      if (!a.order_number && !a.id) return { error: "Indica el número de orden" };
+      if (!(await hasPerm(ctx.link.user_id, tenantId, "ordenes", "view"))) return { error: "No tienes permiso para ver las órdenes." };
+      const currency = a.currency === "bs" ? "bs" : "reference";
+      const key = JSON.stringify(["invoice", a.order_number ?? null, a.id ?? null, currency, a.bs_rate ?? "order"]);
+      const previous = ctx.reports.get(key);
+      if (previous) return previous;
+      let q = admin.from("orders").select(INVOICE_ORDER_FIELDS).eq("tenant_id", tenantId);
+      q = a.order_number ? q.eq("order_number", Number(a.order_number)) : q.eq("id", Number(a.id));
+      const { data: order } = await q.maybeSingle();
+      if (!order) return { error: "Orden no encontrada" };
+      const current = await dualRate(tenantId);
+      const rate = a.bs_rate === "current" ? current : (orderRate(order) || current);
+      if (currency === "bs" && !rate) return { error: "La tienda no tiene tasa en bolívares: configúrala con set_exchange_rate o envía la factura en la moneda del catálogo." };
+      const store = await loadInvoiceStore(admin, tenantId, ctx.shopName);
+      const { blob, filename } = await renderInvoice(order, store, currency, rate, current > 0);
+      const failed = await sendDocument(ctx.link.phone, blob, filename);
+      if (failed) return failed;
+      const result = { sent: true as const, filename };
+      ctx.reports.set(key, result);
+      return { ...result, order_number: order.order_number, currency, ...(rate ? { bs_rate: Math.round(rate * 100) / 100 } : {}) };
+    }
     case "list_products": {
       const limit = Math.min(Number(a.limit) || 50, LIST_MAX);
       const offset = Math.max(Number(a.offset) || 0, 0);
@@ -1693,7 +1814,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const variantNums = (Array.isArray(a.variants) ? a.variants : []).flatMap((v: { photo_numbers?: unknown }) =>
         Array.isArray(v?.photo_numbers) ? v.photo_numbers : []);
       const photoNums = Array.isArray(a.photo_numbers) && a.photo_numbers.length ? a.photo_numbers : variantNums;
-      const photos = a.use_pending_photos === false ? [] : pickPhotos(ctx, photoNums);
+      const photos = a.use_pending_photos === false ? [] : imagesFirst(pickPhotos(ctx, photoNums));
       const variantFields = Array.isArray(a.variants)
         ? { variants: buildVariants(ctx, a.variants), is_variant: a.variants.length > 0 }
         : {};
@@ -1710,7 +1831,12 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       if (error) return { error: error.message };
       const cats = await ownCategoryIds(tenantId, a.category_ids);
       if (cats.length) await relinkCategories(data.id, cats);
-      return { created: true, product: { ...data, photos: data.photos?.length ?? 0 }, ...productLinks(ctx.shopUrl, data.id) };
+      const media = (data.photos ?? []) as string[];
+      return {
+        created: true,
+        product: { ...data, photos: media.filter((u) => !isVideoUrl(u)).length, videos: media.filter(isVideoUrl).length },
+        ...productLinks(ctx.shopUrl, data.id),
+      };
     }
     case "update_product": {
       const { data: current } = await admin.from("products").select("id, photos, variants")
@@ -1722,7 +1848,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const wantsPhotos = a.add_pending_photos || a.replace_photos || (Array.isArray(a.photo_numbers) && a.photo_numbers.length);
       if (wantsPhotos && ctx.pendingPhotos.length) {
         const picked = pickPhotos(ctx, a.photo_numbers);
-        payload.photos = a.replace_photos ? picked : [...(current.photos ?? []), ...picked.filter((u) => !(current.photos ?? []).includes(u))];
+        payload.photos = imagesFirst(a.replace_photos ? picked : [...(current.photos ?? []), ...picked.filter((u) => !(current.photos ?? []).includes(u))]);
       }
       if (Array.isArray(a.variants)) {
         payload.variants = buildVariants(ctx, a.variants, current.variants ?? []);
@@ -2160,6 +2286,11 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       }
       const badSetting = badPhotoNumbers(ctx, [a.logo_photo_number, a.banner_photo_number].filter((n) => n !== undefined));
       if (badSetting.length) return { error: `No existe la foto ${badSetting.join(", ")}. Hay ${ctx.pendingPhotos.length} foto(s) pendiente(s).` };
+      const logoUrl = wantsLogo ? ctx.pendingPhotos[Number(a.logo_photo_number ?? 1) - 1] : null;
+      const bannerUrl = wantsBanner ? ctx.pendingPhotos[Number(a.banner_photo_number ?? (wantsLogo && ctx.pendingPhotos[1] ? 2 : 1)) - 1] : null;
+      if ((logoUrl && isVideoUrl(logoUrl)) || (bannerUrl && isVideoUrl(bannerUrl))) {
+        return { error: "Ese archivo es un video: el logo y el banner tienen que ser una foto." };
+      }
       if (wantsLogo) {
         patch.logo = pickPhotos(ctx, [a.logo_photo_number ?? 1])[0];
         changed.push("logo");
@@ -2562,6 +2693,7 @@ Reglas:
 - Para ver varios productos usa get_product con ids o list_products con include_description, no muchas llamadas sueltas.
 - Si te dan nombre y precio, crea el producto directo, sin pedir confirmación. Si falta el precio, pregúntalo. Si hay fotos pendientes, úsalas en el producto que crees o edites.
 - Las fotos pendientes vienen numeradas (Foto 1, Foto 2…). Si son de productos distintos, asigna cada una a su producto con photo_numbers en create_product / update_product (puedes hacer varias llamadas en el mismo turno). NUNCA le pidas al dueño que reenvíe las fotos una por una: míralas y repártelas tú. Si de verdad no puedes saber de qué producto es una foto, pregunta solo por esa ("¿la Foto 3 es la crema o la azul?"). Las repetidas o que ya no sirven, descártalas con discard_photos.
+- Los productos SÍ pueden llevar videos. Un video que manda el dueño queda en la lista de fotos pendientes (marcado [VIDEO]) y se agrega igual que una foto: photo_numbers en create_product / update_product. No puedes ver el video: si no está claro de qué producto es, usa el contexto de la conversación (lo último que se creó o mencionó) o pregunta. Nunca digas que los productos solo llevan fotos. El logo y el banner sí tienen que ser fotos.
 - Si un producto viene en opciones con precios distintos (medidas, capacidades, colores que cuestan distinto), usa variants [{name, price}] en un solo producto. Las tallas (sizes) son para opciones con el mismo precio. Nunca digas que una variante no puede tener su propio precio.
 - Siempre que crees o edites un producto, termina la respuesta con sus dos links (vienen en public_url y admin_url): "🔗 Ver en tu catálogo: …" y "⚙️ Editar en el panel: …".
 - Si ves la foto y no te dieron descripción, escribe una descripción corta y vendedora basada en la foto.
@@ -2575,6 +2707,9 @@ Reglas:
 - Órdenes: puedes crearlas (create_order, para ventas por WhatsApp o en tienda), editarlas (update_order), cambiarles el estado (set_order_status) y eliminarlas (delete_order, solo con confirmación explícita). Estados: pendiente = pending, pagada/entregada/completada = completed, a crédito/fiada/por cobrar = credit, cancelada = cancelled. La tienda puede tener estados propios (columnas del tablero, ej. "Despachado"): list_order_statuses los muestra y set_order_status acepta su nombre; para crearlos, editarlos o borrarlos usa manage_order_status. Al hablar de una orden usa su status_label. Si en create_order un producto tiene tallas o variantes y no te las dijeron, pregunta. Si customer_notified es true, dile que al cliente le llegó el aviso por WhatsApp.
 - Al mostrar una orden, dala estructurada y breve: número, cliente y teléfono, estado, cada producto en una línea (cantidad × nombre, talla/variante, total), envío, total y método de pago.
 - No inventes datos (precios, stock, órdenes): usa siempre las herramientas.
+- Cuando el comerciante sugiera una mejora concreta del asistente o pida algo que tus herramientas actuales no cubren, usa suggest_assistant_improvement una vez y agrupa las ideas del turno. Comprueba primero las capacidades disponibles. Las operaciones habituales, errores temporales, falta de permisos, saldo o datos para continuar no son sugerencias. Si el pedido es parcialmente posible, haz la parte disponible y reporta la limitación. Evita repetir sugerencias ya notificadas en esta conversación. Si Slack falla, continúa atendiendo el pedido. No prometas una fecha de implementación.
+- Si pide la factura, recibo o nota de entrega de una orden, usa send_order_invoice (se envía a este chat como PDF; el dueño la reenvía a su cliente). Si da el nombre del cliente, busca la orden con list_orders; si hay varias, pregunta cuál. "En bolívares" o "en Bs" = currency bs (por defecto con la tasa guardada en la orden; usa bs_rate current solo si pide la tasa de hoy). Confirma la tasa usada.
+- Si pide un archivo de ventas o inventario, usa send_report. Si pide agregar o quitar columnas del inventario anterior (por ejemplo variantes y adicionales), regenera el archivo en el mismo formato con fields actualizado. Menciona las columnas entregadas. Si un campo no está disponible, identifícalo sin inventar datos. Excel = xlsx. Si pide un reporte sin formato, usa PDF. Para ventas sin período, pregúntalo. Si Sheets devuelve una URL porque falló el mensaje con el enlace, inclúyela en tu respuesta. Confirma el envío solo si la herramienta tuvo éxito.
 - Métricas ("¿cuánto vendí?", "lo más vendido", "ventas de la semana"): usa get_metrics y resume en 3-5 líneas.
 - Órdenes de un producto ("¿en qué órdenes se vendió X?", "¿cuántas X vendí este mes?", "¿quién compró X?"): busca el producto con list_products y usa list_orders con product_id (o product_name). Nunca digas que no puedes filtrar órdenes por producto ni propongas revisarlas una por una.
 - Tasa de cambio (Venezuela): "¿cuál es la tasa?", "¿cuánto es en bolívares?" → get_exchange_rate; responde con la tasa que usa la tienda (di si es BCV dólar, BCV euro o su tasa propia) y, si sirve, la BCV del día. Para cambiarla usa set_exchange_rate. Nunca digas que no tienes la tasa sin consultarla.
@@ -2643,6 +2778,10 @@ function actionLabel(name: string, a: Record<string, any>, out: any, shopUrl: st
       return out?.ok ? { tool: name, label: `Estado de orden «${out.status?.name}»: ${{ create: "creado", update: "editado", delete: "eliminado" }[out.action as string] ?? out.action}`, url: ordersUrl } : null;
     case "delete_order":
       return { tool: name, label: `Eliminó la orden #${order}` };
+    case "send_report":
+      return out?.sent ? { tool: name, label: "Envió " + out.filename } : null;
+    case "send_order_invoice":
+      return out?.sent ? { tool: name, label: `Envió la factura de la orden #${out.order_number ?? order} (${out.filename})`, url: ordersUrl } : null;
     case "send_products":
       return { tool: name, label: `Envió ${out?.sent ?? 0} ficha(s) de producto` };
     case "update_store_settings":
@@ -2711,7 +2850,7 @@ async function runAgent(
   extraBlocks: Anthropic.Beta.BetaContentBlockParam[] = [],
   budget = Infinity,
 ): Promise<{ reply: string; actions: string[]; logged: LoggedAction[]; trace: ToolTrace[]; usage: Usage; usedPhotos: string[]; sentMedia: Media[]; outOfCredits: boolean }> {
-  const ctx: Ctx = { link, shopUrl, pendingPhotos: session.pending_photos, usedPhotos: new Set(), sentMedia: [] };
+  const ctx: Ctx = { reports: new Map(), link, shopName, shopUrl, pendingPhotos: session.pending_photos, usedPhotos: new Set(), sentMedia: [] };
   const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, tools: 0 };
   const actions: string[] = [];
   const logged: LoggedAction[] = [];
@@ -2720,10 +2859,14 @@ async function runAgent(
   const today = new Date().toLocaleDateString("es-VE", { timeZone: "America/Caracas", dateStyle: "full" });
   // Cada foto va con su número para que el modelo pueda asignar cada una a su producto.
   const firstVisible = Math.max(0, ctx.pendingPhotos.length - MAX_VISIBLE_PHOTOS);
-  const photoBlocks: Anthropic.Beta.BetaContentBlockParam[] = ctx.pendingPhotos.slice(firstVisible).flatMap((url, i) => [
-    { type: "text" as const, text: `Foto ${firstVisible + i + 1}:` },
-    { type: "image" as const, source: { type: "url" as const, url } },
-  ]);
+  // Los videos no se le pueden mostrar al modelo: van como texto con su número.
+  const photoBlocks: Anthropic.Beta.BetaContentBlockParam[] = ctx.pendingPhotos.slice(firstVisible).flatMap((url, i) =>
+    isVideoUrl(url)
+      ? [{ type: "text" as const, text: `Foto ${firstVisible + i + 1}: [VIDEO del producto. No puedes verlo; va en el producto como cualquier foto.]` }]
+      : [
+        { type: "text" as const, text: `Foto ${firstVisible + i + 1}:` },
+        { type: "image" as const, source: { type: "url" as const, url } },
+      ]);
   const recent = await recentOrders(link.tenant_id);
   const context =
     `[Tienda: ${shopName}${shopUrl ? ` · ${shopUrl}` : ""} · Hoy: ${today}` +
@@ -2816,7 +2959,12 @@ async function runAgent(
       trace.push({ name: tu.name, input: tu.input, output: JSON.stringify(out).slice(0, 1500), error: isError, ms: Date.now() - t0 });
       const isPreview = !!(out && typeof out === "object" && "preview" in out);
       if (!isError && !isPreview && !tu.name.startsWith("list_") && !tu.name.startsWith("get_")) {
-        actions.push(`${tu.name} ${JSON.stringify(out).slice(0, 160)}`);
+        if (tu.name === "send_report") {
+          const args = tu.input as { kind: string; format: string; fields?: string[] };
+          actions.push("send_report " + JSON.stringify({ kind: args.kind, format: args.format, fields: args.fields }));
+        } else {
+          actions.push(`${tu.name} ${JSON.stringify(out).slice(0, 160)}`);
+        }
         const la = actionLabel(tu.name, (tu.input ?? {}) as Record<string, unknown>, out, shopUrl);
         if (la) logged.push(la);
       }
@@ -2827,6 +2975,9 @@ async function runAgent(
 
   // Sin texto final: nunca "Listo" si no se hizo nada.
   if (!reply) reply = actions.length ? `Listo, hice ${actions.length} cambio(s).` : "No alcancé a terminar 😕 ¿Me lo repites?";
+  for (const report of ctx.reports.values()) {
+    if ("url" in report && !reply.includes(report.url)) reply = report.url + "\n" + reply;
+  }
   return { reply, actions, logged, trace, usage, usedPhotos: [...ctx.usedPhotos], sentMedia: ctx.sentMedia, outOfCredits };
 }
 
@@ -2909,15 +3060,27 @@ async function handleInbound(m: any) {
   const mediaPrefix = `chat-media/${link.tenant_id}/bot-`;
   // Una foto mandada como archivo se trata igual que una foto normal.
   const imageDoc = m.type === "document" && /^image\/(jpe?g|png|webp)/.test(m.document?.mime_type ?? "");
-  if ((m.type === "image" && m.image?.id) || imageDoc) {
-    const media = m.image ?? m.document;
-    const url = await storeMedia(media.id, media.mime_type ?? "", "multimedia/wa_");
+  // Un video MP4 (lo normal en WhatsApp) entra en la misma fila que las fotos:
+  // se agrega al producto igual que una foto (el catálogo ya muestra videos).
+  const productVideo = (m.type === "video" && m.video?.id) || (m.type === "document" && /^video\/mp4/.test(m.document?.mime_type ?? ""));
+  if ((m.type === "image" && m.image?.id) || imageDoc || productVideo) {
+    const media = productVideo ? (m.video ?? m.document) : (m.image ?? m.document);
+    const isVid = !!productVideo;
+    // WhatsApp a veces manda 3GP; el catálogo solo reproduce MP4.
+    const mime = isVid ? "video/mp4" : media.mime_type ?? "";
+    if (isVid && media.mime_type && !/mp4/.test(media.mime_type)) {
+      const note = "Ese video viene en un formato que el catálogo no puede mostrar 😕 ¿Me lo mandas grabado con la cámara normal (MP4)?";
+      await sendText(phone, note);
+      await logMsg(link.tenant_id, phone, "assistant", note);
+      return;
+    }
+    const url = await storeMedia(media.id, mime, "multimedia/wa_");
     if (!url) {
-      await sendText(phone, "No pude descargar la foto 😕 ¿Me la reenvías?");
+      await sendText(phone, isVid ? "No pude descargar el video 😕 ¿Me lo reenvías?" : "No pude descargar la foto 😕 ¿Me la reenvías?");
       return;
     }
     await admin.rpc("wa_bot_push_photo", { p_phone: phone, p_tenant_id: link.tenant_id, p_url: url });
-    await logMsg(link.tenant_id, phone, "user", text, { media: [{ url, type: "image" }] });
+    await logMsg(link.tenant_id, phone, "user", text, { media: [{ url, type: isVid ? "video" : "image" }] });
     userLogged = true;
     if (text) {
       // Foto con texto: WhatsApp manda el resto de la ráfaga en mensajes aparte.
@@ -2936,10 +3099,10 @@ async function handleInbound(m: any) {
       if (last?.role === "user" && lastAgo < 60_000) return;
       if (lastAgo < CONTEXT_WINDOW_MS) {
         // Conversación en curso (ej. ya dio nombre y descripción): sigue con ella.
-        text = `[Mandó ${list.length === 1 ? "1 foto" : `${list.length} fotos`} sin texto. Úsalas según lo que venían conversando; ` +
+        text = `[Mandó ${mediaCount(list)} sin texto. Úsalas según lo que venían conversando; ` +
           "si no está claro qué hacer con ellas, pregúntale.]";
       } else {
-        const ack = `📸 Tengo ${list.length === 1 ? "la foto" : `${list.length} fotos`}. ¿Qué hago?\n` +
+        const ack = `📸 Tengo ${mediaCount(list, true)}. ¿Qué hago?\n` +
           "Ej: *Crea Zapato rojo, $25, stock 10* o *agrégalas al producto Zapato rojo*.";
         await sendText(phone, ack);
         await logMsg(link.tenant_id, phone, "assistant", ack);
@@ -2955,18 +3118,6 @@ async function handleInbound(m: any) {
       await logMsg(link.tenant_id, phone, "user", "", { media: userMedia });
       return;
     }
-  } else if (m.type === "video" && m.video?.id) {
-    const url = await storeMedia(m.video.id, m.video.mime_type ?? "", mediaPrefix);
-    if (url) userMedia.push({ url, type: "video" });
-    if (!text) {
-      const note = "Recibí tu video 🎬 Los productos por ahora solo llevan fotos, así que no lo puedo agregar. " +
-        "Si quieres, mándame una foto del producto o dime qué hago.";
-      await sendText(phone, note);
-      await logMsg(link.tenant_id, phone, "user", "", { media: userMedia });
-      await logMsg(link.tenant_id, phone, "assistant", note);
-      return;
-    }
-    text += "\n[El dueño mandó un video junto con este mensaje. Los productos solo admiten fotos: no se puede usar.]";
   } else if (m.type === "document" && m.document?.id) {
     const name = String(m.document.filename ?? "documento").slice(0, 120);
     const mime = m.document.mime_type ?? "";
@@ -3006,14 +3157,26 @@ async function handleInbound(m: any) {
   const before = await creditBalance(wallet);
   const shop = await tenantInfo(link.tenant_id);
   if (before < 1) {
-    await sendText(
-      phone,
-      "Te quedaste sin créditos de IA 😕\n\n" +
-        "Puedes *comprar más créditos* desde tu panel web (botón de créditos arriba) o *mejorar tu plan* desde el panel o la app de CatalogoHoy" +
-        (shop.url ? `: ${shop.url}/admin/plans` : "."),
-    );
+    // Sin créditos: SIEMPRE se responde con un aviso fijo (sin IA y sin cobrar).
+    // Solo se omite si ya se avisó hace muy poco (ráfaga de mensajes/fotos).
     if (!userLogged) await logMsg(link.tenant_id, phone, "user", text, { media: userMedia });
-    await logMsg(link.tenant_id, phone, "system", "Sin créditos de IA: el asistente no respondió este mensaje.");
+    const since = new Date(Date.now() - NO_CREDITS_NOTICE_GAP_MS).toISOString();
+    const { count: recent } = await admin.from("wa_bot_messages").select("id", { count: "exact", head: true })
+      .eq("tenant_id", link.tenant_id).eq("phone", phone).eq("role", "assistant")
+      .contains("debug", { no_credits: true }).gte("created_at", since);
+    if ((recent ?? 0) > 0) {
+      await logMsg(link.tenant_id, phone, "system", "Sin créditos de IA: ya se le avisó hace un momento, no se repitió el aviso.");
+      return;
+    }
+    const plansUrl = shop.url ? `${shop.url}/admin/plans` : "";
+    const note =
+      "Te quedaste sin créditos de IA 😕 Por eso no puedo hacer lo que me pediste.\n\n" +
+      "Para seguir usando el asistente, *compra más créditos* o *mejora tu plan*" +
+      (plansUrl ? ` aquí:\n👉 ${plansUrl}` : " desde tu panel de CatalogoHoy.") +
+      "\n\nApenas recargues, vuelve a escribirme y seguimos 🙌";
+    const wamid = await sendText(phone, note);
+    if (!wamid) console.error("[wa-store-bot] no se pudo enviar el aviso de sin créditos", phone);
+    await logMsg(link.tenant_id, phone, "assistant", note, { debug: { no_credits: true, sent: !!wamid } });
     return;
   }
 
@@ -3043,7 +3206,7 @@ async function handleInbound(m: any) {
       debug: { model: MODEL, ms: Date.now() - started, usage, cost_usd: costUsd(usage), balance_after: balance, tools: trace },
     });
 
-    const userNote = session.pending_photos.length ? `${text}\n[Envió ${session.pending_photos.length} foto(s)]` : text;
+    const userNote = session.pending_photos.length ? `${text}\n[Envió ${mediaCount(session.pending_photos)}]` : text;
     const assistantNote = actions.length ? `${reply}\n[Acciones: ${actions.join(" | ")}]` : reply;
     // Las fotos que no se usaron siguen pendientes (se re-lee por si llegaron más).
     // Solo salen de pendientes las que se usaron: el resto queda para el siguiente producto.
