@@ -202,8 +202,15 @@ export class Plans implements OnInit {
     return c === 'clp' || c === 'pyg';
   });
 
-  public readonly currentPlanPosition = computed(
-    () => this.planStore.currentPlan()?.position ?? -1
+  /** Plan que el catálogo está probando gratis (prueba de 7 días o free trial
+   *  manual). Durante la prueba ningún plan es "actual": todos se pueden
+   *  comprar, y el probado lleva el badge "En prueba gratis". */
+  public readonly trialPlanId = computed(() =>
+    this.planStore.isManualTrial() ? (this.planStore.currentPlan()?.id ?? null) : null
+  );
+
+  public readonly currentPlanPosition = computed(() =>
+    this.trialPlanId() ? -1 : (this.planStore.currentPlan()?.position ?? -1)
   );
 
   public readonly hasPaidPlan = computed(

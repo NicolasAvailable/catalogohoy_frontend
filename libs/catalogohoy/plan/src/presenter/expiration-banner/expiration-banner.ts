@@ -17,7 +17,8 @@ import { PlanStore } from '../../infrastructure/plan.store';
       data-testid="expiration-banner"
       [class.expiration-banner--grace]="(isGrace() || isTrialEnded()) && !isPaymentFailed()"
       [class.expiration-banner--payment]="isPaymentFailed()"
-      [class.expiration-banner--trial]="isTrial() && !isPaymentFailed()"
+      [class.expiration-banner--trial]="isTrial() && !isTrialEnding() && !isPaymentFailed()"
+      [class.expiration-banner--trial-ending]="isTrialEnding() && !isPaymentFailed()"
     >
       <div class="expiration-banner__content">
         <div class="expiration-banner__text">
@@ -25,6 +26,18 @@ import { PlanStore } from '../../infrastructure/plan.store';
           <span>
             ⚠️ {{ 'No pudimos procesar tu último pago.' | transloco }}
             {{ 'Actualizá tu método de pago para no perder tu plan.' | transloco }}
+          </span>
+          } @else if (isTrialEnding()) {
+          <span data-testid="trial-ending-banner">
+            ⏳ {{ 'Tu prueba gratis se está acabando:' | transloco }}
+            @if (days() <= 0) {
+            {{ 'termina' | transloco }} <strong>{{ 'hoy' | transloco }}</strong>.
+            } @else if (days() === 1) {
+            {{ 'te queda' | transloco }} <strong>{{ '1 día' | transloco }}</strong>.
+            } @else {
+            {{ 'te quedan' | transloco }} <strong>{{ '{days} días' | transloco: { days: days() } }}</strong>.
+            }
+            {{ '¿Quieres adquirir un plan?' | transloco }}
           </span>
           } @else if (isTrial()) {
           <span>
@@ -68,6 +81,13 @@ import { PlanStore } from '../../infrastructure/plan.store';
           <button class="expiration-banner__cta" (click)="openPortal()" [disabled]="isOpeningPortal()">
             {{ 'Actualizar pago' | transloco }}
           </button>
+          } @else if (isTrialEnding()) {
+          <button class="expiration-banner__cta" data-testid="trial-ending-buy" (click)="goToPlans()">
+            {{ 'Comprar plan' | transloco }}
+          </button>
+          <button class="expiration-banner__close" (click)="dismiss()">
+            <lucide-angular name="x" [size]="16" />
+          </button>
           } @else if (isTrial() || isTrialEnded()) {
           <button class="expiration-banner__cta" (click)="goToPlans()">
             {{ 'Elegir plan' | transloco }}
@@ -105,6 +125,12 @@ import { PlanStore } from '../../infrastructure/plan.store';
     }
     .expiration-banner--trial .expiration-banner__cta {
       color: #7c3aed;
+    }
+    .expiration-banner--trial-ending {
+      background: #dc2626;
+    }
+    .expiration-banner--trial-ending .expiration-banner__cta {
+      color: #dc2626;
     }
 
     .expiration-banner__cta:disabled {
@@ -220,6 +246,11 @@ export class ExpirationBannerComponent {
   /** Free trial manual en curso / terminado (dado desde el interno). */
   public readonly isTrial = computed(() => this._planStore.isManualTrial());
   public readonly isTrialEnded = computed(() => this._planStore.manualTrialEnded());
+  /** Últimos días de la prueba (3, 2, 1 y el día que termina): aviso en rojo
+   *  "se está acabando" con "Comprar plan", como el de vencimiento del plan. */
+  public readonly isTrialEnding = computed(
+    () => this.isTrial() && (this._planStore.daysUntilExpiration() ?? 99) <= 3
+  );
   public readonly showBanner = computed(
     () => this._planStore.showExpirationBanner() || this.isGrace()
   );

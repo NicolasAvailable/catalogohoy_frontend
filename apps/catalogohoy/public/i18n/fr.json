@@ -3365,5 +3365,14 @@
   "Tu prueba termina el {date}.": "Votre essai se termine le {date}.",
   "Este catálogo ya usó su prueba gratuita.": "Ce catalogue a déjà utilisé son essai gratuit.",
   "No pudimos activar tu prueba. Intenta de nuevo o escríbenos.": "Nous n'avons pas pu activer votre essai. Réessayez ou écrivez-nous.",
-  "Todo lo que incluye": "Tout ce qui est inclus"
+  "Todo lo que incluye": "Tout ce qui est inclus",
+  "Tu prueba gratis se está acabando:": "Votre essai gratuit se termine :",
+  "termina": "il se termine",
+  "te queda": "il vous reste",
+  "te quedan": "il vous reste",
+  "¿Quieres adquirir un plan?": "Voulez-vous choisir un forfait ?",
+  "Comprar plan": "Acheter un forfait",
+  "En prueba gratis": "En essai gratuit",
+  "🎁 Tu prueba gratis sigue hasta el {date}. Tu plan pagado empieza ese día: no pierdes días gratis.": "🎁 Votre essai gratuit continue jusqu'au {date}. Votre forfait payant commence ce jour-là : vous ne perdez aucun jour gratuit.",
+  "🎁 Tu plan pagado empieza hoy y reemplaza tu prueba gratis.": "🎁 Votre forfait payant commence aujourd'hui et remplace votre essai gratuit."
 }
