@@ -16,6 +16,8 @@ interface DistribCountry {
   /** Palabra del metaTitle (≤60 chars): comercializadoras o distribuidoras. */
   metaWord: "comercializadoras" | "distribuidoras";
   currency: string;
+  /** Fecha de publicación; por defecto la de la serie (2026-12-02). */
+  date?: string;
   coverImage: string;
   bodyImage: string;
   metaDescription: string;
@@ -647,6 +649,83 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── Panamá ─────────────────────────────
+  {
+    name: "Panamá",
+    slug: "panama",
+    demonymF: "panameñas",
+    metaWord: "distribuidoras",
+    currency: "dólares",
+    date: "2026-12-06",
+    coverImage: "/blog/compras-bolsas.jpg",
+    bodyImage: "/blog/tienda-abierta.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en Panamá: minisúper y abarroterías, precios en dólares, Yappy y ACH, crédito, envíos al interior y factura electrónica.",
+    excerpt:
+      "Minisúper, fondas, Zona Libre, Yappy y envíos al interior: así venden al mayor las distribuidoras en Panamá y cómo ordenarlo con un catálogo.",
+    keyPoints: [
+      "Las distribuidoras en Panamá abastecen sobre todo a minisúper, abarroterías, fondas, farmacias, ferreterías y revendedores, y casi todo se coordina por WhatsApp.",
+      "El dólar es la moneda de uso diario, así que la lista de precios es un solo número, sin tasas ni conversiones.",
+      "Yappy y la transferencia ACH dominan los cobros; el efectivo contra entrega y el cheque siguen presentes en ruta y con clientes empresariales.",
+      "La mercancía sale de la capital hacia el interior (Chiriquí, Azuero, Veraguas, Coclé) por reparto propio, couriers y encomiendas en bus.",
+      "Muchos clientes piden factura con RUC: el catálogo ordena el pedido y tu sistema de facturación o impresora fiscal emite el comprobante.",
+    ],
+    intro: [
+      "Para entender cómo trabajan las <strong>distribuidoras en Panamá</strong> hay que mirar dos mundos a la vez: el de la Zona Libre de Colón, que mueve mercancía hacia toda la región, y el del minisúper de la esquina, que pide por WhatsApp cuando se le acaba el arroz o el detergente. Entre esos dos extremos viven cientos de comercializadoras y distribuidoras panameñas que compran al importador y venden por caja, por fardo o por docena a los negocios de barrio.",
+      "En esta guía vemos a quién le venden las distribuidoras y comercializadoras en Panamá, cómo cotizan y cobran, cómo dan crédito, cómo llegan al interior y qué cambia cuando la lista de precios deja de ser un PDF reenviado y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "El comercio mayorista panameño se concentra en la ciudad de Panamá y sus alrededores: las bodegas de la vía Tocumen, Juan Díaz, Los Pueblos, la zona de Calidonia y la Avenida Central, y Merca Panamá para los productos frescos. La Zona Libre de Colón funciona como centro de importación y reexportación: muchas distribuidoras locales compran ahí o a importadores que traen de ella, y luego nacionalizan la mercancía para venderla en el mercado interno. En el interior, ciudades como David, Santiago, Chitré, Penonomé y La Chorrera tienen sus propios mayoristas que abastecen a los pueblos vecinos.",
+      "La rutina de una distribuidora panameña es parecida en todos los rubros: vendedores que visitan minisúper y abarroterías con la lista en el teléfono, un WhatsApp del negocio que recibe pedidos de reposición durante todo el día, alguien en oficina que consolida, revisa existencias y arma la ruta, y un camión o panel que sale temprano. Los clientes del interior piden por chat, pagan por Yappy o ACH y reciben la mercancía por courier o encomienda.",
+    ],
+    buyers: [
+      ["Minisúper y abarroterías de barrio", "Pedidos semanales de muchas referencias en pocas unidades; compran por caja o fardo y valoran el crédito corto."],
+      ["Fondas, restaurantes y hoteles", "Reposición frecuente de insumos y desechables; en zonas turísticas el volumen sube en temporada alta."],
+      ["Farmacias, ferreterías y tiendas de rubro", "Catálogo largo con cientos de referencias; necesitan saber qué hay en stock antes de pedir."],
+      ["Revendedores por Instagram y WhatsApp", "Compran por docena o por paquete para revender y quieren fotos y precios que puedan reenviar."],
+    ],
+    pains: [
+      "<strong>La lista en PDF que nadie actualiza:</strong> cambian los costos del importador, subes precios y el minisúper sigue pidiendo con la lista del mes pasado.",
+      "<strong>El pedido por nota de voz:</strong> el dueño del minisúper dicta el pedido mientras atiende y alguien tiene que transcribirlo sin equivocarse de presentación.",
+      "<strong>Cobros por confirmar:</strong> capturas de Yappy y comprobantes de ACH que hay que cruzar uno por uno antes de soltar la mercancía.",
+      "<strong>El interior sin vendedor:</strong> los clientes de Chiriquí o Azuero dependen de fotos sueltas y audios para armar su pedido.",
+      "<strong>Stock que no cuadra:</strong> se confirma una caja que ya se vendió a otro cliente esa misma mañana.",
+    ],
+    currencyNote:
+      "En Panamá el dólar circula como moneda de uso diario junto al balboa, que vale lo mismo, así que la lista de precios es un solo número en dólares, sin tasas ni conversiones. Aprovéchalo: publica todos tus precios visibles, con la escala de mayoreo a la vista (por unidad, por docena, por caja o por fardo). Ten en cuenta el ITBMS al definir si tus precios se muestran con impuesto incluido o no, y dilo claro en el catálogo para evitar discusiones al facturar. El cliente que compara entre distribuidoras te incluye en la comparación solo si ve el número; el \"precio por interno\" te deja fuera.",
+    payments: [
+      ["Yappy", "El cobro del día a día con minisúper y revendedores; se confirma el pago en la app antes de despachar."],
+      ["Transferencia ACH", "Para montos mayores y clientes empresariales; conviene pedir el nombre del titular para conciliar."],
+      ["Efectivo contra entrega", "Sigue siendo el método de confianza en la ruta de barrio y en pueblos del interior."],
+      ["Cheque", "Presente con clientes empresariales, hoteles y pedidos grandes a crédito."],
+    ],
+    credit:
+      "El crédito de 15 a 30 días es habitual con minisúper y clientes fijos, y con negocios formales puede llegar a 45 días. El riesgo está en la cartera que vive en la libreta del vendedor: saber quién debe, cuánto y desde cuándo, y no volver a fiar a quien tiene facturas vencidas. Las distribuidoras que mejor cobran dan crédito solo a clientes con historial y cortan el despacho cuando el saldo pasa del cupo.",
+    logistics:
+      "En la capital, Colón, La Chorrera y Arraiján se reparte con camión o panel propio por rutas fijas (\"los martes, San Miguelito y Las Cumbres\"). Hacia el interior, las distribuidoras panameñas combinan couriers nacionales como Uno Express y Fletes Chavale con las encomiendas en los buses que salen de la terminal de Albrook, que siguen siendo una forma rápida de mandar un bulto a David o a Chitré. Publicar tus días de despacho por provincia evita cotizar cada envío a mano.",
+    fiscal:
+      "Los minisúper formales, hoteles, restaurantes y empresas suelen pedir factura con su RUC, emitida según las normas de la DGI: factura electrónica (que se ha ido haciendo obligatoria por etapas) o impresora fiscal, según tu caso. El catálogo digital ordena los pedidos y los cobros, pero <strong>no emite la factura</strong>: el flujo sano es recibir el pedido completo por el catálogo, con los datos del cliente, confirmarlo y facturarlo en tu sistema habitual.",
+    tips: [
+      "<strong>Reemplaza el PDF por un enlace.</strong> El catálogo se actualiza en el mismo link: cuando cambia el costo del importador, todos tus clientes ven el precio nuevo sin que reenvíes nada.",
+      "<strong>Pon la escala por caja y por fardo a la vista.</strong> El dueño del minisúper ve cuánto ahorra si completa la caja y redondea hacia arriba.",
+      "<strong>Publica tus métodos de pago y si el precio incluye ITBMS.</strong> Así el cliente sabe cuánto y cómo paga antes de confirmar.",
+      "<strong>Ten tus días de despacho por provincia a la vista.</strong> Ahorra decenas de mensajes por semana con los clientes del interior.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Panamá a los minisúper?",
+        a: "Con vendedores que visitan los minisúper y abarroterías por ruta, más pedidos de reposición por WhatsApp entre visitas. La entrega se hace en camión propio en la capital y por courier o encomienda en el interior. Un catálogo digital permite que el pedido de WhatsApp llegue escrito, con cantidades, total y datos de entrega.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en Panamá?",
+        a: "Yappy para el día a día con minisúper y revendedores, transferencia ACH para montos mayores, efectivo contra entrega en la ruta y cheque con clientes empresariales. Conviene publicar los métodos aceptados en el catálogo y confirmar cada pago antes de despachar.",
+      },
+      {
+        q: "¿Puedo vender en Panamá mercancía comprada en la Zona Libre de Colón?",
+        a: "Sí, pero la mercancía de la Zona Libre está pensada para reexportación: para venderla dentro de Panamá hay que nacionalizarla y pagar los impuestos de importación que correspondan. Muchas distribuidoras locales compran a importadores que ya hicieron ese trámite. Consulta con tu agente de aduanas o contador antes de vender al mercado interno.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [
@@ -672,7 +751,7 @@ const buildArticle = (c: DistribCountry): BlogArticle => ({
   metaDescription: c.metaDescription,
   excerpt: c.excerpt,
   author: "Equipo de CatalogoHoy",
-  date: "2026-12-02",
+  date: c.date ?? "2026-12-02",
   readMinutes: 10,
   coverTitle: `Así venden en ${c.name}`,
   coverAccent: `en ${c.name}`,
@@ -683,7 +762,7 @@ const buildArticle = (c: DistribCountry): BlogArticle => ({
     { type: "p", html: c.intro[0] },
     { type: "p", html: c.intro[1] },
 
-    { type: "h2", id: "como-venden", text: `Cómo venden hoy las comercializadoras en ${c.name}` },
+    { type: "h2", id: "como-venden", text: `Cómo venden hoy las ${c.metaWord} en ${c.name}` },
     ...c.howTheySell.map((html) => ({ type: "p" as const, html })),
 
     { type: "h2", id: "clientes", text: "A quién le venden y cómo compra cada cliente" },

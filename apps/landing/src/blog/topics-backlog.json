@@ -1,7 +1,6 @@
 {
   "_doc": "Backlog de temas del blog para la rutina diaria de contenido. La rutina toma SIEMPRE el primer tema de 'queue', escribe el artículo siguiendo src/blog/PLAYBOOK.md, lo registra y lo mueve a 'published' con la fecha. Orden = prioridad (intención de lead primero).",
   "queue": [
-    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-panama-2026", "category": "por-pais", "keyword": "distribuidoras en Panamá" },
     { "slug": "como-organizar-las-rutas-de-vendedores-de-una-distribuidora-2026", "category": "emprender", "keyword": "rutas de vendedores distribuidora" },
     { "slug": "catalogo-digital-para-distribuidoras-de-productos-de-limpieza-2026", "category": "por-rubro", "keyword": "distribuidora de productos de limpieza" },
     { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-guatemala-2026", "category": "por-pais", "keyword": "distribuidoras en Guatemala" },
@@ -50,6 +49,7 @@
     { "slug": "catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026", "date": "2026-12-02" },
     { "slug": "como-calcular-el-precio-al-por-mayor-2026", "date": "2026-12-03" },
     { "slug": "como-hacer-preventa-por-whatsapp-para-distribuidoras-2026", "date": "2026-12-04" },
-    { "slug": "como-vender-a-credito-a-clientes-mayoristas-2026", "date": "2026-12-05" }
+    { "slug": "como-vender-a-credito-a-clientes-mayoristas-2026", "date": "2026-12-05" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-panama-2026", "date": "2026-12-06" }
   ]
 }
