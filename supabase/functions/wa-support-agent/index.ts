@@ -946,9 +946,10 @@ async function chatAgentState(chatId: number): Promise<{ enabled: boolean; holdU
   };
 }
 
-/** mode off → nadie; allowlist → solo esos números (para probar, sin mirar
- *  la bandeja); on → todos, si el agente de la bandeja (si existe) está
- *  encendido con el canal WhatsApp. */
+/** mode off → nadie (vuelve el menú); allowlist → solo esos números (para
+ *  probar, sin mirar la bandeja); on → todos, si el agente de la bandeja (si
+ *  existe) está encendido con WhatsApp. Pausado en la bandeja = no responde,
+ *  pero tampoco sale el menú (wa-webhook igual lo manda acá). */
 async function aiEnabledFor(phone: string): Promise<boolean> {
   const { data } = await admin.from("wa_support_ai_settings").select("mode, allowlist").eq("id", 1).maybeSingle();
   if (!data || data.mode === "off") return false;
