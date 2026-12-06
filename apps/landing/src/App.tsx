@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,27 +7,53 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import SmartAppBanner from "@/components/landing/SmartAppBanner";
 import Index from "./pages/Index";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsOfService from "./pages/TermsOfService";
-import DataDeletion from "./pages/DataDeletion";
-import OrderRedirect from "./pages/OrderRedirect";
-import PlanRedirect from "./pages/PlanRedirect";
-import AdminRedirect from "./pages/AdminRedirect";
-import EnterpriseSales from "./pages/EnterpriseSales";
-import Precios from "./pages/Precios";
-import PreguntasFrecuentes from "./pages/PreguntasFrecuentes";
-import Funciones from "./pages/Funciones";
-import CatalogoPorWhatsapp from "./pages/CatalogoPorWhatsapp";
-import CatalogoDigital from "./pages/CatalogoDigital";
-import CrearCatalogoOnlineGratis from "./pages/CrearCatalogoOnlineGratis";
-import CatalogoParaTiendasDeRopa from "./pages/CatalogoParaTiendasDeRopa";
-import MenuDigitalRestaurantes from "./pages/MenuDigitalRestaurantes";
-import QuitaFondoFotosProducto from "./pages/QuitaFondoFotosProducto";
-import Blog from "./pages/Blog";
-import BlogArticle from "./pages/BlogArticle";
-import NotFound from "./pages/NotFound";
+import { lazyPage } from "@/lib/lazy-page";
 import { captureReferralFromUrl } from "@/lib/referral-cookie";
 import { captureAttributionFromUrl } from "@/lib/attribution-cookie";
+
+// Todas las páginas menos el inicio van en su propio chunk (el blog solo pesa
+// ~800 KB de artículos). main.tsx precarga la de la URL actual antes de montar,
+// así las páginas prerenderizadas no parpadean.
+const PrivacyPolicy = lazyPage(() => import("./pages/PrivacyPolicy"));
+const TermsOfService = lazyPage(() => import("./pages/TermsOfService"));
+const DataDeletion = lazyPage(() => import("./pages/DataDeletion"));
+const OrderRedirect = lazyPage(() => import("./pages/OrderRedirect"));
+const PlanRedirect = lazyPage(() => import("./pages/PlanRedirect"));
+const AdminRedirect = lazyPage(() => import("./pages/AdminRedirect"));
+const EnterpriseSales = lazyPage(() => import("./pages/EnterpriseSales"));
+const Precios = lazyPage(() => import("./pages/Precios"));
+const PreguntasFrecuentes = lazyPage(() => import("./pages/PreguntasFrecuentes"));
+const Funciones = lazyPage(() => import("./pages/Funciones"));
+const CatalogoPorWhatsapp = lazyPage(() => import("./pages/CatalogoPorWhatsapp"));
+const CatalogoDigital = lazyPage(() => import("./pages/CatalogoDigital"));
+const CrearCatalogoOnlineGratis = lazyPage(() => import("./pages/CrearCatalogoOnlineGratis"));
+const CatalogoParaTiendasDeRopa = lazyPage(() => import("./pages/CatalogoParaTiendasDeRopa"));
+const MenuDigitalRestaurantes = lazyPage(() => import("./pages/MenuDigitalRestaurantes"));
+const QuitaFondoFotosProducto = lazyPage(() => import("./pages/QuitaFondoFotosProducto"));
+const Blog = lazyPage(() => import("./pages/Blog"));
+const BlogArticle = lazyPage(() => import("./pages/BlogArticle"));
+const NotFound = lazyPage(() => import("./pages/NotFound"));
+
+export const ROUTE_PRELOADS: [RegExp, () => Promise<unknown>][] = [
+  [/^\/blog(\/[^/]+)?\/?$/, Blog.preload],
+  [/^\/blog\/[^/]+\/[^/]+/, BlogArticle.preload],
+  [/^\/privacy-policy/, PrivacyPolicy.preload],
+  [/^\/terms-of-service/, TermsOfService.preload],
+  [/^\/data-deletion/, DataDeletion.preload],
+  [/^\/o\//, OrderRedirect.preload],
+  [/^\/r\/plan\//, PlanRedirect.preload],
+  [/^\/r\//, AdminRedirect.preload],
+  [/^\/ventas/, EnterpriseSales.preload],
+  [/^\/pricing/, Precios.preload],
+  [/^\/faq/, PreguntasFrecuentes.preload],
+  [/^\/features/, Funciones.preload],
+  [/^\/catalogo-por-whatsapp/, CatalogoPorWhatsapp.preload],
+  [/^\/catalogo-digital/, CatalogoDigital.preload],
+  [/^\/crear-catalogo-online-gratis/, CrearCatalogoOnlineGratis.preload],
+  [/^\/catalogo-para-tiendas-de-ropa/, CatalogoParaTiendasDeRopa.preload],
+  [/^\/menu-digital-para-restaurantes/, MenuDigitalRestaurantes.preload],
+  [/^\/quita-fondo-de-fotos-de-producto/, QuitaFondoFotosProducto.preload],
+];
 
 const queryClient = new QueryClient();
 
@@ -45,6 +71,7 @@ const App = () => {
         <Analytics />
         <SmartAppBanner />
         <BrowserRouter>
+          <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/blog" element={<Blog />} />
@@ -71,6 +98,7 @@ const App = () => {
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

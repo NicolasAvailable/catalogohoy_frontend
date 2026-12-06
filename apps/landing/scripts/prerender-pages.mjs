@@ -848,12 +848,20 @@ const homeBody =
   `<p>Reúne tus productos en un enlace. Tus clientes eligen lo que quieren y tú recibes su pedido por WhatsApp.</p>` +
   `<div class="hero-actions"><a class="catalog-primary" href="${SIGNUP}">Comenzar gratis</a><a class="catalog-secondary" href="#how-it-works">Ver cómo funciona</a></div>` +
   `</div><div class="business-proof"><p>Más de <strong>5.000 negocios</strong> ya usan CatalogoHoy</p></div></div></section>` +
-  `<nav aria-label="Secciones" class="container mx-auto px-4 max-w-3xl py-8"><ul class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">` +
+  // Hueco con el alto del recorrido (igual que el fallback de Index.tsx): lo que
+  // sigue queda fuera de la primera pantalla y nada salta al montar React.
+  `<div aria-hidden="true" class="min-h-[808px] md:min-h-[760px]"></div>` +
+  `<nav aria-label="Secciones" class="container mx-auto px-4 max-w-3xl py-8"><ul class="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground">` +
   HOME_LINKS.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join("") +
   `</ul></nav>` +
   faqSection(HOME_FAQS);
 const homeHtml = template
-  .replace("</head>", `<link rel="canonical" href="${BASE_URL}/" />\n  </head>`)
+  .replace("</head>", `<link rel="canonical" href="${BASE_URL}/" />
+    <!-- Solo en el home: fondo del hero (LCP) y primeras imágenes del recorrido. -->
+    <link rel="preload" as="image" href="/hero-glow.webp" type="image/webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/tour/cds/banner.webp" type="image/webp" />
+    <link rel="preload" as="image" href="/tour/cds/p1.webp" type="image/webp" />
+  </head>`)
   .replace('<div id="root"></div>', `<div id="root">${homeBody}</div>`);
 await writeFile(path.join(DIST, "index.html"), homeHtml);
 console.log("[prerender-pages] home con contenido estático en dist/index.html");

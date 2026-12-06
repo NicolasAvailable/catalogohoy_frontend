@@ -30,8 +30,6 @@
     <link rel="preconnect" href="https://auth.catalogohoy.com" />
     <link rel="dns-prefetch" href="https://auth.catalogohoy.com" />
 
-    <!-- LCP: el fondo del hero es una imagen de CSS (se descubre tarde sin esto). -->
-    <link rel="preload" as="image" href="/hero-glow.webp" type="image/webp" fetchpriority="high" />
 
     <!-- Fonts: Inter (variable) + IBM Plex Mono — carga NO bloqueante (CWV).
          El stylesheet se pide con media="print" y se activa en onload → no
@@ -273,8 +271,11 @@
         t = b.createElement(e);
         t.async = !0;
         t.src = v;
-        s = b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t, s);
+        // Velocidad: el script (~270 KB con su config) se pide después del
+        // load para no competir con la carga de la página; los eventos quedan
+        // en cola (fbq ya existe) y se envían al llegar.
+        var go = function () { s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); };
+        if (b.readyState === "complete") go(); else f.addEventListener("load", go);
       })(
         window,
         document,
@@ -287,11 +288,17 @@
     <!-- End Meta Pixel Code -->
 
     <!-- Google tag (gtag.js) -->
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=G-TL9DYGTFED"
-    ></script>
     <script>
+      // Igual que el pixel: gtag.js (~180 KB) se pide después del load.
+      (function () {
+        var go = function () {
+          var t = document.createElement("script");
+          t.async = true;
+          t.src = "https://www.googletagmanager.com/gtag/js?id=G-TL9DYGTFED";
+          document.head.appendChild(t);
+        };
+        if (document.readyState === "complete") go(); else window.addEventListener("load", go);
+      })();
       window.dataLayer = window.dataLayer || [];
       function gtag() {
         dataLayer.push(arguments);
