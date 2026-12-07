@@ -120,6 +120,49 @@
       </button>
     </div>
 
+    <!-- Aviso del estado del agente IA en este chat (se cierra con la X). -->
+    @if (showAgentBanner()) {
+    <div
+      data-testid="agent-state-banner"
+      [attr.data-state]="agentBannerState()"
+      class="px-4 py-2 border-b shrink-0 flex items-center gap-2.5"
+      [ngClass]="agentBannerState() === 'on' ? 'bg-primary-50 border-primary-100' : 'bg-amber-50 border-amber-100'"
+      role="status"
+    >
+      <ui-icon
+        [name]="agentBannerState() === 'on' ? 'sparkles' : 'hand'"
+        size="15"
+        [styleClass]="agentBannerState() === 'on' ? 'text-primary-600 shrink-0' : 'text-amber-600 shrink-0'"
+      />
+      <span class="text-xs sm:text-sm flex-1 leading-snug" [ngClass]="agentBannerState() === 'on' ? 'text-primary-800' : 'text-amber-900'">
+        @switch (agentBannerState()) {
+          @case ('on') { {{ 'El agente IA está respondiendo este chat automáticamente.' | transloco }} }
+          @case ('off') { <strong>{{ 'El agente IA está apagado en este chat.' | transloco }}</strong> {{ 'Responde tú al cliente.' | transloco }} }
+          @case ('paused') { <strong>{{ 'El agente IA está pausado en todos los chats.' | transloco }}</strong> {{ 'Responde tú al cliente.' | transloco }} }
+        }
+      </span>
+      @if (agentBannerState() === 'off') {
+      <button
+        type="button"
+        data-testid="agent-banner-enable"
+        (click)="chatStore.setAgentEnabled(chatStore.selectedChat()!.id, true)"
+        class="text-xs font-semibold text-amber-800 hover:underline shrink-0 cursor-pointer"
+      >
+        {{ 'Encender' | transloco }}
+      </button>
+      }
+      <button
+        type="button"
+        data-testid="agent-banner-close"
+        (click)="dismissAgentBanner()"
+        class="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 shrink-0 cursor-pointer"
+        [attr.aria-label]="'Cerrar aviso' | transloco"
+      >
+        <ui-icon name="x" size="14" [styleClass]="agentBannerState() === 'on' ? 'text-primary-500' : 'text-amber-600'" />
+      </button>
+    </div>
+    }
+
     <!-- Messages (scroll container has no padding so the scrollbar hugs the
          edge; an inner wrapper holds the spacing — Fuse pattern) -->
     <div #messagesContainer class="flex-1 overflow-y-auto">
