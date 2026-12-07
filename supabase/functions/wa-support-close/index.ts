@@ -92,6 +92,10 @@ Deno.serve(async (req) => {
     .from("chats")
     .select("id, customer_phone, last_message_at")
     .eq("tenant_id", SUPPORT_TENANT_ID)
+    .eq("channel", "whatsapp")
+    // Solo chats del número de SOPORTE: la tienda de soporte tiene otros
+    // números (Customer Success, Avisos) que este cierre no debe tocar.
+    .or(`channel_account_id.eq.${SUPPORT_BOT_PNID},channel_account_id.is.null`)
     .lte("last_message_at", cutoff)
     .gte("last_message_at", windowStart);
 

@@ -6,12 +6,15 @@ import { WhatsAppService, WhatsAppStore } from '@catalogohoy/whatsapp';
 import { IconComponent, InputSearchComponent, ToddComponent } from '@ui';
 import { PopoverModule } from 'primeng/popover';
 import { ChatStore } from '../../../infrastructure/chat.store';
+import { InboxAccountsStore, InboxAccountView } from '../../../infrastructure/inbox-accounts.store';
+import { CHANNEL_LABELS, ChatChannel } from '../../../domain';
+import { AccountChipComponent } from '../account-chip/account-chip';
 import { isAgentBetaTenant } from '../../../domain/inbox-agent';
 
 @Component({
   selector: 'lib-chat-list-panel',
   standalone: true,
-  imports: [ToddComponent, IconComponent, InputSearchComponent, RouterLink, TranslocoPipe, PopoverModule],
+  imports: [ToddComponent, IconComponent, InputSearchComponent, RouterLink, TranslocoPipe, PopoverModule, AccountChipComponent],
   templateUrl: './chat-list-panel.html',
 })
 export class ChatListPanelComponent {
@@ -19,6 +22,44 @@ export class ChatListPanelComponent {
   private readonly whatsAppStore = inject(WhatsAppStore);
   private readonly whatsAppService = inject(WhatsAppService);
   private readonly tenantStore = inject(TenantStore);
+  protected readonly accountsStore = inject(InboxAccountsStore);
+  private tenantId: number | null = null;
+
+  /** Cuentas activas agrupadas por canal para el filtro, con sin leer. */
+  protected readonly accountGroups = computed(() => {
+    const unread = new Map<string, number>();
+    for (const c of this.chatStore.chats()) {
+      if (c.unreadCount <= 0) continue;
+      const a = this.accountsStore.accountFor(c);
+      if (a) unread.set(a.id, (unread.get(a.id) ?? 0) + c.unreadCount);
+    }
+    const groups = new Map<ChatChannel, { account: InboxAccountView; unread: number }[]>();
+    for (const account of this.accountsStore.activeAccounts()) {
+      const list = groups.get(account.channel) ?? [];
+      list.push({ account, unread: unread.get(account.id) ?? 0 });
+      groups.set(account.channel, list);
+    }
+    return [...groups.entries()].map(([channel, items]) => ({
+      channel,
+      label: CHANNEL_LABELS[channel],
+      items,
+    }));
+  });
+
+  protected readonly totalUnread = computed(() =>
+    this.chatStore.chats().reduce((n, c) => n + (c.unreadCount > 0 ? c.unreadCount : 0), 0)
+  );
+
+  /** Cuenta elegida en el filtro (null = todas). */
+  protected readonly selectedAccount = computed(() => {
+    const id = this.chatStore.accountFilter();
+    return id ? (this.accountsStore.byId().get(id) ?? null) : null;
+  });
+
+  protected selectAccount(id: string | null): void {
+    this.chatStore.setAccountFilter(id);
+    if (this.tenantId) this.accountsStore.rememberFilter(this.tenantId, id);
+  }
 
   /** Conexión de IG/TikTok/Messenger (null = aún no consultado → no banner). */
   private readonly igConnected = signal<boolean | null>(null);
@@ -42,7 +83,13 @@ export class ChatListPanelComponent {
   constructor() {
     this.tenantStore.getTenantIdAsync().then(async (tenantId) => {
       if (!tenantId) return;
+      this.tenantId = tenantId;
       this.agentBeta.set(isAgentBetaTenant(tenantId));
+      await this.accountsStore.load();
+      // Filtro recordado (si la cuenta sigue activa y hay varias).
+      const remembered = this.accountsStore.rememberedFilter(tenantId);
+      const stillThere = remembered && this.accountsStore.activeAccounts().some((a) => a.id === remembered);
+      this.chatStore.setAccountFilter(this.accountsStore.isMultiAccount() && stillThere ? remembered : null);
       const [ig, tt, fb] = await Promise.all([
         this.whatsAppService.getInstagramAccount(tenantId),
         this.whatsAppService.getTikTokAccount(tenantId),

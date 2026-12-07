@@ -95,14 +95,23 @@ async function findOrCreateIgChat(
   tenantId: number,
   igsid: string,
   token: string | null,
+  accountKey: string,
 ): Promise<{ id: number; hasName: boolean } | null> {
-  const { data: existing } = await admin
+  // Un chat por cuenta de IG (varias cuentas por tienda). Un chat viejo sin
+  // cuenta se adopta y queda marcado con esta.
+  const { data: rows } = await admin
     .from("chats")
-    .select("id, customer_name")
+    .select("id, customer_name, channel_account_id")
     .eq("tenant_id", tenantId)
     .eq("channel", "instagram")
     .eq("external_user_id", igsid)
-    .maybeSingle();
+    .or(`channel_account_id.eq.${accountKey},channel_account_id.is.null`);
+  const existing = (rows ?? []).sort(
+    (a, b) => Number(b.channel_account_id === accountKey) - Number(a.channel_account_id === accountKey),
+  )[0];
+  if (existing && !existing.channel_account_id) {
+    await admin.from("chats").update({ channel_account_id: accountKey }).eq("id", existing.id);
+  }
   if (existing) {
     return {
       id: existing.id,
@@ -133,6 +142,7 @@ async function findOrCreateIgChat(
     .insert({
       tenant_id: tenantId,
       channel: "instagram",
+      channel_account_id: accountKey,
       external_user_id: igsid,
       customer_username: username,
       customer_name: name ?? (username ? `@${username}` : "Instagram"),
@@ -212,6 +222,7 @@ async function processMessaging(
       .eq("tenant_id", account.tenantId)
       .eq("channel", "instagram")
       .eq("external_user_id", customerIgsid)
+      .eq("channel_account_id", businessIgId)
       .maybeSingle();
     if (!chat) return;
     await admin
@@ -255,6 +266,7 @@ async function processMessaging(
     account.tenantId,
     customerIgsid,
     account.token,
+    businessIgId,
   );
   if (!chat) return;
 
@@ -327,6 +339,7 @@ async function processIgComment(
     {
       tenant_id: account.tenantId,
       channel: "instagram",
+      channel_account_id: businessIgId,
       external_comment_id: commentId,
       parent_comment_id: value.parent_id ?? null,
       post_id: value.media?.id ?? null,

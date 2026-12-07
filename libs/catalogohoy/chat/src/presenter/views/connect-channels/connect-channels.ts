@@ -14,7 +14,10 @@ import { NgClass } from '@angular/common';
 import { Exception } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
 import { ConfirmDialogService, IconComponent } from '@ui';
-import { canConnectChannels } from '../../../domain';
+import { CHANNEL_LABELS, ChatChannel, INBOX_ACCOUNT_COLORS, canConnectChannels } from '../../../domain';
+import { InboxAccountsStore, InboxAccountView } from '../../../infrastructure/inbox-accounts.store';
+import { AccountChipComponent } from '../../components/account-chip/account-chip';
+import { FormsModule } from '@angular/forms';
 
 /** Instagram YA está aprobado por Meta (instagram_business_basic +
  *  instagram_business_manage_messages, App Review 2026-09-14) y la app está en
@@ -43,7 +46,7 @@ type SocialAccount = { username: string | null; displayName: string | null };
 @Component({
   selector: 'lib-connect-channels',
   standalone: true,
-  imports: [NgClass, RouterLink, IconComponent, TranslocoPipe],
+  imports: [NgClass, RouterLink, IconComponent, TranslocoPipe, AccountChipComponent, FormsModule],
   host: { class: 'flex-1 flex flex-col min-h-0 overflow-y-auto' },
   templateUrl: './connect-channels.html',
 })
@@ -54,6 +57,108 @@ export class ConnectChannelsComponent implements OnInit {
   private readonly planStore = inject(PlanStore);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly toast = inject(ToastService);
+  protected readonly accountsStore = inject(InboxAccountsStore);
+
+  protected readonly palette = INBOX_ACCOUNT_COLORS;
+  protected readonly channelLabels = CHANNEL_LABELS;
+  protected readonly logos: Record<ChatChannel, string> = {
+    whatsapp: '/images/whatsapp.svg',
+    instagram: '/images/instagram.svg',
+    tiktok: '/images/tiktok.svg',
+    messenger: '/images/messenger.svg',
+  };
+
+  /** Cuenta en edición (nombre y color) y sus valores. */
+  protected readonly editingId = signal<string | null>(null);
+  protected readonly editLabel = signal('');
+  protected readonly editColor = signal<string>(INBOX_ACCOUNT_COLORS[0]);
+  protected readonly savingSettings = signal(false);
+
+  /** Cuentas activas de la tienda, ordenadas por canal. */
+  protected readonly connectedAccounts = computed(() => {
+    const order: ChatChannel[] = ['whatsapp', 'instagram', 'tiktok', 'messenger'];
+    return [...this.accountsStore.activeAccounts()].sort(
+      (a, b) => order.indexOf(a.channel) - order.indexOf(b.channel)
+    );
+  });
+
+  /** Cuántas cuentas que envían tiene el canal (para "2 de 3"). */
+  protected countFor(key: ChatChannel): number {
+    return this.accountsStore.sendableFor(key).length;
+  }
+
+  /** "+ Agregar otra cuenta" en la card: ya conectado y con cupo en el plan. */
+  protected canAddAnother(channel: ConnectableChannel): boolean {
+    return (
+      this.canConnect() &&
+      !channel.comingSoon &&
+      this.isConnected(channel) &&
+      this.accountsStore.limit() > 1 &&
+      this.accountsStore.canAddMore(channel.key)
+    );
+  }
+
+  protected startEdit(account: InboxAccountView): void {
+    this.editingId.set(account.id);
+    this.editLabel.set(account.label ?? '');
+    this.editColor.set(account.displayColor);
+  }
+
+  protected async saveEdit(account: InboxAccountView): Promise<void> {
+    if (this.savingSettings()) return;
+    this.savingSettings.set(true);
+    const ok = await this.accountsStore.saveSettings(account, this.editLabel(), this.editColor());
+    this.savingSettings.set(false);
+    if (!ok) {
+      this.toast.error(new Exception('No se pudo guardar la cuenta'));
+      return;
+    }
+    this.editingId.set(null);
+    this.toast.success('Cuenta actualizada');
+  }
+
+  /** Desvincular UNA cuenta (varias por canal). */
+  protected confirmDisconnectAccount(account: InboxAccountView): void {
+    this.confirmDialog
+      .warning({
+        headerLabel: translate('¿Desvincular {name}?', { name: account.displayName }),
+        target: account.handle ?? account.displayName,
+        contentLabel:
+          'Se desconectará la cuenta de tu bandeja. Tus chats y datos se conservan, y puedes volver a conectarla cuando quieras.',
+        acceptLabel: 'Desvincular',
+        rejectLabel: 'Cancelar',
+      })
+      .subscribe((result) => {
+        result.mapRight(() => this.disconnectAccount(account));
+      });
+  }
+
+  private async disconnectAccount(account: InboxAccountView): Promise<void> {
+    if (this.disconnectingKey()) return;
+    this.disconnectingKey.set(account.id);
+    this.toast.wait('Desvinculando...');
+    let ok = false;
+    if (account.channel === 'whatsapp') {
+      const wa = this.whatsAppStore.accounts().find((a) => a.phoneNumberId === account.accountKey);
+      if (wa) ok = (await this.whatsAppService.updateAccount(wa.id, { status: 'inactive' })).isRight();
+    } else {
+      const tenantId = await this.tenantStore.getTenantIdAsync();
+      if (tenantId) {
+        ok = (
+          await this.whatsAppService.disconnectSocialAccount(tenantId, account.channel, account.accountKey)
+        ).isRight();
+      }
+    }
+    this.disconnectingKey.set(null);
+    if (!ok) {
+      this.toast.error(new Exception('No se pudo desvincular la cuenta'));
+      return;
+    }
+    this.toast.success('Cuenta desvinculada. Tus chats quedan guardados.');
+    this.whatsAppStore.loadAccounts();
+    this.loadSocialAccounts();
+    this.accountsStore.load();
+  }
 
   /** Conectar canales es una función de los planes avanzados. Los catálogos
    *  internos (allowlist) pueden conectar igual para demo / App Review. */
@@ -129,6 +234,7 @@ export class ConnectChannelsComponent implements OnInit {
     this.planStore.loadTenantPlanUsage();
     this.whatsAppStore.loadAccounts();
     this.loadSocialAccounts();
+    this.accountsStore.load();
   }
 
   /** Click en una card: las "Próximamente" y las bloqueadas por plan no

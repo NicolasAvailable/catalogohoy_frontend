@@ -51,6 +51,58 @@
       iconStyleClass="size-4!"
       (valueChange)="onSearch($event)"
     />
+    <!-- Filtro por cuenta: solo cuando la tienda tiene varias cuentas. -->
+    @if (accountsStore.isMultiAccount()) {
+    <button
+      type="button"
+      data-testid="account-filter"
+      (click)="accountMenu.toggle($event)"
+      class="flex items-center gap-2 w-full rounded-lg border border-grey-100 bg-white px-3 py-2 text-left text-sm text-grey-600 hover:border-grey-200 cursor-pointer"
+    >
+      @if (selectedAccount(); as acc) {
+      <lib-account-chip [name]="acc.displayName" [color]="acc.displayColor" size="md" />
+      } @else {
+      <ui-icon name="inbox" size="15" styleClass="text-grey-400" />
+      <span class="font-medium">{{ 'Todas las cuentas' | transloco }}</span>
+      }
+      <ui-icon name="chevron-down" size="15" styleClass="text-grey-400 ml-auto" />
+    </button>
+    <p-popover #accountMenu appendTo="body">
+      <div class="w-72 py-1 text-sm" data-testid="account-filter-menu">
+        <button
+          type="button"
+          (click)="selectAccount(null); accountMenu.hide()"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-grey-25 cursor-pointer"
+          [class.bg-grey-25]="!chatStore.accountFilter()"
+        >
+          <span class="font-medium text-grey-700">{{ 'Todas las cuentas' | transloco }}</span>
+          @if (totalUnread() > 0) {
+          <span class="ml-auto rounded-full bg-primary-500 px-1.5 text-[11px] font-bold text-white">{{ totalUnread() }}</span>
+          }
+        </button>
+        @for (group of accountGroups(); track group.channel) {
+        <div class="px-3 pt-2 pb-1 text-xs font-medium text-grey-400">{{ group.label }}</div>
+        @for (item of group.items; track item.account.id) {
+        <button
+          type="button"
+          [attr.data-testid]="'account-option-' + item.account.accountKey"
+          (click)="selectAccount(item.account.id); accountMenu.hide()"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-grey-25 cursor-pointer"
+          [class.bg-grey-25]="chatStore.accountFilter() === item.account.id"
+        >
+          <lib-account-chip [name]="item.account.displayName" [color]="item.account.displayColor" size="md" />
+          @if (item.account.label && item.account.handle) {
+          <span class="text-xs text-grey-400 truncate">{{ item.account.handle }}</span>
+          }
+          @if (item.unread > 0) {
+          <span class="ml-auto rounded-full bg-primary-500 px-1.5 text-[11px] font-bold text-white">{{ item.unread }}</span>
+          }
+        </button>
+        }
+        }
+      </div>
+    </p-popover>
+    }
   </div>
 
   <!-- Sin canales conectados: historial en solo lectura + CTA a Conectar. -->
@@ -162,6 +214,13 @@
                   }
                 </div>
               </div>
+              @if (accountsStore.isMultiAccount()) {
+                @if (accountsStore.accountFor(chat); as acc) {
+                <div class="mt-1 flex">
+                  <lib-account-chip [name]="acc.displayName" [color]="acc.displayColor" [title]="acc.handle" />
+                </div>
+                }
+              }
             </div>
           </li>
         }

@@ -120,6 +120,9 @@ export class WhatsAppService {
       .eq('tenant_id', tenantId)
       .eq('channel', channel)
       .eq('status', 'active')
+      // Puede haber varias cuentas activas por canal: la principal (más antigua).
+      .order('created_at', { ascending: true })
+      .limit(1)
       .maybeSingle();
     if (error) return E.left(new Error(error.message));
     return E.right(
@@ -136,14 +139,18 @@ export class WhatsAppService {
    *  (RLS permite tocar únicamente esa columna). Los chats y datos quedan. */
   async disconnectSocialAccount(
     tenantId: number,
-    channel: 'instagram' | 'tiktok' | 'messenger'
+    channel: 'instagram' | 'tiktok' | 'messenger',
+    /** Varias cuentas: desvincular solo esta (id externo). Sin él, todas. */
+    externalAccountId?: string
   ): Promise<E.Either<Error, void>> {
-    const { error } = await this.client
+    let query = this.client
       .from('social_accounts')
       .update({ status: 'inactive' })
       .eq('tenant_id', tenantId)
       .eq('channel', channel)
       .eq('status', 'active');
+    if (externalAccountId) query = query.eq('external_account_id', externalAccountId);
+    const { error } = await query;
     if (error) return E.left(new Error(error.message));
     return E.right(undefined);
   }

@@ -3444,5 +3444,19 @@
   "¿Quieres que el agente pregunte algo antes de transferir?": "Quer que o agente pergunte algo antes de transferir?",
   "¿Qué formas de pago aceptan?": "Quais formas de pagamento vocês aceitam?",
   "¿Qué productos tienen?": "Quais produtos vocês têm?",
-  "¿Tienen tienda física?": "Vocês têm loja física?"
+  "¿Tienen tienda física?": "Vocês têm loja física?",
+  "Todas las cuentas": "Todas as contas",
+  "Llegó por": "Chegou por",
+  "también escribe por": "também escreve por",
+  "Respondiendo desde": "Respondendo de",
+  "Enviar desde": "Enviar de",
+  "{n} cuentas conectadas": "{n} contas conectadas",
+  "Agregar otra cuenta": "Adicionar outra conta",
+  "Cuentas conectadas": "Contas conectadas",
+  "Ponle nombre y color a cada número o cuenta. Así se marcan los chats y sabes por dónde respondes.": "Dê nome e cor a cada número ou conta. Assim os chats ficam marcados e você sabe por onde responde.",
+  "solo recibe, se responde por el número principal": "só recebe, as respostas saem pelo número principal",
+  "Nombre de la cuenta": "Nome da conta",
+  "Cuenta actualizada": "Conta atualizada",
+  "No se pudo guardar la cuenta": "Não foi possível salvar a conta",
+  "Tu plan no permite más cuentas en este canal. Desconecta una o mejora tu plan.": "Seu plano não permite mais contas neste canal. Desconecte uma ou melhore seu plano."
 }
