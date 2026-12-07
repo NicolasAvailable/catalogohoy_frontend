@@ -75,8 +75,9 @@ const HOLD_WAIT_MS = 90_000;
 const DEBOUNCE_MS = Number(Deno.env.get("WA_SUPPORT_AI_DEBOUNCE_MS") ?? 2500);
 // Avisos de casos escalados (pide humano, comprobante, molesto, tema sensible…).
 const SLACK_WEBHOOK = Deno.env.get("SLACK_SUPPORT_AI_WEBHOOK") ?? Deno.env.get("SLACK_PAYMENTS_WEBHOOK_URL");
-const HISTORY_HOURS = 72;
-const HISTORY_MAX = 40;
+// Todo el chat reciente: si el cliente ya dijo su catálogo, no se le vuelve a pedir.
+const HISTORY_HOURS = 24 * 45;
+const HISTORY_MAX = 80;
 const MAX_AGENT_STEPS = 8;
 const LOCK_WAIT_MS = 60_000;
 const PENDING_TTL_H = 72; // la compra ofrecida con botones vale 3 días
@@ -408,10 +409,14 @@ Cómo se paga:
   • Venezuela: se activa sola al crear su catálogo, sin tarjeta. No le pidas tarjeta ni le digas que la prueba es con tarjeta.
   • Otros países: la prueba de 7 días es del plan Avanzado y se activa al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.
 - Con tarjeta (otros países): desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}); ahí ve el precio en su moneda.
-- Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Cuando el cliente muestre intención de comprar ("lo quiero", "¿cómo pago?", "me interesa contratarlo") y ya esté claro el plan y el período, usa offer_payment_buttons: le llega un mensaje con el monto en Bs y los botones *Pago móvil* y *Transferencia*; al tocar uno recibe los datos. Si falta saber el plan o si es mensual o anual, pregúntalo antes (o recomiéndale uno). Tu texto en esa respuesta va ANTES de los botones: que sea corto y no repita el monto ni pregunte el método.
-- Si el cliente ya dijo el método por escrito ("por pago móvil"), usa send_ve_payment_details directamente. Tú nunca escribas datos bancarios: los mandan esas herramientas.
+- Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Pagar o renovar va en la menor cantidad de mensajes posible:
+  1. Lee todo el chat antes de preguntar. Lo que el cliente ya dijo (catálogo, plan, mensual o anual) no se lo vuelvas a pedir. Si el contexto trae "Cuenta" con catálogos, ya sabes su catálogo y su plan: no se lo pidas.
+  2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual o anual? El anual tiene 50% de descuento: pagas 6 meses y te llevas 12." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes mensual o anual, menciona el 50% del anual con su monto si lo sabes (quote_plan).
+  3. Si dio un catálogo que no está en el contexto, usa find_catalog para ver su plan.
+  4. Apenas sepas plan y período, usa send_ve_payment_details con method "ambos": le llega en un solo mensaje el monto en Bs y los datos de pago móvil Y de transferencia, sin tener que pedir nada más. Tu texto va antes: corto, sin repetir monto ni datos. No le preguntes por cuál método va a pagar.
+  - Si el cliente pide solo un método ("por pago móvil"), usa ese method. offer_payment_buttons queda solo para cuando no está claro si quiere pagar ya. Tú nunca escribas datos bancarios: los mandan esas herramientas.
 - Otros países: con tarjeta desde el panel (ver arriba). No ofrezcas pago móvil ni transferencia.
-- "Cancelar" en Venezuela casi siempre significa PAGAR. "Quiero cancelar mi plan", "para cancelar el plan", "cancelar la mensualidad" o "cancelar lo que debo" quieren decir que quiere pagar o renovar, no darlo de baja. Trátalo como un pago: si en el contexto está su tienda con plan y vencimiento, ofrécele renovar ese mismo plan y período (offer_payment_buttons); si no lo sabes, pregúntale qué plan tiene y si es mensual o anual, o el nombre o link de su catálogo, y sigue con el pago. No lo pases a una persona por eso. Solo es dar de baja si lo dice claro ("ya no quiero el servicio", "dar de baja", "eliminar mi cuenta", "no quiero renovar", "que no me cobren más"). Con un número venezolano, si no dice claro que es una baja, asume que es un pago: no le preguntes si lo quiere dar de baja.
+- "Cancelar" en Venezuela casi siempre significa PAGAR. "Quiero cancelar mi plan", "para cancelar el plan", "cancelar la mensualidad" o "cancelar lo que debo" quieren decir que quiere pagar o renovar, no darlo de baja. Trátalo como un pago y sigue los pasos de arriba (todo en un mensaje, anual con 50%, luego send_ve_payment_details "ambos"). No lo pases a una persona por eso. Solo es dar de baja si lo dice claro ("ya no quiero el servicio", "dar de baja", "eliminar mi cuenta", "no quiero renovar", "que no me cobren más"). Con un número venezolano, si no dice claro que es una baja, asume que es un pago: no le preguntes si lo quiere dar de baja.
 - Si no hay tiendas ligadas a su número, no lo transfieras por eso: pídele el nombre o el link de su catálogo (puede tener la cuenta con otro teléfono) y sigue ayudándolo.
 - Después de que mande el comprobante (foto), agradécele y usa handoff_to_human con motivo "comprobante" para que el equipo verifique y active el plan. No digas que el plan ya está activo.
 
@@ -585,18 +590,28 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "find_catalog",
+    description: "Busca un catálogo por nombre o link cuando el número que escribe no tiene tiendas ligadas (el cliente puede tener la cuenta con otro teléfono). Devuelve su plan actual para cotizar la renovación.",
+    input_schema: {
+      type: "object",
+      properties: { query: { type: "string", description: "Nombre del catálogo, su link (algo.catalogohoy.com) o el slug." } },
+      required: ["query"],
+    },
+  },
+  {
     name: "send_ve_payment_details",
-    description: "Venezuela: envía al cliente, en un mensaje aparte, los datos bancarios exactos del método elegido con el monto en Bs a tasa BCV. Úsala solo cuando el cliente ya eligió plan, período y método. No repitas los datos en tu respuesta.",
+    description: "Venezuela: envía al cliente, en un mensaje aparte, el monto en Bs a tasa BCV y los datos bancarios. Por defecto method \"ambos\" (pago móvil y transferencia juntos, así no tiene que pedir nada más). Úsala apenas se sepa plan y período. No repitas los datos en tu respuesta.",
     input_schema: {
       type: "object",
       properties: {
-        method: { type: "string", enum: ["pago_movil", "transferencia"] },
+        method: { type: "string", enum: ["ambos", "pago_movil", "transferencia"] },
+        catalogo: { type: "string", description: "Nombre o link del catálogo a renovar, si se sabe (va en la nota para el equipo)." },
         plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
         period: { type: "string", enum: ["monthly", "annual"] },
         extra_catalogs: { type: "integer", minimum: 0, maximum: 20 },
         pais: { type: "string", description: "Código ISO2 del país del cliente (VE, CO, MX…) si no escribe por WhatsApp y ya dijo de dónde es." },
       },
-      required: ["method", "plan", "period"],
+      required: ["plan", "period"],
     },
   },
   {
@@ -735,6 +750,22 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         ],
       };
     }
+    case "find_catalog": {
+      // Solo plan y vencimiento (para cotizar): nada de datos de la tienda.
+      const raw = String(a.query ?? "").trim().toLowerCase();
+      const slug = raw.replace(/^https?:\/\//, "").replace(/\.catalogohoy\.com.*$/, "").replace(/[^a-z0-9-]/g, "");
+      if (raw.length < 3) return { error: "Pide el nombre o el link del catálogo." };
+      let { data } = await admin.from("tenants").select("name, slug, plan_id, plan_expires_at").eq("slug", slug).limit(1);
+      if (!data?.length) {
+        ({ data } = await admin.from("tenants").select("name, slug, plan_id, plan_expires_at")
+          .ilike("name", raw.replace(/[%_]/g, "")).limit(3));
+      }
+      if (!data?.length) return { encontrado: false, nota: "No aparece. Sigue con el pago igual con el plan que diga el cliente; el equipo lo ubica con el comprobante." };
+      return {
+        encontrado: true,
+        catalogos: data.map((t) => ({ catalogo: t.name, enlace: `https://${t.slug}.catalogohoy.com`, plan: t.plan_id ?? "gratis", vence: t.plan_expires_at ? String(t.plan_expires_at).slice(0, 10) : null })),
+      };
+    }
     case "quote_plan":
       return await quote(a, phone);
     case "search_help": {
@@ -767,10 +798,10 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       if (phone && !isVenezuela(phone)) return { error: "Solo para clientes de Venezuela. En otros países se paga con tarjeta desde el panel." };
       const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
       if (q.error) return q;
-      const datos = a.method === "pago_movil"
-        ? "Datos de *Pago móvil* 📲\n\n" + `Teléfono: ${VE_PAGO_MOVIL.telefono}\n` + `Cédula: ${VE_PAGO_MOVIL.cedula}\n` + `Banco: ${VE_PAGO_MOVIL.banco}`
-        : "Datos de *Transferencia bancaria* 🏦\n\n" + `Banco: ${VE_TRANSFERENCIA.banco}\n` + `Cuenta: ${VE_TRANSFERENCIA.cuenta}\n` +
-          `Titular: ${VE_TRANSFERENCIA.titular}\n` + `Cédula: ${VE_TRANSFERENCIA.cedula}`;
+      const pm = "*Pago móvil* 📲\n" + `Teléfono: ${VE_PAGO_MOVIL.telefono}\n` + `Cédula: ${VE_PAGO_MOVIL.cedula}\n` + `Banco: ${VE_PAGO_MOVIL.banco}`;
+      const tr = "*Transferencia bancaria* 🏦\n" + `Banco: ${VE_TRANSFERENCIA.banco}\n` + `Cuenta: ${VE_TRANSFERENCIA.cuenta}\n` +
+        `Titular: ${VE_TRANSFERENCIA.titular}\n` + `Cédula: ${VE_TRANSFERENCIA.cedula}`;
+      const datos = a.method === "pago_movil" ? `Datos de ${pm}` : a.method === "transferencia" ? `Datos de ${tr}` : `Puedes pagar por cualquiera de estas dos vías:\n\n${pm}\n\n${tr}`;
       const planName = PLAN_LABEL[q.plan as string] ?? q.plan;
       const monto = q.tasa_bcv
         ? `Monto: *${q.total_bs} Bs* (plan ${planName} ${a.period === "annual" ? "anual" : "mensual"}, $${q.total_usd} a tasa BCV del día)`
@@ -783,7 +814,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         await recordOutgoing(ctx, text, wamid, []);
       }
       if (!ctx.simulate && ctx.chatId) {
-        await internalNote(ctx, `🤖 IA: envió datos de ${a.method === "pago_movil" ? "pago móvil" : "transferencia"} · plan ${planName} ${a.period === "annual" ? "anual" : "mensual"} · $${q.total_usd}${q.total_bs ? ` (${q.total_bs} Bs)` : ""}. Esperando comprobante.`);
+        await internalNote(ctx, `🤖 IA: envió datos de ${a.method === "pago_movil" ? "pago móvil" : a.method === "transferencia" ? "transferencia" : "pago móvil y transferencia"}${a.catalogo ? ` · catálogo ${a.catalogo}` : ""} · plan ${planName} ${a.period === "annual" ? "anual" : "mensual"} · $${q.total_usd}${q.total_bs ? ` (${q.total_bs} Bs)` : ""}. Esperando comprobante.`);
       }
       ctx.sent.push({ kind: "payment_details", text });
       return { ok: true, enviado: "Se le mandaron los datos y el monto en un mensaje aparte. No los repitas.", total_usd: q.total_usd, total_bs: q.total_bs ?? null };
