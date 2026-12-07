@@ -79,6 +79,13 @@ export interface TenantPlanUsage {
    *  para trials otorgados manualmente). Si está seteado, el checkout NO vuelve
    *  a ofrecer el trial — mismo criterio que create-checkout-session. */
   trialUsedAt: string | null;
+  /** Free trial manual (dado desde el interno): fin de la prueba EN CURSO.
+   *  Null si no está en prueba manual. Al vencer, el cron `expire-manual-trials`
+   *  baja el catálogo a Gratis sin días de gracia. */
+  manualTrialEndsAt: string | null;
+  /** Cuándo terminó la última prueba manual (se limpia al volver a un plan
+   *  pago). Alimenta el aviso "tu prueba gratis terminó, elegí un plan". */
+  manualTrialEndedAt: string | null;
 }
 
 export interface TenantPlanExpiration {
@@ -94,6 +101,9 @@ export interface TenantPlanExpiration {
   lockedPlanPrice: number | null;
   /** Ver TenantPlanUsage.trialUsedAt. */
   trialUsedAt: string | null;
+  /** Ver TenantPlanUsage.manualTrialEndsAt / manualTrialEndedAt. */
+  manualTrialEndsAt: string | null;
+  manualTrialEndedAt: string | null;
 }
 
 export interface TenantPlanPublicInfo {

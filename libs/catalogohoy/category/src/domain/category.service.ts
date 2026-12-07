@@ -12,7 +12,9 @@ export interface CategoryListPage {
 export interface BaseCategoryService {
   getAll(
     page?: number,
-    pageSize?: number
+    pageSize?: number,
+    /** Filtra por nombre (contiene, sin distinguir mayúsculas). */
+    search?: string
   ): Promise<E.Either<Error, CategoryListPage>>;
   getById(id: string): Promise<E.Either<Error, Category>>;
   create(input: CreateCategoryInput): Promise<E.Either<Error, Category>>;

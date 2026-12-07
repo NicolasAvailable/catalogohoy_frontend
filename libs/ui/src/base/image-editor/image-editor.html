@@ -1,0 +1,319 @@
+<div
+  class="fixed inset-0 z-[60] flex flex-col bg-grey-900 text-white select-none"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="'Editar imagen' | transloco"
+>
+  <!-- Barra superior: cerrar · deshacer/rehacer · herramientas · listo -->
+  <div class="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-3 shrink-0">
+    <button
+      type="button"
+      (click)="cancel()"
+      class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer"
+      [title]="'Cancelar' | transloco"
+    >
+      <ui-icon name="x" size="20" />
+    </button>
+    <button
+      type="button"
+      (click)="undo()"
+      [disabled]="!canUndo()"
+      class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+      [title]="'Deshacer' | transloco"
+    >
+      <ui-icon name="undo-2" size="18" />
+    </button>
+    <button
+      type="button"
+      (click)="redo()"
+      [disabled]="!canRedo()"
+      class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+      [title]="'Rehacer' | transloco"
+    >
+      <ui-icon name="redo-2" size="18" />
+    </button>
+
+    <div class="flex-1 flex items-center justify-center gap-1 sm:gap-2">
+      @for (t of [
+        { id: 'crop', icon: 'crop', label: 'Recortar' },
+        { id: 'draw', icon: 'pencil', label: 'Dibujar' },
+        { id: 'text', icon: 'type', label: 'Texto' }
+      ]; track t.id) {
+      <button
+        type="button"
+        (click)="setTool($any(t.id))"
+        class="h-10 px-3 flex items-center gap-2 rounded-full cursor-pointer transition-colors text-sm"
+        [ngClass]="tool() === t.id ? 'bg-white text-grey-900' : 'hover:bg-white/10'"
+        [title]="t.label | transloco"
+      >
+        <ui-icon [name]="t.icon" size="18" />
+        <span class="hidden sm:inline">{{ t.label | transloco }}</span>
+      </button>
+      }
+    </div>
+
+    <button
+      type="button"
+      (click)="confirm()"
+      [disabled]="loading() || loadError() || exporting()"
+      class="h-10 px-4 flex items-center gap-2 rounded-full bg-primary-500 hover:bg-primary-600 font-medium text-sm cursor-pointer disabled:opacity-50"
+    >
+      @if (exporting()) {
+      <ui-icon name="loader-circle" size="16" styleClass="animate-spin" />
+      } @else {
+      <ui-icon name="check" size="16" />
+      }
+      <span>{{ doneLabel() | transloco }}</span>
+    </button>
+  </div>
+
+  <!-- Escenario -->
+  <div class="flex-1 min-h-0 relative mx-5 my-2">
+    <div #stage class="absolute inset-0 flex items-center justify-center">
+      @if (loading()) {
+      <ui-icon name="loader-circle" size="28" styleClass="animate-spin text-white/70" />
+      } @else if (loadError()) {
+      <p class="text-sm text-white/70 text-center px-6">
+        {{ 'No se pudo abrir la imagen para editarla.' | transloco }}
+      </p>
+      }
+      <div
+        class="relative"
+        [class.hidden]="loading() || loadError()"
+        [style.width.px]="canvasSize().w"
+        [style.height.px]="canvasSize().h"
+      >
+        <canvas
+          #canvas
+          class="block w-full h-full"
+          style="touch-action: none"
+          [class.cursor-crosshair]="tool() === 'draw'"
+          [class.cursor-pointer]="tool() === 'text'"
+          (pointerdown)="onCanvasPointerDown($event)"
+          (pointermove)="onCanvasPointerMove($event)"
+          (pointerup)="onCanvasPointerUp()"
+          (pointercancel)="onCanvasPointerUp()"
+        ></canvas>
+
+        @if (tool() === 'crop') {
+        @let box = cropBox();
+        <!-- Oscurece lo que queda fuera del recorte (recortado al canvas) -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+          <div
+            class="absolute"
+            style="box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6)"
+            [style.left.px]="box.left"
+            [style.top.px]="box.top"
+            [style.width.px]="box.width"
+            [style.height.px]="box.height"
+          ></div>
+        </div>
+        <!-- Caja interactiva: mover + tiradores -->
+        <div
+          class="absolute inset-0"
+          style="touch-action: none"
+          (pointermove)="onCropPointerMove($event)"
+          (pointerup)="onCropPointerUp()"
+          (pointercancel)="onCropPointerUp()"
+        >
+          <div
+            class="absolute cursor-move outline outline-2 outline-white"
+            style="touch-action: none"
+            [style.left.px]="box.left"
+            [style.top.px]="box.top"
+            [style.width.px]="box.width"
+            [style.height.px]="box.height"
+            (pointerdown)="onCropPointerDown($event, 'move')"
+          >
+            <!-- Regla de tercios -->
+            <div class="absolute inset-y-0 left-1/3 w-px bg-white/40 pointer-events-none"></div>
+            <div class="absolute inset-y-0 left-2/3 w-px bg-white/40 pointer-events-none"></div>
+            <div class="absolute inset-x-0 top-1/3 h-px bg-white/40 pointer-events-none"></div>
+            <div class="absolute inset-x-0 top-2/3 h-px bg-white/40 pointer-events-none"></div>
+
+            @for (h of [
+              { id: 'nw', pos: 'left-0 top-0', cursor: 'nwse-resize' },
+              { id: 'ne', pos: 'left-full top-0', cursor: 'nesw-resize' },
+              { id: 'sw', pos: 'left-0 top-full', cursor: 'nesw-resize' },
+              { id: 'se', pos: 'left-full top-full', cursor: 'nwse-resize' }
+            ]; track h.id) {
+            <div
+              class="absolute w-8 h-8 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+              [ngClass]="h.pos"
+              [style.cursor]="h.cursor"
+              style="touch-action: none"
+              (pointerdown)="onCropPointerDown($event, $any(h.id))"
+            >
+              <span class="w-4 h-4 rounded-full bg-white shadow-md ring-2 ring-black/20"></span>
+            </div>
+            }
+
+            @if (aspect() === 'free') {
+            @for (h of [
+              { id: 'n', pos: 'left-1/2 top-0', cursor: 'ns-resize', bar: 'w-6 h-1.5' },
+              { id: 's', pos: 'left-1/2 top-full', cursor: 'ns-resize', bar: 'w-6 h-1.5' },
+              { id: 'w', pos: 'left-0 top-1/2', cursor: 'ew-resize', bar: 'w-1.5 h-6' },
+              { id: 'e', pos: 'left-full top-1/2', cursor: 'ew-resize', bar: 'w-1.5 h-6' }
+            ]; track h.id) {
+            <div
+              class="absolute w-8 h-8 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+              [ngClass]="h.pos"
+              [style.cursor]="h.cursor"
+              style="touch-action: none"
+              (pointerdown)="onCropPointerDown($event, $any(h.id))"
+            >
+              <span class="rounded-full bg-white shadow-md" [ngClass]="h.bar"></span>
+            </div>
+            }
+            }
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Opciones de la herramienta activa -->
+  <div class="shrink-0 px-4 pt-2 pb-5 flex flex-col items-center gap-3">
+    @switch (tool()) {
+    @case ('crop') {
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      @for (a of aspects; track a.id) {
+      <button
+        type="button"
+        (click)="setAspect(a.id)"
+        class="h-8 px-3 rounded-full text-xs font-medium cursor-pointer border transition-colors"
+        [ngClass]="aspect() === a.id ? 'bg-white text-grey-900 border-white' : 'border-white/30 hover:bg-white/10'"
+      >
+        {{ a.id === 'free' || a.id === 'original' ? (a.label | transloco) : a.label }}
+      </button>
+      }
+    </div>
+    <div class="flex items-center justify-center gap-2">
+      <button
+        type="button"
+        (click)="rotate(-1)"
+        class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer"
+        [title]="'Rotar a la izquierda' | transloco"
+      >
+        <ui-icon name="rotate-ccw" size="18" />
+      </button>
+      <button
+        type="button"
+        (click)="rotate(1)"
+        class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer"
+        [title]="'Rotar a la derecha' | transloco"
+      >
+        <ui-icon name="rotate-cw" size="18" />
+      </button>
+      <button
+        type="button"
+        (click)="flip()"
+        class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer"
+        [title]="'Voltear' | transloco"
+      >
+        <ui-icon name="flip-horizontal-2" size="18" />
+      </button>
+      <button
+        type="button"
+        (click)="reset()"
+        class="h-10 px-3 rounded-full text-sm text-white/80 hover:bg-white/10 cursor-pointer"
+      >
+        {{ 'Restablecer' | transloco }}
+      </button>
+    </div>
+    }
+
+    @case ('draw') {
+    <ng-container *ngTemplateOutlet="swatches" />
+    <label class="flex items-center gap-3 text-xs text-white/70">
+      {{ 'Grosor' | transloco }}
+      <input
+        type="range"
+        min="2"
+        max="30"
+        [ngModel]="brushSize()"
+        (ngModelChange)="brushSize.set(+$event)"
+        class="w-40 accent-white"
+      />
+      <span
+        class="rounded-full shrink-0"
+        [style.background]="color()"
+        [style.width.px]="brushSize()"
+        [style.height.px]="brushSize()"
+      ></span>
+    </label>
+    }
+
+    @case ('text') {
+    <div class="w-full max-w-xl flex items-center gap-2">
+      <div class="flex-1 rounded-xl bg-white/10 px-4 py-2.5">
+        <input
+          #textInput
+          type="text"
+          maxlength="120"
+          [ngModel]="textDraft()"
+          (ngModelChange)="onTextDraftChange($event)"
+          (keydown.enter)="submitText()"
+          [placeholder]="(selectedText() ? 'Edita el texto' : 'Escribe un texto') | transloco"
+          class="w-full bg-transparent text-white placeholder:text-white/40 text-sm focus:outline-none"
+        />
+      </div>
+      @if (selectedText()) {
+      <button
+        type="button"
+        (click)="deleteSelectedText()"
+        class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 cursor-pointer shrink-0"
+        [title]="'Eliminar texto' | transloco"
+      >
+        <ui-icon name="trash-2" size="18" />
+      </button>
+      }
+      <button
+        type="button"
+        (click)="submitText()"
+        [disabled]="!selectedText() && !textDraft().trim()"
+        [title]="(selectedText() ? 'Listo' : 'Agregar') | transloco"
+        class="h-10 px-4 rounded-full bg-white text-grey-900 text-sm font-medium cursor-pointer disabled:opacity-40 shrink-0"
+      >
+        @if (selectedText()) {
+        <ui-icon name="check" size="16" />
+        } @else {
+        {{ 'Agregar' | transloco }}
+        }
+      </button>
+    </div>
+    <ng-container *ngTemplateOutlet="swatches" />
+    <label class="flex items-center gap-3 text-xs text-white/70">
+      {{ 'Tamaño' | transloco }}
+      <input
+        type="range"
+        min="3"
+        max="20"
+        [ngModel]="textScale()"
+        (ngModelChange)="onTextScaleChange(+$event)"
+        class="w-40 accent-white"
+      />
+    </label>
+    <p class="text-xs text-white/50">
+      {{ 'Toca un texto para editarlo o arrástralo para moverlo.' | transloco }}
+    </p>
+    }
+    }
+  </div>
+</div>
+
+<ng-template #swatches>
+  <div class="flex flex-wrap items-center justify-center gap-2">
+    @for (c of colors; track c) {
+    <button
+      type="button"
+      (click)="setColor(c)"
+      class="w-7 h-7 rounded-full cursor-pointer border-2 transition-transform"
+      [style.background]="c"
+      [ngClass]="color() === c ? 'border-white scale-110' : 'border-white/20'"
+      [attr.aria-label]="c"
+    ></button>
+    }
+  </div>
+</ng-template>

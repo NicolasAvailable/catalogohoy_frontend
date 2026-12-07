@@ -202,6 +202,9 @@ export default class OrderSave implements OnInit {
   private readonly stageId = signal<string | null>(null);
   /** Estado propio con el que se cargó la orden (edición). */
   private loadedStageId: string | null = null;
+  /** CAT-220: la orden se cargó completada (ya cobrada). No se editan sus
+   *  ítems ni montos; guardar solo cambia el estado. */
+  protected readonly completedLock = signal(false);
 
   /** Estados visibles de la tienda (+ el de la orden si está oculto). */
   public readonly statusDefs = computed(() => {
@@ -700,6 +703,7 @@ export default class OrderSave implements OnInit {
     this.stageId.set(order.stageId ?? null);
     this.loadedStageId = order.stageId ?? null;
     this.form.controls.status.setValue(order.status);
+    this.completedLock.set(order.status === 'completed');
     this.form.controls.paymentMethod.setValue(order.paymentMethod || '');
     this.loadedPaymentMethod.set(order.paymentMethod || '');
     this.loadedAdjustment.set(order.paymentAdjustment ?? null);
@@ -797,6 +801,7 @@ export default class OrderSave implements OnInit {
         total: 0,
         isCustom: false,
         description: undefined,
+        productionCost: null,
       };
       return updated;
     });
@@ -848,6 +853,7 @@ export default class OrderSave implements OnInit {
           photo: selectedProduct.photos?.[0],
           total: price * updated[index].quantity,
           isCustom: false,
+          productionCost: null,
           // Al mayor arranca en el primer tramo; el select de escala permite
           // cambiarlo (onTierSelect). Producto normal no lleva tramo.
           tierTitle: isWholesale ? selectedProduct.wholesaleTiers[0].title : null,
@@ -1057,6 +1063,52 @@ export default class OrderSave implements OnInit {
   /** Precio unitario de la fila SIN adicionales: variante o tramo elegido,
    *  o el precio (promo) actual del producto. Si el producto ya no está en
    *  el store, se deduce restando los adicionales del precio guardado. */
+  /** Stock limitado de la unidad que descuenta la fila (producto, variante o
+   *  talla). `null` = ilimitado o producto fuera del catálogo. Sigue la misma
+   *  regla que la venta: una variante sin stock propio descuenta del producto. */
+  private rowAvailable(row: OrderItem): number | null {
+    if (row.isCustom) return null;
+    const product = this.productStore
+      .productList()
+      .products.find((p) => p.id === row.productId);
+    if (!product) return null;
+    const num = (v: unknown): number | null =>
+      v === null || v === undefined || v === '' || !Number.isFinite(Number(v))
+        ? null
+        : Number(v);
+    const variant = row.variantId
+      ? product.variants?.find((v) => v.id === row.variantId)
+      : undefined;
+    if (row.size) {
+      const sizes = variant ? variant.sizes : product.sizes;
+      const size = sizes?.find((sz) => sz.name === row.size);
+      if (size) return num(size.stock);
+    }
+    if (variant) {
+      const own = num(variant.stock);
+      if (own !== null) return own;
+    }
+    return num(product.stock);
+  }
+
+  /** Nombres de las filas cuya cantidad (sumada por unidad de stock) supera el
+   *  stock limitado. */
+  private rowsOverStock(): string[] {
+    const used = new Map<string, { qty: number; available: number; label: string }>();
+    for (const row of this.products()) {
+      const available = this.rowAvailable(row);
+      if (available === null) continue;
+      const key = `${row.productId}|${row.variantId ?? ''}|${row.size ?? ''}`;
+      const label = [row.name, row.variantName, row.size].filter(Boolean).join(' · ');
+      const entry = used.get(key) ?? { qty: 0, available, label };
+      entry.qty += row.quantity;
+      used.set(key, entry);
+    }
+    return [...used.values()]
+      .filter((e) => e.qty > e.available)
+      .map((e) => `${e.label} (${Math.max(0, e.available)} disponibles)`);
+  }
+
   private rowBaseUnitPrice(row: OrderItem): number {
     const product = this.productStore
       .productList()
@@ -1104,6 +1156,16 @@ export default class OrderSave implements OnInit {
         price: safePrice,
         total: safePrice * updated[index].quantity,
       };
+      return updated;
+    });
+  }
+
+  /** Costo de producción por unidad del producto adicional (para la ganancia). */
+  public onCustomCostChange(index: number, cost: number | null) {
+    const safeCost = cost != null && Number.isFinite(cost) && cost > 0 ? cost : null;
+    this.products.update((products) => {
+      const updated = [...products];
+      updated[index] = { ...updated[index], productionCost: safeCost };
       return updated;
     });
   }
@@ -1306,7 +1368,39 @@ export default class OrderSave implements OnInit {
     return { note: note || undefined, images };
   }
 
+  /** Orden completada (CAT-220): solo se guarda el cambio de estado, sin
+   *  tocar ítems, montos ni datos del cliente. */
+  private async saveStatusOnly() {
+    const newStatus = this.form.controls.status.value as OrderStatus;
+    const stageId = this.selectedStageId() ?? null;
+    if (newStatus === 'completed' && stageId === this.loadedStageId) {
+      this.router.navigate(['/admin/orders']);
+      return;
+    }
+    this.isSubmitting.set(true);
+    const result = await this.orderStore.updateOrderStatus(
+      Number(this.id()),
+      'completed',
+      newStatus,
+      stageId
+    );
+    result.fold(
+      (error) => {
+        this.toastService.error(error as unknown as Exception);
+        this.isSubmitting.set(false);
+      },
+      () => {
+        this.toastService.success('Estado actualizado');
+        this.router.navigate(['/admin/orders']);
+      }
+    );
+  }
+
   public async save() {
+    if (this.completedLock()) {
+      await this.saveStatusOnly();
+      return;
+    }
     if (this.form.invalid) {
       this.toastService.error(
         'Por favor completa los campos requeridos' as unknown as Exception
@@ -1319,6 +1413,18 @@ export default class OrderSave implements OnInit {
         'Debes agregar al menos un producto' as unknown as Exception
       );
       return;
+    }
+
+    // Una venta nueva que descuenta stock no puede pedir más unidades de las
+    // que hay cargadas (CAT-164). Ediciones y presupuestos no se bloquean.
+    if (this.isCreate() && behaviorOf(this.statusValue() ?? 'pending').deductsStock) {
+      const over = this.rowsOverStock();
+      if (over.length) {
+        this.toastService.warning(
+          `Llegaste al límite de stock de ${over.join(', ')}. Ajustá las cantidades para registrar la venta.`
+        );
+        return;
+      }
     }
 
     this.isSubmitting.set(true);

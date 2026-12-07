@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { waIdentity, waDestination } from "../_shared/whatsapp-identity.ts";
 import { uploadToS3 } from "../_shared/s3.ts";
 // =============================================================================
 // wa-webhook — WhatsApp Cloud API inbound webhook
@@ -87,15 +88,16 @@ function digits(s) {
 const SUPPORT_TENANT_ID = 6;
 const NOTIFY_AUTO_REPLY = "¡Hola! 👋🏻 Este número es solo para *avisos automáticos* de CatalogoHoy.\n\n" + "Para hablar con soporte, escríbenos por aquí:\n" + "https://wa.me/message/XDLRVIGXVUCSB1\n\n" + "Guarda ese contacto y te atendemos enseguida ✅";
 async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
-  try {
     // 1) El mensaje entra al CRM de soporte por el pipeline normal (el token
     //    del número de avisos sirve para descargar media entrante).
     await processCustomerMessages({
       tenantId: SUPPORT_TENANT_ID,
       token: notifyToken
     }, value);
+  try {
     const first = (value.messages ?? [])[0];
-    const from = first?.from ?? "";
+    const peer = waIdentity(first ?? {}, value.contacts);
+    const from = peer.phone ?? peer.id;
     if (!from) return;
     // 2) Auto-respuesta con dedupe de 24h por teléfono.
     const { data: dedupe } = await admin.from("wa_notify_autoreplies").select("last_replied_at").eq("customer_phone", from).maybeSingle();
@@ -110,7 +112,7 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
         },
         body: JSON.stringify({
           messaging_product: "whatsapp",
-          to: from,
+          ...waDestination(from),
           type: "text",
           text: {
             body: NOTIFY_AUTO_REPLY
@@ -133,7 +135,7 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
       }
     }
     // 3) Nota interna en el chat de soporte para dar contexto al equipo.
-    const chat = await findOrCreateChat(SUPPORT_TENANT_ID, from, null);
+    const chat = await findOrCreateChat(SUPPORT_TENANT_ID, peer);
     if (chat) {
       await admin.from("chat_messages").insert({
         chat_id: chat.id,
@@ -183,7 +185,7 @@ async function sendNotifyText(token, pnid, to, body) {
 async function handleCreditReminderReply(value, token, pnid) {
   try {
     const first = (value.messages ?? [])[0];
-    const from = digits(first?.from ?? "");
+    const from = waIdentity(first ?? {}, value.contacts).phone;
     if (!from || !token) return false;
     const payload = String(first?.button?.payload ?? "");
     let tenantId = payload.startsWith(STOP_CR_PREFIX) ? Number(payload.slice(STOP_CR_PREFIX.length)) : null;
@@ -228,7 +230,7 @@ async function routeToStoreBot(value) {
   try {
     const messages = value.messages ?? [];
     const first = messages[0];
-    const phone = digits(first?.from ?? "");
+    const phone = waIdentity(first ?? {}, value.contacts).phone;
     if (!phone) return false;
     const text = String(first?.text?.body ?? "");
     const isLinkCode = /vincular\s*\d{6}/i.test(text);
@@ -431,7 +433,7 @@ const PLAN_PRICES_USD = {
  *  por el botón "Pagar o renovar". Devuelve el wamid o null. */ async function sendPaymentMethodButtons(token, pnid, from, chatId, bodyText) {
   const wamid = await sendSupportBotPayload(token, pnid, {
     messaging_product: "whatsapp",
-    to: from,
+    ...waDestination(from),
     type: "interactive",
     interactive: {
       type: "button",
@@ -456,9 +458,10 @@ const PLAN_PRICES_USD = {
   try {
     if (!account.token) return;
     const first = (value.messages ?? [])[0];
-    const from = first?.from ?? "";
+    const peer = waIdentity(first ?? {}, value.contacts);
+    const from = peer.phone ?? peer.id;
     if (!from) return;
-    const chat = await findOrCreateChat(account.tenantId, from, null);
+    const chat = await findOrCreateChat(account.tenantId, peer);
     if (!chat) return;
     // 1a) ¿Eligió un método de pago (flujo VE "adquirir plan")? → datos + monto.
     const btnId = first.interactive?.button_reply?.id ?? "";
@@ -468,7 +471,7 @@ const PLAN_PRICES_USD = {
       const details = vePaymentDetails(btnId, intent, rate);
       const wamid = await sendSupportBotPayload(account.token, pnid, {
         messaging_product: "whatsapp",
-        to: from,
+        ...waDestination(from),
         type: "text",
         text: {
           body: details
@@ -496,7 +499,7 @@ const PLAN_PRICES_USD = {
         const pagos = SUPPORT_MENU_OPTIONS.find((o)=>o.id === "bot_pagos");
         const wamid = await sendSupportBotPayload(account.token, pnid, {
           messaging_product: "whatsapp",
-          to: from,
+          ...waDestination(from),
           type: "text",
           text: {
             body: pagos.reply
@@ -518,7 +521,7 @@ const PLAN_PRICES_USD = {
     if (option) {
       const wamid = await sendSupportBotPayload(account.token, pnid, {
         messaging_product: "whatsapp",
-        to: from,
+        ...waDestination(from),
         type: "text",
         text: {
           body: option.reply
@@ -587,7 +590,7 @@ const PLAN_PRICES_USD = {
     }
     const wamid = await sendSupportBotPayload(account.token, pnid, {
       messaging_product: "whatsapp",
-      to: from,
+      ...waDestination(from),
       type: "interactive",
       interactive: {
         type: "button",
@@ -623,7 +626,8 @@ const PLAN_PRICES_USD = {
 }
 /** Resolve the tenant + access token for the WhatsApp phone_number_id hit. The
  *  token is needed to download inbound media from Meta. */ async function accountForPhoneNumberId(phoneNumberId) {
-  const { data } = await admin.from("whatsapp_accounts").select("tenant_id, access_token").eq("phone_number_id", phoneNumberId).eq("status", "active").maybeSingle();
+  const { data, error } = await admin.from("whatsapp_accounts").select("tenant_id, access_token").eq("phone_number_id", phoneNumberId).eq("status", "active").maybeSingle();
+  if (error) throw new Error("wa account lookup: " + error.code);
   if (!data) return null;
   return {
     tenantId: data.tenant_id,
@@ -656,25 +660,14 @@ const PLAN_PRICES_USD = {
     return null;
   }
 }
-/** Find-or-create the conversation for (tenant, customer phone). Returns whether
- *  the matched chat already had a name (so we don't clobber a registered alias). */ async function findOrCreateChat(tenantId, phone, name) {
-  const { data: existing } = await admin.from("chats").select("id, customer_phone, customer_name").eq("tenant_id", tenantId);
-  const match = (existing ?? []).find((c)=>digits(c.customer_phone ?? "") === digits(phone));
-  if (match) {
-    return {
-      id: match.id,
-      hasName: !!String(match.customer_name ?? "").trim()
-    };
-  }
-  const { data: created } = await admin.from("chats").insert({
-    tenant_id: tenantId,
-    customer_phone: phone,
-    customer_name: name
-  }).select("id").single();
-  return created ? {
-    id: created.id,
-    hasName: !!name
-  } : null;
+function identityParams(tenantId, peer) {
+  return { p_tenant: tenantId, p_phone: peer.phone, p_uid: peer.id, p_name: peer.name, p_username: peer.username };
+}
+
+async function findOrCreateChat(tenantId, peer) {
+  const { data, error } = await admin.rpc("wa_resolve_chat", identityParams(tenantId, peer));
+  if (error) throw new Error("wa_resolve_chat: " + error.code);
+  return { id: data };
 }
 /** ¿Ya ingresamos este wamid? Dedupe para echoes/history (Meta reintenta y el
  *  historial puede solapar con mensajes ya recibidos en vivo). */ async function messageExists(waMessageId) {
@@ -699,8 +692,8 @@ const PLAN_PRICES_USD = {
  *  el CRM muestre la conversación completa. */ async function processEchoes(account, value) {
   const echoes = value.message_echoes ?? [];
   for (const m of echoes){
-    const to = m.to ?? "";
-    if (!to) continue;
+    const peer = waIdentity(m, value.contacts, true);
+    if (!peer.phone && !peer.id) continue;
     const waMessageId = m.id ?? null;
     if (waMessageId && await messageExists(waMessageId)) continue;
     let text = describeMessage(m);
@@ -719,7 +712,7 @@ const PLAN_PRICES_USD = {
       }
     }
     if (!text && !mediaUrl) continue;
-    const chat = await findOrCreateChat(account.tenantId, to, null);
+    const chat = await findOrCreateChat(account.tenantId, peer);
     if (!chat) continue;
     await admin.from("chat_messages").insert({
       chat_id: chat.id,
@@ -745,9 +738,9 @@ const PLAN_PRICES_USD = {
   for (const batch of batches){
     const threads = batch.threads ?? [];
     for (const t of threads){
-      const customerWaId = t.id ?? "";
-      if (!customerWaId) continue;
-      const chat = await findOrCreateChat(account.tenantId, customerWaId, null);
+      const peer = waIdentity({ from: t.context?.wa_id ?? t.id, from_user_id: t.context?.user_id }, [{ ...t.context, profile: { username: t.context?.username } }]);
+      if (!peer.phone && !peer.id) continue;
+      const chat = await findOrCreateChat(account.tenantId, peer);
       if (!chat) continue;
       let inserted = false;
       const msgs = t.messages ?? [];
@@ -756,7 +749,8 @@ const PLAN_PRICES_USD = {
         if (waMessageId && await messageExists(waMessageId)) continue;
         const text = describeMessage(m);
         if (!text) continue;
-        const isMine = digits(m.from ?? "") !== digits(customerWaId);
+        const sender = waIdentity(m);
+        const isMine = !(peer.id && sender.id === peer.id || peer.phone && sender.phone === peer.phone);
         const ts = m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : null;
         await admin.from("chat_messages").insert({
           chat_id: chat.id,
@@ -786,7 +780,7 @@ const PLAN_PRICES_USD = {
     const phone = contact?.phone_number ?? "";
     const name = (contact?.full_name ?? contact?.first_name ?? "").trim();
     if (!phone || !name) continue;
-    const { data: existing } = await admin.from("chats").select("id, customer_phone, customer_name").eq("tenant_id", account.tenantId);
+    const { data: existing } = await admin.from("chats").select("id, customer_phone, customer_name").eq("tenant_id", account.tenantId).eq("channel","whatsapp");
     const match = (existing ?? []).find((c)=>digits(c.customer_phone ?? "") === digits(phone));
     if (match && !String(match.customer_name ?? "").trim()) {
       await admin.from("chats").update({
@@ -799,10 +793,13 @@ const PLAN_PRICES_USD = {
   const tenantId = account.tenantId;
   const messages = value.messages ?? [];
   const contacts = value.contacts ?? [];
-  const profileName = contacts[0]?.profile?.name ?? null;
+
   for (const m of messages){
-    const from = m.from ?? "";
-    if (!from) continue;
+    const peer = waIdentity(m, contacts);
+    if (!peer.phone && !peer.id) {
+      console.warn("[wa-webhook] mensaje sin identificador de remitente");
+      continue;
+    }
     let text = describeMessage(m);
     let messageType = "text";
     let mediaUrl = null;
@@ -821,37 +818,11 @@ const PLAN_PRICES_USD = {
       }
     }
     if (!text && !mediaUrl) continue;
-    const chat = await findOrCreateChat(tenantId, from, profileName);
-    if (!chat) continue;
-    const chatId = chat.id;
-    // Respuesta citada: el cliente respondió a un mensaje → mapeamos el wamid
-    // citado (m.context.id) al mensaje local correspondiente.
-    const waMessageId = m.id ?? null;
-    const ctxId = m.context?.id;
-    let replyToMessageId = null;
-    if (ctxId) {
-      const { data: quoted } = await admin.from("chat_messages").select("id").eq("wa_message_id", ctxId).maybeSingle();
-      replyToMessageId = quoted?.id ?? null;
-    }
-    await admin.from("chat_messages").insert({
-      chat_id: chatId,
-      content: text,
-      is_mine: false,
-      message_type: messageType,
-      media_url: mediaUrl,
-      wa_message_id: waMessageId,
-      reply_to_message_id: replyToMessageId
+    const { error } = await admin.rpc("wa_store_inbound", {
+      ...identityParams(tenantId, peer), p_wamid: m.id ?? null, p_quote: m.context?.id ?? null,
+      p_content: text, p_type: messageType, p_media: mediaUrl
     });
-    const chatUpdate = {
-      last_message: text,
-      last_message_at: new Date().toISOString(),
-      last_message_is_mine: false
-    };
-    // Sólo usar el nombre de perfil de WhatsApp si el contacto NO tiene un
-    // nombre registrado (respeta el alias del módulo de clientes / órdenes).
-    if (profileName && !chat.hasName) chatUpdate.customer_name = profileName;
-    await admin.from("chats").update(chatUpdate).eq("id", chatId);
-  // unread_count increment is handled by a trigger in prod; kept simple here.
+    if (error) throw new Error("wa_store_inbound: " + error.code);
   }
 }
 /** Acuses de entrega de mensajes ENVIADOS (value.statuses, llega junto al
@@ -1015,7 +986,7 @@ Deno.serve(async (req)=>{
       status: 403
     });
   }
-  // 2) Incoming messages (POST). Always 200 quickly so Meta doesn't retry.
+  // 2) Incoming messages (POST). Acknowledge only after successful ingestion.
   if (req.method === "POST") {
     const raw = await req.text();
     const valid = await isValidSignature(raw, req.headers.get("x-hub-signature-256"));
@@ -1029,6 +1000,7 @@ Deno.serve(async (req)=>{
       await handleIncoming(JSON.parse(raw));
     } catch (err) {
       console.error("[wa-webhook] error", err);
+      return new Response("Temporary ingestion failure", { status: 503 });
     }
     return new Response("EVENT_RECEIVED", {
       status: 200

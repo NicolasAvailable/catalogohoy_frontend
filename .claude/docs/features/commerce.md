@@ -100,6 +100,12 @@
   mientras se editaba); los productos que fallan quedan marcados con su motivo y conservan el
   cambio. Dibuja solo las filas visibles (catálogos de 1000+ productos). Test:
   `scripts/cuba/bulk-edit.e2e.js`.
+- **Reponer desoculta (CAT-217, migración `20261202150100_product_restock_unhide.sql`)**: trigger
+  `trg_products_unhide_on_restock` — si el stock total (producto + tallas + variantes) pasa de 0 a
+  >0, se quitan `is_hidden` e `is_sold_out`, salvo que ese mismo UPDATE los cambie a propósito.
+- **Búsqueda (CAT-218)**: `@shared/domain` `search.ts` — palabra por palabra, plurales
+  ("cauchos"→"caucho") y m/n antes de consonante ("tinsun" = TIMSUN/TIMSUM). `ui-select` con
+  `[filter]` usa el modo `words` (todos los campos de `filterBy` juntos) y el POS `matchesSearch`.
 - **Reglas**: `isHidden` → fuera del catálogo público pero visible en admin. Variantes y tallas
   son conceptos distintos (una variante puede tener tallas). Duplicar **no** clona imágenes
   (referencia las mismas URLs). `position` = orden en el catálogo.
@@ -140,6 +146,21 @@
   **Pendiente NO aparta stock** (solo `completed`/`credit` descuentan). Clientes como
   Motofox a veces creen que sí: revisar el historial en edge_logs antes de "arreglar".
   `updateOrderStatus` usa el status REAL de la BD (no el que trae la pantalla) para decidir.
+  **Ledger en la base (CAT-216, 2026-12-02, migración `20261202150000_order_stock_ledger.sql`)**:
+  `orders.stock_applied` = ítems que la orden tiene descontados (`[]` = nada; NULL = orden
+  previa, se infiere de status). El trigger `trg_orders_zz_sync_stock` (BEFORE INSERT/UPDATE OF
+  status, products + BEFORE DELETE) mueve SOLO la diferencia con la fila bloqueada → repetir un
+  cambio, doble clic o dos pestañas no descuentan dos veces. Solo mueve stock si el request trae
+  el header `x-stock-sync: db` (OrderService lo manda con `.setHeader`); sin header (bundles
+  viejos, bot/MCP `catalog-tools`/`wa-store-bot` que aún mueven stock a mano, SQL) solo anota.
+  Al migrar las edge functions: quitar su `moveStock` y mandar el header. Motofox: su estado
+  propio "Despachado" tiene base `cancelled` (repone stock y no cuenta como venta) — causa del
+  "descuento doble" que reportó Saúl el 2 dic.
+- **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
+  bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
+- **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de
+  cualquier producto vendido en el periodo → unidades, ventas, clientes, tabla por cliente e
+  historial por orden (mismo periodo y estados que la ganancia). Click en el top 10 lo abre.
 
 - **Estados propios por tienda** (2026-10-29, migración `20261029_order_stages.sql`): tabla
   `order_stages` (label, color hex, `base_status`, position) + `orders.stage_id`. Cada estado
@@ -178,6 +199,19 @@
 - **Model**: name, description, isVisible (controla el pill en el catálogo público), position
   (orden ASC), `isViewAll` (la fila sembrada "Ver todos" — no editable/borrable).
 - **Gotcha**: borrar una categoría no desasigna automáticamente de los productos.
+- **Orden de productos dentro de una categoría** (CAT-209, 2026-12-01): en Productos, al filtrar por
+  una categoría el drag-and-drop reordena SOLO esa categoría (`product_categories.category_position`,
+  RPC `reorder_category_products`); sin filtro reordena el catálogo completo (`products.position`).
+  El storefront, con esa categoría elegida y orden manual, respeta ese orden; los productos nunca
+  ordenados en la categoría van al final por el orden global. Con búsqueda o A-Z no se arrastra.
+- **Listado admin**: buscador por nombre en el servidor (`getAll(page, size, search)` → `ilike` con
+  comodines escapados; debounce 300ms). Con búsqueda activa se desactiva el drag-and-drop (el
+  subconjunto renumeraría posiciones). `CategoryStore.categoryList$(page, size)` con página explícita
+  usa búsqueda vacía, así los selectores de otras vistas no heredan el filtro del listado.
+- **Catálogo público** (`category-filter`, p-tabs scrollable): `scroll-snap` en el viewport para que las
+  flechas no dejen el nombre de una categoría cortado (CAT-205). `updateEndSpacer()` agrega margen al
+  final para que el tope del scroll también arranque en una pestaña entera, y una máscara (`:has()`)
+  oculta lo que queda bajo las flechas (en el tema de la tienda son transparentes).
 
 ## client (`@catalogohoy/client`)
 
@@ -237,3 +271,7 @@
 - ⚠️ Gotcha: todo ícono nuevo debe registrarse en
   `libs/catalogohoy/core/src/providers/icons/providers/lucide.provide.ts` (import + lista); un
   ícono sin registrar rompe el render del componente a mitad de change detection.
+
+Cuando falla la publicación del catálogo en Meta, el canal muestra el detalle devuelto por el servicio hasta el siguiente intento y vuelve a consultar la conexión guardada.
+
+Al agregar la primera variante desde el editor se desactiva «Vender también el producto original». El catálogo calcula el precio «Desde» entre variantes visibles disponibles. Los productos existentes con variantes conservan la opción original hasta que el comercio la desactive.

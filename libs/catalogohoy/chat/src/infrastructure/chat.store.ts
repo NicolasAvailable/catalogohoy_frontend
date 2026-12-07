@@ -75,7 +75,8 @@ export const ChatStore = signalStore(
       const q = store.searchQuery().toLowerCase().trim();
       if (!q) return store.chats();
       return store.chats().filter((c) =>
-        c.customerName.toLowerCase().includes(q)
+        c.customerName.toLowerCase().includes(q) ||
+        (!!c.customerUsername && ("@" + c.customerUsername.toLowerCase()).includes(q))
       );
     }),
     selectedChat: computed(() => {
@@ -717,10 +718,14 @@ export const ChatStore = signalStore(
               ? {
                   ...c,
                   customerName: incoming.customerName,
+                  customerUsername: incoming.customerUsername,
+                  customerPhone: incoming.customerPhone,
+                  externalUserId: incoming.externalUserId,
                   pipelineStatus: incoming.pipelineStatus,
                   assignedToUserId: incoming.assignedToUserId,
                   muted: incoming.muted,
                   tags: incoming.tags,
+                  agentEnabled: incoming.agentEnabled,
                 }
               : c
           ),
@@ -805,6 +810,19 @@ export const ChatStore = signalStore(
             .map((c) => (c.id === chatId ? { ...c, pipelineStatus: status } : c)),
         });
         await chatService.updateStatus(chatId, status);
+      },
+
+      /** Interruptor "Agente" de la conversación (optimista). */
+      async setAgentEnabled(chatId: number, enabled: boolean) {
+        patchState(store, {
+          chats: store.chats().map((c) => (c.id === chatId ? { ...c, agentEnabled: enabled } : c)),
+        });
+        const result = await chatService.setAgentEnabled(chatId, enabled);
+        if (result.isLeft()) {
+          patchState(store, {
+            chats: store.chats().map((c) => (c.id === chatId ? { ...c, agentEnabled: !enabled } : c)),
+          });
+        }
       },
 
       async assignChat(chatId: number, userId: number | null) {

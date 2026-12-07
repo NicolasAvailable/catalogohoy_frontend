@@ -33,10 +33,10 @@ import { TenantStore } from '@catalogohoy/tenant';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { TooltipModule } from 'primeng/tooltip';
-import { Exception } from '@shared/domain';
+import { Exception, matchesSearch } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
 import { IconComponent, InputPhoneComponent, allowAutofocus } from '@ui';
-import { PosCartStore } from '../../pos-cart.store';
+import { PosCartLine, PosCartStore, linesOverStock } from '../../pos-cart.store';
 import {
   fillRemainingAmount,
   isSplitBalanced,
@@ -403,7 +403,8 @@ export default class PosVenta implements OnInit {
       stock: this.stockNum(p),
       sizes: [],
     };
-    return [base, ...p.variants.filter((v) => !v.isHidden)];
+    const visible = p.variants.filter(v => !v.isHidden);
+    return p.sellBase === false ? visible : [base, ...visible];
   });
 
   ngOnInit(): void {
@@ -486,19 +487,18 @@ export default class PosVenta implements OnInit {
   };
 
   // ── Búsqueda / matching ──────────────────────────────────────────────────
+  // Palabra por palabra y en cualquier orden, como el buscador de Productos
+  // (CAT-218): "cauchos tinsun" encuentra "CAUCHO 90/90-18 TIMSUN".
   private matchesQuery(p: Product, q: string): boolean {
-    if (p.name?.toLowerCase().includes(q)) return true;
-    if (p.description?.toLowerCase().includes(q)) return true;
-    if (p.sku?.toLowerCase().includes(q)) return true;
-    if (p.sizes?.some((s) => s.sku?.toLowerCase().includes(q))) return true;
-    if (p.variants?.some((v) => v.sku?.toLowerCase().includes(q))) return true;
-    if (
-      p.variants?.some((v) =>
-        v.sizes?.some((s) => s.sku?.toLowerCase().includes(q))
-      )
-    )
-      return true;
-    return false;
+    const skus = [
+      p.sku,
+      ...(p.sizes ?? []).map((s) => s.sku),
+      ...(p.variants ?? []).flatMap((v) => [
+        v.sku,
+        ...(v.sizes ?? []).map((s) => s.sku),
+      ]),
+    ];
+    return matchesSearch([p.name, p.description, ...skus].filter(Boolean).join(' '), q);
   }
 
   // ── Precio / stock ─────────────────────────────────────────────────────────
@@ -537,9 +537,28 @@ export default class PosVenta implements OnInit {
     this.addSimple(p);
   }
 
+  /** Toast tras agregar al carrito. Si el stock limitado no alcanzó para sumar
+   *  la unidad, avisa en vez de confirmar (CAT-164). */
+  private notifyAdded(added: boolean, label: string): void {
+    if (added) {
+      this.toast.success(`${label} agregado`);
+      return;
+    }
+    this.toast.warning(
+      `Llegaste al límite de stock de ${label}: no hay más unidades disponibles.`
+    );
+  }
+
+  /** +1 desde el carrito; con stock limitado no pasa de lo disponible. */
+  incrementLine(l: PosCartLine): void {
+    if (!this.cart.increment(l.key)) {
+      this.notifyAdded(false, l.variantName ? `${l.name} · ${l.variantName}` : l.name);
+    }
+  }
+
   addSimple(p: Product): void {
     const price = this.unitPrice(p);
-    this.cart.addLine({
+    const added = this.cart.addLine({
       productId: p.id,
       name: p.name,
       price,
@@ -551,7 +570,7 @@ export default class PosVenta implements OnInit {
           ? p.wholesaleTiers[0].title
           : null,
     });
-    this.toast.success(`${p.name} agregado`);
+    this.notifyAdded(added, `${p.name}`);
   }
 
   addVariant(p: Product, v: ProductVariant): void {
@@ -574,7 +593,7 @@ export default class PosVenta implements OnInit {
       return;
     }
     const price = v.price > 0 ? v.price : this.unitPrice(p);
-    this.cart.addLine({
+    const added = this.cart.addLine({
       productId: p.id,
       name: p.name,
       price,
@@ -585,11 +604,11 @@ export default class PosVenta implements OnInit {
       available: v.stock,
     });
     this.optionsProduct.set(null);
-    this.toast.success(`${p.name} · ${v.name} agregado`);
+    this.notifyAdded(added, `${p.name} · ${v.name}`);
   }
 
   addVariantSize(p: Product, v: ProductVariant, s: ProductSize): void {
-    this.cart.addLine({
+    const added = this.cart.addLine({
       productId: p.id,
       name: p.name,
       price: v.price > 0 ? v.price : this.unitPrice(p),
@@ -601,11 +620,11 @@ export default class PosVenta implements OnInit {
       available: s.stock,
     });
     this.closeOptions();
-    this.toast.success(`${p.name} · ${v.name} · ${s.name} agregado`);
+    this.notifyAdded(added, `${p.name} · ${v.name} · ${s.name}`);
   }
 
   addSize(p: Product, s: ProductSize): void {
-    this.cart.addLine({
+    const added = this.cart.addLine({
       productId: p.id,
       name: p.name,
       price: this.unitPrice(p),
@@ -615,7 +634,7 @@ export default class PosVenta implements OnInit {
       available: s.stock,
     });
     this.closeOptions();
-    this.toast.success(`${p.name} · ${s.name} agregado`);
+    this.notifyAdded(added, `${p.name} · ${s.name}`);
   }
 
   // ── Adicionales ─────────────────────────────────────────────────────────
@@ -653,7 +672,7 @@ export default class PosVenta implements OnInit {
     const chosen: OrderItemAddon[] = (p.addons ?? [])
       .filter((a) => (sel[a.id] ?? 0) > 0)
       .map((a) => ({ id: a.id, name: a.name, price: a.price, quantity: sel[a.id] }));
-    this.cart.addLine({
+    const added = this.cart.addLine({
       productId: p.id,
       name: p.name,
       price: this.addonsRunningTotal(p),
@@ -663,7 +682,7 @@ export default class PosVenta implements OnInit {
       addons: chosen.length ? chosen : null,
     });
     this.optionsProduct.set(null);
-    this.toast.success(`${p.name} agregado`);
+    this.notifyAdded(added, `${p.name}`);
   }
 
   closeOptions(): void {
@@ -991,6 +1010,19 @@ export default class PosVenta implements OnInit {
     if (this.cart.isEmpty() || this.isCharging()) return;
     // Pago dividido: no cobrar hasta que los montos cuadren con el total.
     if (this.splitMode() && !this.splitBalanced()) return;
+
+    // Revalida contra el stock limitado antes de crear la orden: una venta en
+    // tienda nace completada y descuenta stock en el acto (CAT-164).
+    const over = linesOverStock(this.cart.lines());
+    if (over.length) {
+      const names = over
+        .map((l) => (l.variantName ? `${l.name} · ${l.variantName}` : l.name))
+        .join(', ');
+      this.toast.warning(
+        `Llegaste al límite de stock de ${names}. Ajustá las cantidades para cobrar.`
+      );
+      return;
+    }
 
     // VE (doble moneda): no persistir una venta con total_bs=0 porque la tasa
     // del día todavía no cargó (loadRates hace un round-trip al abrir /pos).

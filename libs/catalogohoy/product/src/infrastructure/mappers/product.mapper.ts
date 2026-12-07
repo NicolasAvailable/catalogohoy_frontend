@@ -24,6 +24,7 @@ export class ProductMapper {
       isHidden: entity.is_hidden ?? false,
       isSized: entity.is_sized ?? false,
       sizes: entity.sizes ?? [],
+      sellBase: entity.sell_base ?? true,
       isVariant: entity.is_variant ?? false,
       variants: (entity.variants ?? []).map((v) => ({
         ...v,

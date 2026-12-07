@@ -343,6 +343,34 @@ export class PlanCheckout implements OnInit {
     return hasStripe && !!current && !current.isFree && current.id === this.planId();
   });
 
+  /** Fin de la prueba gratis en curso (prueba de 7 días o free trial manual).
+   *  Null si el catálogo no está en prueba. */
+  public readonly trialEndsAt = computed(() => {
+    if (!this.planStore.isManualTrial()) return null;
+    const iso = this.planStore.tenantPlanUsage()?.manualTrialEndsAt;
+    return iso ? new Date(iso) : null;
+  });
+
+  /** Paga el MISMO plan que está probando: el plan pagado arranca cuando
+   *  termina la prueba (no pierde días). Con tarjeta, Stripe pide al menos 48 h
+   *  de margen para diferir el cobro (create-checkout-session aplica la misma
+   *  regla) y no aplica con catálogos o créditos extra; Pago Móvil lo extiende
+   *  el panel interno desde el fin de la prueba (mismo plan = renovación). */
+  public readonly paysAfterTrial = computed(() => {
+    const ends = this.trialEndsAt();
+    if (!ends || this.planStore.currentPlan()?.id !== this.planId()) return false;
+    if (this.paymentMethod() === 'mobile') return true;
+    return (
+      ends.getTime() - Date.now() >= 48 * 60 * 60 * 1000 &&
+      this.catalogAddonQuantity() === 0 &&
+      this.creditsQuantity() === 0
+    );
+  });
+
+  public readonly trialEndsLabel = computed(() =>
+    this.trialEndsAt()?.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) ?? ''
+  );
+
   /** Trial de 7 días: solo en la PRIMERA suscripción del tenant (aún en Gratis,
    *  sin suscripción de Stripe) y SOLO para el plan Avanzado — Básico y Pro se
    *  cobran de una (decisión 2026-10-16). El server (create-checkout-session)
@@ -771,7 +799,7 @@ export class PlanCheckout implements OnInit {
     // Pago móvil por WhatsApp = compra del plan para el píxel de CatalogoHoy
     // (navegador + Conversions API, mismo eventID). Sin await: window.open
     // tiene que salir en el mismo tick del clic o el navegador lo bloquea.
-    void this.metaPixel.trackPlatformConversion('Purchase', pixelData);
+    void this.metaPixel.trackPlatformConversion('Purchase', { ...pixelData, purchase_source: 'pago_movil_whatsapp' });
     window.open(url, '_blank');
   }
 

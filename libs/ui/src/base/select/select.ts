@@ -6,7 +6,9 @@ import {
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { FilterService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
+import { matchesSearch } from '@shared/domain';
 import { allowAutofocus } from '../focus';
 
 @_.Directive({ selector: '[selectSelectedItem]', standalone: true })
@@ -14,6 +16,14 @@ export class SelectSelectedItemDirective {}
 
 @_.Directive({ selector: '[selectItem]', standalone: true })
 export class SelectItemDirective {}
+
+/** Registra el modo de filtro "words" (una vez por FilterService). */
+function registerWordsFilter(filters: FilterService) {
+  if (filters.filters['words']) return;
+  filters.register('words', (value: unknown, filter: unknown) =>
+    matchesSearch(String(value ?? ''), String(filter ?? ''))
+  );
+}
 
 @_.Component({
   selector: 'ui-select',
@@ -36,7 +46,8 @@ export class SelectItemDirective {}
       [disabled]="disabled()"
       [filter]="filter()"
       [autofocusFilter]="autofocusFilter"
-      [filterBy]="filterBy()"
+      [filterFields]="filterFields()"
+      [filterMatchMode]="wordsMatchMode"
       [filterPlaceholder]="filterPlaceholder() | transloco"
       [variant]="variant()"
       [attr.mode]="mode()"
@@ -99,6 +110,10 @@ export class SelectItemDirective {}
 export class SelectComponent<T>
   implements ControlValueAccessor, _.AfterContentInit
 {
+  constructor() {
+    registerWordsFilter(_.inject(FilterService));
+  }
+
   protected readonly autofocusFilter = allowAutofocus();
   public readonly options = _.input<T[]>([]);
   public readonly placeholder = _.input('');
@@ -110,6 +125,25 @@ export class SelectComponent<T>
   /** Campos (separados por coma) sobre los que busca el filtro; si se omite,
    *  PrimeNG usa el optionLabel. Ej: "name,sku,description". */
   public readonly filterBy = _.input<string | undefined>(undefined);
+  /** El filtro busca palabra por palabra sobre todos los campos de
+   *  `filterBy` juntos (en cualquier orden, sin acentos, plurales, m/n):
+   *  "cauchos tinsun" encuentra "CAUCHO 90/90-18 TIMSUN" (CAT-218). PrimeNG
+   *  por defecto solo encuentra el texto escrito seguido. */
+  // Modo registrado en FilterService (ver registerWordsFilter); el tipo de
+  // PrimeNG solo conoce sus modos de fábrica.
+  protected readonly wordsMatchMode = 'words' as 'contains';
+  protected readonly filterFields = _.computed(() => {
+    const fields = (this.filterBy() ?? this.optionLabel() ?? '')
+      .split(',')
+      .map((f) => f.trim())
+      .filter(Boolean);
+    const text = (item: unknown): string => {
+      if (item === null || typeof item !== 'object') return String(item ?? '');
+      const rec = item as Record<string, unknown>;
+      return fields.map((f) => rec[f] ?? '').join(' ');
+    };
+    return [text];
+  });
   public readonly variant = _.input<'filled' | 'outlined'>('outlined');
   public readonly mode = _.input<'text' | 'normal'>('normal');
   public readonly size = _.input<'small' | 'large' | undefined>(undefined);

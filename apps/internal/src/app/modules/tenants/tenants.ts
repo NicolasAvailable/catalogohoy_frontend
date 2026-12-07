@@ -352,6 +352,10 @@ export class Tenants implements OnInit, OnDestroy {
   }
 
   protected async onAssign(payload: AssignPlanPayload): Promise<void> {
+    if (payload.trialDays) {
+      await this.store.assignTrial(payload.tenantId, payload.tier, payload.trialDays);
+      return;
+    }
     await this.store.assignPlan(
       payload.tenantId,
       payload.tier,

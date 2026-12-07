@@ -1,3 +1,4 @@
+import { waDestination } from "../_shared/whatsapp-identity.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -34,11 +35,6 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
     status,
     headers: { "Content-Type": "application/json", ...corsHeaders },
   });
-}
-
-// Meta espera el destino en E.164 sólo dígitos (sin '+', espacios ni guiones).
-function toE164Digits(raw: string): string {
-  return (raw ?? "").replace(/\D/g, "");
 }
 
 type Payload = {
@@ -84,7 +80,7 @@ Deno.serve(async (req) => {
   });
   const { data: chat, error: chatErr } = await userClient
     .from("chats")
-    .select("id, tenant_id, customer_phone")
+    .select("id, tenant_id, channel, customer_phone, external_user_id")
     .eq("id", chatId)
     .maybeSingle();
 
@@ -96,9 +92,9 @@ Deno.serve(async (req) => {
     return jsonResponse({ success: false, error: "Chat not found or forbidden" }, 403);
   }
 
-  const to = toE164Digits(chat.customer_phone ?? "");
-  if (to.length < 8) {
-    return jsonResponse({ success: false, error: "Invalid customer phone" }, 400);
+  const destination = chat.channel === "whatsapp" ? waDestination(chat.customer_phone, chat.external_user_id) : null;
+  if (!destination) {
+    return jsonResponse({ success: false, error: "El chat no tiene un destinatario de WhatsApp válido" }, 400);
   }
 
   // 2) Resolver la cuenta de WhatsApp DEL COMERCIANTE (su phone_number_id + su
@@ -144,7 +140,7 @@ Deno.serve(async (req) => {
   const metaPayload: Record<string, unknown> = {
     messaging_product: "whatsapp",
     recipient_type: "individual",
-    to,
+    ...destination,
     ...(contextWamid ? { context: { message_id: contextWamid } } : {}),
     ...(mediaUrl
       ? { type: mediaType, [mediaType]: { link: mediaUrl, ...(text ? { caption: text } : {}) } }

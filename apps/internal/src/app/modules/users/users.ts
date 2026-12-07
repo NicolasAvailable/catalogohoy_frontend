@@ -27,6 +27,7 @@ import { UsersStore } from './users.store';
           Todos los usuarios registrados en la plataforma. Los planes se
           asignan a los catálogos, no a los usuarios.
         </p>
+        <a routerLink="/registros-por-origen" class="text-sm font-semibold text-primary-500 underline self-start">Ver registros por origen</a>
       </header>
 
       <section class="flex items-center gap-3 shrink-0">

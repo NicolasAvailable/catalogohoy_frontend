@@ -5,7 +5,7 @@ import {
   ProductList,
   ProductListMapper,
   ProductMapper,
-  totalStockOf,
+  publicStockOf,
 } from '@catalogohoy/product';
 import { E, searchPatterns } from '@shared/domain';
 import {
@@ -34,6 +34,11 @@ import {
   PublicOrderAdjustment,
   PublicSeller,
 } from '../domain';
+
+/** "Ocultar agotados" en el servidor: stock sin control, con unidades, o
+ *  producto con variantes que no vende la base. */
+const HIDE_SOLD_OUT_FILTER =
+  'stock.is.null,stock.gt.0,and(is_variant.eq.true,sell_base.eq.false)';
 
 @Injectable({
   providedIn: 'root',
@@ -376,6 +381,25 @@ export class EcommerceService implements BaseEcommerceService {
       resolvedTenantId = tenant.id;
     }
 
+    // Orden propio de la categoría (CAT-209): con una categoría elegida y el
+    // orden manual (sin `orderBy`), los productos salen en el orden que el
+    // dueño definió arrastrando DENTRO de esa categoría
+    // (`product_categories.category_position`). Los que nunca se ordenaron ahí
+    // (NULL) van al final, en el orden global. PostgREST no deja ordenar
+    // `products` por una columna de una relación a-muchos, así que la consulta
+    // parte de `product_categories` (a-uno con `products`) y se aplana abajo.
+    if (categoryId && !orderBy) {
+      return this.getProductsByCategoryOrder(
+        String(resolvedTenantId),
+        categoryId,
+        search,
+        page,
+        pageSize,
+        cap,
+        hideSoldOut
+      );
+    }
+
     let selectQuery = `
       *,
       product_categories (
@@ -402,8 +426,8 @@ export class EcommerceService implements BaseEcommerceService {
     if (hideSoldOut) {
       // Filtro en el servidor para que el conteo y el "cargar más" cuadren.
       // Productos con tallas guardan el stock por talla (`stock` NULL): esos
-      // se filtran abajo, ya mapeados, con `totalStockOf`.
-      query = query.eq('is_sold_out', false).or('stock.is.null,stock.gt.0');
+      // se filtran abajo, ya mapeados, con `publicStockOf`.
+      query = query.eq('is_sold_out', false).or(HIDE_SOLD_OUT_FILTER);
     }
 
     if (search && search.trim().length > 0) {
@@ -439,25 +463,15 @@ export class EcommerceService implements BaseEcommerceService {
     // veces y otro ninguna.
     query = query.order('id', { ascending: true });
 
-    const hasCap = cap !== undefined && cap > 0;
-    const from = (page - 1) * pageSize;
-    let to = from + pageSize - 1;
-
-    // Page fully past the cap → nothing to serve. Report the capped total so the
-    // catalog's "load more" stops cleanly at the limit.
-    if (hasCap && from >= cap!) {
+    const range = this.pageRange(page, pageSize, cap);
+    if (!range) {
       return E.right({
         productList: ProductListMapper.toDomain([]),
         totalCount: cap!,
       });
     }
-    if (hasCap) {
-      to = Math.min(to, cap! - 1);
-    }
 
-    query = query.range(from, to);
-
-    const { data, error, count } = await query;
+    const { data, error, count } = await query.range(range.from, range.to);
 
     if (error) {
       return E.left(error);
@@ -469,25 +483,131 @@ export class EcommerceService implements BaseEcommerceService {
         item.product_categories?.map((pc: any) => pc.categories) ?? [],
     }));
 
-    const totalCount = hasCap
-      ? Math.min(count ?? 0, cap!)
-      : count ?? 0;
+    return E.right(
+      this.toPage(entities, count, range.from, cap, hideSoldOut)
+    );
+  }
+
+  /** Página del catálogo filtrado por una categoría, en el orden propio de
+   *  esa categoría (ver `getProducts`). Mismos filtros que la consulta normal
+   *  (oculto, agotados, búsqueda, tope del plan gratis), aplicados sobre el
+   *  producto embebido con `!inner` para que también filtren las filas. */
+  private async getProductsByCategoryOrder(
+    tenantId: string,
+    categoryId: string,
+    search: string | undefined,
+    page: number,
+    pageSize: number,
+    cap: number | undefined,
+    hideSoldOut: boolean
+  ): Promise<E.Either<Error, PaginatedProductList>> {
+    let query = this.client
+      .from('product_categories')
+      .select(
+        `
+        product_id,
+        products!inner (
+          *,
+          product_categories (
+            categories (*)
+          )
+        )
+      `,
+        { count: 'exact' }
+      )
+      .eq('category_id', categoryId)
+      .eq('products.tenant_id', tenantId)
+      .eq('products.is_hidden', false);
+
+    if (hideSoldOut) {
+      query = query
+        .eq('products.is_sold_out', false)
+        .or(HIDE_SOLD_OUT_FILTER, { referencedTable: 'products' });
+    }
+
+    if (search && search.trim().length > 0) {
+      for (const pattern of searchPatterns(search)) {
+        query = query.filter('products.search_blob', 'imatch', pattern);
+      }
+    }
+
+    query = query
+      .order('category_position', { ascending: true, nullsFirst: false })
+      // `products(position)`: orden global como desempate para los que aún
+      // no tienen posición en la categoría (relación a-uno, PostgREST ≥ 11).
+      .order('products(position)', { ascending: true })
+      .order('product_id', { ascending: true });
+
+    const range = this.pageRange(page, pageSize, cap);
+    if (!range) {
+      return E.right({
+        productList: ProductListMapper.toDomain([]),
+        totalCount: cap!,
+      });
+    }
+
+    const { data, error, count } = await query.range(range.from, range.to);
+
+    if (error) {
+      return E.left(error);
+    }
+
+    const entities = ((data as any[]) ?? [])
+      .map((row) => row.products)
+      .filter(Boolean)
+      .map((item: any) => ({
+        ...item,
+        product_categories:
+          item.product_categories?.map((pc: any) => pc.categories) ?? [],
+      }));
+
+    return E.right(
+      this.toPage(entities, count, range.from, cap, hideSoldOut)
+    );
+  }
+
+  /** Rango `from..to` de la página, recortado al tope del plan gratis. `null`
+   *  = la página cae entera después del tope (no hay nada que servir). */
+  private pageRange(
+    page: number,
+    pageSize: number,
+    cap: number | undefined
+  ): { from: number; to: number } | null {
+    const hasCap = cap !== undefined && cap > 0;
+    const from = (page - 1) * pageSize;
+    let to = from + pageSize - 1;
+    if (hasCap && from >= cap!) return null;
+    if (hasCap) to = Math.min(to, cap! - 1);
+    return { from, to };
+  }
+
+  /** Arma la página (conteo con tope + quita los de tallas en 0 cuando el
+   *  catálogo oculta agotados). */
+  private toPage(
+    entities: any[],
+    count: number | null,
+    from: number,
+    cap: number | undefined,
+    hideSoldOut: boolean
+  ): PaginatedProductList {
+    const hasCap = cap !== undefined && cap > 0;
+    const totalCount = hasCap ? Math.min(count ?? 0, cap!) : count ?? 0;
 
     const productList = ProductListMapper.toDomain(entities);
     if (!hideSoldOut) {
-      return E.right({ productList, totalCount });
+      return { productList, totalCount };
     }
 
     // Tallas/variantes con tallas: `stock` es NULL y las unidades viven por
     // talla, así que el filtro del servidor no los alcanza. Se quitan aquí los
     // que suman 0 (misma regla que la etiqueta "Agotado" de la tarjeta).
-    const visible = productList.products.filter((p) => totalStockOf(p) !== 0);
+    const visible = productList.products.filter((p) => publicStockOf(p) !== 0);
     const removed = productList.products.length - visible.length;
-    return E.right({
+    return {
       productList: removed ? ProductList.from(visible) : productList,
       totalCount: Math.max(0, totalCount - removed),
       hasMore: from + entities.length < totalCount,
-    });
+    };
   }
 
   // Cached across the catalog session — the free-plan limit is a global product

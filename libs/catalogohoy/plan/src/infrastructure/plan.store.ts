@@ -118,9 +118,28 @@ export const PlanStore = signalStore(
       const diff = new Date(expiresAt).getTime() - Date.now();
       return Math.ceil(diff / (1000 * 60 * 60 * 24));
     }),
+    /** Free trial manual en curso (dado desde el interno, sin tarjeta). */
+    isManualTrial: computed(() => {
+      const usage = store.tenantPlanUsage();
+      const isFree = store.isFreePlan() || (usage?.plan.isFree ?? false);
+      return !isFree && !!usage?.manualTrialEndsAt;
+    }),
+    /** La prueba manual terminó y el catálogo quedó en Gratis: mostramos el
+     *  aviso "elegí un plan" durante 30 días (o hasta que compre). */
+    manualTrialEnded: computed(() => {
+      const usage = store.tenantPlanUsage();
+      const isFree = store.isFreePlan() || (usage?.plan.isFree ?? false);
+      const endedAt = usage?.manualTrialEndedAt;
+      if (!isFree || !endedAt) return false;
+      const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+      return Date.now() - new Date(endedAt).getTime() < thirtyDaysMs;
+    }),
     showExpirationBanner: computed(() => {
       const expiresAt = store.planExpiresAt();
       if (!expiresAt || store.isFreePlan() || store.planExpired()) return false;
+      // Free trial manual: avisamos durante toda la prueba cuántos días le
+      // quedan (al vencer baja a Gratis, no hay renovación).
+      if (store.tenantPlanUsage()?.manualTrialEndsAt) return true;
       // Durante el free trial la sub tiene tarjeta y se cobra sola al terminar
       // (status 'trialing', que NO es 'active' → autoRenews false). No hay que
       // mostrarle "tu plan vence / renová": no es una renovación manual.
@@ -140,6 +159,8 @@ export const PlanStore = signalStore(
     inGracePeriod: computed(() => {
       const isFree =
         store.isFreePlan() || (store.tenantPlanUsage()?.plan.isFree ?? false);
+      // Las pruebas manuales no tienen gracia: el cron las baja a Gratis.
+      if (store.tenantPlanUsage()?.manualTrialEndsAt) return false;
       return store.planExpired() && !isFree && store.planExpiresAt() !== null;
     }),
     graceDaysLeft: computed(() => {

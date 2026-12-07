@@ -71,7 +71,7 @@ describe('EcommerceService.getProducts — hideSoldOut', () => {
     );
 
     expect(chain.eq).toHaveBeenCalledWith('is_sold_out', false);
-    expect(chain.or).toHaveBeenCalledWith('stock.is.null,stock.gt.0');
+    expect(chain.or).toHaveBeenCalledWith('stock.is.null,stock.gt.0,and(is_variant.eq.true,sell_base.eq.false)');
   });
 
   it('drops sized products whose sizes add up to 0 and keeps paging right', async () => {

@@ -26,7 +26,9 @@
           <span class="font-normal text-grey-400">{{ nick }}</span>
           }
         </p>
-        @if (chatStore.selectedChat()!.channel === 'instagram') {
+        @if (chatStore.selectedChat()!.channel === 'whatsapp' && chatStore.selectedChat()!.customerUsername) {
+          <span class="text-xs text-grey-600">&#64;{{ chatStore.selectedChat()!.customerUsername }}</span>
+        } @else if (chatStore.selectedChat()!.channel === 'instagram') {
           @if (chatStore.selectedChat()!.customerUsername; as igUser) {
           <a
             [href]="'https://instagram.com/' + igUser"
@@ -63,6 +65,24 @@
       >
         <ui-icon name="info" size="16" styleClass="text-grey-400" />
       </button>
+
+      <!-- Interruptor "Agente": si el agente IA responde en este chat. -->
+      @if (agentAvailable()) {
+      <label
+        data-testid="agent-switch"
+        class="flex items-center gap-2 px-2.5 h-8 rounded-lg border shrink-0 cursor-pointer select-none transition-colors"
+        [ngClass]="chatStore.selectedChat()!.agentEnabled ? 'border-primary-200 bg-primary-50' : 'border-grey-100 bg-white'"
+        [pTooltip]="(chatStore.selectedChat()!.agentEnabled ? 'El agente IA responde en este chat. Apágalo para responder solo tú.' : 'Respondes tú. Enciéndelo para que el agente IA responda.') | transloco"
+        tooltipPosition="bottom"
+      >
+        <ui-icon name="sparkles" size="14" [styleClass]="chatStore.selectedChat()!.agentEnabled ? 'text-primary-600' : 'text-grey-400'" />
+        <span class="hidden sm:inline text-xs font-semibold" [ngClass]="chatStore.selectedChat()!.agentEnabled ? 'text-primary-700' : 'text-grey-500'">{{ 'Agente' | transloco }}</span>
+        <ui-toggle
+          [ngModel]="chatStore.selectedChat()!.agentEnabled"
+          (ngModelChange)="chatStore.setAgentEnabled(chatStore.selectedChat()!.id, $event)"
+        />
+      </label>
+      }
 
       <button
         (click)="chatStore.toggleMute(chatStore.selectedChat()!.id)"
@@ -361,6 +381,15 @@
       </a>
     </div>
     } @else {
+    <!-- Estás escribiendo con el agente encendido: el agente espera. -->
+    @if (agentHolding()) {
+    <div data-testid="agent-hold-banner" class="px-4 py-2 bg-primary-50 border-t border-primary-100 shrink-0 flex items-center gap-2.5">
+      <ui-icon name="pause" size="15" styleClass="text-primary-600 shrink-0" />
+      <span class="text-xs sm:text-sm text-primary-800">
+        {{ 'Estás escribiendo: el agente pausó sus respuestas y espera la tuya.' | transloco }}
+      </span>
+    </div>
+    }
     <!-- Ventana de 24h cerrada: el texto libre no se entrega; se sugiere usar
          una plantilla (Meta la exige fuera de la ventana de servicio). -->
     @if (windowClosed() && composerMode() !== 'whisper') {
@@ -392,6 +421,48 @@
         <span class="inline-flex items-center gap-2 text-sm font-semibold text-primary-600">
           <ui-icon name="paperclip" size="18" /> {{ 'Soltá el archivo para adjuntarlo' | transloco }}
         </span>
+      </div>
+      }
+      @if (slashQuery() !== null) {
+      <!-- Menú "/" de respuestas rápidas (estilo WhatsApp Business) -->
+      <div
+        class="slash-menu-wrap absolute left-4 right-4 bottom-full mb-1 z-20 bg-white border border-grey-100 rounded-xl shadow-lg overflow-hidden"
+        (mousedown)="$event.preventDefault()"
+      >
+        <div class="flex items-center justify-between px-3 pt-2.5 pb-1.5">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-grey-700">
+            <ui-icon name="zap" size="12" styleClass="text-primary-500" />
+            {{ 'Respuestas rápidas' | transloco }}
+          </span>
+          <span class="hidden sm:inline text-[11px] text-grey-400">
+            {{ '↑↓ para moverte · Enter para insertar · Esc para cerrar' | transloco }}
+          </span>
+        </div>
+        <div #slashList class="max-h-60 overflow-y-auto p-1" role="listbox">
+          @for (qr of slashMatches(); track qr.id; let i = $index) {
+          <button
+            type="button"
+            role="option"
+            [attr.data-slash-index]="i"
+            [attr.aria-selected]="i === slashIndex()"
+            (click)="applySlashReply(qr)"
+            (mouseenter)="slashIndex.set(i)"
+            class="w-full text-left px-3 py-2 rounded-lg cursor-pointer"
+            [class.bg-primary-50]="i === slashIndex()"
+          >
+            <span class="block text-xs font-semibold text-primary-600">/{{ qr.shortcut }}</span>
+            <span class="block text-xs text-grey-500 truncate">{{ qr.content }}</span>
+          </button>
+          } @empty {
+          <p class="text-xs text-grey-400 px-3 py-3">
+            @if (chatStore.quickReplies().length) {
+              {{ 'Ninguna respuesta rápida coincide con "/{query}".' | transloco: { query: slashQuery() } }}
+            } @else {
+              {{ 'Crea atajos para responder en un clic (ej: /saludo).' | transloco }}
+            }
+          </p>
+          }
+        </div>
       </div>
       }
       <div class="flex items-center gap-5 mb-2 px-1">
@@ -449,6 +520,10 @@
           [ngModel]="messageInput()"
           (ngModelChange)="messageInput.set($event)"
           (keydown)="onKeydown($event)"
+          (input)="updateSlashMenu()"
+          (click)="updateSlashMenu()"
+          (keyup)="onComposerKeyup($event)"
+          (blur)="closeSlashMenu()"
           (paste)="onPasteComposer($event)"
           [disabled]="windowClosed() && composerMode() !== 'whisper'"
           [placeholder]="
@@ -680,6 +755,38 @@
       <span class="text-sm text-white/80 truncate">
         {{ chatStore.selectedChat()?.customerName || ('Cliente' | transloco) }}
       </span>
+      <div class="flex items-center gap-1">
+      <!-- Herramientas de edición (solo imágenes), como WhatsApp Business Web -->
+      @if (active.kind === 'image') {
+      <button
+        data-testid="media-edit-crop"
+        (click)="openEditor('crop')"
+        class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
+        [pTooltip]="'Recortar' | transloco"
+        tooltipPosition="bottom"
+      >
+        <ui-icon name="crop" size="18" />
+      </button>
+      <button
+        data-testid="media-edit-draw"
+        (click)="openEditor('draw')"
+        class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
+        [pTooltip]="'Dibujar' | transloco"
+        tooltipPosition="bottom"
+      >
+        <ui-icon name="pencil" size="18" />
+      </button>
+      <button
+        data-testid="media-edit-text"
+        (click)="openEditor('text')"
+        class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
+        [pTooltip]="'Texto' | transloco"
+        tooltipPosition="bottom"
+      >
+        <ui-icon name="type" size="18" />
+      </button>
+      <span class="w-px h-5 bg-white/20 mx-1"></span>
+      }
       <button
         (click)="downloadActive()"
         class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/10 cursor-pointer"
@@ -688,6 +795,7 @@
       >
         <ui-icon name="download" size="18" />
       </button>
+      </div>
     </div>
 
     <!-- Preview del adjunto activo (imagen o documento) -->
@@ -771,6 +879,18 @@
       </div>
     </div>
   </div>
+  }
+
+  <!-- Editor de la imagen activa (recortar, rotar, voltear, dibujar, texto).
+       Se abre sobre el original para que reeditar no pierda calidad. -->
+  @if (editorOpen() && activeItem(); as editing) {
+  <ui-image-editor
+    [file]="editing.original ?? editing.file"
+    [initialState]="editing.editState ?? null"
+    [initialTool]="editorTool()"
+    (done)="onEditorDone($event)"
+    (cancelled)="editorOpen.set(false)"
+  />
   }
 
   <!-- Picker: galería de la app (fotos de productos / subidas del tenant) para

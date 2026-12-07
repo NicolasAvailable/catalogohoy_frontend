@@ -127,6 +127,8 @@
             </h2>
             @if (isCurrent(card)) {
             <span class="badge-inline badge-inline--current">{{ 'Actual' | transloco }}</span>
+            } @else if (card.id === trialPlanId()) {
+            <span class="badge-inline badge-inline--trial" data-testid="plan-trial-badge">🎁 {{ 'En prueba gratis' | transloco }}</span>
             } @else if (card.id === 'pro') {
             <span class="badge-inline badge-inline--popular">{{ 'Más popular' | transloco }}</span>
             } @else if (card.id === 'avanzado') {

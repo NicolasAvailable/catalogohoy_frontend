@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { PosCartStore } from './pos-cart.store';
+import { PosCartStore, linesOverStock } from './pos-cart.store';
 
 /** Cubre el descuento global del POS: porcentaje, monto fijo y sus bordes
  *  (clamp, exclusión mutua, nunca dejar el total en negativo). */
@@ -94,5 +94,76 @@ describe('PosCartStore — talla dentro de variante', () => {
     const s = lines.find((l) => l.size === 'S');
     expect(s?.quantity).toBe(2);
     expect(s?.variantId).toBe('negro');
+  });
+});
+
+/** CAT-164: con stock limitado, el carrito no deja superar las unidades. */
+describe('PosCartStore — tope de stock', () => {
+  let store: InstanceType<typeof PosCartStore>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+    store = TestBed.inject(PosCartStore);
+    store.clear();
+  });
+
+  it('no deja sumar por encima del stock con +1', () => {
+    expect(store.addLine({ productId: 1, name: 'A', price: 10, available: 1 })).toBe(true);
+    expect(store.increment(store.lines()[0].key)).toBe(false);
+    expect(store.lines()[0].quantity).toBe(1);
+  });
+
+  it('agregar de nuevo el mismo producto agotado avisa y no suma', () => {
+    store.addLine({ productId: 1, name: 'A', price: 10, available: 1 });
+    expect(store.addLine({ productId: 1, name: 'A', price: 10, available: 1 })).toBe(false);
+    expect(store.count()).toBe(1);
+  });
+
+  it('setQuantity recorta al stock disponible', () => {
+    store.addLine({ productId: 1, name: 'A', price: 10, available: 3 });
+    expect(store.setQuantity(store.lines()[0].key, 5)).toBe(false);
+    expect(store.lines()[0].quantity).toBe(3);
+    expect(store.lines()[0].total).toBe(30);
+  });
+
+  it('líneas del mismo producto con distintos adicionales comparten el stock', () => {
+    store.addLine({ productId: 1, name: 'A', price: 10, available: 2 });
+    store.addLine({
+      productId: 1,
+      name: 'A',
+      price: 12,
+      available: 2,
+      addons: [{ id: 'x', name: 'Extra', price: 2, quantity: 1 }],
+    });
+    expect(store.count()).toBe(2);
+    expect(
+      store.addLine({
+        productId: 1,
+        name: 'A',
+        price: 12,
+        available: 2,
+        addons: [{ id: 'x', name: 'Extra', price: 2, quantity: 1 }],
+      })
+    ).toBe(false);
+    expect(store.count()).toBe(2);
+  });
+
+  it('stock 0 no deja agregar', () => {
+    expect(store.addLine({ productId: 1, name: 'A', price: 10, available: 0 })).toBe(false);
+    expect(store.isEmpty()).toBe(true);
+  });
+
+  it('sin stock limitado (null) suma libremente', () => {
+    store.addLine({ productId: 1, name: 'A', price: 10, available: null });
+    store.addLine({ productId: 1, name: 'A', price: 10, available: null });
+    expect(store.increment(store.lines()[0].key)).toBe(true);
+    expect(store.count()).toBe(3);
+  });
+
+  it('linesOverStock detecta un carrito que quedó por encima', () => {
+    store.addLine({ productId: 1, name: 'A', price: 10, available: 2, quantity: 2 });
+    expect(linesOverStock(store.lines())).toEqual([]);
+    const line = { ...store.lines()[0], available: 1 };
+    expect(linesOverStock([line]).length).toBe(1);
   });
 });

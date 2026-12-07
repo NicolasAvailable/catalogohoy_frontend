@@ -260,6 +260,7 @@ export class ProductService implements BaseProductService {
         is_hidden: input.isHidden ?? false,
         is_sized: input.isSized ?? false,
         sizes: input.isSized ? input.sizes.map(mapSize) : [],
+        ...(input.sellBase !== undefined && { sell_base: input.sellBase }),
         is_variant: input.isVariant ?? false,
         variants: input.isVariant
           ? input.variants.map((v) => ({
@@ -348,6 +349,7 @@ export class ProductService implements BaseProductService {
       is_hidden: input.isHidden ?? false,
       is_sized: input.isSized ?? false,
       sizes: input.isSized ? input.sizes.map(mapSize) : [],
+      ...(input.sellBase !== undefined && { sell_base: input.sellBase }),
       is_variant: input.isVariant ?? false,
       variants: input.isVariant
         ? input.variants.map((v) => ({
@@ -391,20 +393,9 @@ export class ProductService implements BaseProductService {
       return E.left(new Error(friendlyProductError(error)));
     }
 
-    const { error: deleteError } = await this.client
-      .from('product_categories')
-      .delete()
-      .eq('product_id', data[0].id);
-
-    if (deleteError) {
-      return E.left(new Error(deleteError.message));
-    }
-
-    for (const categoryId of input.categoryIds) {
-      await this.client.from('product_categories').insert({
-        product_id: data[0].id,
-        category_id: categoryId,
-      });
+    const syncError = await this.syncCategories(data[0].id, input.categoryIds);
+    if (syncError) {
+      return E.left(syncError);
     }
 
     // Log the diff (fire-and-forget)
@@ -626,15 +617,7 @@ export class ProductService implements BaseProductService {
     // Categorías: solo se reemplazan si el Excel trae alguna — una columna
     // vacía no debe quitar las categorías ya asignadas.
     if (input.categoryIds.length > 0) {
-      await this.client
-        .from('product_categories')
-        .delete()
-        .eq('product_id', id);
-      for (const categoryId of input.categoryIds) {
-        await this.client
-          .from('product_categories')
-          .insert({ product_id: id, category_id: categoryId });
-      }
+      await this.syncCategories(id, input.categoryIds);
     }
 
     this.activityLog.log({
@@ -680,6 +663,7 @@ export class ProductService implements BaseProductService {
     const out: Record<string, unknown> = {};
     if (hasVariants) {
       out['is_variant'] = true;
+      if (!data?.variants?.length) out['sell_base'] = false;
       out['variants'] = mergeExcelVariants(
         (input.variants ?? []),
         (data?.variants as ProductVariant[]) ?? [],
@@ -834,10 +818,19 @@ export class ProductService implements BaseProductService {
       .eq('id', id)
       .single();
 
-    const { error } = await this.client.from('products').delete().eq('id', id);
+    // `.select('id')` devuelve las filas borradas: si RLS no deja borrar,
+    // PostgREST responde OK con 0 filas y antes lo dábamos por borrado.
+    const { data: deleted, error } = await this.client
+      .from('products')
+      .delete()
+      .eq('id', id)
+      .select('id');
 
     if (error) {
       return E.left(new Error(error.message));
+    }
+    if (!deleted?.length) {
+      return E.left(new Error('No se pudo eliminar el producto. Recarga la página e intenta de nuevo.'));
     }
 
     this.activityLog.log({
@@ -851,13 +844,29 @@ export class ProductService implements BaseProductService {
   }
 
   public async deleteMany(ids: string[]): Promise<E.Either<Error, void>> {
-    const { error } = await this.client
+    const { data: deleted, error } = await this.client
       .from('products')
       .delete()
-      .in('id', ids);
+      .in('id', ids)
+      .select('id, name');
 
     if (error) {
       return E.left(new Error(error.message));
+    }
+    // Igual que el borrado individual: queda en el registro de actividad, así
+    // se puede rastrear un "lo borré y volvió a aparecer" (caso Motofox).
+    for (const row of (deleted ?? []) as { id: number; name: string | null }[]) {
+      this.activityLog.log({
+        action: 'product.delete',
+        entityType: 'product',
+        entityId: Number(row.id),
+        entityName: row.name ?? null,
+      });
+    }
+    if ((deleted?.length ?? 0) < ids.length) {
+      return E.left(
+        new Error(`Se eliminaron ${deleted?.length ?? 0} de ${ids.length} productos. Recarga la página e intenta de nuevo.`)
+      );
     }
     return E.right(undefined);
   }
@@ -872,12 +881,22 @@ export class ProductService implements BaseProductService {
     const categoryIds = Array.from(new Set(input.categoryIds));
     if (productIds.length === 0) return E.right(undefined);
 
-    // Reemplazo: borramos TODAS las categorías de los productos seleccionados
-    // en un solo query y luego insertamos las elegidas.
-    const { error: deleteError } = await this.client
+    // Reemplazo: borramos de los productos seleccionados solo las categorías
+    // que ya NO van (un query) y luego insertamos las elegidas. Las que se
+    // mantienen no se tocan, así conservan su posición dentro de la categoría
+    // (`category_position`, CAT-209).
+    let deleteQuery = this.client
       .from('product_categories')
       .delete()
       .in('product_id', productIds);
+    if (categoryIds.length > 0) {
+      deleteQuery = deleteQuery.not(
+        'category_id',
+        'in',
+        `(${categoryIds.map(Number).join(',')})`
+      );
+    }
+    const { error: deleteError } = await deleteQuery;
     if (deleteError) {
       return E.left(new Error(deleteError.message));
     }
@@ -1004,6 +1023,94 @@ export class ProductService implements BaseProductService {
     );
 
     await Promise.all(updates);
+    return E.right(undefined);
+  }
+
+  /** Deja al producto exactamente en `categoryIds` SIN borrar los vínculos que
+   *  se mantienen: borrar y reinsertar perdería su posición dentro de cada
+   *  categoría (`category_position`, CAT-209). Solo quita los que sobran e
+   *  inserta los nuevos (estos quedan al final de su categoría). */
+  private async syncCategories(
+    productId: number | string,
+    categoryIds: (string | number)[]
+  ): Promise<Error | null> {
+    const wanted = new Set(categoryIds.map(String));
+    const { data: current, error: readError } = await this.client
+      .from('product_categories')
+      .select('category_id')
+      .eq('product_id', productId);
+    if (readError) return new Error(readError.message);
+
+    const have = new Set(
+      ((current ?? []) as { category_id: number }[]).map((r) =>
+        String(r.category_id)
+      )
+    );
+    const toRemove = [...have].filter((id) => !wanted.has(id));
+    const toAdd = [...wanted].filter((id) => !have.has(id));
+
+    if (toRemove.length > 0) {
+      const { error } = await this.client
+        .from('product_categories')
+        .delete()
+        .eq('product_id', productId)
+        .in('category_id', toRemove);
+      if (error) return new Error(error.message);
+    }
+    if (toAdd.length > 0) {
+      const { error } = await this.client.from('product_categories').insert(
+        toAdd.map((categoryId) => ({
+          product_id: productId,
+          category_id: categoryId,
+        }))
+      );
+      if (error) return new Error(error.message);
+    }
+    return null;
+  }
+
+  /** Orden propio de una categoría (CAT-209): `productId → category_position`
+   *  de los productos que ya se ordenaron dentro de ella. Los que no aparecen
+   *  (posición NULL) van al final, en el orden global — igual que el catálogo
+   *  público. */
+  public async getCategoryPositions(
+    categoryId: string
+  ): Promise<E.Either<Error, Map<string, number>>> {
+    const positions = new Map<string, number>();
+    const CHUNK = 1000;
+    for (let from = 0; ; from += CHUNK) {
+      const { data, error } = await this.client
+        .from('product_categories')
+        .select('product_id, category_position')
+        .eq('category_id', categoryId)
+        .not('category_position', 'is', null)
+        .order('product_id', { ascending: true })
+        .range(from, from + CHUNK - 1);
+      if (error) return E.left(new Error(error.message));
+      const batch = (data ?? []) as {
+        product_id: number;
+        category_position: number;
+      }[];
+      for (const row of batch) {
+        positions.set(String(row.product_id), row.category_position);
+      }
+      if (batch.length < CHUNK) break;
+    }
+    return E.right(positions);
+  }
+
+  /** Guarda el orden de los productos DENTRO de una categoría (no toca el
+   *  orden global `products.position`). `productIds` es la lista completa de
+   *  la categoría en el orden nuevo; en una sola llamada (RPC). */
+  public async updateCategoryPositions(
+    categoryId: string,
+    productIds: string[]
+  ): Promise<E.Either<Error, void>> {
+    const { error } = await this.client.rpc('reorder_category_products', {
+      p_category_id: Number(categoryId),
+      p_product_ids: productIds.map(Number),
+    });
+    if (error) return E.left(new Error(error.message));
     return E.right(undefined);
   }
 }

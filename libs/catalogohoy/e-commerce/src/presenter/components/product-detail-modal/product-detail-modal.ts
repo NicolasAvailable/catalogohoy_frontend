@@ -15,7 +15,7 @@ import {
   ProductAddon,
   ProductVariant,
   WholesaleTier,
-  totalStockOf,
+  publicStockOf,
 } from '@catalogohoy/product';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MetaPixelService } from '@catalogohoy/core';
@@ -188,7 +188,7 @@ export class ProductDetailModal {
    *  then switches to a variant if they want. */
   public readonly selectorOptions: ProductVariant[] = (() => {
     const options: ProductVariant[] = [];
-    if (this.isVariant) {
+    if (this.isVariant && this.product.sellBase !== false) {
       const hasPromo = !this.isDivisasPromo && this.product.pricePromotional > 0;
       // Gate por catálogo: algunos tenants muestran la opción base con el NOMBRE
       // DEL PRODUCTO en vez de "Producto original" (la base ES el producto
@@ -219,7 +219,7 @@ export class ProductDetailModal {
   /** Defaults to the base/original product so clicking a product always opens
    *  on the product itself, not a variant. */
   public readonly selectedVariant = signal<ProductVariant | null>(
-    this.isVariant ? this.selectorOptions[0] : null
+    this.isVariant && (this.product.sellBase !== false || this.selectorOptions.length === 1) ? this.selectorOptions[0] ?? null : null
   );
 
   /** Variant id for the current selection, normalising the base sentinel to
@@ -305,7 +305,7 @@ export class ProductDetailModal {
     this.product.isWholesale && this.product.wholesaleTiers.length > 0;
 
   /** Units left across sizes/variants (`null` = unlimited). */
-  private readonly totalStock = totalStockOf(this.product);
+  private readonly totalStock = publicStockOf(this.product);
 
   public readonly isOutOfStock =
     this.product.isSoldOut || (this.totalStock !== null && this.totalStock <= 0);
@@ -401,7 +401,7 @@ export class ProductDetailModal {
   /** Precio en divisas/USDT de la selección actual (solo la opción base del
    *  producto lleva promo). `null` = no aplica. */
   get divisasPrice(): number | null {
-    if (!this.isDivisasPromo) return null;
+    if (!this.isDivisasPromo || (this.isVariant && this.product.sellBase === false)) return null;
     if (this.isVariant && this.selectedVariantId() !== null) return null;
     return divisasPriceOf(this.product);
   }

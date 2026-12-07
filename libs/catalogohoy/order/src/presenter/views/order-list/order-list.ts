@@ -74,6 +74,7 @@ import { OrderStageStore } from '../../../infrastructure/order-stage.store';
 import { openOrderStagesEditor } from '../../components/order-stages-modal/order-stages-modal';
 import { OrderBoardComponent } from '../../components/order-board/order-board';
 import { isVentaFeatureEnabled } from '../../../domain/venta-feature';
+import { orderLineNetFactor, orderPriceAdjustment } from '../../../domain/order-profit';
 import {
   CreditSummaryRow,
   OrderService,
@@ -649,10 +650,22 @@ export class OrderListComponent implements OnInit, OnDestroy {
   public readonly metricsOrders = signal<Order[]>([]);
   public readonly isLoadingMetricsOrders = signal(false);
 
-  /** ¿El tenant registró costos? Sin costos no mostramos ganancia. */
+  /** ¿El tenant registró costos? Sin costos no mostramos ganancia. Cuenta
+   *  tanto el costo de los productos del catálogo como el de los productos
+   *  adicionales (líneas manuales) de las órdenes del periodo — una tienda sin
+   *  inventario (Arriaga Cars) solo tiene estos últimos. */
   public readonly hasCostData = computed(
-    () => Object.keys(this.productCosts()).length > 0
+    () =>
+      Object.keys(this.productCosts()).length > 0 ||
+      this.metricsOrders().some((o) => (o.products ?? []).some((it) => OrderListComponent.customUnitCost(it) != null))
   );
+
+  /** Costo por unidad de una línea manual ("Producto adicional"), o null. */
+  private static customUnitCost(item: { isCustom?: boolean; productionCost?: number | null }): number | null {
+    if (!item.isCustom) return null;
+    const c = Number(item.productionCost);
+    return Number.isFinite(c) && c > 0 ? c : null;
+  }
 
   /** Estados que el usuario eligió para la ganancia (CAT-102). null = por
    *  defecto: todos menos los que se comportan como Cancelada. Se guarda por
@@ -766,11 +779,16 @@ export class OrderListComponent implements OnInit, OnDestroy {
       { key: string; name: string; photo: string | null; quantity: number; revenue: number; profit: number | null }
     >();
     for (const order of this.profitOrders()) {
+      // CAT-228: el descuento de la orden (POS / método de pago) se prorratea
+      // en las líneas → baja ventas y ganancia, nunca el costo.
+      const factor = orderLineNetFactor(order);
       for (const item of order.products ?? []) {
         const key = item.isCustom ? `custom:${item.name}` : String(item.productId);
         const qty = Number(item.quantity) || 0;
-        const revenue = Number(item.total) || 0;
-        const cost = item.isCustom ? undefined : costs[String(item.productId)];
+        const revenue = (Number(item.total) || 0) * factor;
+        const cost = item.isCustom
+          ? (OrderListComponent.customUnitCost(item) ?? undefined)
+          : costs[String(item.productId)];
         const row = byKey.get(key) ?? {
           key,
           name: item.name,
@@ -781,7 +799,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
         };
         row.quantity += qty;
         row.revenue += revenue;
-        if (row.profit != null && cost != null) row.profit += revenue - cost * qty;
+        if (cost != null) row.profit = (row.profit ?? 0) + revenue - cost * qty;
         byKey.set(key, row);
       }
     }
@@ -789,6 +807,105 @@ export class OrderListComponent implements OnInit, OnDestroy {
       .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue)
       .slice(0, 10);
   });
+
+  // ── Ventas por producto (CAT-219, pedido Motofox) ──────────────────────
+  // Elegir UN producto y ver a quién se le vendió, cuántas unidades y cuándo,
+  // con el mismo periodo y los mismos estados que la ganancia de arriba.
+
+  /** Producto elegido (misma clave que topProducts: id, o `custom:<nombre>`). */
+  public readonly salesProductKey = signal<string | null>(null);
+
+  private static saleKey(item: { isCustom?: boolean; name: string; productId?: unknown }): string {
+    return item.isCustom ? `custom:${item.name}` : String(item.productId);
+  }
+
+  /** Todos los productos vendidos en el periodo (no solo el top 10), para el
+   *  selector. El nombre es el de la venta más reciente. */
+  public readonly soldProductOptions = computed(() => {
+    const byKey = new Map<string, { key: string; name: string; sku: string; photo: string | null }>();
+    for (const order of this.profitOrders()) {
+      for (const item of order.products ?? []) {
+        const key = OrderListComponent.saleKey(item);
+        if (!byKey.has(key)) {
+          byKey.set(key, { key, name: item.name, sku: item.sku ?? '', photo: item.photo ?? null });
+        }
+      }
+    }
+    return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  });
+
+  /** Historial del producto elegido: una fila por orden, agrupado por cliente
+   *  y totales. null si no hay producto elegido. */
+  public readonly productSales = computed(() => {
+    const key = this.salesProductKey();
+    if (!key) return null;
+    const defs = this.stageStore.defs();
+    const rows: {
+      orderId: number;
+      orderNumber: number | null;
+      date: string;
+      customer: string;
+      phone: string;
+      detail: string;
+      quantity: number;
+      total: number;
+      statusLabel: string;
+      statusColor: string;
+    }[] = [];
+    for (const order of this.profitOrders()) {
+      const lines = (order.products ?? []).filter((it) => OrderListComponent.saleKey(it) === key);
+      if (!lines.length) continue;
+      const def = defs.find((d) => d.key === statusKeyOf(order, defs));
+      rows.push({
+        orderId: order.id,
+        orderNumber: order.orderNumber ?? null,
+        date: order.createdAt,
+        customer: (order.name ?? '').trim() || '—',
+        phone: order.phone ?? '',
+        detail: [...new Set(lines.map((l) => [l.variantName, l.size].filter(Boolean).join(' · ')).filter(Boolean))].join(', '),
+        quantity: lines.reduce((n, l) => n + (Number(l.quantity) || 0), 0),
+        total: lines.reduce((n, l) => n + (Number(l.total) || 0), 0),
+        statusLabel: def?.label ?? order.status,
+        statusColor: def?.color ?? '#9ca3af',
+      });
+    }
+    rows.sort((a, b) => b.date.localeCompare(a.date));
+
+    const customers = new Map<string, { customer: string; phone: string; orders: number; quantity: number; total: number; last: string }>();
+    for (const r of rows) {
+      const ck = r.phone.replace(/\D/g, '') || r.customer.toLowerCase();
+      const c = customers.get(ck) ?? { customer: r.customer, phone: r.phone, orders: 0, quantity: 0, total: 0, last: r.date };
+      c.orders += 1;
+      c.quantity += r.quantity;
+      c.total += r.total;
+      if (r.date > c.last) c.last = r.date;
+      customers.set(ck, c);
+    }
+    const byCustomer = [...customers.values()].sort((a, b) => b.quantity - a.quantity || b.total - a.total);
+    const option = this.soldProductOptions().find((o) => o.key === key);
+    return {
+      name: option?.name ?? '',
+      photo: option?.photo ?? null,
+      rows,
+      byCustomer,
+      quantity: rows.reduce((n, r) => n + r.quantity, 0),
+      total: rows.reduce((n, r) => n + r.total, 0),
+    };
+  });
+
+  /** Click en una fila del top 10: abre su historial de ventas. */
+  public showProductSales(key: string): void {
+    this.salesProductKey.set(key);
+    setTimeout(() =>
+      document.getElementById('product-sales')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  }
+
+  /** Abre el detalle de una orden del historial del producto. */
+  public openSaleOrder(orderId: number): void {
+    const order = this.profitOrders().find((o) => o.id === orderId);
+    if (order) this.openOrderDetail(order);
+  }
 
   /** How many product lines to show before collapsing the products cell. */
   public readonly PRODUCTS_PREVIEW = 3;
@@ -1274,25 +1391,33 @@ export class OrderListComponent implements OnInit, OnDestroy {
    *    ventas de sus líneas de producto − costo actual×cantidad − comisión.
    *  Notas:
    *   - Costo: usa el `production_cost` VIGENTE del producto (no un snapshot al
-   *     vender) → es una aproximación. Líneas manuales o productos sin costo
-   *     registrado no restan costo.
+   *     vender) → es una aproximación. Productos sin costo registrado no
+   *     restan costo. Las líneas manuales ("Producto adicional") restan el
+   *     `productionCost` que se les puso al crear la orden (snapshot).
    *   - Comisión: la que paga el vendedor (oculta al cliente) sí resta.
+   *   - Descuentos (POS / método de pago): restan de la ganancia; el costo
+   *     queda fijo (CAT-228). Los recargos suman.
    *   - Envío: no entra — la base son las ventas de producto, que no incluyen
    *     el flete (el flete lo paga el cliente y se despacha aparte).
    *  null = no hay costos cargados → la fila no muestra ganancia. */
   estimatedProfit(order: Order): number | null {
     const costs = this.productCosts();
-    if (!order.products?.length || Object.keys(costs).length === 0) return null;
+    if (!order.products?.length || !this.hasCostData()) return null;
     let revenue = 0;
     let cogs = 0;
     for (const item of order.products) {
       revenue += Number(item.total) || 0;
-      if (item.isCustom) continue;
-      const cost = costs[String(item.productId)];
+      const cost = item.isCustom
+        ? OrderListComponent.customUnitCost(item)
+        : costs[String(item.productId)];
       if (cost != null) cogs += cost * (Number(item.quantity) || 0);
     }
+    // CAT-228: el descuento/recargo de la orden (POS, método de pago) no está
+    // en las líneas; se suma aquí para que el descuento salga de la ganancia
+    // y no "se coma" el costo (total $9 con costo $5 → ganancia $4, no $5).
+    const adjustment = orderPriceAdjustment(order);
     const commission = Number(order.commission) || 0;
-    return revenue - cogs - commission;
+    return revenue + adjustment - cogs - commission;
   }
 
   getWhatsAppLink(phone: string): string {

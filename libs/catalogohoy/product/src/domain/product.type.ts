@@ -15,6 +15,7 @@ export type CreateProductInput = {
   isSized: boolean;
   sizes: { name: string; stock: string | null; sku?: string | null }[];
   isVariant: boolean;
+  sellBase?: boolean;
   variants: {
     id: string | null;
     name: string;

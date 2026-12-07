@@ -80,3 +80,52 @@
 :host ::ng-deep .category-filter .p-tablist-indicator {
   display: none !important;
 }
+
+/* CAT-205: las flechas de PrimeNG desplazan por el ancho visible, no por
+ * pestaña, y dejaban el nombre de una categoría cortado detrás del botón
+ * "anterior". Con scroll-snap cada desplazamiento (flechas o swipe) termina
+ * alineado al inicio de una pestaña completa; el scroll-padding reserva el
+ * ancho del botón de flecha para que no tape el texto. */
+:host ::ng-deep .category-filter .p-tablist-viewport {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2.5rem;
+}
+
+:host ::ng-deep .category-filter p-tab {
+  scroll-snap-align: start;
+}
+
+/* Al final del tablist, category-filter.ts agrega un padding calculado para
+ * que la última posición del scroll también arranque en una pestaña entera. */
+
+/* La sombra del tema Lara (spread de 50px) aclaraba el texto de las pestañas
+ * del borde aunque quedaran fuera del botón: se acota al ancho del botón. */
+:host ::ng-deep .category-filter .p-tablist-nav-button {
+  box-shadow: 0 0 0.5rem 0.25rem rgba(255, 255, 255, 0.95);
+}
+
+/* El tablist mide lo que sus pestañas (no el viewport) para que el padding
+ * final calculado sí sume al área de scroll. */
+:host ::ng-deep .category-filter .p-tablist-tab-list {
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Las flechas del tema de la tienda son transparentes: lo que queda debajo
+ * (la cola de la pestaña anterior) se veía como un nombre cortado. Mientras
+ * una flecha está visible, ocultamos el contenido bajo ella con una máscara.
+ * Navegadores sin :has() conservan el comportamiento anterior. */
+:host ::ng-deep .category-filter .p-tablist:has(.p-tablist-prev-button) .p-tablist-viewport {
+  -webkit-mask-image: linear-gradient(to right, transparent 2.5rem, #000 calc(2.5rem + 0.5rem));
+  mask-image: linear-gradient(to right, transparent 2.5rem, #000 calc(2.5rem + 0.5rem));
+}
+
+:host ::ng-deep .category-filter .p-tablist:has(.p-tablist-next-button) .p-tablist-viewport {
+  -webkit-mask-image: linear-gradient(to left, transparent 2.5rem, #000 calc(2.5rem + 0.5rem));
+  mask-image: linear-gradient(to left, transparent 2.5rem, #000 calc(2.5rem + 0.5rem));
+}
+
+:host ::ng-deep .category-filter .p-tablist:has(.p-tablist-prev-button):has(.p-tablist-next-button) .p-tablist-viewport {
+  -webkit-mask-image: linear-gradient(to right, transparent 2.5rem, #000 calc(2.5rem + 0.5rem), #000 calc(100% - 3rem), transparent calc(100% - 2.5rem));
+  mask-image: linear-gradient(to right, transparent 2.5rem, #000 calc(2.5rem + 0.5rem), #000 calc(100% - 3rem), transparent calc(100% - 2.5rem));
+}
