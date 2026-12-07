@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { checkAccountLimit } from "../_shared/inbox-accounts.ts";
 
 // =============================================================================
 // wa-onboard — alta del número de WhatsApp de un COMERCIANTE (Embedded Signup).
@@ -127,6 +128,21 @@ async function completeOnboarding(
   phoneNumberId: string,
   authCode: string,
 ): Promise<Response> {
+  // 0) Tope de números por plan (varias cuentas por tienda, 2026-12-07). Con
+  //    tope 1 conectar otro número REEMPLAZA al anterior (como antes).
+  const limitCheck = await checkAccountLimit(admin, tenantId, "whatsapp", phoneNumberId);
+  if (typeof limitCheck === "object") {
+    return jsonResponse(
+      {
+        success: false,
+        code: "account_limit",
+        limit: limitCheck.limit,
+        error: `Tu plan permite ${limitCheck.limit} números de WhatsApp. Desconecta uno o mejora tu plan para agregar otro.`,
+      },
+      403,
+    );
+  }
+
   // 1) Intercambiar el authCode por el token de negocio del comerciante.
   let merchantToken: string;
   let tokenExpiresAt: string | null = null;
@@ -212,6 +228,14 @@ async function completeOnboarding(
   if (upsertErr) {
     console.error("whatsapp_accounts upsert error:", upsertErr.message);
     return jsonResponse({ success: false, error: upsertErr.message }, 500);
+  }
+  if (limitCheck === "replace") {
+    await admin
+      .from("whatsapp_accounts")
+      .update({ status: "inactive" })
+      .eq("tenant_id", tenantId)
+      .eq("status", "active")
+      .neq("phone_number_id", phoneNumberId);
   }
 
   return jsonResponse({ success: true, account });

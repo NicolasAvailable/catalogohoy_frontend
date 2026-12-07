@@ -28,7 +28,7 @@ const CLOSE_AFTER_MIN = Number(Deno.env.get("WA_SUPPORT_CLOSE_AFTER_MIN") ?? 30)
 // es el marcador con el que el webhook reconoce una conversación cerrada.
 const CLOSE_PREFIX = "Esta conversación se cerró por inactividad";
 const CLOSE_BODY = CLOSE_PREFIX + " ⏳\n\n" +
-  "Si necesitás algo más, escribí «hola» y arrancamos de nuevo. ¡Hasta pronto! 👋";
+  "Si necesitas algo más, escribe «hola» y empezamos de nuevo. ¡Hasta pronto! 👋";
 
 // Prefijos de TODO lo que envía el bot de triaje (wa-webhook) — ⚠️ mantener
 // sincronizados con SUPPORT_MENU_BODY / SUPPORT_MENU_OPTIONS / flujo VE.
@@ -92,6 +92,10 @@ Deno.serve(async (req) => {
     .from("chats")
     .select("id, customer_phone, last_message_at")
     .eq("tenant_id", SUPPORT_TENANT_ID)
+    .eq("channel", "whatsapp")
+    // Solo chats del número de SOPORTE: la tienda de soporte tiene otros
+    // números (Customer Success, Avisos) que este cierre no debe tocar.
+    .or(`channel_account_id.eq.${SUPPORT_BOT_PNID},channel_account_id.is.null`)
     .lte("last_message_at", cutoff)
     .gte("last_message_at", windowStart);
 

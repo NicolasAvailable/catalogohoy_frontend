@@ -92,7 +92,8 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
     //    del número de avisos sirve para descargar media entrante).
     await processCustomerMessages({
       tenantId: SUPPORT_TENANT_ID,
-      token: notifyToken
+      token: notifyToken,
+      pnid: notifyPnid
     }, value);
   try {
     const first = (value.messages ?? [])[0];
@@ -135,7 +136,7 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
       }
     }
     // 3) Nota interna en el chat de soporte para dar contexto al equipo.
-    const chat = await findOrCreateChat(SUPPORT_TENANT_ID, peer);
+    const chat = await findOrCreateChat(SUPPORT_TENANT_ID, peer, notifyPnid);
     if (chat) {
       await admin.from("chat_messages").insert({
         chat_id: chat.id,
@@ -476,7 +477,7 @@ const PLAN_PRICES_USD = {
     const peer = waIdentity(first ?? {}, value.contacts);
     const from = peer.phone ?? peer.id;
     if (!from) return;
-    const chat = await findOrCreateChat(account.tenantId, peer);
+    const chat = await findOrCreateChat(account.tenantId, peer, pnid);
     if (!chat) return;
     // 1a) ¿Eligió un método de pago (flujo VE "adquirir plan")? → datos + monto.
     const btnId = first.interactive?.button_reply?.id ?? "";
@@ -674,7 +675,8 @@ const PLAN_PRICES_USD = {
   if (!data) return null;
   return {
     tenantId: data.tenant_id,
-    token: data.access_token ?? null
+    token: data.access_token ?? null,
+    pnid: phoneNumberId
   };
 }
 /** Download an inbound media file from Meta (needs the tenant token) and re-host
@@ -703,12 +705,14 @@ const PLAN_PRICES_USD = {
     return null;
   }
 }
-function identityParams(tenantId, peer) {
-  return { p_tenant: tenantId, p_phone: peer.phone, p_uid: peer.id, p_name: peer.name, p_username: peer.username };
+function identityParams(tenantId, peer, accountKey = null) {
+  const params = { p_tenant: tenantId, p_phone: peer.phone, p_uid: peer.id, p_name: peer.name, p_username: peer.username };
+  // Varias cuentas por tienda: un chat por número (phone_number_id).
+  return accountKey ? { ...params, p_account: accountKey } : params;
 }
 
-async function findOrCreateChat(tenantId, peer) {
-  const { data, error } = await admin.rpc("wa_resolve_chat", identityParams(tenantId, peer));
+async function findOrCreateChat(tenantId, peer, accountKey) {
+  const { data, error } = await admin.rpc("wa_resolve_chat", identityParams(tenantId, peer, accountKey));
   if (error) throw new Error("wa_resolve_chat: " + error.code);
   return { id: data };
 }
@@ -755,7 +759,7 @@ async function findOrCreateChat(tenantId, peer) {
       }
     }
     if (!text && !mediaUrl) continue;
-    const chat = await findOrCreateChat(account.tenantId, peer);
+    const chat = await findOrCreateChat(account.tenantId, peer, account.pnid);
     if (!chat) continue;
     await admin.from("chat_messages").insert({
       chat_id: chat.id,
@@ -783,7 +787,7 @@ async function findOrCreateChat(tenantId, peer) {
     for (const t of threads){
       const peer = waIdentity({ from: t.context?.wa_id ?? t.id, from_user_id: t.context?.user_id }, [{ ...t.context, profile: { username: t.context?.username } }]);
       if (!peer.phone && !peer.id) continue;
-      const chat = await findOrCreateChat(account.tenantId, peer);
+      const chat = await findOrCreateChat(account.tenantId, peer, account.pnid);
       if (!chat) continue;
       let inserted = false;
       const msgs = t.messages ?? [];
@@ -862,7 +866,7 @@ async function findOrCreateChat(tenantId, peer) {
     }
     if (!text && !mediaUrl) continue;
     const { error } = await admin.rpc("wa_store_inbound", {
-      ...identityParams(tenantId, peer), p_wamid: m.id ?? null, p_quote: m.context?.id ?? null,
+      ...identityParams(tenantId, peer, account.pnid), p_wamid: m.id ?? null, p_quote: m.context?.id ?? null,
       p_content: text, p_type: messageType, p_media: mediaUrl
     });
     if (error) throw new Error("wa_store_inbound: " + error.code);

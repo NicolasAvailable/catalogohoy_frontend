@@ -33,6 +33,8 @@ import {
 } from '@ui';
 import { ChatMessage } from '../../../domain';
 import { ChatStore } from '../../../infrastructure/chat.store';
+import { InboxAccountsStore } from '../../../infrastructure/inbox-accounts.store';
+import { AccountChipComponent } from '../account-chip/account-chip';
 import { InboxAgentService } from '../../../infrastructure/inbox-agent.service';
 import { InboxAgentStore } from '../../../infrastructure/inbox-agent.store';
 import { ChatAudioPlayerComponent } from '../audio-player/audio-player';
@@ -70,12 +72,46 @@ interface PendingAttachment {
     ChatAudioPlayerComponent,
     PhonePlusPipe,
     WaFormatPipe,
+    AccountChipComponent,
   ],
   templateUrl: './conversation-panel.html',
   styleUrl: './conversation-panel.css',
 })
 export class ConversationPanelComponent {
   protected readonly chatStore = inject(ChatStore);
+  protected readonly accountsStore = inject(InboxAccountsStore);
+
+  /** Cuenta por donde llegó el chat abierto. */
+  protected readonly chatAccount = computed(() => {
+    const chat = this.chatStore.selectedChat();
+    return chat ? this.accountsStore.accountFor(chat) : null;
+  });
+
+  /** Cuenta por donde sale la respuesta (la del chat, o la principal si esa
+   *  solo recibe, como el número de Avisos). */
+  protected readonly replyAccount = computed(() => {
+    const chat = this.chatStore.selectedChat();
+    return chat ? this.accountsStore.sendingAccountFor(chat) : null;
+  });
+
+  /** Otros chats del MISMO cliente de WhatsApp por otro número de la tienda. */
+  protected readonly sameCustomerElsewhere = computed(() => {
+    const chat = this.chatStore.selectedChat();
+    if (!chat || chat.channel !== 'whatsapp') return [];
+    const digits = (chat.customerPhone ?? '').replace(/\D/g, '');
+    return this.chatStore
+      .chats()
+      .filter(
+        (c) =>
+          c.id !== chat.id &&
+          c.channel === 'whatsapp' &&
+          c.channelAccountId !== chat.channelAccountId &&
+          ((!!digits && (c.customerPhone ?? '').replace(/\D/g, '') === digits) ||
+            (!!chat.externalUserId && c.externalUserId === chat.externalUserId))
+      )
+      .map((c) => ({ chat: c, account: this.accountsStore.accountFor(c) }))
+      .filter((x): x is { chat: typeof chat; account: NonNullable<typeof x.account> } => !!x.account);
+  });
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly messageInput = signal('');
