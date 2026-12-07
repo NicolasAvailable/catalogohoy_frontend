@@ -74,3 +74,10 @@ export class InboxAccountMapper {
     };
   }
 }
+
+/** Beta cerrada de varias cuentas por red: "+ Conectar otra cuenta" y el panel
+ *  "Personalizar canales" solo se ven en estas tiendas (demo de Nicolas y la
+ *  tienda de soporte). Quitar el gate cuando se abra para todos. */
+export const MULTI_ACCOUNT_BETA_SLUGS: readonly string[] = ['catalogohoy-demo', 'catalogohoy'];
+export const isMultiAccountBetaSlug = (slug: string | null | undefined): boolean =>
+  !!slug && MULTI_ACCOUNT_BETA_SLUGS.includes(slug);

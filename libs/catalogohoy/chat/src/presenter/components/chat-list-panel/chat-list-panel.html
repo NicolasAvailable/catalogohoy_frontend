@@ -42,6 +42,17 @@
               <ui-icon name="layout-template" size="16" styleClass="text-grey-500" />
               {{ 'Plantillas' | transloco }}
             </a>
+            @if (multiAccountBeta() && accountsStore.activeAccounts().length > 0) {
+            <button
+              type="button"
+              (click)="menu.hide(); customizeOpen.set(true)"
+              data-testid="menu-customize-channels"
+              class="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-grey-25 text-left cursor-pointer text-sm text-grey-700"
+            >
+              <ui-icon name="palette" size="16" styleClass="text-grey-500" />
+              {{ 'Personalizar canales' | transloco }}
+            </button>
+            }
           </div>
         </p-popover>
       </div>
@@ -228,3 +239,5 @@
     }
   </div>
 </div>
+
+<lib-channels-customize-drawer [(open)]="customizeOpen" />

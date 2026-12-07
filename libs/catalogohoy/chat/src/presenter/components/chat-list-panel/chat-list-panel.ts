@@ -1,20 +1,21 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { TenantStore } from '@catalogohoy/tenant';
+import { getTenantSlugFromUrl, TenantStore } from '@catalogohoy/tenant';
 import { WhatsAppService, WhatsAppStore } from '@catalogohoy/whatsapp';
 import { IconComponent, InputSearchComponent, ToddComponent } from '@ui';
 import { PopoverModule } from 'primeng/popover';
 import { ChatStore } from '../../../infrastructure/chat.store';
 import { InboxAccountsStore, InboxAccountView } from '../../../infrastructure/inbox-accounts.store';
-import { CHANNEL_LABELS, ChatChannel } from '../../../domain';
+import { CHANNEL_LABELS, ChatChannel, isMultiAccountBetaSlug } from '../../../domain';
 import { AccountChipComponent } from '../account-chip/account-chip';
+import { ChannelsCustomizeDrawerComponent } from '../channels-customize-drawer/channels-customize-drawer';
 import { isAgentBetaTenant } from '../../../domain/inbox-agent';
 
 @Component({
   selector: 'lib-chat-list-panel',
   standalone: true,
-  imports: [ToddComponent, IconComponent, InputSearchComponent, RouterLink, TranslocoPipe, PopoverModule, AccountChipComponent],
+  imports: [ToddComponent, IconComponent, InputSearchComponent, RouterLink, TranslocoPipe, PopoverModule, AccountChipComponent, ChannelsCustomizeDrawerComponent],
   templateUrl: './chat-list-panel.html',
 })
 export class ChatListPanelComponent {
@@ -24,6 +25,13 @@ export class ChatListPanelComponent {
   private readonly tenantStore = inject(TenantStore);
   protected readonly accountsStore = inject(InboxAccountsStore);
   private tenantId: number | null = null;
+
+  /** Panel lateral "Personalizar canales" (nombre y color por cuenta). */
+  protected readonly customizeOpen = signal(false);
+  /** Beta de varias cuentas por red (solo tiendas de prueba). */
+  protected readonly multiAccountBeta = computed(() =>
+    isMultiAccountBetaSlug(getTenantSlugFromUrl() || this.tenantStore.tenantSlug())
+  );
 
   /** Cuentas activas agrupadas por canal para el filtro, con sin leer. */
   protected readonly accountGroups = computed(() => {

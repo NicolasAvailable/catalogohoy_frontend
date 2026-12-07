@@ -14,10 +14,8 @@ import { NgClass } from '@angular/common';
 import { Exception } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
 import { ConfirmDialogService, IconComponent } from '@ui';
-import { CHANNEL_LABELS, ChatChannel, INBOX_ACCOUNT_COLORS, canConnectChannels } from '../../../domain';
+import { ChatChannel, canConnectChannels, isMultiAccountBetaSlug } from '../../../domain';
 import { InboxAccountsStore, InboxAccountView } from '../../../infrastructure/inbox-accounts.store';
-import { AccountChipComponent } from '../../components/account-chip/account-chip';
-import { FormsModule } from '@angular/forms';
 
 /** Instagram YA está aprobado por Meta (instagram_business_basic +
  *  instagram_business_manage_messages, App Review 2026-09-14) y la app está en
@@ -46,7 +44,7 @@ type SocialAccount = { username: string | null; displayName: string | null };
 @Component({
   selector: 'lib-connect-channels',
   standalone: true,
-  imports: [NgClass, RouterLink, IconComponent, TranslocoPipe, AccountChipComponent, FormsModule],
+  imports: [NgClass, RouterLink, IconComponent, TranslocoPipe],
   host: { class: 'flex-1 flex flex-col min-h-0 overflow-y-auto' },
   templateUrl: './connect-channels.html',
 })
@@ -59,22 +57,12 @@ export class ConnectChannelsComponent implements OnInit {
   private readonly toast = inject(ToastService);
   protected readonly accountsStore = inject(InboxAccountsStore);
 
-  protected readonly palette = INBOX_ACCOUNT_COLORS;
-  protected readonly channelLabels = CHANNEL_LABELS;
-  protected readonly logos: Record<ChatChannel, string> = {
-    whatsapp: '/images/whatsapp.svg',
-    instagram: '/images/instagram.svg',
-    tiktok: '/images/tiktok.svg',
-    messenger: '/images/messenger.svg',
-  };
-
-  /** Cuenta en edición (nombre y color) y sus valores. */
-  protected readonly editingId = signal<string | null>(null);
-  protected readonly editLabel = signal('');
-  protected readonly editColor = signal<string>(INBOX_ACCOUNT_COLORS[0]);
-  protected readonly savingSettings = signal(false);
-
   /** Cuentas activas de la tienda, ordenadas por canal. */
+  /** Beta de varias cuentas por red (solo tiendas de prueba). */
+  protected readonly multiAccountBeta = computed(() =>
+    isMultiAccountBetaSlug(getTenantSlugFromUrl() || this.tenantStore.tenantSlug() || '')
+  );
+
   protected readonly connectedAccounts = computed(() => {
     const order: ChatChannel[] = ['whatsapp', 'instagram', 'tiktok', 'messenger'];
     return [...this.accountsStore.activeAccounts()].sort(
@@ -112,25 +100,6 @@ export class ConnectChannelsComponent implements OnInit {
       this.accountsStore.limit() > 1 &&
       this.accountsStore.canAddMore(channel.key)
     );
-  }
-
-  protected startEdit(account: InboxAccountView): void {
-    this.editingId.set(account.id);
-    this.editLabel.set(account.label ?? '');
-    this.editColor.set(account.displayColor);
-  }
-
-  protected async saveEdit(account: InboxAccountView): Promise<void> {
-    if (this.savingSettings()) return;
-    this.savingSettings.set(true);
-    const ok = await this.accountsStore.saveSettings(account, this.editLabel(), this.editColor());
-    this.savingSettings.set(false);
-    if (!ok) {
-      this.toast.error(new Exception('No se pudo guardar la cuenta'));
-      return;
-    }
-    this.editingId.set(null);
-    this.toast.success('Cuenta actualizada');
   }
 
   /** Desvincular UNA cuenta (varias por canal). */

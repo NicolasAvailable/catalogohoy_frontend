@@ -256,6 +256,22 @@ async function newPage(browser, { accounts, chats, video }) {
       if (!href || !href.includes('add=1')) throw new Error('add-another ' + ch + ': ' + href);
     }
     if (await page.getByText('Desvincular', { exact: true }).count()) throw new Error('queda texto «Desvincular» suelto');
+    if (await page.locator('[data-testid="connected-accounts"]').count()) throw new Error('sigue la sección «Nombre y color» en Conectar');
+    // Tabla: check, nombre y papelera alineados en columnas, pegados a la izquierda.
+    const rows = [wa.locator('[data-testid="card-account-pn-ventas"]'), wa.locator('[data-testid="card-account-pn-cs"]')];
+    const boxes = [];
+    for (const r of rows) {
+      boxes.push({
+        icon: await r.locator('ui-icon, svg').first().boundingBox(),
+        name: await r.locator('span').first().boundingBox(),
+        trash: await r.locator('button').boundingBox(),
+      });
+    }
+    const card = await wa.boundingBox();
+    for (const k of ['icon', 'name', 'trash']) {
+      if (Math.abs(boxes[0][k].x - boxes[1][k].x) > 1) throw new Error(k + ' desalineado: ' + boxes[0][k].x + ' vs ' + boxes[1][k].x);
+    }
+    if (boxes[0].icon.x - card.x > 40) throw new Error('lista no está a la izquierda: ' + (boxes[0].icon.x - card.x));
     await caption('Cada red muestra sus cuentas, con papelera y «Conectar otra cuenta» · TikTok ya muestra su @usuario');
     await page.waitForTimeout(1500);
     await shot('conectar-cards');
@@ -281,12 +297,26 @@ async function newPage(browser, { accounts, chats, video }) {
     await caption('Pantalla de Instagram en modo «otra cuenta»: botón Conectar + aviso');
     await page.waitForTimeout(1200);
     await shot('conectar-otra-instagram');
-    await page.goto(`${BASE}/admin/chat/connect`);
-    await page.locator('[data-testid="connected-accounts"]').waitFor({ timeout: 60_000 });
+    await page.goto(`${BASE}/admin/chat/conversations`);
+    await page.locator('[data-testid="account-filter"]').waitFor({ timeout: 60_000 });
+  });
+
+  await step('⋮ → «Personalizar canales» abre el panel lateral derecho', async () => {
+    await page.getByTitle('Más opciones').click();
+    await page.locator('[data-testid="menu-customize-channels"]').click();
+    const drawer = page.locator('[data-testid="channels-drawer"] [role="dialog"]');
+    await drawer.waitFor({ timeout: 10_000 });
+    const box = await drawer.boundingBox();
+    const vw = page.viewportSize().width;
+    if (Math.abs(box.x + box.width - vw) > 2) throw new Error('el panel no sale del lado derecho');
+    for (const k of ['pn-ventas', 'pn-cs', 'ig-1', 'tt-1']) await drawer.locator(`[data-testid="account-row-${k}"]`).waitFor();
+    await caption('Menú ⋮ → «Personalizar canales»: panel a la derecha, sobre la bandeja');
+    await page.waitForTimeout(1200);
+    await shot('panel-personalizar');
   });
 
   await step('Ponerle nombre y color a la cuenta de Instagram', async () => {
-    const row = page.locator('[data-testid="account-row-ig-1"]');
+    const row = page.locator('[data-testid="channels-drawer"] [data-testid="account-row-ig-1"]');
     await row.locator('[data-testid="edit-account"]').click();
     await row.locator('[data-testid="account-label-input"]').fill('Instagram tienda');
     await row.locator('[data-testid="color-db2777"]').click();
@@ -302,6 +332,13 @@ async function newPage(browser, { accounts, chats, video }) {
     const chip = await row.locator('[data-testid="account-chip"]').innerText();
     if (!chip.includes('Instagram tienda')) throw new Error('chip: ' + chip);
     await shot('cuenta-guardada');
+    await page.locator('[data-testid="channels-drawer-close"]').click();
+    await page.locator('[data-testid="channels-drawer"]').waitFor({ state: 'hidden' });
+    const listChip = page.locator('[data-testid="account-chip"]').filter({ hasText: 'Instagram tienda' }).first();
+    await listChip.waitFor({ timeout: 10_000 });
+    await caption('Cerrado: los chats de Instagram ya se marcan «Instagram tienda»');
+    await page.waitForTimeout(1200);
+    await shot('bandeja-con-nombre');
   });
 
   await caption('');

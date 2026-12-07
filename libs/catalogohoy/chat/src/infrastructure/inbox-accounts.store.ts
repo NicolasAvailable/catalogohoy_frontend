@@ -1,5 +1,5 @@
 import { computed, inject } from '@angular/core';
-import { TenantStore } from '@catalogohoy/tenant';
+import { getTenantSlugFromUrl, TenantStore } from '@catalogohoy/tenant';
 import {
   patchState,
   signalStore,
@@ -14,6 +14,7 @@ import {
   InboxAccount,
   inboxAccountId,
   inboxAccountName,
+  isMultiAccountBetaSlug,
 } from '../domain';
 import { InboxAccountsService } from './inbox-accounts.service';
 
@@ -36,6 +37,7 @@ export const InboxAccountsStore = signalStore(
   { providedIn: 'root' },
   withState<InboxAccountsState>({ accounts: [], limit: 1, loaded: false }),
   withComputed((store) => {
+    const tenantStore = inject(TenantStore);
     const views = computed<InboxAccountView[]>(() =>
       store.accounts().map((a, i) => ({
         ...a,
@@ -50,8 +52,13 @@ export const InboxAccountsStore = signalStore(
       /** Cuentas activas (para el filtro y la pantalla de cuentas). */
       activeAccounts: active,
       /** La tienda tiene más de una cuenta activa: se muestran chips y filtro.
-       *  Con una sola, la bandeja se ve igual que antes. */
-      isMultiAccount: computed(() => active().length > 1),
+       *  Con una sola, la bandeja se ve igual que antes.
+       *  Beta cerrada: solo en las tiendas de prueba (MULTI_ACCOUNT_BETA_SLUGS). */
+      isMultiAccount: computed(
+        () =>
+          active().length > 1 &&
+          isMultiAccountBetaSlug(getTenantSlugFromUrl() || tenantStore.tenantSlug())
+      ),
       byId: computed(() => new Map(views().map((a) => [a.id, a]))),
     };
   }),

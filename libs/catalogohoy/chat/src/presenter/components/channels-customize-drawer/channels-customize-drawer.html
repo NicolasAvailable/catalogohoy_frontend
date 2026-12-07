@@ -1,0 +1,107 @@
+@if (open()) {
+<div class="fixed inset-0 z-[1100] flex justify-end" data-testid="channels-drawer">
+  <div class="absolute inset-0 bg-grey-900/30" (click)="close()"></div>
+  <aside
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'Personalizar canales' | transloco"
+    class="relative h-full w-full max-w-md bg-white shadow-2xl flex flex-col"
+  >
+    <header class="flex items-start justify-between gap-3 px-5 pt-5 pb-4 border-b border-grey-50">
+      <div>
+        <h2 class="text-lg font-bold text-grey-800">{{ 'Personalizar canales' | transloco }}</h2>
+        <p class="text-sm text-grey-500 mt-1">
+          {{ 'Ponle nombre y color a cada número o cuenta. Así se marcan los chats y sabes por dónde respondes.' | transloco }}
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="close()"
+        data-testid="channels-drawer-close"
+        [attr.aria-label]="'Cerrar' | transloco"
+        class="shrink-0 rounded-lg p-1.5 text-grey-400 hover:bg-grey-50 hover:text-grey-600 cursor-pointer"
+      >
+        <ui-icon name="x" size="18" />
+      </button>
+    </header>
+
+    <ul class="flex-1 overflow-y-auto flex flex-col divide-y divide-grey-50 px-5">
+      @for (acc of accounts(); track acc.id) {
+      <li class="py-3 flex flex-col gap-3" [attr.data-testid]="'account-row-' + acc.accountKey">
+        <div class="flex items-center gap-3">
+          <img [src]="logos[acc.channel]" [alt]="channelLabels[acc.channel]" class="w-7 h-7 shrink-0" />
+          <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+            <lib-account-chip [name]="acc.displayName" [color]="acc.displayColor" size="md" class="self-start max-w-full" />
+            <span class="text-xs text-grey-400 truncate">
+              {{ channelLabels[acc.channel] }}@if (acc.handle) { · {{ acc.handle }} }@if (!acc.canSend) { · {{ 'solo recibe, se responde por el número principal' | transloco }} }
+            </span>
+          </div>
+          @if (editingId() !== acc.id) {
+          <button
+            type="button"
+            (click)="startEdit(acc)"
+            data-testid="edit-account"
+            class="text-xs font-semibold text-primary-600 hover:text-primary-700 cursor-pointer"
+          >
+            {{ 'Editar' | transloco }}
+          </button>
+          }
+        </div>
+        @if (editingId() === acc.id) {
+        <div class="flex flex-col gap-3 rounded-xl bg-grey-25 p-3">
+          <label class="flex flex-col gap-1 text-xs font-medium text-grey-500">
+            {{ 'Nombre de la cuenta' | transloco }}
+            <input
+              type="text"
+              maxlength="40"
+              data-testid="account-label-input"
+              [ngModel]="editLabel()"
+              (ngModelChange)="editLabel.set($event)"
+              [placeholder]="acc.handle ?? ''"
+              class="rounded-lg border border-grey-100 bg-white px-3 py-2 text-base text-grey-700 outline-none focus:border-primary-300"
+            />
+          </label>
+          <div class="flex flex-col gap-1 text-xs font-medium text-grey-500">
+            {{ 'Color' | transloco }}
+            <div class="flex items-center gap-2 h-8">
+              @for (c of palette; track c) {
+              <button
+                type="button"
+                (click)="editColor.set(c)"
+                [attr.aria-label]="c"
+                [attr.data-testid]="'color-' + c.slice(1)"
+                class="size-6 rounded-full cursor-pointer outline-offset-2"
+                [style.background]="c"
+                [style.outline]="editColor() === c ? '2px solid ' + c : 'none'"
+              ></button>
+              }
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              (click)="editingId.set(null)"
+              class="rounded-lg px-3 py-2 text-sm font-medium text-grey-500 hover:bg-grey-50 cursor-pointer"
+            >
+              {{ 'Cancelar' | transloco }}
+            </button>
+            <button
+              type="button"
+              data-testid="save-account"
+              (click)="saveEdit(acc)"
+              [disabled]="saving()"
+              class="rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-600 cursor-pointer disabled:opacity-60"
+            >
+              {{ 'Guardar' | transloco }}
+            </button>
+          </div>
+        </div>
+        }
+      </li>
+      } @empty {
+      <li class="py-10 text-center text-sm text-grey-400">{{ 'Todavía no tienes canales conectados.' | transloco }}</li>
+      }
+    </ul>
+  </aside>
+</div>
+}

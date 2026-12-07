@@ -37,14 +37,14 @@
       </a>
       <span class="text-xs text-grey-400 leading-relaxed">{{ channel.description | transloco }}</span>
 
-      <ul class="w-full flex flex-col gap-1 mt-1">
+      <ul class="self-stretch flex flex-col gap-1 mt-1 text-left" data-testid="card-accounts">
         @for (acc of accountsOf(channel.key); track acc.id) {
         <li
-          class="flex items-center justify-center gap-1.5 min-w-0"
+          class="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 min-w-0"
           [attr.data-testid]="'card-account-' + acc.accountKey"
         >
           <ui-icon name="check-circle" size="18" styleClass="text-green-600 shrink-0" />
-          <span class="text-sm font-semibold text-green-700 truncate max-w-44" [title]="accountTitle(acc)">{{ accountTitle(acc) }}</span>
+          <span class="text-sm font-semibold text-green-700 truncate" [title]="accountTitle(acc)">{{ accountTitle(acc) }}</span>
           @if (acc.canSend) {
           <button
             type="button"
@@ -63,10 +63,12 @@
         </li>
         } @empty {
         <!-- Respaldo mientras cargan las cuentas: la identidad de siempre. -->
-        <li class="flex items-center justify-center gap-1.5">
+        <li class="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2">
           <ui-icon name="check-circle" size="18" styleClass="text-green-600 shrink-0" />
           @if (identityOf(channel); as identity) {
-          <span class="text-sm font-semibold text-green-700 truncate max-w-44">{{ identity }}</span>
+          <span class="text-sm font-semibold text-green-700 truncate">{{ identity }}</span>
+          } @else {
+          <span></span>
           }
           <button
             type="button"
@@ -81,7 +83,7 @@
         }
       </ul>
 
-      @if (canConnect() && !channel.comingSoon) {
+      @if (multiAccountBeta() && canConnect() && !channel.comingSoon) {
       @if (canAddAnother(channel)) {
       <a
         [routerLink]="channel.route"
@@ -138,89 +140,4 @@
     }
     }
   </div>
-
-  <!-- Cuentas conectadas: nombre y color de cada número / cuenta. -->
-  @if (connectedAccounts().length > 0) {
-  <section class="rounded-2xl border border-grey-100 bg-white p-5" data-testid="connected-accounts">
-    <h2 class="text-lg font-bold text-grey-800">{{ 'Nombre y color en la bandeja' | transloco }}</h2>
-    <p class="text-sm text-grey-500 mt-1 mb-3 max-w-xl">
-      {{ 'Ponle nombre y color a cada número o cuenta. Así se marcan los chats y sabes por dónde respondes.' | transloco }}
-    </p>
-    <ul class="flex flex-col divide-y divide-grey-50">
-      @for (acc of connectedAccounts(); track acc.id) {
-      <li class="py-3 flex flex-col gap-3" [attr.data-testid]="'account-row-' + acc.accountKey">
-        <div class="flex items-center gap-3">
-          <img [src]="logos[acc.channel]" [alt]="channelLabels[acc.channel]" class="w-7 h-7 shrink-0" />
-          <div class="flex-1 min-w-0 flex flex-col gap-0.5">
-            <lib-account-chip [name]="acc.displayName" [color]="acc.displayColor" size="md" class="self-start max-w-full" />
-            <span class="text-xs text-grey-400 truncate">
-              {{ channelLabels[acc.channel] }}@if (acc.handle) { · {{ acc.handle }} }@if (!acc.canSend) { · {{ 'solo recibe, se responde por el número principal' | transloco }} }
-            </span>
-          </div>
-          @if (editingId() !== acc.id) {
-          <button
-            type="button"
-            (click)="startEdit(acc)"
-            data-testid="edit-account"
-            class="text-xs font-semibold text-primary-600 hover:text-primary-700 cursor-pointer"
-          >
-            {{ 'Editar' | transloco }}
-          </button>
-          }
-        </div>
-        @if (editingId() === acc.id) {
-        <div class="flex flex-col gap-3 rounded-xl bg-grey-25 p-3 sm:flex-row sm:items-end">
-          <label class="flex flex-1 flex-col gap-1 text-xs font-medium text-grey-500">
-            {{ 'Nombre de la cuenta' | transloco }}
-            <input
-              type="text"
-              maxlength="40"
-              data-testid="account-label-input"
-              [ngModel]="editLabel()"
-              (ngModelChange)="editLabel.set($event)"
-              [placeholder]="acc.handle ?? ''"
-              class="rounded-lg border border-grey-100 bg-white px-3 py-2 text-base text-grey-700 outline-none focus:border-primary-300"
-            />
-          </label>
-          <div class="flex flex-col gap-1 text-xs font-medium text-grey-500">
-            {{ 'Color' | transloco }}
-            <div class="flex items-center gap-2 h-10">
-              @for (c of palette; track c) {
-              <button
-                type="button"
-                (click)="editColor.set(c)"
-                [attr.aria-label]="c"
-                [attr.data-testid]="'color-' + c.slice(1)"
-                class="size-6 rounded-full cursor-pointer outline-offset-2"
-                [style.background]="c"
-                [style.outline]="editColor() === c ? '2px solid ' + c : 'none'"
-              ></button>
-              }
-            </div>
-          </div>
-          <div class="flex gap-2">
-            <button
-              type="button"
-              (click)="editingId.set(null)"
-              class="rounded-lg px-3 py-2 text-sm font-medium text-grey-500 hover:bg-grey-50 cursor-pointer"
-            >
-              {{ 'Cancelar' | transloco }}
-            </button>
-            <button
-              type="button"
-              data-testid="save-account"
-              (click)="saveEdit(acc)"
-              [disabled]="savingSettings()"
-              class="rounded-lg bg-primary-500 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-600 cursor-pointer disabled:opacity-60"
-            >
-              {{ 'Guardar' | transloco }}
-            </button>
-          </div>
-        </div>
-        }
-      </li>
-      }
-    </ul>
-  </section>
-  }
 </div>
