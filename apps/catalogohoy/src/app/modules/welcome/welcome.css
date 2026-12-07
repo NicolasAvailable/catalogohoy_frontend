@@ -7,4 +7,8 @@
   align-items: center;
   justify-content: center;
   background: linear-gradient(180deg, #ffffff 0%, #f5f7ff 100%);
+  /* App nativa: que el ícono de arriba no quede bajo la isla dinámica / notch
+     ni el botón final bajo el indicador de inicio. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

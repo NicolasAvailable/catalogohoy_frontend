@@ -44,8 +44,10 @@
   padding-bottom: var(--safe-area-bottom);
 }
 
+/* 5.5rem: aire para que el botón flotante de soporte no tape la última línea
+   de listas y tarjetas (Inicio, planes, productos). */
 .native-app .admin-scroll {
-  padding-bottom: 1rem;
+  padding-bottom: 5.5rem;
 }
 /* Vistas a pantalla completa (editor de catálogo): sin ese aire extra. */
 .native-app .admin-scroll.p-0 {

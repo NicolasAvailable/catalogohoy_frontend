@@ -29,6 +29,12 @@
   }
 }
 
+.onb__head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
 /* ── Top bar ─────────────────────────────────────────────────────────────── */
 .onb__topbar {
   display: flex;
@@ -453,6 +459,9 @@
 }
 .onb__actions-end {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
