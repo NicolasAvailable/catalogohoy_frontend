@@ -198,9 +198,14 @@ async function newPage(browser, { accounts, chats, video }) {
     await arrived.waitFor();
     const a = await arrived.innerText();
     if (!a.includes('Customer Success') || !a.includes('también escribe por') || !a.includes('Ventas')) throw new Error('cabecera: ' + a);
+    // Cabecera compacta: nombre + una sola línea (sin la línea extra «Llegó por»).
+    const hdr = await arrived.boundingBox();
+    const name = await page.locator('[data-testid="chat-arrived-by"]').locator('xpath=ancestor::div[contains(@class,"flex-1")][1]/p').boundingBox();
+    if (hdr.y - (name.y + name.height) > 8) throw new Error('la línea «vía» no va pegada al nombre');
+    if (hdr.height > 26) throw new Error('la línea «vía» ocupa más de una línea: ' + hdr.height);
     const from = await page.locator('[data-testid="replying-from"]').innerText();
     if (!from.includes('Customer Success') || !from.includes('+58 412-0000002')) throw new Error('respondiendo desde: ' + from);
-    await caption('Llegó por Customer Success · responde por el mismo número');
+    await caption('Cabecera en dos líneas: vía Customer Success · también escribe por Ventas');
     await page.waitForTimeout(1200);
     await shot('chat-customer-success');
   });
