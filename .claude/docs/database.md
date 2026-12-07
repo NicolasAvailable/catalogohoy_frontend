@@ -506,6 +506,20 @@ Cuentas conectadas de redes sociales por tenant — Instagram / TikTok / Messeng
 
 La bandeja también es omnicanal: `chats.channel` (default `'whatsapp'`), `chats.external_user_id` (IGSID/open_id — ruteo en redes sin teléfono) y `chats.customer_username`, con unique parcial `(tenant_id, channel, external_user_id)`.
 
+### Varias cuentas por canal (2026-12-07, migración `20261207130000_inbox_multi_accounts.sql`)
+
+Una tienda puede conectar **varios números de WhatsApp y varias cuentas de IG / TikTok / páginas de FB**. Decisión de Nicolas: **un chat por cuenta** (si el mismo cliente escribe a 2 números son 2 chats; la cabecera muestra "también escribe por…").
+
+- `chats.channel_account_id` (texto): cuenta por donde llegó el chat — `phone_number_id` en WhatsApp, `external_account_id` en redes. Texto y no FK porque el número de **Avisos** de la plataforma no tiene fila en `whatsapp_accounts`. Índice único `(tenant_id, channel, coalesce(channel_account_id,''), external_user_id)`. Backfill: la cuenta activa de cada tienda; en la tienda de soporte (6) todo WhatsApp viejo quedó como Soporte (lo de Avisos no se podía separar).
+- `inbox_account_settings` (tenant, channel, account_key, `label`, `color`, `receive_only`): nombre y color que pone la tienda. `receive_only=true` = cuenta sin fila propia que solo recibe (Avisos, tenant 6): se responde por la principal.
+- Vista `inbox_accounts` (security_invoker, sin tokens): une `whatsapp_accounts` + `social_accounts` + settings `receive_only`. La usa la bandeja (chips, filtro, "Respondiendo desde").
+- `wa_resolve_chat(…, p_account)` y `wa_store_inbound(…, p_account)`: overloads con la cuenta; las firmas viejas siguen y se comportan igual (compatibilidad durante el deploy). Un chat sin cuenta se adopta y queda marcado.
+- Tope por canal: `inbox_accounts_limit(tenant)` = `tenants.inbox_accounts_limit` o por plan (avanzado = 3, resto = 1; tienda 6 = 20). Con tope 1 conectar otra cuenta **reemplaza** a la anterior (comportamiento de antes); con tope >1 lleno se rechaza (`wa-onboard` 403 `account_limit`, `ig-oauth`/`fb-oauth` → `?ig=limit` / `?fb=limit`).
+- Envíos: `_shared/inbox-accounts.ts` (`pickWhatsappAccount` / `pickSocialAccount`): la cuenta del chat si está activa, si no la principal (activa más antigua). Nunca más `.maybeSingle()` sobre "la" cuenta de la tienda.
+- `social_comments.channel_account_id`: cuenta que recibió el comentario (para responder con su token).
+- **Front en beta cerrada** (`MULTI_ACCOUNT_BETA_SLUGS` en `chat/domain/inbox-account.ts`: `catalogohoy-demo`, `catalogohoy`): solo esas tiendas ven filtro/chips (`isMultiAccount`), «+ Conectar otra cuenta» y el panel ⋮ → «Personalizar canales» (nombre y color, `channels-customize-drawer`). Para abrirlo a todos, quitar el gate.
+- `tiktok-oauth` (v32) pide `/business/get/` para guardar @usuario; POST `{action:'profile', tenantId}` completa cuentas viejas sin @usuario (lo llama Conectar canales). Log en `_debug_logs` (`fn_name='tiktok-oauth'`).
+
 **Frontend query pattern:**
 ```ts
 this.client
