@@ -3503,5 +3503,10 @@
   "¿Quieres que el agente pregunte algo antes de transferir?": "¿Quieres que el agente pregunte algo antes de transferir?",
   "¿Qué formas de pago aceptan?": "¿Qué formas de pago aceptan?",
   "¿Qué productos tienen?": "¿Qué productos tienen?",
-  "¿Tienen tienda física?": "¿Tienen tienda física?"
+  "¿Tienen tienda física?": "¿Tienen tienda física?",
+  "Prueba gratis": "Prueba gratis",
+  "Prueba": "Prueba",
+  "Termina la prueba": "Termina la prueba",
+  "Incluido en tu prueba gratis": "Incluido en tu prueba gratis",
+  "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.": "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones."
 }

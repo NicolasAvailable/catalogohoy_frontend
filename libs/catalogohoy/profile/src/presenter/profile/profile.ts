@@ -170,8 +170,10 @@ export class Profile {
   });
 
   /** Active|expired|expiring|free — drives the status pill in the plan card. */
-  public readonly planStatus = computed<'active' | 'expired' | 'expiring' | 'free'>(() => {
+  public readonly planStatus = computed<'active' | 'expired' | 'expiring' | 'free' | 'trial'>(() => {
     if (this.planStore.isFreePlan()) return 'free';
+    // Prueba gratis (sin tarjeta): siempre se nombra como prueba, no como plan pagado.
+    if (this.planStore.isManualTrial()) return 'trial';
     if (this.planStore.isPlanExpired()) return 'expired';
     const days = this.planStore.daysUntilExpiration();
     if (days !== null && days <= 6) return 'expiring';
