@@ -8,6 +8,7 @@ import {
   InboxAgent,
   isAgentBetaTenant,
   KnowledgeKind,
+  SUPPORT_CHANNELS,
   SUPPORT_TENANT_ID,
 } from '../domain/inbox-agent';
 import { InboxAgentService } from './inbox-agent.service';
@@ -51,9 +52,9 @@ export const InboxAgentStore = signalStore(
       return !!store.agent()?.enabled && !!store.agent()?.onboardedAt;
     }),
     onboarded: computed(() => !!store.agent()?.onboardedAt),
-    /** Canales donde responde (Otto sin fila: WhatsApp). */
+    /** Canales donde responde. Otto (soporte) atiende WhatsApp, Instagram y TikTok. */
     activeChannels: computed<string[]>(() =>
-      store.isSupport() && !store.rowExists() ? ['whatsapp'] : store.agent()?.channels ?? []
+      store.isSupport() ? [...SUPPORT_CHANNELS] : store.agent()?.channels ?? []
     ),
   })),
   withMethods((store, service = inject(InboxAgentService), tenantStore = inject(TenantStore)) => ({
@@ -88,11 +89,11 @@ export const InboxAgentStore = signalStore(
       if (!tenantId) return false;
       patchState(store, { isSaving: true });
       // Soporte: Otto ya está respondiendo. Si el onboarding crea la fila,
-      // nace encendida en WhatsApp para no apagarlo a mitad de la configuración.
+      // nace encendida en todos sus canales para no apagarlo a mitad de la configuración.
       const firstSupportRow = tenantId === SUPPORT_TENANT_ID && !store.rowExists();
       const result = await service.saveAgent(
         tenantId,
-        firstSupportRow ? { enabled: true, channels: ['whatsapp'], ...patch } : patch
+        firstSupportRow ? { enabled: true, channels: [...SUPPORT_CHANNELS], ...patch } : patch
       );
       patchState(store, { isSaving: false });
       if (result.isLeft()) return false;

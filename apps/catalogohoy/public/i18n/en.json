@@ -3458,5 +3458,7 @@
   "Prueba": "Trial",
   "Termina la prueba": "Trial ends",
   "Incluido en tu prueba gratis": "Included in your free trial",
-  "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.": "You're using the {plan} plan for free during your trial. Choose a plan before it ends to keep all its features."
+  "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.": "You're using the {plan} plan for free during your trial. Choose a plan before it ends to keep all its features.",
+  "El agente IA responde en este chat. Apágalo para responder solo tú.": "The AI agent replies in this chat. Turn it off to reply only yourself.",
+  "Respondes tú. Enciéndelo para que el agente IA responda.": "You reply. Turn it on so the AI agent replies."
 }

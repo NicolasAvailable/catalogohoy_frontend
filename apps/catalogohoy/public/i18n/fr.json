@@ -3458,5 +3458,7 @@
   "Prueba": "Essai",
   "Termina la prueba": "Fin de l'essai",
   "Incluido en tu prueba gratis": "Inclus dans votre essai gratuit",
-  "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.": "Vous utilisez le plan {plan} gratuitement pendant votre essai. Choisissez un plan avant la fin pour garder toutes ses fonctionnalités."
+  "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.": "Vous utilisez le plan {plan} gratuitement pendant votre essai. Choisissez un plan avant la fin pour garder toutes ses fonctionnalités.",
+  "El agente IA responde en este chat. Apágalo para responder solo tú.": "L'agent IA répond dans ce chat. Désactivez-le pour répondre vous-même.",
+  "Respondes tú. Enciéndelo para que el agente IA responda.": "Vous répondez. Activez-le pour que l'agent IA réponde."
 }

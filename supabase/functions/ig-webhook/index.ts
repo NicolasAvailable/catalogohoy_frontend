@@ -142,6 +142,27 @@ async function findOrCreateIgChat(
   return created ? { id: created.id, hasName: !!name } : null;
 }
 
+/** Avisa al agente IA de la bandeja (inbox-agent) que entró un DM del cliente.
+ *  Fire-and-forget: inbox-agent responde 202 y decide (tienda, interruptor,
+ *  equipo escribiendo). Nunca bloquea ni rompe el webhook. */
+function notifyInboxAgent(chatId: number): void {
+  try {
+    EdgeRuntime.waitUntil(
+      fetch(`${SUPABASE_URL}/functions/v1/inbox-agent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-internal-secret": SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+        },
+        body: JSON.stringify({ action: "inbound", chatId }),
+      }).then(() => {}, (e) => console.error("[ig-webhook] inbox-agent", e)),
+    );
+  } catch (e) {
+    console.error("[ig-webhook] inbox-agent", e);
+  }
+}
+
 async function messageExists(mid: string): Promise<boolean> {
   const { data } = await admin
     .from("chat_messages")
@@ -279,6 +300,8 @@ async function processMessaging(
       last_message_is_mine: isEcho,
     })
     .eq("id", chat.id);
+
+  if (!isEcho) notifyInboxAgent(chat.id);
 }
 
 // ── Comentarios de posts (field 'comments' del webhook de IG) ───────────────
