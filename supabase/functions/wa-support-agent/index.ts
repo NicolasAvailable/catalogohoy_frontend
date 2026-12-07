@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
-import { waDestination } from "../_shared/whatsapp-identity.ts";
+import { phoneDigits, scopedId, waDestination } from "../_shared/whatsapp-identity.ts";
 
 // =============================================================================
 // wa-support-agent — Asistente de IA del WhatsApp de SOPORTE (CAT-221).
@@ -563,6 +563,9 @@ type Ctx = {
   sendable?: boolean;
   /** Quién es, para Slack (teléfono o @usuario). */
   who?: string;
+  /** Destino en WhatsApp: el teléfono o, si el cliente usa usuario sin
+   *  número visible, su id de usuario de WhatsApp ("CO.123…"). */
+  to?: string;
   sent: { kind: string; text: string }[];
   /** name: etiqueta legible (la bandeja la muestra en "Probar"). */
   handoff: { reason: string; name: string; summary: string } | null;
@@ -697,7 +700,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         : `Monto: $${q.total_usd} (plan ${planName}). El monto exacto en Bs te lo confirmamos enseguida a tasa BCV del día.`;
       const text = `${datos}\n\n${monto}\n\nCuando hagas el pago, envíanos el comprobante por aquí y activamos tu plan ✅`;
       if (canSend) {
-        const wamid = await sendText(ctx.phone, text);
+        const wamid = await sendText(ctx.to ?? ctx.phone, text);
         if (!wamid) return { error: "No se pudo enviar el mensaje con los datos. Pasa a una persona." };
         await recordOutgoing(ctx, text, wamid, []);
       }
@@ -822,7 +825,7 @@ async function recordOutgoing(ctx: Ctx, content: string, wamid: string, tools: u
   }).eq("id", ctx.chatId);
   await admin.from("wa_support_ai_log").insert({
     chat_id: ctx.chatId,
-    phone: ctx.phone,
+    phone: ctx.phone || ctx.to || null,
     wa_message_id: wamid,
     reply: content,
     tools,
@@ -1025,9 +1028,16 @@ async function aiEnabledFor(phone: string): Promise<boolean> {
 // ── Mensaje entrante ────────────────────────────────────────────────────────
 async function handleInbound(b: { chatId: number; from: string; wamid: string; profileName?: string; button?: string }) {
   const chatId = Number(b.chatId);
-  const phone = digits(b.from);
-  if (!chatId || !phone) return;
-  if (!(await aiEnabledFor(phone))) return;
+  // `from` puede ser un teléfono o, para clientes con usuario de WhatsApp sin
+  // número visible, un id de usuario ("CO.1361…"). Ese id NO es un teléfono:
+  // quitarle las letras y mandarle a los dígitos falla en Meta.
+  const raw = String(b.from ?? "").trim();
+  const userId = phoneDigits(raw) ? null : scopedId(raw);
+  const phone = userId ? "" : digits(raw);
+  const to = userId ?? phone;
+  if (!chatId || !to) return;
+  if (!(await aiEnabledFor(phone || to))) return;
+  const who = userId ? (b.profileName ? `WhatsApp ${b.profileName} (usuario, sin número)` : "WhatsApp (usuario, sin número)") : undefined;
 
   // Tocó Pago móvil / Transferencia en el mensaje de offer_payment_buttons:
   // datos de la compra pendiente, sin modelo. Sin compra pendiente, sigue
@@ -1039,7 +1049,7 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
     const purchase = await pendingPurchase(chatId);
     if (purchase) {
       await markReadTyping(b.wamid);
-      const ctx: Ctx = { phone, chatId, simulate: false, sent: [], handoff: null };
+      const ctx: Ctx = { phone, to, who, chatId, simulate: false, sent: [], handoff: null };
       await runTool("send_ve_payment_details", { method: b.button === "bot_pm" ? "pago_movil" : "transferencia", ...purchase }, ctx);
       return;
     }
@@ -1081,8 +1091,9 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
     const { turns } = await loadTurns(chatId);
     // Ya respondido (por Otto o por una persona del equipo).
     if (!turns.length || turns[turns.length - 1].role !== "user") return;
-    const ctx: Ctx = { phone, chatId, simulate: false, sent: [], handoff: null };
-    const context = await buildContext(phone, b.profileName ?? null);
+    const ctx: Ctx = { phone, to, who, chatId, simulate: false, sent: [], handoff: null };
+    // Sin número: el id de usuario empieza con el país ("CO.…").
+    const context = await buildContext(phone, b.profileName ?? null, "whatsapp", userId ? userId.slice(0, 2) : null);
     const out = await runAgent(turns, context, ctx);
     const { trace, usage } = out;
     // Si pasó a humano pero no escribió despedida, se avisa igual al cliente.
@@ -1091,11 +1102,11 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
     const now = await chatAgentState(chatId);
     if (!ctx.handoff && (!now.enabled || now.holdUntil > Date.now())) return;
     if (reply) {
-      const wamid = await sendText(phone, reply);
+      const wamid = await sendText(to, reply);
       if (wamid) await recordOutgoing(ctx, reply, wamid, trace, usage);
     }
     if (ctx.buttons) {
-      const wamid = await sendButtons(phone, ctx.buttons.body);
+      const wamid = await sendButtons(to, ctx.buttons.body);
       if (wamid) {
         // Si no hubo texto, el uso del modelo se registra con los botones.
         await recordOutgoing(ctx, ctx.buttons.body, wamid, reply ? [] : trace, reply ? undefined : usage);
