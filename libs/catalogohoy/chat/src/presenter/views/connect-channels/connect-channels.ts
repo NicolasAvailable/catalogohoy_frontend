@@ -82,6 +82,22 @@ export class ConnectChannelsComponent implements OnInit {
     );
   });
 
+  /** Cuentas activas de un canal, para listarlas dentro de su card. */
+  protected accountsOf(key: ChatChannel): InboxAccountView[] {
+    return this.connectedAccounts().filter((a) => a.channel === key);
+  }
+
+  /** Cómo se nombra la cuenta en la card: el nombre que le puso la tienda;
+   *  si no, el nombre del número (WhatsApp) o el @usuario (redes). */
+  protected accountTitle(acc: InboxAccountView): string {
+    const label = acc.label?.trim();
+    if (label) return label;
+    if (acc.channel === 'whatsapp') return acc.name?.trim() || acc.handle?.trim() || acc.displayName;
+    const handle = acc.handle?.trim();
+    if (handle) return handle.startsWith('@') ? handle : `@${handle}`;
+    return acc.name?.trim() || acc.displayName;
+  }
+
   /** Cuántas cuentas que envían tiene el canal (para "2 de 3"). */
   protected countFor(key: ChatChannel): number {
     return this.accountsStore.sendableFor(key).length;
@@ -234,7 +250,21 @@ export class ConnectChannelsComponent implements OnInit {
     this.planStore.loadTenantPlanUsage();
     this.whatsAppStore.loadAccounts();
     this.loadSocialAccounts();
-    this.accountsStore.load();
+    this.accountsStore.load().then(() => this.fillTikTokUsernames());
+  }
+
+  /** TikTok conectado sin @usuario (el token no lo trae): se pide una vez al
+   *  perfil y se recargan las cuentas para mostrarlo en la card. */
+  private async fillTikTokUsernames(): Promise<void> {
+    const missing = this.accountsOf('tiktok').some((a) => !a.handle?.trim());
+    if (!missing) return;
+    const tenantId = await this.tenantStore.getTenantIdAsync();
+    if (!tenantId) return;
+    const result = await this.whatsAppService.refreshTikTokProfiles(tenantId);
+    if (result.isRight() && result.value > 0) {
+      this.accountsStore.load();
+      this.loadSocialAccounts();
+    }
   }
 
   /** Click en una card: las "Próximamente" y las bloqueadas por plan no

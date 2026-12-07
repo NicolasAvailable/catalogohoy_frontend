@@ -230,6 +230,17 @@ export class WhatsAppService {
     return E.left(new Error(message));
   }
 
+  /** Completa el @usuario de las cuentas de TikTok conectadas sin él (el token
+   *  de TikTok no lo trae; tiktok-oauth lo pide al perfil). Devuelve cuántas
+   *  cuentas se actualizaron. */
+  async refreshTikTokProfiles(tenantId: number): Promise<E.Either<Error, number>> {
+    const { data, error } = await this.client.functions.invoke('tiktok-oauth', {
+      body: { action: 'profile', tenantId },
+    });
+    if (!error && data?.success) return E.right(Number(data.updated ?? 0));
+    return E.left(new Error('No se pudo leer el perfil de TikTok'));
+  }
+
   async getConnectChecklist(
     tenantId: number
   ): Promise<E.Either<Error, WhatsAppConnectChecklist>> {

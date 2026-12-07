@@ -86,6 +86,7 @@ async function newPage(browser, { accounts, chats, video }) {
   page.on('pageerror', (e) => errors.push(e.message));
   const sends = [];
   const settings = [];
+  const ttProfileCalls = [];
   const tenant = { id: 1, name: 'Tienda Demo', slug: 'catalogohoy', plan: 'avanzado', plan_id: 'avanzado', country_code: 'VE', plans: { id: 'avanzado', name: 'Avanzado', price: 25, is_free: false, position: 3 } };
 
   await setupMock(page, {
@@ -121,6 +122,13 @@ async function newPage(browser, { accounts, chats, video }) {
         const rows = MESSAGES[id] ?? [];
         return route.fulfill({ json: single ? rows[0] ?? null : rows });
       },
+      '/functions/v1/tiktok-oauth': (route, req) => {
+        const body = JSON.parse(req.postData() || '{}');
+        if (body.action !== 'profile') return route.fulfill({ json: { success: false } });
+        ttProfileCalls.push(body);
+        for (const a of accounts) if (a.channel === 'tiktok' && !a.handle) a.handle = 'tienda.tiktok';
+        return route.fulfill({ json: { success: true, updated: 1 } });
+      },
       '/functions/v1/wa-send': (route, req) => {
         const body = JSON.parse(req.postData() || '{}');
         sends.push(body);
@@ -130,12 +138,12 @@ async function newPage(browser, { accounts, chats, video }) {
       },
     },
   });
-  return { ctx, page, errors, sends, settings };
+  return { ctx, page, errors, sends, settings, ttProfileCalls };
 }
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
-  const { ctx, page, errors, sends, settings } = await newPage(browser, { accounts: ACCOUNTS, chats: CHATS, video: true });
+  const { ctx, page, errors, sends, settings, ttProfileCalls } = await newPage(browser, { accounts: ACCOUNTS, chats: CHATS, video: true });
 
   const caption = async (text) => {
     await page.evaluate((t) => { const c = document.getElementById('__caption'); if (!c) return; c.textContent = t; c.style.display = t ? 'block' : 'none'; }, text);
@@ -230,19 +238,51 @@ async function newPage(browser, { accounts, chats, video }) {
     await shot('chat-instagram');
   });
 
-  await step('Conectar: lista de cuentas con nombre y color, y cupo para agregar otra', async () => {
+  await step('Conectar: cada red lista sus cuentas con papelera y «Conectar otra cuenta»', async () => {
+    // Caso real de TikTok: conectado sin nombre propio ni @usuario guardado.
+    ACCOUNTS[3].label = null;
     await page.goto(`${BASE}/admin/chat/connect`);
-    const list = page.locator('[data-testid="connected-accounts"]');
-    await list.waitFor({ timeout: 60_000 });
-    const t = await list.innerText();
-    for (const x of ['Ventas', 'Customer Success', '@tiendademo', 'TikTok tienda']) if (!t.includes(x)) throw new Error('falta ' + x);
-    const add = page.locator('[data-testid="add-another-whatsapp"]');
-    await add.waitFor();
-    const addText = await add.innerText();
-    if (!addText.includes('2 / 3')) throw new Error('cupo: ' + addText);
-    await caption('Cuentas conectadas · Agregar otra cuenta (2 de 3 en Avanzado)');
+    const wa = page.locator('[data-testid="channel-card-whatsapp"]');
+    await wa.locator('[data-testid="card-account-pn-cs"]').waitFor({ timeout: 60_000 });
+    const waText = await wa.innerText();
+    for (const x of ['Ventas', 'Customer Success']) if (!waText.includes(x)) throw new Error('card WhatsApp sin ' + x);
+    if (!(await page.locator('[data-testid="card-account-ig-1"]').innerText()).includes('@tiendademo')) throw new Error('card IG sin @usuario');
+    const tt = page.locator('[data-testid="card-account-tt-1"]');
+    await tt.getByText('@tienda.tiktok').waitFor({ timeout: 15_000 });
+    if (ttProfileCalls.length !== 1) throw new Error('perfil TikTok pedido ' + ttProfileCalls.length + ' veces');
+    for (const k of ['pn-ventas', 'pn-cs', 'ig-1', 'tt-1']) await page.locator(`[data-testid="unlink-${k}"]`).waitFor();
+    for (const ch of ['whatsapp', 'instagram', 'tiktok']) {
+      const href = await page.locator(`[data-testid="add-another-${ch}"]`).getAttribute('href');
+      if (!href || !href.includes('add=1')) throw new Error('add-another ' + ch + ': ' + href);
+    }
+    if (await page.getByText('Desvincular', { exact: true }).count()) throw new Error('queda texto «Desvincular» suelto');
+    await caption('Cada red muestra sus cuentas, con papelera y «Conectar otra cuenta» · TikTok ya muestra su @usuario');
+    await page.waitForTimeout(1500);
+    await shot('conectar-cards');
+  });
+
+  await step('La papelera pide confirmar antes de desvincular', async () => {
+    await page.locator('[data-testid="unlink-pn-cs"]').click();
+    const dialog = page.locator('[role="dialog"], [role="alertdialog"]').getByText('¿Desvincular Customer Success?');
+    await dialog.waitFor({ timeout: 10_000 });
+    await caption('Papelera → «¿Desvincular Customer Success?» con Cancelar / Desvincular');
     await page.waitForTimeout(1200);
-    await shot('conectar-cuentas');
+    await shot('confirmar-desvincular');
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await dialog.waitFor({ state: 'hidden', timeout: 10_000 });
+    await page.locator('[data-testid="card-account-pn-cs"]').waitFor();
+  });
+
+  await step('«Conectar otra cuenta» de Instagram abre la conexión aunque ya haya una', async () => {
+    await page.locator('[data-testid="add-another-instagram"]').click();
+    await page.waitForURL(/connect\/instagram\?add=1/, { timeout: 30_000 });
+    await page.locator('[data-testid="add-account-hint"]').waitFor({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Conectar Instagram' }).waitFor();
+    await caption('Pantalla de Instagram en modo «otra cuenta»: botón Conectar + aviso');
+    await page.waitForTimeout(1200);
+    await shot('conectar-otra-instagram');
+    await page.goto(`${BASE}/admin/chat/connect`);
+    await page.locator('[data-testid="connected-accounts"]').waitFor({ timeout: 60_000 });
   });
 
   await step('Ponerle nombre y color a la cuenta de Instagram', async () => {
