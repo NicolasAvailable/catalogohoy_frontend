@@ -678,7 +678,8 @@ const TOOLS: Anthropic.Tool[] = [
       "Actualiza el stock de MUCHOS productos a la vez (por ejemplo desde un Excel o una lista de inventario). " +
       "items: [{id | sku | name, stock, size?, variant?}] (name debe coincidir con el nombre exacto, sin importar mayúsculas). " +
       "stock = unidades nuevas (no suma). Para tallas o variantes indica size o variant. " +
-      "confirmed=false devuelve una vista previa (cuántos coinciden, cuáles no se encontraron y ejemplos antes/después); confirmed=true lo aplica. " +
+      "confirmed=false devuelve una vista previa (cuántos coinciden, cuáles no se encontraron y ejemplos antes/después). " +
+      "Para aplicar lo que el dueño confirmó, llama con confirmed=true y use_last_preview=true (sin items): aplica EXACTAMENTE las filas de esa vista previa. " +
       `Máximo ${BULK_MAX} filas por llamada.`,
     input_schema: {
       type: "object",
@@ -695,8 +696,9 @@ const TOOLS: Anthropic.Tool[] = [
           },
         },
         confirmed: { type: "boolean" },
+        use_last_preview: { type: "boolean", description: "true = aplicar las filas de la última vista previa (con confirmed=true)" },
       },
-      required: ["items", "confirmed"],
+      required: ["confirmed"],
     },
   },
   {
@@ -2161,7 +2163,20 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       return { ok: true, target: "products", products: rows.length, moved, first: ordered.slice(0, 5).map((r) => r.name), url: ctx.shopUrl };
     }
     case "update_stock": {
-      const items = (Array.isArray(a.items) ? a.items : []).slice(0, BULK_MAX + 1);
+      let rawItems = Array.isArray(a.items) ? a.items : [];
+      if (a.confirmed === true && a.use_last_preview === true) {
+        // Aplica exactamente la última vista previa de este chat (las filas resueltas de la planilla no
+        // quedan en la memoria del modelo entre mensajes: solo el texto de la respuesta).
+        const since = new Date(Date.now() - 2 * 3600_000).toISOString();
+        const { data: recent } = await admin.from("wa_bot_messages").select("debug").eq("tenant_id", tenantId)
+          .eq("phone", ctx.link.phone).eq("role", "assistant").gte("created_at", since).order("id", { ascending: false }).limit(10);
+        // deno-lint-ignore no-explicit-any
+        const prev = (recent ?? []).flatMap((m) => ((m.debug?.tools ?? []) as any[]))
+          .find((t) => t?.name === "update_stock" && t?.input?.confirmed === false && Array.isArray(t?.input?.items));
+        if (!prev) return { error: "No encontré una vista previa reciente: vuelve a llamar con items y confirmed=false." };
+        rawItems = prev.input.items;
+      }
+      const items = rawItems.slice(0, BULK_MAX + 1);
       if (!items.length) return { error: "No hay filas con stock" };
       if (items.length > BULK_MAX) return { error: `Máximo ${BULK_MAX} filas por llamada: divídelo en partes.` };
       const found = await allProducts(tenantId, "id, name, sku, stock, is_sized, sizes, is_variant, variants, is_sold_out");
@@ -2235,7 +2250,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       }
       const round = (n: number) => Math.round(n * 100) / 100;
       let units = 0, value = 0, cost = 0, withCost = 0, unlimited = 0, counted = 0;
-      const byCat = new Map<string, { units: number; value: number }>();
+      const byCat = new Map<string, { products: number; units: number; value: number }>();
       for (const p of data ?? []) {
         // deno-lint-ignore no-explicit-any
         const variants = (p.is_variant ? (p.variants ?? []) : []) as any[];
@@ -2257,15 +2272,15 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         // deno-lint-ignore no-explicit-any
         const cats = ((p.product_categories ?? []) as any[]).filter((c) => c.categories && !c.categories.is_view_all).map((c) => c.categories.name);
         for (const name of cats.length ? cats : ["Sin categoría"]) {
-          const c = byCat.get(name) ?? { units: 0, value: 0 };
-          c.units += pu; c.value += pv; byCat.set(name, c);
+          const c = byCat.get(name) ?? { products: 0, units: 0, value: 0 };
+          c.products++; c.units += pu; c.value += pv; byCat.set(name, c);
         }
       }
       return {
         products_with_stock: counted, units, value_at_price: round(value),
         ...(withCost ? { value_at_cost: round(cost), products_with_cost: withCost, note_cost: "Solo los productos que tienen costo cargado" } : {}),
         unlimited_stock_products: unlimited,
-        by_category: [...byCat.entries()].map(([name, c]) => ({ name, units: c.units, value: round(c.value) }))
+        by_category: [...byCat.entries()].map(([name, c]) => ({ name, products: c.products, units: c.units, value: round(c.value) }))
           .sort((x, y) => y.value - x.value).slice(0, 15),
         note: "Precio normal (no el de oferta). Un producto en varias categorías suma en cada una.",
       };
