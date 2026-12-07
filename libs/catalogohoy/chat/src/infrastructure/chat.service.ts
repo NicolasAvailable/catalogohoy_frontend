@@ -568,6 +568,12 @@ export class ChatService {
     return E.right(undefined);
   }
 
+  async setAgentEnabled(chatId: number, enabled: boolean): Promise<E.Either<Error, void>> {
+    const { error } = await this.client.from('chats').update({ agent_enabled: enabled }).eq('id', chatId);
+    if (error) return E.left(new Error(error.message));
+    return E.right(undefined);
+  }
+
   async assign(
     chatId: number,
     userId: number | null

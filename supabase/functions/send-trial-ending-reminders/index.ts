@@ -11,8 +11,8 @@ import { AwsClient } from "npm:aws4fetch@1";
 //   d1    → falta 1 día        "Tu prueba gratis termina mañana"
 //   d0    → termina hoy        "Tu prueba gratis termina hoy"
 //   ended → ya terminó (pasó a Gratis en las últimas 36 h)
-// Canales: email (AWS SES), WhatsApp (template UTILITY `trial_ending`, vía
-// send-whatsapp-notification) y push a la app (send-push-notification). Cada
+// Canales: email (AWS SES), WhatsApp (plantillas UTILITY `trial_ending` /
+// `trial_ended`, directo a la Cloud API) y push a la app (send-push-notification). Cada
 // canal es idempotente por fila en trial_reminders (tenant, etapa, fin de la
 // prueba): un reintento del cron el mismo día no duplica nada.
 //
@@ -143,8 +143,6 @@ ${note}
 </body>
 </html>`;
 }
-// ---------------------------------------------------------------------------
-
 // ---------------------------------------------------------------------------
 
 function copyFor(stage: Stage, planLbl: string): {
