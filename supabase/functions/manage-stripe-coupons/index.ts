@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
 
       if (!productId) return json({ error: 'Falta el producto' }, 400);
       if (!percentOff && !amountOff)
-        return json({ error: 'Indicá un % o un monto de descuento' }, 400);
+        return json({ error: 'Indica un % o un monto de descuento' }, 400);
 
       const couponParams: Record<string, unknown> = {
         duration,
