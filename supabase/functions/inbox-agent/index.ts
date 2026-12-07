@@ -21,7 +21,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 //       { action: "inbound", chatId } tras guardar un DM del cliente → 202 y en
 //       segundo plano: espera DEBOUNCE_MS (junta mensajes seguidos), respeta
 //       `chats.agent_enabled` y `chats.agent_hold_until` (alguien del equipo
-//       escribiendo), pide la respuesta y la envía con ig-send / tiktok-send.
+//       escribiendo), pide la respuesta y la envía directo por la API de IG/TikTok.
 //       Hoy solo la tienda de soporte (tenant 6): el cerebro es Otto
 //       (wa-support-agent {reply_only}), que también hace el handoff (nota
 //       interna + Slack + agent_enabled=false). Cada mensaje enviado se registra
@@ -416,7 +416,6 @@ async function simulateSupport(tenantId: number, body: any) {
 const INBOUND_CHANNELS = ["instagram", "tiktok"];
 const DEBOUNCE_MS = Number(Deno.env.get("INBOX_AGENT_DEBOUNCE_MS") ?? 7000);
 const HOLD_MAX_WAIT_MS = 90_000;
-const SEND_FN: Record<string, string> = { instagram: "ig-send", tiktok: "tiktok-send" };
 const MAX_LEN: Record<string, number> = { instagram: 1000, tiktok: 1000 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // Fase de prueba: solo los chats de Nicolas en el soporte (IG nicolas.soto___,
@@ -458,15 +457,74 @@ function splitText(text: string, max: number): string[] {
   return out;
 }
 
+const GRAPH_IG = "https://graph.instagram.com/v23.0";
+const TT_API = "https://business-api.tiktok.com/open_api/v1.3";
+
+/** Envía un texto por IG/TikTok con el token del tenant y lo guarda en la bandeja.
+ *  Directo (no vía ig-send/tiktok-send): esas funciones autorizan con el JWT de
+ *  un miembro del equipo (RLS) y rechazan la llamada del servidor. */
 async function sendOnChannel(channel: string, chatId: number, text: string): Promise<{ ok: boolean; messageId: string | null; error?: string }> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/${SEND_FN[channel]}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
-    body: JSON.stringify({ chatId, text }),
-  });
-  const out = await res.json().catch(() => ({}));
-  if (!res.ok || out.success === false) return { ok: false, messageId: null, error: out.error ?? `HTTP ${res.status}` };
-  return { ok: true, messageId: out.messageId ?? null };
+  const { data: chat } = await admin.from("chats").select("tenant_id, channel, external_user_id").eq("id", chatId).maybeSingle();
+  if (!chat?.external_user_id || chat.channel !== channel) return { ok: false, messageId: null, error: "chat sin destinatario" };
+  const { data: account } = await admin.from("social_accounts").select("access_token, external_account_id")
+    .eq("tenant_id", chat.tenant_id).eq("channel", channel).eq("status", "active").maybeSingle();
+  const token = account?.access_token;
+  if (!token) return { ok: false, messageId: null, error: `${channel} no conectado` };
+
+  let messageId: string | null = null;
+  try {
+    if (channel === "instagram") {
+      const res = await fetch(`${GRAPH_IG}/me/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ recipient: { id: chat.external_user_id }, message: { text } }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, messageId: null, error: `IG: ${out?.error?.message ?? res.status}` };
+      messageId = out?.message_id ?? null;
+    } else {
+      const res = await fetch(`${TT_API}/business/message/send/`, {
+        method: "POST",
+        headers: { "Access-Token": token, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          business_id: String(account?.external_account_id ?? ""), recipient_type: "CONVERSATION",
+          recipient: chat.external_user_id, message_type: "TEXT", text: { body: text },
+        }),
+      });
+      const out = await res.json().catch(() => null);
+      if (!res.ok || out?.code !== 0) return { ok: false, messageId: null, error: `TikTok: ${out?.message ?? res.status}` };
+      messageId = out?.data?.message?.message_id ?? null;
+    }
+  } catch (e) {
+    return { ok: false, messageId: null, error: String(e) };
+  }
+
+  // Persistir (si el eco del webhook ya guardó el mensaje, no duplicar).
+  const now = new Date().toISOString();
+  const echoed = messageId
+    ? (await admin.from("chat_messages").select("id").eq("chat_id", chatId).eq("wa_message_id", messageId).limit(1)).data ?? []
+    : [];
+  if (!echoed.length) {
+    const { data: ins } = await admin.from("chat_messages").insert({
+      chat_id: chatId, content: text, is_mine: true, message_type: "text",
+      wa_message_id: messageId, delivery_status: "sent",
+    }).select("id").single();
+    // Carrera con el eco (ambos insertaron a la vez): dejar solo nuestra fila.
+    if (messageId && ins) {
+      await admin.from("chat_messages").delete().eq("chat_id", chatId).eq("wa_message_id", messageId).neq("id", ins.id);
+    }
+  }
+  await admin.from("chats").update({ last_message: text, last_message_at: now, last_message_is_mine: true }).eq("id", chatId);
+  return { ok: true, messageId };
+}
+
+/** Toma el mensaje del cliente de forma atómica: si el webhook llegó repetido
+ *  (TikTok a veces entrega dos veces), solo una invocación responde. */
+async function claimTrigger(chatId: number, triggerMsgId: number | null): Promise<boolean> {
+  if (!triggerMsgId) return false;
+  const { data } = await admin.from("chats").update({ agent_replied_to: triggerMsgId })
+    .eq("id", chatId).or(`agent_replied_to.is.null,agent_replied_to.lt.${triggerMsgId}`).select("id");
+  return (data ?? []).length > 0;
 }
 
 /** ¿Puede responder ahora? Espera mientras alguien del equipo escribe. */
@@ -499,6 +557,7 @@ async function handleInbound(chatId: number) {
   await sleep(DEBOUNCE_MS);
   const ready = await readyToReply(chatId, trigger);
   if (!ready.ok) return { skipped: ready.reason };
+  if (!(await claimTrigger(chatId, trigger))) return { skipped: "otra invocación ya tomó este mensaje" };
 
   const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
     method: "POST",
