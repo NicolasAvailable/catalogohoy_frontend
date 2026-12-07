@@ -83,7 +83,7 @@ edites a ciegas**; el repo puede estar atrás de prod.
 | **Stripe** | Planes/suscripciones, packs de crédito, cupones | edge functions de Stripe + public key en env |
 | **Anthropic (Claude)** | Mejorar texto (Haiku 4.5) + mapear Excel (Sonnet) | edge functions · `ANTHROPIC_API_KEY` |
 | **fal.ai** | Generar/quitar fondo/segmentar imágenes | `fal-ai-images` · `FAL_KEY` |
-| **PostHog** | Analíticas (HogQL) | `core/providers/posthog` + `posthog-analytics` |
+| **PostHog** | Analíticas (HogQL). En la app móvil, Session Replay continúa desde el onboarding hasta el paywall en `/bienvenida` y el panel. | `core/providers/posthog` + `posthog-analytics` |
 | **Meta Pixel** | Tracking (solo prod) | `core/providers/meta-pixel` |
 
 ### Meta Pixel + Conversions API (dos píxeles distintos)

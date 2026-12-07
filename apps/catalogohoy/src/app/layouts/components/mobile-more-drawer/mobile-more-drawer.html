@@ -129,9 +129,10 @@
     </a>
 
     @if (isNative) {
-    <!-- Mi plan → abre la paywall de compra IAP; muestra el plan actual. -->
+    <!-- Mi plan → abre los planes; muestra el plan actual con su color. -->
     <a
       routerLink="/admin/plans"
+      (click)="close.emit()"
       routerLinkActive="bg-primary-50"
       class="flex items-center justify-between gap-3 px-2 py-2.5 rounded-lg hover:bg-primary-50 transition-colors"
     >
@@ -139,7 +140,11 @@
         <ui-icon name="crown" size="18" styleClass="text-grey-700" />
         <span class="font-semibold text-grey-700">{{ 'Mi plan' | transloco }}</span>
       </span>
-      <span class="px-2 py-0.5 rounded-md bg-grey-100 text-grey-600 text-[0.7rem] font-semibold leading-none">
+      <span
+        class="px-2 py-0.5 rounded-md text-[0.7rem] font-semibold leading-none"
+        [style.background-color]="currentPlanPalette().bg"
+        [style.color]="currentPlanPalette().color"
+      >
         {{ currentPlanName() }}
       </span>
     </a>
