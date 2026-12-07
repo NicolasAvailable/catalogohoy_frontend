@@ -24,6 +24,16 @@ import { waDestination } from "../_shared/whatsapp-identity.ts";
 //      mensaje que mandó `offer_payment_buttons`: { chatId, from, wamid,
 //      button } → manda los datos de la compra pendiente sin pasar por el
 //      modelo (determinista).
+//   4. inbox-agent, para Instagram / TikTok del tenant 6: { reply_only: true,
+//      chatId } → Otto lee el historial del chat, responde y hace los efectos
+//      de base (nota interna, Slack y apagar el interruptor si pasa a una
+//      persona) pero NO envía nada: devuelve { reply, sent, handoff, ... } y
+//      inbox-agent manda `sent` (en orden) y después `reply` por el canal, y
+//      registra cada envío en inbox_agent_log con su id externo (así Otto
+//      reconoce sus propios mensajes en el historial). No mira el interruptor
+//      ni la retención: eso lo hace inbox-agent antes de llamar.
+//   La simulación acepta además `channel` ("whatsapp" | "instagram" |
+//   "tiktok") y `country` (ISO2); sin teléfono Otto no asume país.
 //
 // Centro de ayuda: el texto de los artículos se lee de help.catalogohoy.com
 // (páginas pre-renderizadas, lista del sitemap) y se guarda en
@@ -197,6 +207,16 @@ const COUNTRY_PREFIXES: [string, string][] = [
 const countryOf = (phone: string) =>
   [...COUNTRY_PREFIXES].sort((a, b) => b[0].length - a[0].length).find(([p]) => phone.startsWith(p))?.[1] ?? null;
 const isVenezuela = (phone: string) => phone.startsWith("58");
+/** País (ISO2) → código telefónico, para clientes sin teléfono (IG / TikTok)
+ *  que dicen de dónde son. Con eso se usan las mismas reglas que por número. */
+const ISO_PREFIX: Record<string, string> = {
+  VE: "58", CO: "57", MX: "52", PE: "51", CL: "56", AR: "54", ES: "34", EC: "593", PA: "507", CR: "506",
+  GT: "502", SV: "503", HN: "504", NI: "505", BO: "591", PY: "595", UY: "598", US: "1", DO: "1809",
+  BR: "55", PR: "1", CA: "1",
+};
+type Channel = "whatsapp" | "instagram" | "tiktok";
+const CHANNEL_LABEL: Record<Channel, string> = { whatsapp: "WhatsApp", instagram: "Instagram", tiktok: "TikTok" };
+const asChannel = (c: unknown): Channel => (c === "instagram" || c === "tiktok" ? c : "whatsapp");
 
 // Moneda local por código del teléfono. Tasas: espejo de CHECKOUT_FX_RATES
 // (libs/catalogohoy/plan/src/domain/checkout.model.ts) = currency_options de
@@ -467,7 +487,12 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: "get_plans",
     description: "Lista los planes de CatalogoHoy con precio mensual y anual en USD, límites (productos, catálogos, equipo, variantes, órdenes, créditos de IA) y lo que incluye cada uno.",
-    input_schema: { type: "object", properties: {} },
+    input_schema: {
+      type: "object",
+      properties: {
+        pais: { type: "string", description: "Código ISO2 del país del cliente (VE, CO, MX…) si no escribe por WhatsApp y ya dijo de dónde es." },
+      },
+    },
   },
   {
     name: "quote_plan",
@@ -479,6 +504,7 @@ const TOOLS: Anthropic.Tool[] = [
         period: { type: "string", enum: ["monthly", "annual"] },
         extra_catalogs: { type: "integer", minimum: 0, maximum: 20, description: "Catálogos adicionales ($4.99/mes c/u)." },
         in_bolivares: { type: "boolean", description: "true para clientes de Venezuela (o si alguien de otro país lo pide expresamente)." },
+        pais: { type: "string", description: "Código ISO2 del país del cliente (VE, CO, MX…) si no escribe por WhatsApp y ya dijo de dónde es." },
       },
       required: ["plan", "period"],
     },
@@ -506,6 +532,7 @@ const TOOLS: Anthropic.Tool[] = [
         plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
         period: { type: "string", enum: ["monthly", "annual"] },
         extra_catalogs: { type: "integer", minimum: 0, maximum: 20 },
+        pais: { type: "string", description: "Código ISO2 del país del cliente (VE, CO, MX…) si no escribe por WhatsApp y ya dijo de dónde es." },
       },
       required: ["method", "plan", "period"],
     },
@@ -530,6 +557,12 @@ type Ctx = {
   phone: string;
   chatId: number | null;
   simulate: boolean;
+  /** Canal del chat. Fuera de WhatsApp no hay botones. */
+  channel?: Channel;
+  /** false = no envía nada (lo manda inbox-agent); los efectos de base sí. */
+  sendable?: boolean;
+  /** Quién es, para Slack (teléfono o @usuario). */
+  who?: string;
   sent: { kind: string; text: string }[];
   /** name: etiqueta legible (la bandeja la muestra en "Probar"). */
   handoff: { reason: string; name: string; summary: string } | null;
@@ -584,11 +617,17 @@ async function quote(a: Record<string, any>, phone = "") {
   return out;
 }
 
+/** Teléfono (o prefijo del país que dijo) para aplicar las reglas por país. */
+const effPhone = (ctx: Ctx, a: Record<string, any>) =>
+  ctx.phone || ISO_PREFIX[String(a?.pais ?? "").toUpperCase()] || "";
+
 async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<unknown> {
+  const phone = effPhone(ctx, a);
+  const canSend = ctx.sendable !== false && !ctx.simulate;
   switch (name) {
     case "get_plans": {
       const PLAN_PRICES = await planPrices();
-      const cur = currencyOf(ctx.phone);
+      const cur = currencyOf(phone);
       const { data } = await admin.from("plans")
         .select("id, name, max_products, max_catalogs, max_team_members, max_variants, max_orders_month, max_photos")
         .in("id", ["gratis", "basico", "pro", "avanzado"]).order("position");
@@ -615,19 +654,24 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         notas: [
           "Anual: 50% de descuento (se pagan 6 de 12 meses).",
           `Catálogo extra: $${EXTRA_CATALOG_USD}/mes cada uno.`,
-          isVenezuela(ctx.phone)
+          !phone
+            ? "País desconocido: prueba gratis de 7 días sin tarjeta si es de Venezuela; en otros países es del plan Avanzado al suscribirse con tarjeta. Pregunta el país."
+            : isVenezuela(phone)
             ? "Venezuela: prueba gratis de 7 días que se activa sola al crear el catálogo, sin tarjeta."
             : "Prueba gratis de 7 días del plan Avanzado al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.",
           "El plan Gratis no vence y no pide tarjeta.",
           "Enterprise: a medida (muchos catálogos o equipo grande). Se agenda una llamada.",
-          ...(isVenezuela(ctx.phone) ? ["Venezuela paga en Bs (pago móvil o transferencia) a tasa BCV del día."] : []),
+          ...(isVenezuela(phone) ? ["Venezuela paga en Bs (pago móvil o transferencia) a tasa BCV del día."] : []),
         ],
       };
     }
     case "quote_plan":
-      return await quote(a, ctx.phone);
+      return await quote(a, phone);
     case "offer_payment_buttons": {
-      if (!isVenezuela(ctx.phone)) return { error: "Solo para números de Venezuela. Para otros países el pago es con tarjeta desde el panel." };
+      if ((ctx.channel ?? "whatsapp") !== "whatsapp") {
+        return { error: `En ${CHANNEL_LABEL[ctx.channel!]} no hay botones. Pregúntale si prefiere pago móvil o transferencia y usa send_ve_payment_details.` };
+      }
+      if (!isVenezuela(phone)) return { error: "Solo para números de Venezuela. Para otros países el pago es con tarjeta desde el panel." };
       const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
       if (q.error) return q;
       const purchase: Purchase = { plan: q.plan, period: a.period === "annual" ? "annual" : "monthly", extra_catalogs: q.catalogos_extra };
@@ -640,6 +684,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       return { ok: true, nota: "El mensaje con el monto y los botones sale después de tu texto. No repitas el monto ni preguntes el método.", total_usd: q.total_usd, total_bs: q.total_bs ?? null };
     }
     case "send_ve_payment_details": {
+      if (phone && !isVenezuela(phone)) return { error: "Solo para clientes de Venezuela. En otros países se paga con tarjeta desde el panel." };
       const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
       if (q.error) return q;
       const datos = a.method === "pago_movil"
@@ -651,10 +696,12 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         ? `Monto: *${q.total_bs} Bs* (plan ${planName} ${a.period === "annual" ? "anual" : "mensual"}, $${q.total_usd} a tasa BCV del día)`
         : `Monto: $${q.total_usd} (plan ${planName}). El monto exacto en Bs te lo confirmamos enseguida a tasa BCV del día.`;
       const text = `${datos}\n\n${monto}\n\nCuando hagas el pago, envíanos el comprobante por aquí y activamos tu plan ✅`;
-      if (!ctx.simulate) {
+      if (canSend) {
         const wamid = await sendText(ctx.phone, text);
         if (!wamid) return { error: "No se pudo enviar el mensaje con los datos. Pasa a una persona." };
         await recordOutgoing(ctx, text, wamid, []);
+      }
+      if (!ctx.simulate && ctx.chatId) {
         await internalNote(ctx, `🤖 IA: envió datos de ${a.method === "pago_movil" ? "pago móvil" : "transferencia"} · plan ${planName} ${a.period === "annual" ? "anual" : "mensual"} · $${q.total_usd}${q.total_bs ? ` (${q.total_bs} Bs)` : ""}. Esperando comprobante.`);
       }
       ctx.sent.push({ kind: "payment_details", text });
@@ -696,7 +743,7 @@ const SLACK_EMOJI: Record<string, string> = {
 async function notifySlack(ctx: Ctx, title: string, summary: string, catalog: string | null) {
   if (!SLACK_WEBHOOK || !ctx.chatId) return;
   const { data: chat } = await admin.from("chats").select("customer_name").eq("id", ctx.chatId).maybeSingle();
-  const who = `${chat?.customer_name ?? "Cliente"} · +${ctx.phone}`;
+  const who = `${chat?.customer_name ?? "Cliente"} · ${ctx.who ?? `+${ctx.phone}`}`;
   const emoji = SLACK_EMOJI[ctx.handoff?.reason ?? ""] ?? "🙋";
   const text = `*${who}*${catalog ? `\nCatálogo: ${catalog}` : ""}\n${summary}\n<https://catalogohoy.catalogohoy.com/admin/chat?chat=${ctx.chatId}|Abrir chat en la bandeja>`;
   try {
@@ -851,8 +898,22 @@ async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
 }
 
 /** Arma el contexto del mensaje: datos del remitente, su cuenta y la fecha. */
-async function buildContext(phone: string, profileName: string | null) {
+async function buildContext(phone: string, profileName: string | null, channel: Channel = "whatsapp", country?: string | null) {
   const today = new Date().toLocaleDateString("es-VE", { timeZone: "America/Caracas", dateStyle: "full" });
+  if (channel !== "whatsapp" || !phone) {
+    const pref = ISO_PREFIX[String(country ?? "").toUpperCase()] ?? "";
+    const known = pref ? countryOf(pref) : null;
+    const account = phone ? await accountForPhone(phone).catch(() => null) : null;
+    return `[Contexto (no lo menciones tal cual) · Hoy: ${today} · Canal: ${CHANNEL_LABEL[channel]}` +
+      (profileName ? ` · Nombre/usuario: ${profileName}` : "") +
+      (known
+        ? ` · País: ${known} (pasa pais="${String(country).toUpperCase()}" a las herramientas de planes y pago)`
+        : " · País: desconocido. Antes de dar montos en moneda local, hablar de la prueba gratis o de cómo pagar, pregúntale de qué país escribe; mientras tanto habla en USD y no menciones bolívares. Cuando lo diga, pasa su código ISO2 en `pais` a get_plans, quote_plan y send_ve_payment_details.") +
+      (channel !== "whatsapp"
+        ? ` · En ${CHANNEL_LABEL[channel]} no hay botones: a un cliente de Venezuela pregúntale si prefiere pago móvil o transferencia y usa send_ve_payment_details (no uses offer_payment_buttons). Mensajes cortos, sin tablas.`
+        : "") +
+      (account ? ` · Cuenta: ${JSON.stringify(account)}` : "") + "]";
+  }
   const account = await accountForPhone(phone).catch(() => null);
   const country = countryOf(phone);
   return `[Contexto (no lo menciones tal cual) · Hoy: ${today} · WhatsApp: +${phone}` +
@@ -873,8 +934,11 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
   const mineWamids = rows.filter((r) => r.is_mine && r.wa_message_id).map((r) => r.wa_message_id);
   const aiSet = new Set<string>();
   if (mineWamids.length) {
-    const { data: logs } = await admin.from("wa_support_ai_log").select("wa_message_id").in("wa_message_id", mineWamids);
-    (logs ?? []).forEach((l) => aiSet.add(l.wa_message_id));
+    const [{ data: logs }, { data: ilogs }] = await Promise.all([
+      admin.from("wa_support_ai_log").select("wa_message_id").in("wa_message_id", mineWamids),
+      admin.from("inbox_agent_log").select("wa_message_id").in("wa_message_id", mineWamids),
+    ]);
+    [...(logs ?? []), ...(ilogs ?? [])].forEach((l) => aiSet.add(l.wa_message_id));
   }
   const lastCustomer = [...rows].reverse().find((r) => !r.is_mine);
   // Solo las imágenes del último bloque de mensajes del cliente van como imagen.
@@ -1060,6 +1124,8 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
 async function simulate(b: {
   phone?: string;
   profileName?: string;
+  channel?: string;
+  country?: string;
   messages?: { role: string; text: string }[];
   button?: string;
   pending?: Record<string, unknown>;
@@ -1079,10 +1145,32 @@ async function simulate(b: {
     else turns.push({ role, content: [block] });
   }
   if (!turns.length || turns[turns.length - 1].role !== "user") return { error: "El último mensaje debe ser del cliente." };
-  const ctx: Ctx = { phone, chatId: null, simulate: true, sent: [], handoff: null };
-  const context = await buildContext(phone, b.profileName ?? null);
+  const channel = asChannel(b.channel);
+  const ctx: Ctx = { phone: channel === "whatsapp" ? phone : "", chatId: null, simulate: true, sent: [], handoff: null, channel };
+  const context = await buildContext(ctx.phone, b.profileName ?? null, channel, b.country ?? null);
   const { reply, trace, usage } = await runAgent(turns, context, ctx);
   return { reply, sent: ctx.sent, buttons: ctx.buttons ?? null, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage) };
+}
+
+// ── Instagram / TikTok vía inbox-agent (responde, no envía) ────────────────
+async function replyOnly(b: { chatId?: number; country?: string }) {
+  const chatId = Number(b.chatId) || 0;
+  if (!chatId) return { error: "Falta chatId" };
+  const { data: chat } = await admin.from("chats")
+    .select("tenant_id, channel, customer_name, customer_phone, customer_username").eq("id", chatId).maybeSingle();
+  if (!chat || Number(chat.tenant_id) !== SUPPORT_TENANT_ID) return { error: "Chat fuera del tenant de soporte" };
+  const channel = asChannel(chat.channel);
+  const phone = channel === "whatsapp" ? digits(chat.customer_phone ?? "") : "";
+  const handle = chat.customer_username ? `@${String(chat.customer_username).replace(/^@/, "")}` : null;
+  const ctx: Ctx = {
+    phone, chatId, simulate: false, sendable: false, channel, sent: [], handoff: null,
+    who: `${CHANNEL_LABEL[channel]}${handle ? ` ${handle}` : phone ? ` +${phone}` : ""}`,
+  };
+  const { turns } = await loadTurns(chatId);
+  if (!turns.length || turns[turns.length - 1].role !== "user") return { reply: "", sent: [], handoff: null, skipped: "el último mensaje no es del cliente" };
+  const context = await buildContext(phone, chat.customer_name ?? handle, channel, b.country ?? null);
+  const { reply, trace, usage } = await runAgent(turns, context, ctx);
+  return { reply, sent: ctx.sent, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage), model: MODEL };
 }
 
 async function validTestSecret(secret: string | null): Promise<boolean> {
@@ -1103,6 +1191,13 @@ Deno.serve(async (req) => {
     }
   }
   if (!internal) return json({ error: "Forbidden" }, 403);
+  if (body?.reply_only) {
+    try {
+      return json(await replyOnly(body));
+    } catch (e) {
+      return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+    }
+  }
   const task = handleInbound(body).catch((e) =>
     console.error("[wa-support-agent] inbound", e instanceof Error ? e.message : String(e))
   );
