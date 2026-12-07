@@ -3468,6 +3468,11 @@
   "Cuenta actualizada": "Cuenta actualizada",
   "No se pudo guardar la cuenta": "No se pudo guardar la cuenta",
   "Tu plan no permite más cuentas en este canal. Desconecta una o mejora tu plan.": "Tu plan no permite más cuentas en este canal. Desconecta una o mejora tu plan.",
+  "Prueba gratis": "Prueba gratis",
+  "Prueba": "Prueba",
+  "Termina la prueba": "Termina la prueba",
+  "Incluido en tu prueba gratis": "Incluido en tu prueba gratis",
+  "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.": "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.",
   "El agente IA responde en este chat. Apágalo para responder solo tú.": "El agente IA responde en este chat. Apágalo para responder solo tú.",
   "Respondes tú. Enciéndelo para que el agente IA responda.": "Respondes tú. Enciéndelo para que el agente IA responda."
 }
