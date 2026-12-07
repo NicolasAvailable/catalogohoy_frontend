@@ -4,12 +4,12 @@ export const cobranza: Category = {
   slug: "cobranza",
   title: "Ventas a crédito y cobranza",
   description:
-    "Vende fiado con control: marca órdenes A crédito, arma planes de cuotas, mira cuánto te deben y recuérdales el pago a tus clientes por WhatsApp.",
+    "Vende a crédito con control: marca órdenes A crédito, arma planes de cuotas, mira cuánto te deben y recuérdales el pago a tus clientes por WhatsApp.",
   icon: "HandCoins",
   articles: [
     {
       slug: "vender-a-credito",
-      title: "Vender a crédito (fiado)",
+      title: "Vender a crédito",
       description: "Cómo registrar una venta que tu cliente te paga después.",
       related: ["plan-de-cuotas", "ver-lo-que-te-deben", "recordar-pago"],
       blocks: [
