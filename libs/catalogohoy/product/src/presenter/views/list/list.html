@@ -127,11 +127,13 @@
     </div>
   </header>
   <lib-import-job-banner (openImport)="openImportExport()" />
-  <form [formGroup]="searchForm" class="flex gap-2 py-2">
+  <!-- En teléfono el buscador ocupa su propia fila y los dos filtros van
+       debajo a lo ancho (antes los tres se cortaban: "Buscar por n", "Cate…"). -->
+  <form [formGroup]="searchForm" class="flex flex-wrap sm:flex-nowrap gap-2 py-2">
     <ui-input-text
       formControlName="search"
       [placeholder]="'Buscar por nombre, descripción o SKU...' | transloco"
-      class="flex-1"
+      class="basis-full sm:basis-auto flex-1"
       styleClass="w-full"
     />
     <ui-select
@@ -147,7 +149,7 @@
       [emptyMessage]="'No hay categorías creadas' | transloco"
       [emptyFilterMessage]="'No se encontró la categoría' | transloco"
       styleClass="w-full"
-      class="w-32 sm:w-56 shrink-0"
+      class="flex-1 min-w-0 sm:flex-none sm:w-56 sm:shrink-0"
     />
     <ui-select
       [options]="[
@@ -163,7 +165,7 @@
       [placeholder]="'Ordenar' | transloco"
       [clearable]="true"
       styleClass="w-full"
-      class="w-32 sm:w-52 shrink-0"
+      class="flex-1 min-w-0 sm:flex-none sm:w-52 sm:shrink-0"
     />
   </form>
   @if (isCategoryReorder()) {

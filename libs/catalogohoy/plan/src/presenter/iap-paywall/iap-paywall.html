@@ -79,7 +79,7 @@
   <div class="flex flex-col items-center text-center gap-3 py-12 text-grey-500">
     <ui-icon name="triangle-alert" styleClass="w-8 h-8 text-grey-300" />
     <p class="text-base max-w-xs">{{ 'Por ahora no hay planes disponibles para comprar. Intenta más tarde.' | transloco }}</p>
-    <ui-button (click)="goToAdmin()" [label]="'Volver' | transloco" severity="secondary" />
+    <ui-button (click)="goToAdmin()" [label]="'Volver' | transloco" variant="outlined" [fluid]="false" data-testid="iap-empty-back" />
   </div>
 
   } @else {
