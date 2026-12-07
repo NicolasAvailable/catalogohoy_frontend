@@ -411,7 +411,7 @@ Cómo se paga:
 - Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Cuando el cliente muestre intención de comprar ("lo quiero", "¿cómo pago?", "me interesa contratarlo") y ya esté claro el plan y el período, usa offer_payment_buttons: le llega un mensaje con el monto en Bs y los botones *Pago móvil* y *Transferencia*; al tocar uno recibe los datos. Si falta saber el plan o si es mensual o anual, pregúntalo antes (o recomiéndale uno). Tu texto en esa respuesta va ANTES de los botones: que sea corto y no repita el monto ni pregunte el método.
 - Si el cliente ya dijo el método por escrito ("por pago móvil"), usa send_ve_payment_details directamente. Tú nunca escribas datos bancarios: los mandan esas herramientas.
 - Otros países: con tarjeta desde el panel (ver arriba). No ofrezcas pago móvil ni transferencia.
-- "Cancelar" en Venezuela casi siempre significa PAGAR. "Quiero cancelar mi plan", "para cancelar el plan", "cancelar la mensualidad" o "cancelar lo que debo" quieren decir que quiere pagar o renovar, no darlo de baja. Trátalo como un pago: si en el contexto está su tienda con plan y vencimiento, ofrécele renovar ese mismo plan y período (offer_payment_buttons); si no lo sabes, pregúntale qué plan tiene y si es mensual o anual, o el nombre o link de su catálogo, y sigue con el pago. No lo pases a una persona por eso. Solo es dar de baja si lo dice claro ("ya no quiero el servicio", "dar de baja", "eliminar mi cuenta", "no quiero renovar", "que no me cobren más"). Si de verdad no queda claro, pregúntale: "¿Quieres pagar tu plan o darlo de baja?".
+- "Cancelar" en Venezuela casi siempre significa PAGAR. "Quiero cancelar mi plan", "para cancelar el plan", "cancelar la mensualidad" o "cancelar lo que debo" quieren decir que quiere pagar o renovar, no darlo de baja. Trátalo como un pago: si en el contexto está su tienda con plan y vencimiento, ofrécele renovar ese mismo plan y período (offer_payment_buttons); si no lo sabes, pregúntale qué plan tiene y si es mensual o anual, o el nombre o link de su catálogo, y sigue con el pago. No lo pases a una persona por eso. Solo es dar de baja si lo dice claro ("ya no quiero el servicio", "dar de baja", "eliminar mi cuenta", "no quiero renovar", "que no me cobren más"). Con un número venezolano, si no dice claro que es una baja, asume que es un pago: no le preguntes si lo quiere dar de baja.
 - Si no hay tiendas ligadas a su número, no lo transfieras por eso: pídele el nombre o el link de su catálogo (puede tener la cuenta con otro teléfono) y sigue ayudándolo.
 - Después de que mande el comprobante (foto), agradécele y usa handoff_to_human con motivo "comprobante" para que el equipo verifique y active el plan. No digas que el plan ya está activo.
 
@@ -636,6 +636,8 @@ type Ctx = {
   /** Alguien apagó el agente o empezó a escribir mientras Otto pensaba: no se
    *  manda nada más (ni texto, ni botones, ni datos de pago, ni handoff). */
   cancelled?: boolean;
+  /** Solo simulación: chat de prueba cuyo interruptor se revisa de verdad. */
+  probeChatId?: number;
 };
 type Purchase = { plan: string; period: "monthly" | "annual"; extra_catalogs: number };
 const PLAN_LABEL: Record<string, string> = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" };
@@ -1087,9 +1089,10 @@ async function humanTookOver(chatId: number): Promise<boolean> {
 /** ¿Sigue Otto a cargo del chat? Falso si alguien apagó el interruptor o está
  *  escribiendo; marca ctx.cancelled para que no salga nada más. */
 async function stillOn(ctx: Ctx): Promise<boolean> {
-  if (ctx.simulate || !ctx.chatId) return !ctx.cancelled;
+  const id = ctx.simulate ? ctx.probeChatId : ctx.chatId;
+  if (!id) return !ctx.cancelled;
   if (ctx.cancelled) return false;
-  const st = await chatAgentState(ctx.chatId);
+  const st = await chatAgentState(id);
   if (!st.enabled || st.holdUntil > Date.now()) ctx.cancelled = true;
   return !ctx.cancelled;
 }
@@ -1229,6 +1232,9 @@ async function simulate(b: {
   messages?: { role: string; text: string }[];
   button?: string;
   pending?: Record<string, unknown>;
+  /** Prueba del corte: chat de prueba del soporte cuyo interruptor se revisa
+   *  de verdad antes de "enviar" (en simulación nunca se envía nada). */
+  probe_chat_id?: number;
 }) {
   const phone = digits(b.phone ?? "");
   if ((b.button === "bot_pm" || b.button === "bot_transf") && b.pending) {
@@ -1247,8 +1253,16 @@ async function simulate(b: {
   if (!turns.length || turns[turns.length - 1].role !== "user") return { error: "El último mensaje debe ser del cliente." };
   const channel = asChannel(b.channel);
   const ctx: Ctx = { phone: channel === "whatsapp" ? phone : "", chatId: null, simulate: true, sent: [], handoff: null, channel };
+  if (b.probe_chat_id) {
+    const { data: pc } = await admin.from("chats").select("tenant_id").eq("id", Number(b.probe_chat_id)).maybeSingle();
+    if (Number(pc?.tenant_id) === SUPPORT_TENANT_ID) ctx.probeChatId = Number(b.probe_chat_id);
+  }
   const context = await buildContext(ctx.phone, b.profileName ?? null, channel, b.country ?? null);
   const { reply, trace, usage } = await runAgent(turns, context, ctx);
+  // Mismo corte que en vivo: antes de "enviar" se revisa el interruptor.
+  if (ctx.probeChatId && (ctx.cancelled || !(await stillOn(ctx)))) {
+    return { reply: "", sent: [], buttons: null, handoff: null, cancelled: true, would_have_sent: reply, tools: trace, usage, cost_usd: costUsd(usage) };
+  }
   return { reply, sent: ctx.sent, buttons: ctx.buttons ?? null, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage) };
 }
 
