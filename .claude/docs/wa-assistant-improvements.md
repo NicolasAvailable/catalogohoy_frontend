@@ -72,3 +72,12 @@ categorías por `categories.position`, y si el diseño ordenaba A-Z lo pasa a ma
 `use_last_preview`) · `get_inventory_value` · `get_stock_history` (lee `tenant_audit_log`,
 que existe desde el 2026-12-04; antes de eso estima el stock inicial con las ventas) ·
 `send_catalog_qr` (PNG con `npm:qrcode`).
+
+## Cómo está desplegado (desde v42, 2026-12-07)
+
+`wa-store-bot` en producción es un `index.ts` de una línea que importa el código del repo
+desde jsDelivr **fijado a un commit** (v42 = `07d340ba`, PR #248). Supabase lo empaqueta al
+desplegar, así que en ejecución no depende de jsDelivr. Para saber qué corre en prod, mira el
+commit en `get_edge_function`; para volver atrás, despliega el mismo wrapper con el commit
+anterior (v41 = rama del PR #210, `b764b43b`). Un deploy normal con
+`supabase functions deploy wa-store-bot` desde `main` también sirve y reemplaza al wrapper.
