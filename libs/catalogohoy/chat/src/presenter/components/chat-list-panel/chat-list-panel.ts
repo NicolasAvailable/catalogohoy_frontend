@@ -7,11 +7,12 @@ import { IconComponent, InputSearchComponent, ToddComponent } from '@ui';
 import { PopoverModule } from 'primeng/popover';
 import { ChatStore } from '../../../infrastructure/chat.store';
 import { isAgentBetaTenant } from '../../../domain/inbox-agent';
+import { InboxTabsComponent } from '../inbox-tabs/inbox-tabs';
 
 @Component({
   selector: 'lib-chat-list-panel',
   standalone: true,
-  imports: [ToddComponent, IconComponent, InputSearchComponent, RouterLink, TranslocoPipe, PopoverModule],
+  imports: [ToddComponent, IconComponent, InputSearchComponent, RouterLink, TranslocoPipe, PopoverModule, InboxTabsComponent],
   templateUrl: './chat-list-panel.html',
 })
 export class ChatListPanelComponent {
