@@ -3453,5 +3453,10 @@
   "¿Quieres que el agente pregunte algo antes de transferir?": "Do you want the agent to ask something before transferring?",
   "¿Qué formas de pago aceptan?": "What payment methods do you accept?",
   "¿Qué productos tienen?": "What products do you have?",
-  "¿Tienen tienda física?": "Do you have a physical store?"
+  "¿Tienen tienda física?": "Do you have a physical store?",
+  "Prueba gratis": "Free trial",
+  "Prueba": "Trial",
+  "Termina la prueba": "Trial ends",
+  "Incluido en tu prueba gratis": "Included in your free trial",
+  "Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.": "You're using the {plan} plan for free during your trial. Choose a plan before it ends to keep all its features."
 }
