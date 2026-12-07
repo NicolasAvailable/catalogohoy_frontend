@@ -898,16 +898,16 @@ async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
 }
 
 /** Arma el contexto del mensaje: datos del remitente, su cuenta y la fecha. */
-async function buildContext(phone: string, profileName: string | null, channel: Channel = "whatsapp", country?: string | null) {
+async function buildContext(phone: string, profileName: string | null, channel: Channel = "whatsapp", iso?: string | null) {
   const today = new Date().toLocaleDateString("es-VE", { timeZone: "America/Caracas", dateStyle: "full" });
   if (channel !== "whatsapp" || !phone) {
-    const pref = ISO_PREFIX[String(country ?? "").toUpperCase()] ?? "";
+    const pref = ISO_PREFIX[String(iso ?? "").toUpperCase()] ?? "";
     const known = pref ? countryOf(pref) : null;
     const account = phone ? await accountForPhone(phone).catch(() => null) : null;
     return `[Contexto (no lo menciones tal cual) · Hoy: ${today} · Canal: ${CHANNEL_LABEL[channel]}` +
       (profileName ? ` · Nombre/usuario: ${profileName}` : "") +
       (known
-        ? ` · País: ${known} (pasa pais="${String(country).toUpperCase()}" a las herramientas de planes y pago)`
+        ? ` · País: ${known} (pasa pais="${String(iso).toUpperCase()}" a las herramientas de planes y pago)`
         : " · País: desconocido. Antes de dar montos en moneda local, hablar de la prueba gratis o de cómo pagar, pregúntale de qué país escribe; mientras tanto habla en USD y no menciones bolívares. Cuando lo diga, pasa su código ISO2 en `pais` a get_plans, quote_plan y send_ve_payment_details.") +
       (channel !== "whatsapp"
         ? ` · En ${CHANNEL_LABEL[channel]} no hay botones: a un cliente de Venezuela pregúntale si prefiere pago móvil o transferencia y usa send_ve_payment_details (no uses offer_payment_buttons). Mensajes cortos, sin tablas.`
