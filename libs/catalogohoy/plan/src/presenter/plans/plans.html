@@ -95,6 +95,8 @@
             <h2 class="plan-card__name" [class.plan-card__name--popular]="plan.isPopular && !plan.isCurrent">{{ plan.name }}</h2>
             @if (plan.isCurrent) {
               <span class="badge-inline badge-inline--current">{{ 'Actual' | transloco }}</span>
+            } @else if (plan.id === trialPlanId()) {
+              <span class="badge-inline badge-inline--trial" data-testid="plan-trial-badge">🎁 {{ 'En prueba gratis' | transloco }}</span>
             } @else if (plan.isPopular) {
               <span class="badge-inline badge-inline--popular">{{ 'Más popular' | transloco }}</span>
             } @else if (plan.socialProof) {
@@ -171,7 +173,7 @@
           [class.plan-card__button--secondary]="!plan.isPopular && !plan.isCurrent && !(hasPaidPlan() && !plan.isFree && plan.position > currentPlanPosition())"
           [class.plan-card__button--current]="plan.isCurrent"
           [class.plan-card__button--upgrade]="hasPaidPlan() && !plan.isCurrent && !plan.isFree && plan.position > currentPlanPosition()"
-          [disabled]="plan.isCurrent || (plan.isFree && hasPaidPlan())"
+          [disabled]="plan.isCurrent || (plan.isFree && (hasPaidPlan() || !!trialPlanId()))"
           (click)="selectPlan(plan)"
         >
           @if (hasPaidPlan() && !plan.isCurrent && !plan.isFree && plan.position > currentPlanPosition()) {
