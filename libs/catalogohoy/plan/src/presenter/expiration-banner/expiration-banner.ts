@@ -196,11 +196,10 @@ import { PlanStore } from '../../infrastructure/plan.store';
     }
 
     @media (max-width: 640px) {
+      /* En teléfono va en el flujo, debajo de la barra superior: antes era
+         fixed arriba y tapaba el menú, el nombre de la tienda y los botones. */
       .expiration-banner {
-        position: fixed;
-        top: 0.5rem;
-        left: 0.75rem;
-        right: 0.75rem;
+        margin: 0.5rem 0.75rem 0;
         border-radius: 0.5rem;
       }
 

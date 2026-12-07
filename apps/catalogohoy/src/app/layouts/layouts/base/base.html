@@ -8,11 +8,14 @@
   />
   <section class="flex flex-auto flex-col bg-lino-500 overflow-hidden">
     @if (!isFullscreen()) {
-    <lib-expiration-banner />
+    <!-- Escritorio: el aviso va arriba de la barra. En teléfono va debajo
+         (más abajo), para no tapar el menú, el nombre de la tienda ni los botones. -->
+    <lib-expiration-banner class="hidden sm:block" />
     <!-- Banner de "Siguiente paso" (activación, CAT-73) bajado temporalmente
          mientras se rediseña. Reactivar restaurando esta línea. -->
     <!-- <app-activation-banner /> -->
     <app-navbar (toggleSidebar)="toggleSidebar()" (openMore)="moreOpen.set(true)" />
+    <lib-expiration-banner class="sm:hidden" />
     }
     <div
       class="admin-scroll relative flex w-full flex-auto flex-col overflow-y-auto overscroll-contain"
