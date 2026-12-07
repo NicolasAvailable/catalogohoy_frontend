@@ -411,11 +411,13 @@ Cómo se paga:
 - Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Cuando el cliente muestre intención de comprar ("lo quiero", "¿cómo pago?", "me interesa contratarlo") y ya esté claro el plan y el período, usa offer_payment_buttons: le llega un mensaje con el monto en Bs y los botones *Pago móvil* y *Transferencia*; al tocar uno recibe los datos. Si falta saber el plan o si es mensual o anual, pregúntalo antes (o recomiéndale uno). Tu texto en esa respuesta va ANTES de los botones: que sea corto y no repita el monto ni pregunte el método.
 - Si el cliente ya dijo el método por escrito ("por pago móvil"), usa send_ve_payment_details directamente. Tú nunca escribas datos bancarios: los mandan esas herramientas.
 - Otros países: con tarjeta desde el panel (ver arriba). No ofrezcas pago móvil ni transferencia.
+- "Cancelar" en Venezuela casi siempre significa PAGAR. "Quiero cancelar mi plan", "para cancelar el plan", "cancelar la mensualidad" o "cancelar lo que debo" quieren decir que quiere pagar o renovar, no darlo de baja. Trátalo como un pago: si en el contexto está su tienda con plan y vencimiento, ofrécele renovar ese mismo plan y período (offer_payment_buttons); si no lo sabes, pregúntale qué plan tiene y si es mensual o anual, o el nombre o link de su catálogo, y sigue con el pago. No lo pases a una persona por eso. Solo es dar de baja si lo dice claro ("ya no quiero el servicio", "dar de baja", "eliminar mi cuenta", "no quiero renovar", "que no me cobren más"). Si de verdad no queda claro, pregúntale: "¿Quieres pagar tu plan o darlo de baja?".
+- Si no hay tiendas ligadas a su número, no lo transfieras por eso: pídele el nombre o el link de su catálogo (puede tener la cuenta con otro teléfono) y sigue ayudándolo.
 - Después de que mande el comprobante (foto), agradécele y usa handoff_to_human con motivo "comprobante" para que el equipo verifique y active el plan. No digas que el plan ya está activo.
 
 Pasa a una persona (handoff_to_human) cuando:
 - La persona lo pide, o está molesta, o es un reclamo.
-- Manda un comprobante de pago, o hay un problema de cobro, reembolso o cancelación.
+- Manda un comprobante de pago, o hay un problema de cobro o reembolso, o quiere dar de baja el plan (ver "Cancelar" arriba: en Venezuela casi siempre es pagar).
 - Hay un error técnico que no se resuelve con el centro de ayuda, o necesita que se haga algo en su cuenta.
 - Es un negocio grande (muchos catálogos o equipo, API, integraciones): ofrécele también agendar en ${LINKS.enterpriseCalendly}.
 - Es un tema sensible: te comparte contraseñas, credenciales o accesos, datos personales o bancarios, temas legales, amenazas o algo delicado de su negocio. Usa motivo "tema_sensible", no repitas esos datos y dile que una persona del equipo lo atiende.
@@ -631,6 +633,9 @@ type Ctx = {
   handoff: { reason: string; name: string; summary: string } | null;
   /** Mensaje con botones de pago a enviar DESPUÉS del texto de la respuesta. */
   buttons?: { body: string; purchase: Purchase } | null;
+  /** Alguien apagó el agente o empezó a escribir mientras Otto pensaba: no se
+   *  manda nada más (ni texto, ni botones, ni datos de pago, ni handoff). */
+  cancelled?: boolean;
 };
 type Purchase = { plan: string; period: "monthly" | "annual"; extra_catalogs: number };
 const PLAN_LABEL: Record<string, string> = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" };
@@ -769,6 +774,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         ? `Monto: *${q.total_bs} Bs* (plan ${planName} ${a.period === "annual" ? "anual" : "mensual"}, $${q.total_usd} a tasa BCV del día)`
         : `Monto: $${q.total_usd} (plan ${planName}). El monto exacto en Bs te lo confirmamos enseguida a tasa BCV del día.`;
       const text = `${datos}\n\n${monto}\n\nCuando hagas el pago, envíanos el comprobante por aquí y activamos tu plan ✅`;
+      if (canSend && !(await stillOn(ctx))) return { error: "Una persona del equipo tomó el chat. No respondas nada." };
       if (canSend) {
         const wamid = await sendText(ctx.to ?? ctx.phone, text);
         if (!wamid) return { error: "No se pudo enviar el mensaje con los datos. Pasa a una persona." };
@@ -781,6 +787,9 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       return { ok: true, enviado: "Se le mandaron los datos y el monto en un mensaje aparte. No los repitas.", total_usd: q.total_usd, total_bs: q.total_bs ?? null };
     }
     case "handoff_to_human": {
+      // Si el equipo ya apagó el agente en este chat, el chat es suyo: no se
+      // transfiere ni se manda despedida (antes el handoff saltaba ese chequeo).
+      if (!(await stillOn(ctx))) return { ok: true, nota: "Una persona del equipo ya tomó este chat. No respondas nada." };
       const summary = String(a.summary ?? "").slice(0, 800);
       const note = `🙋 IA → humano (${a.reason}): ${summary}${a.catalog ? `\nCatálogo: ${a.catalog}` : ""}`;
       const h = a.scenario ? (await storeConfig()).handoffs.find((x) => handoffKey(x) === String(a.scenario)) : undefined;
@@ -1075,6 +1084,15 @@ async function humanTookOver(chatId: number): Promise<boolean> {
   return true;
 }
 
+/** ¿Sigue Otto a cargo del chat? Falso si alguien apagó el interruptor o está
+ *  escribiendo; marca ctx.cancelled para que no salga nada más. */
+async function stillOn(ctx: Ctx): Promise<boolean> {
+  if (ctx.simulate || !ctx.chatId) return !ctx.cancelled;
+  if (ctx.cancelled) return false;
+  const st = await chatAgentState(ctx.chatId);
+  if (!st.enabled || st.holdUntil > Date.now()) ctx.cancelled = true;
+  return !ctx.cancelled;
+}
 async function chatAgentState(chatId: number): Promise<{ enabled: boolean; holdUntil: number }> {
   const { data } = await admin.from("chats").select("agent_enabled, agent_hold_until").eq("id", chatId).maybeSingle();
   return {
@@ -1169,13 +1187,14 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
     // Si pasó a humano pero no escribió despedida, se avisa igual al cliente.
     const reply = out.reply || (ctx.handoff ? "Te paso con alguien del equipo. Te responde por este mismo chat en cuanto pueda 🙌" : "");
     // Si mientras pensaba alguien apagó el agente o empezó a escribir, no se envía.
-    const now = await chatAgentState(chatId);
-    if (!ctx.handoff && (!now.enabled || now.holdUntil > Date.now())) return;
+    // El handoff ya verificó el interruptor justo antes de apagarlo él mismo.
+    if (ctx.cancelled) return;
+    if (!ctx.handoff && !(await stillOn(ctx))) return;
     if (reply) {
       const wamid = await sendText(to, reply);
       if (wamid) await recordOutgoing(ctx, reply, wamid, trace, usage);
     }
-    if (ctx.buttons) {
+    if (ctx.buttons && (await stillOn(ctx))) {
       const wamid = await sendButtons(to, ctx.buttons.body);
       if (wamid) {
         // Si no hubo texto, el uso del modelo se registra con los botones.
@@ -1186,7 +1205,7 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
         await internalNote(ctx, `🤖 IA: ofreció pagar ${ctx.buttons.body.split("\n")[0]}. Esperando que elija método.`);
       }
     }
-    if (!reply && !ctx.buttons && !ctx.handoff) {
+    if (!reply && !ctx.buttons && !ctx.handoff && !ctx.cancelled) {
       // Sin respuesta (rechazo o error): que lo vea una persona.
       await runTool("handoff_to_human", { reason: "no_se", summary: "El asistente no pudo generar respuesta." }, ctx);
     }
@@ -1251,6 +1270,8 @@ async function replyOnly(b: { chatId?: number; country?: string }) {
   if (!turns.length || turns[turns.length - 1].role !== "user") return { reply: "", sent: [], handoff: null, skipped: "el último mensaje no es del cliente" };
   const context = await buildContext(phone, chat.customer_name ?? handle, channel, b.country ?? null);
   const { reply, trace, usage } = await runAgent(turns, context, ctx);
+  // Apagaron el agente (o alguien escribe) mientras pensaba: inbox-agent no manda nada.
+  if (ctx.cancelled || !(await stillOn(ctx))) return { reply: "", sent: [], handoff: null, skipped: "agente apagado o alguien del equipo escribiendo" };
   return { reply, sent: ctx.sent, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage), model: MODEL };
 }
 
