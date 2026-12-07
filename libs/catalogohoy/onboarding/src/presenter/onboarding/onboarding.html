@@ -2,6 +2,9 @@
 <div class="onb onb--boot">{{ 'Cargando...' | transloco }}</div>
 } @if (!isRedirecting() && !isBooting()) {
 <div class="onb">
+  <!-- Barra + progreso fijos arriba al hacer scroll (en el teléfono el
+       contenido pasaba por debajo de la hora y la barra de estado). -->
+  <div class="onb__head">
   <!-- ===== Top bar (solo la marca; saltar vive en cada paso) ===== -->
   <header class="onb__topbar">
     <span class="onb__brand">CatalogoHoy</span>
@@ -13,6 +16,7 @@
       class="onb__progress-fill"
       [style.width.%]="(stepNumber() / totalSteps) * 100"
     ></div>
+  </div>
   </div>
 
   <div class="onb__body">

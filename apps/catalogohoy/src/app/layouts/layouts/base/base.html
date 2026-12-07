@@ -17,9 +17,11 @@
     <app-navbar (toggleSidebar)="toggleSidebar()" (openMore)="moreOpen.set(true)" />
     <lib-expiration-banner class="sm:hidden" />
     }
+    <!-- En teléfono, espacio abajo para que el botón flotante de soporte no
+         tape la última línea de las listas y tarjetas. -->
     <div
       class="admin-scroll relative flex w-full flex-auto flex-col overflow-y-auto overscroll-contain"
-      [class]="isFullscreen() ? 'p-0' : 'px-4 pt-4 pb-[calc(1rem_+_var(--safe-area-bottom))]'"
+      [class]="isFullscreen() ? 'p-0' : 'px-4 pt-4 pb-[calc(5.5rem_+_var(--safe-area-bottom))] sm:pb-[calc(1rem_+_var(--safe-area-bottom))]'"
     >
       <router-outlet />
       @if (navigating()) {
