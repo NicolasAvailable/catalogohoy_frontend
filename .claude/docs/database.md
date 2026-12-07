@@ -517,6 +517,8 @@ Una tienda puede conectar **varios números de WhatsApp y varias cuentas de IG /
 - Tope por canal: `inbox_accounts_limit(tenant)` = `tenants.inbox_accounts_limit` o por plan (avanzado = 3, resto = 1; tienda 6 = 20). Con tope 1 conectar otra cuenta **reemplaza** a la anterior (comportamiento de antes); con tope >1 lleno se rechaza (`wa-onboard` 403 `account_limit`, `ig-oauth`/`fb-oauth` → `?ig=limit` / `?fb=limit`).
 - Envíos: `_shared/inbox-accounts.ts` (`pickWhatsappAccount` / `pickSocialAccount`): la cuenta del chat si está activa, si no la principal (activa más antigua). Nunca más `.maybeSingle()` sobre "la" cuenta de la tienda.
 - `social_comments.channel_account_id`: cuenta que recibió el comentario (para responder con su token).
+- **Front en beta cerrada** (`MULTI_ACCOUNT_BETA_SLUGS` en `chat/domain/inbox-account.ts`: `catalogohoy-demo`, `catalogohoy`): solo esas tiendas ven filtro/chips (`isMultiAccount`), «+ Conectar otra cuenta» y el panel ⋮ → «Personalizar canales» (nombre y color, `channels-customize-drawer`). Para abrirlo a todos, quitar el gate.
+- `tiktok-oauth` (v32) pide `/business/get/` para guardar @usuario; POST `{action:'profile', tenantId}` completa cuentas viejas sin @usuario (lo llama Conectar canales). Log en `_debug_logs` (`fn_name='tiktok-oauth'`).
 
 **Frontend query pattern:**
 ```ts
