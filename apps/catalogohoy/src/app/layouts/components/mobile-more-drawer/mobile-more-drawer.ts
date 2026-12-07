@@ -64,6 +64,8 @@ export class MobileMoreDrawer {
   public readonly currentPlanName = computed(
     () => this.planStore.currentPlan()?.name ?? 'Gratis'
   );
+  /** Prueba gratis activa: el chip lo dice para no confundirla con un plan pagado. */
+  public readonly isTrial = this.planStore.isManualTrial;
   public readonly currentPlanPalette = this.planStore.currentPlanPalette;
 
   private readonly permissions = inject(TeamPermissionsStore);

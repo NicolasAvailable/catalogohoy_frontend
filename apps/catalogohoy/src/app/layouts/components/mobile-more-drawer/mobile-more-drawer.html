@@ -145,7 +145,7 @@
         [style.background-color]="currentPlanPalette().bg"
         [style.color]="currentPlanPalette().color"
       >
-        {{ currentPlanName() }}
+        {{ currentPlanName() }}@if (isTrial()) { · {{ 'Prueba' | transloco }} }
       </span>
     </a>
     }
