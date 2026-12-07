@@ -334,6 +334,17 @@
       </div>
       }
 
+      <!-- Compra durante la prueba gratis -->
+      @if (trialEndsAt()) {
+      <div class="summary-line summary-line--info" style="margin-bottom: 0.5rem;" data-testid="checkout-trial-note">
+        @if (paysAfterTrial()) {
+        <span>{{ '🎁 Tu prueba gratis sigue hasta el {date}. Tu plan pagado empieza ese día: no pierdes días gratis.' | transloco: { date: trialEndsLabel() } }}</span>
+        } @else {
+        <span>{{ '🎁 Tu plan pagado empieza hoy y reemplaza tu prueba gratis.' | transloco }}</span>
+        }
+      </div>
+      }
+
       <!-- Trial de 7 días (primera compra, tarjeta, sin catálogos extra) -->
       @if (showTrial()) {
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 mb-3 flex flex-col gap-2">

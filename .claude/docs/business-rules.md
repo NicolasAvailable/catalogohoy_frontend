@@ -132,6 +132,25 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - PostHog (`captureOnboarding`): `trial_offer_shown`, `trial_activated`, `trial_card_checkout_started`,
   `trial_offer_support_clicked`.
 
+### Fin de la prueba (2026-12-06)
+
+- **Aviso en el panel** (`expiration-banner`): morado durante la prueba; **rojo** cuando faltan 3 días o
+  menos ("Tu prueba gratis se está acabando… ¿Quieres adquirir un plan?" + **Comprar plan** → `/admin/plans`).
+- **Planes durante la prueba** (`plans` web y `iap-paywall` app): ningún plan es "Plan actual"; todos se
+  pueden comprar y el probado lleva el badge "En prueba gratis".
+- **Pagar durante la prueba:** el plan pagado **arranca cuando termina la prueba** (decisión de Nicolas).
+  Stripe: `create-checkout-session` manda `trial_end = manual_trial_ends_at` si es el mismo plan, sin
+  catálogos/créditos extra y con ≥ 48 h de margen (regla de Stripe); si no, se cobra de una. Pago Móvil:
+  `assign_tenant_plan_admin` del mismo plan ya extiende desde el fin de la prueba. IAP (App Store/Play):
+  la tienda cobra al comprar.
+- **Al pagar, la prueba se convierte:** trigger `tenants_convert_manual_trial` limpia
+  `manual_trial_ends_at` (llega `stripe_subscription_id`, `iap_subscription_status='active'` o cambia
+  `plan_expires_at`), así `expire_manual_trials()` no lo baja a Gratis. El primer pago después de la
+  prueba cuenta para referidos (`is_trial` no cuenta como pago previo).
+- **Avisos** (`send-trial-ending-reminders`, cron `send-trial-ending-reminders-daily` 13:00 UTC): a 3 días,
+  1 día, el último día y al terminar, por email (SES), WhatsApp (plantillas UTILITY `trial_ending` /
+  `trial_ended`) y push a la app. Idempotente por `trial_reminders`. Respeta `notify_plan_expiry`.
+
 ## Reportes semanales (email)
 
 - Se envían **solo a planes pagos** (`plan_id IS DISTINCT FROM 'gratis'`) con el toggle
