@@ -61,7 +61,7 @@
         class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity cursor-pointer mr-1"
       >
         <ui-icon name="crown" size="16" />
-        <span class="text-sm font-semibold">{{ plan.name }}</span>
+        <span class="text-sm font-semibold">{{ plan.name }}@if (planStore.isManualTrial()) { · {{ 'Prueba' | transloco }} }</span>
       </a>
     }
     @if (!profileStore.profile().name) {

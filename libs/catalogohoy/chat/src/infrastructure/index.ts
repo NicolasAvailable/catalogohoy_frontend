@@ -6,3 +6,5 @@ export * from './comments.service';
 export * from './comments.store';
 export * from './inbox-agent.service';
 export * from './inbox-agent.store';
+export * from './inbox-accounts.service';
+export * from './inbox-accounts.store';

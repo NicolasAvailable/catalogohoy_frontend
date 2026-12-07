@@ -19,7 +19,7 @@
   >
     <img src="/images/instagram.svg" alt="Instagram" class="w-14 h-14 rounded-2xl" />
 
-    @if (igAccount(); as ig) {
+    @if (!addMode() && igAccount(); as ig) {
     <div class="flex flex-col items-center gap-1">
       <p class="text-base font-semibold text-grey-800">&#64;{{ ig.username }}</p>
       <p class="text-sm text-green-600 font-medium">{{ 'conectado' | transloco }} ✓</p>
@@ -44,6 +44,11 @@
     <p class="text-sm text-grey-500 leading-relaxed max-w-md">
       {{ 'Recibe y responde los mensajes directos de tu Instagram en la misma bandeja donde atiendes WhatsApp.' | transloco }}
     </p>
+    @if (addMode()) {
+    <p class="text-sm font-medium text-primary-600 max-w-md" data-testid="add-account-hint">
+      {{ 'Para sumar otra cuenta, entra con ella en Instagram antes de autorizar.' | transloco }}
+    </p>
+    }
     <ui-button
       label="Conectar Instagram"
       icon="log-in"
@@ -61,7 +66,7 @@
   </div>
 
   <!-- ═══ Requisitos ═══ -->
-  @if (!igAccount()) {
+  @if (!igAccount() || addMode()) {
   <div class="bg-white rounded-2xl border border-grey-100 p-5">
     <h2 class="text-base font-semibold text-grey-800 mb-3">
       {{ 'Antes de conectar' | transloco }}

@@ -162,12 +162,16 @@
             [class.text-red-700]="planStatus() === 'expired'"
             [class.bg-grey-100]="planStatus() === 'free'"
             [class.text-grey-700]="planStatus() === 'free'"
+            [class.bg-emerald-100]="planStatus() === 'trial'"
+            [class.text-emerald-700]="planStatus() === 'trial'"
+            data-testid="profile-plan-status"
           >
             @switch (planStatus()) {
               @case ('active') { {{ 'Activo' | transloco }} }
               @case ('expiring') { {{ 'Por vencer' | transloco }} }
               @case ('expired') { {{ 'Vencido' | transloco }} }
               @case ('free') { {{ 'Gratis' | transloco }} }
+              @case ('trial') { 🎁 {{ 'Prueba gratis' | transloco }} }
             }
           </span>
         </div>
@@ -175,7 +179,12 @@
         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <div class="flex flex-col">
             <dt class="text-grey-400 text-xs uppercase tracking-wide">{{ 'Plan' | transloco }}</dt>
-            <dd class="font-semibold text-grey-800">{{ plan.name }}</dd>
+            <dd class="font-semibold text-grey-800">
+              {{ plan.name }}
+              @if (planStatus() === 'trial') {
+              <span class="text-xs font-semibold text-emerald-600">· {{ 'Prueba gratis' | transloco }}</span>
+              }
+            </dd>
           </div>
           @if (planStore.planStartedAtDate(); as started) {
           <div class="flex flex-col">
@@ -185,7 +194,7 @@
           }
           @if (planStore.planExpiresAtDate(); as expires) {
           <div class="flex flex-col">
-            <dt class="text-grey-400 text-xs uppercase tracking-wide">{{ 'Vencimiento' | transloco }}</dt>
+            <dt class="text-grey-400 text-xs uppercase tracking-wide">{{ (planStatus() === 'trial' ? 'Termina la prueba' : 'Vencimiento') | transloco }}</dt>
             <dd class="font-semibold text-grey-800">
               {{ expires | date: 'd MMM yyyy' }}
               @if (planStore.daysUntilExpiration(); as days) {
@@ -219,6 +228,13 @@
           </div>
           }
         </dl>
+
+        @if (planStatus() === 'trial') {
+        <p class="text-sm text-emerald-800 bg-emerald-50 rounded-lg px-3 py-2" data-testid="profile-trial-note">
+          🎁 {{ 'Estás usando el plan {plan} gratis durante tu prueba. Elige un plan antes de que termine para seguir con todas sus funciones.' | transloco: { plan: plan.name } }}
+        </p>
+        <ui-button (click)="goToPlans()" [label]="'Ver planes' | transloco" icon="crown" severity="primary" styleClass="w-full" />
+        }
       </div>
     </ui-card>
 
@@ -335,7 +351,7 @@
       >
         <span class="inline-flex items-center gap-2">
           <ui-icon name="check-circle" size="17" styleClass="text-primary-500" />
-          <h2 class="text-2xl font-bold">{{ 'Tu plan incluye' | transloco }}</h2>
+          <h2 class="text-2xl font-bold">{{ (planStatus() === 'trial' ? 'Incluido en tu prueba gratis' : 'Tu plan incluye') | transloco }}</h2>
         </span>
         <ui-icon
           [name]="planIncludesOpen() ? 'chevron-up' : 'chevron-down'"
