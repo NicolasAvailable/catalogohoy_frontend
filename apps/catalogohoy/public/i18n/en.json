@@ -3316,6 +3316,15 @@
   "Este catálogo ya usó su prueba gratuita.": "This catalog already used its free trial.",
   "No pudimos activar tu prueba. Intenta de nuevo o escríbenos.": "We couldn't start your trial. Try again or message us.",
   "Todo lo que incluye": "Everything included",
+  "Tu prueba gratis se está acabando:": "Your free trial is ending:",
+  "termina": "it ends",
+  "te queda": "you have",
+  "te quedan": "you have",
+  "¿Quieres adquirir un plan?": "Want to get a plan?",
+  "Comprar plan": "Buy plan",
+  "En prueba gratis": "On free trial",
+  "🎁 Tu prueba gratis sigue hasta el {date}. Tu plan pagado empieza ese día: no pierdes días gratis.": "🎁 Your free trial continues until {date}. Your paid plan starts that day: you don't lose any free days.",
+  "🎁 Tu plan pagado empieza hoy y reemplaza tu prueba gratis.": "🎁 Your paid plan starts today and replaces your free trial.",
   "Agente": "Agent",
   "Agente IA": "AI agent",
   "Agregar información": "Add information",
@@ -3444,5 +3453,7 @@
   "¿Quieres que el agente pregunte algo antes de transferir?": "Do you want the agent to ask something before transferring?",
   "¿Qué formas de pago aceptan?": "What payment methods do you accept?",
   "¿Qué productos tienen?": "What products do you have?",
-  "¿Tienen tienda física?": "Do you have a physical store?"
+  "¿Tienen tienda física?": "Do you have a physical store?",
+  "El agente IA responde en este chat. Apágalo para responder solo tú.": "The AI agent replies in this chat. Turn it off to reply only yourself.",
+  "Respondes tú. Enciéndelo para que el agente IA responda.": "You reply. Turn it on so the AI agent replies."
 }

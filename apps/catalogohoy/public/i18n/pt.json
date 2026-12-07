@@ -3316,6 +3316,15 @@
   "Este catálogo ya usó su prueba gratuita.": "Este catálogo já usou seu teste grátis.",
   "No pudimos activar tu prueba. Intenta de nuevo o escríbenos.": "Não conseguimos ativar seu teste. Tente novamente ou fale conosco.",
   "Todo lo que incluye": "Tudo o que inclui",
+  "Tu prueba gratis se está acabando:": "Seu teste grátis está acabando:",
+  "termina": "termina",
+  "te queda": "resta",
+  "te quedan": "restam",
+  "¿Quieres adquirir un plan?": "Quer adquirir um plano?",
+  "Comprar plan": "Comprar plano",
+  "En prueba gratis": "Em teste grátis",
+  "🎁 Tu prueba gratis sigue hasta el {date}. Tu plan pagado empieza ese día: no pierdes días gratis.": "🎁 Seu teste grátis continua até {date}. Seu plano pago começa nesse dia: você não perde dias grátis.",
+  "🎁 Tu plan pagado empieza hoy y reemplaza tu prueba gratis.": "🎁 Seu plano pago começa hoje e substitui seu teste grátis.",
   "Agente": "Agente",
   "Agente IA": "Agente de IA",
   "Agregar información": "Adicionar informação",
@@ -3444,5 +3453,7 @@
   "¿Quieres que el agente pregunte algo antes de transferir?": "Quer que o agente pergunte algo antes de transferir?",
   "¿Qué formas de pago aceptan?": "Quais formas de pagamento vocês aceitam?",
   "¿Qué productos tienen?": "Quais produtos vocês têm?",
-  "¿Tienen tienda física?": "Vocês têm loja física?"
+  "¿Tienen tienda física?": "Vocês têm loja física?",
+  "El agente IA responde en este chat. Apágalo para responder solo tú.": "O agente de IA responde neste chat. Desligue-o para responder só você.",
+  "Respondes tú. Enciéndelo para que el agente IA responda.": "Você responde. Ligue-o para que o agente de IA responda."
 }
