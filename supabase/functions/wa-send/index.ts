@@ -1,4 +1,5 @@
 import { waDestination } from "../_shared/whatsapp-identity.ts";
+import { pickWhatsappAccount } from "../_shared/inbox-accounts.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -80,7 +81,7 @@ Deno.serve(async (req) => {
   });
   const { data: chat, error: chatErr } = await userClient
     .from("chats")
-    .select("id, tenant_id, channel, customer_phone, external_user_id")
+    .select("id, tenant_id, channel, channel_account_id, customer_phone, external_user_id")
     .eq("id", chatId)
     .maybeSingle();
 
@@ -100,13 +101,13 @@ Deno.serve(async (req) => {
   // 2) Resolver la cuenta de WhatsApp DEL COMERCIANTE (su phone_number_id + su
   //    token). En el modelo BSP cada tenant envía desde su propio número.
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const { data: account } = await admin
-    .from("whatsapp_accounts")
-    .select("phone_number_id, access_token")
-    .eq("tenant_id", chat.tenant_id)
-    .eq("status", "active")
-    .not("phone_number_id", "is", null)
-    .maybeSingle();
+  //    Varias cuentas: responde por el número donde llegó el chat
+  //    (chats.channel_account_id); si no hay, por el principal.
+  const account = await pickWhatsappAccount<{ phone_number_id: string; access_token: string }>(
+    admin,
+    chat.tenant_id,
+    chat.channel_account_id,
+  );
 
   const phoneNumberId = account?.phone_number_id;
   const token = account?.access_token;
