@@ -57,35 +57,38 @@ type Tpl = {
   urlButton?: { text: string; url: string }; // URL fija (sin variables)
 };
 // Tono de Nicolás: cercano e informal (sin ¡ ¿ de apertura), "uno más, no un
-// robot". Las v1 (cs_asesor_bienvenida, cs_onboarding_pendiente,
-// cs_registro_incompleto, cs_primer_producto) quedaron sin usar.
+// robot", con un salto de línea entre cada idea. Las v1 y v2 quedaron sin usar.
 const TEMPLATES: Record<Step, Tpl> = {
   welcome_advisor: {
-    name: "cs_asesor_bienvenida_v2",
+    name: "cs_asesor_bienvenida_v3",
     category: "UTILITY",
     body:
-      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌 Vi que ya terminaste de configurar *{{2}}*, felicidades!\n\n" +
-      "Cualquier duda que tengas, escríbeme por aquí que yo te ayudo. Y si quieres, agendamos una llamadita y te muestro todo lo que puedes hacer con tu catálogo.",
+      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌\n\n" +
+      "Vi que ya terminaste de configurar *{{2}}*, felicidades!\n\n" +
+      "Cualquier duda que tengas, escríbeme por aquí que yo te ayudo.\n\n" +
+      "Y si quieres, agendamos una llamadita y te muestro todo lo que puedes hacer con tu catálogo.",
     example: ["María", "Tienda María"],
     buttons: ["Agendar una llamada", "Tengo una duda"],
   },
   // Meta clasificó como MARKETING todas las versiones de este aviso, incluso
   // la redactada como estado de cuenta: se pide MARKETING directamente.
   onboarding_pending: {
-    name: "cs_registro_incompleto_v2",
+    name: "cs_registro_incompleto_v3",
     category: "MARKETING",
     body:
-      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌 Vi que empezaste a crear tu catálogo pero no lo terminaste de configurar.\n\n" +
+      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌\n\n" +
+      "Vi que empezaste a crear tu catálogo pero no lo terminaste de configurar.\n\n" +
       "Todo bien? Si te trabaste en algo o la app te dio algún problema, cuéntame por aquí y lo resolvemos juntos.",
     example: ["María"],
     urlButton: { text: "Terminar mi catálogo", url: "https://auth.catalogohoy.com" },
     buttons: ["Tuve un problema"],
   },
   first_product: {
-    name: "cs_primer_producto_v2",
+    name: "cs_primer_producto_v3",
     category: "MARKETING",
     body:
-      "Hola, {{1}}! Por aquí Nicolás de CatalogoHoy otra vez 👋 Vi que *{{2}}* todavía no tiene productos.\n\n" +
+      "Hola, {{1}}! Por aquí Nicolás de CatalogoHoy otra vez 👋\n\n" +
+      "Vi que *{{2}}* todavía no tiene productos.\n\n" +
       "Te ayudo a cargarlos? Mándame tu lista en Excel o PDF, o unas fotos, y te explico cómo subirlos en un momento.",
     example: ["María", "Tienda María"],
     buttons: ["Sí, ayúdame", "Lo hago yo"],
@@ -234,7 +237,7 @@ Deno.serve(async (req) => {
     return json({ results: out });
   }
   if (opts.action === "template_status") {
-    const names = [...Object.values(TEMPLATES).map((t) => t.name), "cs_asesor_bienvenida", "cs_onboarding_pendiente", "cs_registro_incompleto", "cs_primer_producto"];
+    const names = [...Object.values(TEMPLATES).map((t) => t.name), "cs_asesor_bienvenida_v2", "cs_registro_incompleto_v2", "cs_primer_producto_v2"];
     const r = await graph(token, `${acct.waba_id}/message_templates?fields=name,status,category,language,rejected_reason&limit=100`);
     // deno-lint-ignore no-explicit-any
     const rows = (r.body?.data ?? []).filter((x: any) => names.includes(x.name));
