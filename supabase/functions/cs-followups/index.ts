@@ -33,7 +33,7 @@ const WA_API_VERSION = Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0";
 const GRAPH = `https://graph.facebook.com/${WA_API_VERSION}`;
 // Números propios para pruebas (dígitos). Nunca clientes reales.
 const TEST_PHONES = new Set(
-  (Deno.env.get("CS_TEST_PHONES") ?? "584220240947")
+  (Deno.env.get("CS_TEST_PHONES") ?? "584124807708,584220240947")
     .split(",").map((s) => s.replace(/\D/g, "")).filter(Boolean),
 );
 
@@ -56,37 +56,37 @@ type Tpl = {
   footer?: string;
   urlButton?: { text: string; url: string }; // URL fija (sin variables)
 };
+// Tono de Nicolás: cercano e informal (sin ¡ ¿ de apertura), "uno más, no un
+// robot". Las v1 (cs_asesor_bienvenida, cs_onboarding_pendiente,
+// cs_registro_incompleto, cs_primer_producto) quedaron sin usar.
 const TEMPLATES: Record<Step, Tpl> = {
   welcome_advisor: {
-    name: "cs_asesor_bienvenida",
+    name: "cs_asesor_bienvenida_v2",
     category: "UTILITY",
     body:
-      "Hola {{1}} 👋 Soy Nicolás Soto, de CatalogoHoy. Vi que ya terminaste de configurar tu catálogo *{{2}}* y desde hoy voy a ser tu asesor.\n\n" +
-      "Para lo que necesites voy a estar atento por aquí: dudas, detalles de la plataforma o cualquier cosa que quieras mejorar. " +
-      "Si quieres, agendamos una reunión corta y te muestro cada detalle para que le saques el máximo provecho.",
+      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌 Vi que ya terminaste de configurar *{{2}}*, felicidades!\n\n" +
+      "Cualquier duda que tengas, escríbeme por aquí que yo te ayudo. Y si quieres, agendamos una llamadita y te muestro todo lo que puedes hacer con tu catálogo.",
     example: ["María", "Tienda María"],
-    buttons: ["Agendar una reunión", "Tengo una duda"],
+    buttons: ["Agendar una llamada", "Tengo una duda"],
   },
-  // Aviso del estado de la cuenta (registro incompleto), redactado para que
-  // Meta la apruebe como UTILITY: sin tono comercial ni ofertas. Reemplaza a
-  // `cs_onboarding_pendiente`, que Meta reclasificó como MARKETING.
+  // Meta clasificó como MARKETING todas las versiones de este aviso, incluso
+  // la redactada como estado de cuenta: se pide MARKETING directamente.
   onboarding_pending: {
-    name: "cs_registro_incompleto",
-    category: "UTILITY",
+    name: "cs_registro_incompleto_v2",
+    category: "MARKETING",
     body:
-      "Hola {{1}}, te escribimos de CatalogoHoy porque el registro de tu cuenta quedó incompleto: todavía falta terminar la configuración de tu catálogo.\n\n" +
-      "Puedes retomarlo donde lo dejaste desde el botón de abajo. Si tuviste algún problema durante el registro, responde a este mensaje y te ayudamos a resolverlo.",
+      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌 Vi que empezaste a crear tu catálogo pero no lo terminaste de configurar.\n\n" +
+      "Todo bien? Si te trabaste en algo o la app te dio algún problema, cuéntame por aquí y lo resolvemos juntos.",
     example: ["María"],
-    footer: "Nicolás Soto · CatalogoHoy",
-    urlButton: { text: "Terminar configuración", url: "https://auth.catalogohoy.com" },
+    urlButton: { text: "Terminar mi catálogo", url: "https://auth.catalogohoy.com" },
     buttons: ["Tuve un problema"],
   },
   first_product: {
-    name: "cs_primer_producto",
-    category: "UTILITY",
+    name: "cs_primer_producto_v2",
+    category: "MARKETING",
     body:
-      "Hola {{1}}, soy Nicolás de CatalogoHoy otra vez 🙌 Vi que tu catálogo *{{2}}* todavía no tiene productos.\n\n" +
-      "Si quieres, te ayudo a cargarlos: mándame por aquí tu lista en Excel o PDF, o unas fotos, y te explico cómo subirlos en minutos.",
+      "Hola, {{1}}! Por aquí Nicolás de CatalogoHoy otra vez 👋 Vi que *{{2}}* todavía no tiene productos.\n\n" +
+      "Te ayudo a cargarlos? Mándame tu lista en Excel o PDF, o unas fotos, y te explico cómo subirlos en un momento.",
     example: ["María", "Tienda María"],
     buttons: ["Sí, ayúdame", "Lo hago yo"],
   },
@@ -234,7 +234,7 @@ Deno.serve(async (req) => {
     return json({ results: out });
   }
   if (opts.action === "template_status") {
-    const names = [...Object.values(TEMPLATES).map((t) => t.name), "cs_onboarding_pendiente"];
+    const names = [...Object.values(TEMPLATES).map((t) => t.name), "cs_asesor_bienvenida", "cs_onboarding_pendiente", "cs_registro_incompleto", "cs_primer_producto"];
     const r = await graph(token, `${acct.waba_id}/message_templates?fields=name,status,category,language,rejected_reason&limit=100`);
     // deno-lint-ignore no-explicit-any
     const rows = (r.body?.data ?? []).filter((x: any) => names.includes(x.name));
