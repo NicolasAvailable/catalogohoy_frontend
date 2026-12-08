@@ -51,6 +51,7 @@ import { comoHacerPreventaWhatsappDistribuidoras2026 } from "./articles/como-hac
 import { comoOrganizarRutasVendedoresDistribuidora2026 } from "./articles/como-organizar-las-rutas-de-vendedores-de-una-distribuidora-2026";
 import { comoVenderACreditoClientesMayoristas2026 } from "./articles/como-vender-a-credito-a-clientes-mayoristas-2026";
 import { catalogoParaDistribuidorasDeViveres2026 } from "./articles/catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026";
+import { catalogoParaDistribuidorasDeLimpieza2026 } from "./articles/catalogo-digital-para-distribuidoras-de-productos-de-limpieza-2026";
 
 export const CATEGORIES: BlogCategory[] = [
   {
@@ -100,6 +101,7 @@ export const CATEGORIES: BlogCategory[] = [
 /** Registro editorial: a igual fecha manda este orden (el primero es el destacado). */
 const REGISTRY: BlogArticle[] = [
   // Rutina diaria: línea mayoristas/distribuidoras (2026-12)
+  catalogoParaDistribuidorasDeLimpieza2026,
   comoOrganizarRutasVendedoresDistribuidora2026,
   comoVenderACreditoClientesMayoristas2026,
   comoHacerPreventaWhatsappDistribuidoras2026,
