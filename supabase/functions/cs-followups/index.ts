@@ -23,6 +23,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 //   { action: "test", step, phone, name?, catalog? }  → solo a CS_TEST_PHONES
 //   { dryRun: true, onlyTenantId?, limit? }            → lista sin enviar
 //   { live: true, limit? }                             → envío real (cron)
+//   { backlog: true, since?, dryRun|live, limit? }     → envío único a registros
+//                                                        incompletos desde `since`
 // =============================================================================
 
 const CS_TENANT_ID = 6;
@@ -51,6 +53,8 @@ type Tpl = {
   body: string;
   example: string[];
   buttons: string[]; // quick replies
+  footer?: string;
+  urlButton?: { text: string; url: string }; // URL fija (sin variables)
 };
 const TEMPLATES: Record<Step, Tpl> = {
   welcome_advisor: {
@@ -63,15 +67,19 @@ const TEMPLATES: Record<Step, Tpl> = {
     example: ["María", "Tienda María"],
     buttons: ["Agendar una reunión", "Tengo una duda"],
   },
+  // Aviso del estado de la cuenta (registro incompleto), redactado para que
+  // Meta la apruebe como UTILITY: sin tono comercial ni ofertas. Reemplaza a
+  // `cs_onboarding_pendiente`, que Meta reclasificó como MARKETING.
   onboarding_pending: {
-    name: "cs_onboarding_pendiente",
+    name: "cs_registro_incompleto",
     category: "UTILITY",
     body:
-      "Hola {{1}}, ¿qué tal? Soy Nicolás Soto, de CatalogoHoy, y estoy aquí para apoyarte a terminar la configuración de tu catálogo.\n\n" +
-      "Nos llamó la atención que todavía no la has terminado. ¿En qué te podemos ayudar? " +
-      "Si tuviste algún detalle con la aplicación, cuéntame por aquí y lo resolvemos juntos.",
+      "Hola {{1}}, te escribimos de CatalogoHoy porque el registro de tu cuenta quedó incompleto: todavía falta terminar la configuración de tu catálogo.\n\n" +
+      "Puedes retomarlo donde lo dejaste desde el botón de abajo. Si tuviste algún problema durante el registro, responde a este mensaje y te ayudamos a resolverlo.",
     example: ["María"],
-    buttons: ["Ayúdame a terminar", "Tuve un problema"],
+    footer: "Nicolás Soto · CatalogoHoy",
+    urlButton: { text: "Terminar configuración", url: "https://auth.catalogohoy.com" },
+    buttons: ["Tuve un problema"],
   },
   first_product: {
     name: "cs_primer_producto",
@@ -203,14 +211,21 @@ Deno.serve(async (req) => {
   // --- Plantillas ---------------------------------------------------------------
   if (opts.action === "template_setup") {
     const out = [];
+    const only: string[] | null = Array.isArray(opts.only) ? opts.only : null;
     for (const t of Object.values(TEMPLATES)) {
+      if (only && !only.includes(t.name)) continue;
+      const buttons = [
+        ...(t.urlButton ? [{ type: "URL", text: t.urlButton.text, url: t.urlButton.url }] : []),
+        ...t.buttons.map((text) => ({ type: "QUICK_REPLY", text })),
+      ];
       const r = await graph(token, `${acct.waba_id}/message_templates`, {
         method: "POST",
         body: JSON.stringify({
           name: t.name, language: "es", category: t.category,
           components: [
             { type: "BODY", text: t.body, example: { body_text: [t.example] } },
-            { type: "BUTTONS", buttons: t.buttons.map((text) => ({ type: "QUICK_REPLY", text })) },
+            ...(t.footer ? [{ type: "FOOTER", text: t.footer }] : []),
+            { type: "BUTTONS", buttons },
           ],
         }),
       });
@@ -219,7 +234,7 @@ Deno.serve(async (req) => {
     return json({ results: out });
   }
   if (opts.action === "template_status") {
-    const names = Object.values(TEMPLATES).map((t) => t.name);
+    const names = [...Object.values(TEMPLATES).map((t) => t.name), "cs_onboarding_pendiente"];
     const r = await graph(token, `${acct.waba_id}/message_templates?fields=name,status,category,language,rejected_reason&limit=100`);
     // deno-lint-ignore no-explicit-any
     const rows = (r.body?.data ?? []).filter((x: any) => names.includes(x.name));
@@ -245,11 +260,16 @@ Deno.serve(async (req) => {
   const now = Date.now();
   if (!dryRun && !inSendingHours(now) && !opts.ignoreHours) return json({ skipped: "fuera de horario (8 a.m.–8 p.m. VE)" });
 
-  const { data: rows, error } = await admin.rpc("cs_followup_candidates", { p_cs_account: CS_PNID });
+  // backlog: tiendas registradas desde `since` que nunca terminaron el
+  // onboarding (envío único de `onboarding_pending`, mismo ledger que el cron).
+  const backlog = opts.backlog === true;
+  const { data: rows, error } = backlog
+    ? await admin.rpc("cs_onboarding_backlog", { p_since: opts.since ?? "2026-10-10", p_cs_account: CS_PNID })
+    : await admin.rpc("cs_followup_candidates", { p_cs_account: CS_PNID });
   if (error) return json({ error: error.message }, 500);
   let cands = ((rows ?? []) as Cand[])
     .filter((c) => !c.lead_replied)
-    .map((c) => ({ ...c, step: resolveStep(c, now) }))
+    .map((c) => ({ ...c, step: backlog ? "onboarding_pending" as Step : resolveStep(c, now) }))
     .filter((c) => c.step) as (Cand & { step: Step })[];
   if (opts.onlyTenantId) cands = cands.filter((c) => c.tenant_id === Number(opts.onlyTenantId));
 
@@ -273,7 +293,7 @@ Deno.serve(async (req) => {
     seenPhones.add(c.phone);
     return true;
   });
-  const limit = Math.min(Number(opts.limit ?? 40), 200);
+  const limit = Math.min(Number(opts.limit ?? 40), 300);
   cands = cands.slice(0, limit);
 
   const mask = (p: string) => p.slice(0, 4) + "…" + p.slice(-2);

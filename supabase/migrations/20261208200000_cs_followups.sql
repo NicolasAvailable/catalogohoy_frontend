@@ -70,3 +70,39 @@ $$;
 
 revoke all on function public.cs_followup_candidates(text) from public, anon, authenticated;
 grant execute on function public.cs_followup_candidates(text) to service_role;
+
+-- Envío único a registros incompletos desde una fecha (backlog). Excluye
+-- demos y dueños que ya tienen otra tienda configurada.
+create or replace function public.cs_onboarding_backlog(p_since timestamptz, p_cs_account text)
+returns table (tenant_id bigint, slug text, owner_name text, phone text, created_at timestamptz, onboarding_step smallint, lead_replied boolean)
+language sql stable security definer set search_path = '' as $$
+  with t as (
+    select t.* from public.tenants t
+    where t.created_at >= p_since and not coalesce(t.is_demo, false)
+      and (t.onboarding_step is not null or t.slug ~ '^(mi-)?tienda-[a-z0-9-]+$')
+  ), o as (
+    select distinct on (t.id) t.id as tenant_id, t.slug, u.id as user_id, u.name as owner_name,
+      regexp_replace(coalesce(nullif(au.raw_user_meta_data->>'store_whatsapp',''), nullif(u.phone,''), ''), '\D', '', 'g') as phone,
+      t.created_at, t.onboarding_step
+    from t
+    join public.users_tenants ut on ut.tenant_id = t.id and ut.role = 'owner'
+    join public.users u on u.id = ut.user_id
+    join auth.users au on au.id = u.auth_user_id
+    order by t.id, ut.is_default desc
+  )
+  select o.tenant_id, o.slug, o.owner_name, o.phone, o.created_at, o.onboarding_step,
+    exists (
+      select 1 from public.chats c join public.chat_messages m on m.chat_id = c.id and m.is_mine = false
+      where c.tenant_id = 6 and c.channel = 'whatsapp' and c.channel_account_id = p_cs_account
+        and regexp_replace(coalesce(c.customer_phone,''), '\D', '', 'g') = o.phone
+    ) as lead_replied
+  from o
+  where length(o.phone) >= 8
+    and not exists (
+      select 1 from public.users_tenants ut2 join public.tenants t2 on t2.id = ut2.tenant_id
+      where ut2.user_id = o.user_id and ut2.tenant_id <> o.tenant_id
+        and t2.onboarding_step is null and t2.slug !~ '^(mi-)?tienda-[a-z0-9-]+$'
+    );
+$$;
+revoke all on function public.cs_onboarding_backlog(timestamptz, text) from public, anon, authenticated;
+grant execute on function public.cs_onboarding_backlog(timestamptz, text) to service_role;
