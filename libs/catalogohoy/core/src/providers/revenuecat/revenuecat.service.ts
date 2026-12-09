@@ -66,8 +66,8 @@ export class RevenueCatService {
   /** true cuando el SDK quedó configurado y se puede comprar/leer ofertas. */
   public readonly ready = signal(false);
 
-  /** Configura el SDK con el usuario logueado (auth UUID como appUserID).
-   *  Idempotente; no-op fuera de iOS. Se llama desde el layout del admin
+  /** Configura el SDK e identifica al usuario logueado (auth UUID como
+   *  appUserID, vía logIn). Idempotente; no-op fuera de iOS. Se llama desde el layout del admin
    *  (post-login). Devuelve si quedó listo. */
   async init(): Promise<boolean> {
     if (!isNativeApp()) return false;
@@ -124,19 +124,20 @@ export class RevenueCatService {
 
   private async doConfigure(): Promise<boolean> {
     try {
-      const appUserID = await this.resolveAppUserId();
       const { Purchases, LOG_LEVEL } = await import(
         '@revenuecat/purchases-capacitor'
       );
       await Purchases.setLogLevel({ level: LOG_LEVEL.ERROR });
-      // appUserID identifica al suscriptor en RevenueCat (= auth UUID de
-      // Supabase); el webhook lo resuelve a su tenant. Sin él, RC usa un id
-      // anónimo y luego habría que logIn — por eso lo pasamos ya en configure.
+      // Se configura SIN appUserID (usa el id cacheado del dispositivo) y la
+      // identidad la fija `ensureIdentified()` con `logIn`. Si se pasa el
+      // appUserID acá y difiere del cacheado, RevenueCat solo cambia de
+      // usuario: NO hace logIn ni traspasa lo comprado con el id anónimo
+      // (lo avisa en el log: "differs from the cached App User ID"). `logIn`
+      // desde un anónimo sí traspasa esas compras al usuario real.
       await Purchases.configure({
         apiKey: isAndroidApp()
           ? REVENUECAT_ANDROID_PUBLIC_KEY
           : REVENUECAT_IOS_PUBLIC_KEY,
-        appUserID,
       });
       // Atribución de Apple Ads (AdServices, iOS 14.3+): RevenueCat guarda la
       // campaña / palabra clave de cada instalación que vino de un anuncio y

@@ -76,6 +76,15 @@ describe('RevenueCatService · identidad del comprador', () => {
     expect(mockState.appUserID).toBe('auth-uuid-2');
   });
 
+  it('configure va sin appUserID y la identidad se fija con logIn (traspasa compras anónimas)', async () => {
+    const svc = new RevenueCatService();
+    await svc.init();
+    const args = (mockSdk.configure.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(args['appUserID']).toBeUndefined();
+    expect(mockSdk.logIn).toHaveBeenCalledWith({ appUserID: 'auth-uuid-1' });
+    expect(mockState.appUserID).toBe('auth-uuid-1');
+  });
+
   it('ya identificado con el usuario correcto: no repite logIn', async () => {
     mockState.appUserID = 'auth-uuid-1';
     const svc = new RevenueCatService();
