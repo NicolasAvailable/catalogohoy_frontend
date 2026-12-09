@@ -212,7 +212,7 @@ ${R} .category-filter-icon-btn { color: var(--lk-text) !important; }
 ${R} .ecommerce__action-btn { background: var(--lk-surface) !important; color: var(--lk-text) !important; border: 0.0625rem solid var(--lk-border) !important; }
 ${R} .product-card { background: var(--lk-surface) !important; border: 0.0625rem solid var(--lk-border) !important; box-shadow: none !important; color: var(--lk-text) !important; }
 ${R} .product-card__title, ${R} .product-card__title-link, ${R} .product-card__price, ${R} .product-card__price-current, ${R} .product-card__wholesale-tier-price { color: var(--lk-text) !important; }
-${R} .product-card__description, ${R} .product-card__wholesale-tier, ${R} .product-card__wholesale-tier-title, ${R} .product-card__sizes-label, ${R} .product-card__price-bs { color: var(--lk-muted) !important; }
+${R} .product-card__description, ${R} .product-card__wholesale-tier, ${R} .product-card__wholesale-tier-title, ${R} .product-card__sizes-label, ${R} .product-card__price-bs, ${R} .product-card__stock-left { color: var(--lk-muted) !important; }
 ${R} .product-card__size-chip { border-color: var(--lk-border) !important; color: var(--lk-text) !important; background: transparent !important; }
 ${R} .product-card__qty-count { color: var(--lk-text) !important; }`);
   }
