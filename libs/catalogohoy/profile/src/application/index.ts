@@ -5,6 +5,10 @@ import {
   UpdateNameUseCase,
 } from './update-name/update-name.usecase';
 import {
+  UpdatePersonalDataInput,
+  UpdatePersonalDataUseCase,
+} from './update-personal-data/update-personal-data.usecase';
+import {
   UpdatePasswordInput,
   UpdatePasswordUseCase,
 } from './update-password/update-password.usecase';
@@ -17,6 +21,10 @@ export class ProfileFacade {
 
   public updateName(name: UpdateNameInput) {
     return new UpdateNameUseCase(this.profileService).execute(name);
+  }
+
+  public updatePersonalData(data: UpdatePersonalDataInput) {
+    return new UpdatePersonalDataUseCase(this.profileService).execute(data);
   }
 
   public updatePassword(password: UpdatePasswordInput) {
