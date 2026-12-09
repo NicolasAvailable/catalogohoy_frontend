@@ -318,3 +318,7 @@ falla para esa foto (la query string tampoco cambia la clave). Síntoma: PDF de 
 otras no (Universe Hair Color). Mitigación en código: `OrderPdfService.loadImage` reintenta por la edge fn
 `image-proxy` (sin JWT, solo hosts propios). Arreglo de fondo pendiente en AWS: response headers policy
 `Managed-SimpleCORS` en la distribución del CDN + invalidar `/multimedia/*`.
+
+PDF de órdenes configurable por tienda: menú ⋯ de una orden → "Configurar PDF" (fotos, SKU, logo, notas) →
+`tenant_ecommerce_config.order_pdf_settings` (jsonb, null = todo visible). Lo respetan el botón de descarga y la
+factura por WhatsApp; la factura del catálogo público todavía muestra todo.

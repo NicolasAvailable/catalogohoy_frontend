@@ -82,6 +82,7 @@ import {
 import { OrderPdfService } from '../../../infrastructure/order-pdf.service';
 import { OrderExcelService } from '../../../infrastructure/order-excel.service';
 import { OrderImportExportHubComponent } from '../order-import-export/order-import-export-hub';
+import { OrderPdfSettingsDialogComponent } from '../../components/order-pdf-settings-dialog/order-pdf-settings-dialog';
 import { OrderRealtimeService } from '../../../infrastructure/order-realtime.service';
 import { OrderStore } from '../../../infrastructure/order.store';
 import { OrderSellerNamesService } from '../../../infrastructure/order-seller-names.service';
@@ -123,6 +124,7 @@ type MetricsPreset = 'today' | 'last_7' | 'last_30' | 'last_90' | 'custom';
     PaginatorModule,
     NgApexchartsModule,
     OrderImportExportHubComponent,
+    OrderPdfSettingsDialogComponent,
     OrderBoardComponent,
   ],
   templateUrl: './order-list.html',
@@ -276,13 +278,13 @@ export class OrderListComponent implements OnInit, OnDestroy {
         command: () => this.sendWhatsAppAction(order, 'notify'),
       });
     }
-    // PDF sin fotos: más liviano y rápido en órdenes largas (pedido de
-    // Universe Hair Color 2026-12-09). El botón de descarga sigue con fotos.
+    // Qué muestra el PDF de órdenes (fotos, SKU, logo, notas). Se guarda por
+    // tienda; el botón de descarga y la factura por WhatsApp lo respetan
+    // (pedido de Universe Hair Color 2026-12-09).
     items.push({
-      label: 'Descargar PDF sin fotos',
-      icon: 'image-off',
-      disabled: this.downloadingPdfId() !== null,
-      command: () => void this.downloadPdf(order, { includePhotos: false }),
+      label: 'Configurar PDF',
+      icon: 'sliders-horizontal',
+      command: () => void this.pdfSettingsDialog()?.show(),
     });
     items.push({
       label: 'Enviar factura',
@@ -1514,6 +1516,8 @@ export class OrderListComponent implements OnInit, OnDestroy {
   }
 
   public readonly importExportHub = viewChild(OrderImportExportHubComponent);
+  /** Menú ⋯ → "Configurar PDF" (qué muestra el PDF de órdenes de la tienda). */
+  private readonly pdfSettingsDialog = viewChild(OrderPdfSettingsDialogComponent);
 
   /** Abre el hub "Exportar / Importar órdenes". */
   public openImportExport(): void {
@@ -1558,10 +1562,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
     }
   }
 
-  async downloadPdf(
-    order: Order,
-    opts?: { includePhotos?: boolean }
-  ): Promise<void> {
+  async downloadPdf(order: Order): Promise<void> {
     // Evita descargas simultáneas / doble click: el PDF de órdenes largas tarda
     // (baja las imágenes de cada producto), así que sin esto el usuario clickea
     // varias veces y se generan varios PDF a la vez.
@@ -1574,11 +1575,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
       // Pendientes: el recibo se emite a la tasa ACTUAL (mismo criterio que el
       // listado/detalle). El PDF deriva el rate de totalBs/totalUsd, así que le
       // pasamos el Bs efectivo; el resto de estados usa su snapshot congelado.
-      await this.orderPdf.download(
-        { ...order, totalBs: this.orderBs(order) },
-        undefined,
-        { includePhotos: opts?.includePhotos }
-      );
+      await this.orderPdf.download({ ...order, totalBs: this.orderBs(order) });
       this.toastService.success('PDF descargado');
     } catch {
       this.toastService.error(new Exception('No se pudo generar el PDF'));

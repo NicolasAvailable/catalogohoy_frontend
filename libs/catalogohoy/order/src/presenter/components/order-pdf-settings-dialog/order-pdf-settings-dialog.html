@@ -1,0 +1,36 @@
+<ui-dialog styleClass="max-w-md w-full">
+  <div class="flex flex-col gap-4 p-2">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-primary-50 rounded-xl flex items-center justify-center shrink-0">
+        <ui-icon name="file-text" styleClass="size-5 text-primary-600" />
+      </div>
+      <div>
+        <h3 class="font-semibold text-grey-700">{{ 'Configurar PDF de órdenes' | transloco }}</h3>
+        <p class="text-sm text-grey-400">{{ 'Elige qué se muestra en el PDF de todas tus órdenes.' | transloco }}</p>
+      </div>
+    </div>
+
+    <div class="flex flex-col divide-y divide-grey-100 rounded-xl border border-grey-100">
+      @for (opt of options; track opt.key) {
+      <label class="flex items-center gap-3 px-3 py-3 cursor-pointer" [attr.for]="'pdf-' + opt.key">
+        <ui-icon [name]="opt.icon" styleClass="size-4 text-grey-500 shrink-0" />
+        <span class="flex-1 min-w-0">
+          <span class="block text-sm font-medium text-grey-700">{{ opt.label | transloco }}</span>
+          <span class="block text-xs text-grey-400">{{ opt.hint | transloco }}</span>
+        </span>
+        <ui-toggle
+          [toggleId]="'pdf-' + opt.key"
+          [ngModel]="settings()[opt.key]"
+          (ngModelChange)="set(opt.key, $event)"
+          [defaultDisabled]="isLoading()"
+        />
+      </label>
+      }
+    </div>
+
+    <div class="flex gap-2 justify-end">
+      <ui-button label="Cancelar" variant="outlined" severity="contrast" (click)="onCancel()" />
+      <ui-button label="Guardar" icon="check" [isLoading]="isSaving()" [disabled]="isLoading()" (click)="onSave()" />
+    </div>
+  </div>
+</ui-dialog>

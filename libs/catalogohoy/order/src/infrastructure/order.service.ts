@@ -7,6 +7,9 @@ import { E } from '@shared/domain';
 import { signedUpload } from '@ui';
 import {
   CreditInstallment,
+  DEFAULT_ORDER_PDF_SETTINGS,
+  normalizeOrderPdfSettings,
+  OrderPdfSettings,
   InternalNote,
   invoiceFilenameUsesPhone,
   Order,
@@ -267,6 +270,40 @@ export class OrderService {
   /** Sube el PDF de la factura a S3/CDN (mismo patrón que el media del chat)
    *  y devuelve su URL — para adjuntarla en la plantilla de
    *  WhatsApp (CAT-80). */
+  /** Configuración del PDF de órdenes de la tienda. Si la columna no existe
+   *  todavía o falla la lectura, devuelve los defaults (todo visible): el PDF
+   *  nunca debe dejar de generarse por esto. */
+  async getOrderPdfSettings(tenantId: number): Promise<OrderPdfSettings> {
+    try {
+      const { data, error } = await this.client
+        .from('tenant_ecommerce_config')
+        .select('order_pdf_settings')
+        .eq('tenant_id', tenantId)
+        .maybeSingle();
+      if (error) return { ...DEFAULT_ORDER_PDF_SETTINGS };
+      return normalizeOrderPdfSettings(
+        (data as { order_pdf_settings?: unknown } | null)?.order_pdf_settings
+      );
+    } catch {
+      return { ...DEFAULT_ORDER_PDF_SETTINGS };
+    }
+  }
+
+  async saveOrderPdfSettings(
+    tenantId: number,
+    settings: OrderPdfSettings
+  ): Promise<E.Either<Error, OrderPdfSettings>> {
+    const value = normalizeOrderPdfSettings(settings);
+    const { error } = await this.client
+      .from('tenant_ecommerce_config')
+      .upsert(
+        { tenant_id: tenantId, order_pdf_settings: value },
+        { onConflict: 'tenant_id' }
+      );
+    if (error) return E.left(new Error(error.message));
+    return E.right(value);
+  }
+
   async uploadInvoicePdf(
     tenantId: number,
     orderId: number,

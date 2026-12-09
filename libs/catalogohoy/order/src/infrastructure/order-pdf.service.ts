@@ -9,9 +9,11 @@ import { TenantStore } from '@catalogohoy/tenant';
 import { jsPDF } from 'jspdf';
 import {
   buildInvoiceFilename,
+  DEFAULT_ORDER_PDF_SETTINGS,
   isVentaFeatureEnabled,
   Order,
   OrderItem,
+  OrderPdfSettings,
 } from '../domain';
 import { OrderService } from './order.service';
 
@@ -74,16 +76,21 @@ export class OrderPdfService {
    *   same receipt can be produced outside the admin. Omit it in the admin and
    *   it derives everything from the config/tenant/currency stores.
    * @param opts    `as: 'blob'` devuelve el PDF en memoria (para enviarlo por
-   *   WhatsApp, CAT-80) en vez de descargarlo. `includePhotos: false` arma
-   *   el PDF sin las fotos de los productos (más liviano y rápido; pedido de
-   *   Universe Hair Color 2026-12-09). Default: con fotos.
+   *   WhatsApp, CAT-80) en vez de descargarlo. `settings` fija qué se
+   *   muestra (fotos, SKU, logo, notas); si se omite, en el panel se usa la
+   *   configuración guardada de la tienda ("Configurar PDF" en el menú ⋯) y
+   *   fuera del panel (factura pública) se muestra todo.
    */
   async download(
     order: Order,
     context?: OrderPdfContext,
-    opts?: { as?: 'save' | 'blob'; includePhotos?: boolean }
+    opts?: { as?: 'save' | 'blob'; settings?: OrderPdfSettings }
   ): Promise<{ blob: Blob; filename: string } | void> {
-    const includePhotos = opts?.includePhotos !== false;
+    let pdf: OrderPdfSettings = opts?.settings ?? { ...DEFAULT_ORDER_PDF_SETTINGS };
+    if (!opts?.settings && !context) {
+      const tid = Number(await this.tenantStore.getTenantIdAsync());
+      if (tid) pdf = await this.orderService.getOrderPdfSettings(tid);
+    }
     let storeName: string;
     let showDualBs: boolean;
     let cs: string;
@@ -164,7 +171,7 @@ export class OrderPdfService {
 
     // ── Try to load logo ──────────────────────────────────────
     let logoData: string | null = null;
-    if (logoUrl) {
+    if (logoUrl && pdf.showLogo) {
       const blob = await this.loadImage(logoUrl);
       if (blob) {
         try {
@@ -324,7 +331,7 @@ export class OrderPdfService {
     const imgSize = 10; // mm
     const imageMap = new Map<number, string>();
 
-    if (includePhotos) {
+    if (pdf.showPhotos) {
       // Cola con concurrencia limitada (no 40 fetch a la vez) y, por foto,
       // fetch directo → plan B por image-proxy (ver loadImage).
       const queue = order.products
@@ -380,7 +387,7 @@ export class OrderPdfService {
     for (let i = 0; i < order.products.length; i++) {
       const item: OrderItem = order.products[i];
       const imgData = imageMap.get(i);
-      const hasSku = !!item.sku;
+      const hasSku = pdf.showSku && !!item.sku;
 
       // Sub-líneas bajo el nombre, prolijas y en orden:
       //   1) atributos del producto (variante · talla · tramo) en una línea,
@@ -589,7 +596,7 @@ export class OrderPdfService {
     y += 10;
 
     // ── Comments ──────────────────────────────────────────────
-    if (order.comments) {
+    if (order.comments && pdf.showNotes) {
       // Que el título "Notas" no quede huérfano al fondo de la página.
       ensureSpace(20);
       doc.setDrawColor(...LIGHT);
