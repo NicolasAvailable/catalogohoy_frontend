@@ -697,6 +697,16 @@ Los listados usan búsqueda+paginación server-side (`p_search/p_limit/p_offset`
 `list_all_tenants_admin`, `list_all_users_admin`, `list_paying_clients_admin`,
 `channel_connections_admin`, `list_enterprise_leads_admin`.
 
+**`cs_recent_signups_admin(p_days)`** (CAT-214, 2026-12-09, migración
+`20261209220000_cs_recent_signups_admin.sql`): tiendas creadas en los últimos
+`p_days` días (1–60, sin demos) con el WhatsApp del registro (`store_whatsapp`
+o `users.phone`, solo dígitos), onboarding pendiente, nº de productos, plan,
+seguimientos automáticos ya enviados (`customer_success_sends` `cs_wa_*`) y
+último mensaje nuestro / del lead en chats de WhatsApp del tenant 6. Lo consume
+la vista "Nuevos registros" del internal (`/nuevos-registros`): botón Escribir
+→ `wa.me` con mensaje predefinido editable, enviado desde la app de WhatsApp
+Business del número de Customer Success (coexistencia → queda en la bandeja).
+
 **`platform_orders_stats_admin()` / `list_platform_orders_admin(p_limit)`**
 (fix 2026-08-26, migración `20260826_platform_orders_currency.sql`): ⚠️
 `orders.total_usd` guarda el monto en la **moneda del catálogo** (no siempre
