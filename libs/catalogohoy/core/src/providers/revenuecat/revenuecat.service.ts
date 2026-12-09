@@ -66,30 +66,78 @@ export class RevenueCatService {
   /** true cuando el SDK quedó configurado y se puede comprar/leer ofertas. */
   public readonly ready = signal(false);
 
-  /** Configura el SDK con el usuario logueado (auth UUID como appUserID).
-   *  Idempotente; no-op fuera de iOS. Se llama desde el layout del admin
+  /** Configura el SDK e identifica al usuario logueado (auth UUID como
+   *  appUserID, vía logIn). Idempotente; no-op fuera de iOS. Se llama desde el layout del admin
    *  (post-login). Devuelve si quedó listo. */
   async init(): Promise<boolean> {
     if (!isNativeApp()) return false;
     this.configuring ??= this.doConfigure();
-    return this.configuring;
+    if (!(await this.configuring)) return false;
+    // configure() corre una sola vez por carga, pero el SDK nativo sobrevive al
+    // logout (Purchases.logOut lo deja anónimo) y a un configure repetido. Por
+    // eso en cada entrada confirmamos que esté identificado con el usuario
+    // actual. Caso real 2026-12-08 (may-store): compró en anónimo y el webhook
+    // no supo a qué tienda darle el plan.
+    await this.ensureIdentified();
+    return true;
+  }
+
+  /**
+   * Garantiza que RevenueCat tenga como appUserID el auth UUID del usuario
+   * logueado; si el SDK está anónimo o con otra cuenta, hace `logIn` (que
+   * además traspasa las compras anónimas a este usuario). Devuelve el id
+   * identificado, o null si no hay sesión o falló (en ese caso NO se debe
+   * comprar: el webhook no podría asignar la compra a una tienda).
+   */
+  private async ensureIdentified(): Promise<string | null> {
+    const authId = await this.resolveAppUserId();
+    if (!authId) return null;
+    try {
+      const { Purchases } = await import('@revenuecat/purchases-capacitor');
+      const { appUserID } = await Purchases.getAppUserID();
+      if (appUserID !== authId) {
+        await Purchases.logIn({ appUserID: authId });
+        this.reportIdentity('relogin', { previous: appUserID });
+      }
+      return authId;
+    } catch (err) {
+      console.error('[revenuecat] logIn failed', err);
+      this.reportIdentity('login_failed', { error: this.describeError(err) });
+      return null;
+    }
+  }
+
+  /** Telemetría a Sentry de la identidad del SDK (best-effort). */
+  private reportIdentity(stage: 'relogin' | 'login_failed' | 'purchase_blocked', extra: Record<string, unknown>): void {
+    void import('@sentry/angular')
+      .then((Sentry) =>
+        Sentry.captureMessage(`revenuecat_identity [${stage}]`, {
+          level: stage === 'relogin' ? 'info' : 'warning',
+          tags: { area: 'revenuecat-identity', stage },
+          extra,
+        })
+      )
+      .catch(() => {
+        /* best-effort */
+      });
   }
 
   private async doConfigure(): Promise<boolean> {
     try {
-      const appUserID = await this.resolveAppUserId();
       const { Purchases, LOG_LEVEL } = await import(
         '@revenuecat/purchases-capacitor'
       );
       await Purchases.setLogLevel({ level: LOG_LEVEL.ERROR });
-      // appUserID identifica al suscriptor en RevenueCat (= auth UUID de
-      // Supabase); el webhook lo resuelve a su tenant. Sin él, RC usa un id
-      // anónimo y luego habría que logIn — por eso lo pasamos ya en configure.
+      // Se configura SIN appUserID (usa el id cacheado del dispositivo) y la
+      // identidad la fija `ensureIdentified()` con `logIn`. Si se pasa el
+      // appUserID acá y difiere del cacheado, RevenueCat solo cambia de
+      // usuario: NO hace logIn ni traspasa lo comprado con el id anónimo
+      // (lo avisa en el log: "differs from the cached App User ID"). `logIn`
+      // desde un anónimo sí traspasa esas compras al usuario real.
       await Purchases.configure({
         apiKey: isAndroidApp()
           ? REVENUECAT_ANDROID_PUBLIC_KEY
           : REVENUECAT_IOS_PUBLIC_KEY,
-        appUserID,
       });
       // Atribución de Apple Ads (AdServices, iOS 14.3+): RevenueCat guarda la
       // campaña / palabra clave de cada instalación que vino de un anuncio y
@@ -225,6 +273,12 @@ export class RevenueCatService {
     if (!(await this.init())) {
       return { ok: false, cancelled: false, error: 'not_ready' };
     }
+    // Nunca comprar en anónimo: Apple cobraría pero la compra no llegaría a
+    // ninguna tienda (el webhook resuelve la tienda por el appUserID).
+    if (!(await this.ensureIdentified())) {
+      this.reportIdentity('purchase_blocked', { product: pkg.product?.identifier });
+      return { ok: false, cancelled: false, error: 'not_identified' };
+    }
     try {
       const { Purchases } = await import('@revenuecat/purchases-capacitor');
       const { customerInfo } = await Purchases.purchasePackage({
@@ -271,6 +325,10 @@ export class RevenueCatService {
     if (!(await this.init())) {
       return { ok: false, cancelled: false, error: 'not_ready' };
     }
+    if (!(await this.ensureIdentified())) {
+      this.reportIdentity('purchase_blocked', { product: pack.id });
+      return { ok: false, cancelled: false, error: 'not_identified' };
+    }
     try {
       const { Purchases } = await import('@revenuecat/purchases-capacitor');
       const { customerInfo } = await Purchases.purchaseStoreProduct({
@@ -288,6 +346,7 @@ export class RevenueCatService {
   /** Restaura compras previas (requisito de Apple). Devuelve el CustomerInfo. */
   async restore(): Promise<CustomerInfo | null> {
     if (!(await this.init())) return null;
+    if (!(await this.ensureIdentified())) return null;
     try {
       const { Purchases } = await import('@revenuecat/purchases-capacitor');
       const { customerInfo } = await Purchases.restorePurchases();
