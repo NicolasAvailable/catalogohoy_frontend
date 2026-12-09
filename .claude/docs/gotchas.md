@@ -323,3 +323,20 @@ del método de pago / cupón (`payment_adjustment`); ese descuento solo vive en 
 Toda ganancia debe usar `orderPriceAdjustment()` (`libs/catalogohoy/order/src/domain/order-profit.ts`):
 `ajuste = (total_usd + comisión − envío) − Σ líneas`. El descuento sale de la ganancia; el
 costo de producción no cambia. El reporte (`build_report_snapshot`) hace lo mismo en SQL.
+
+## App nativa: sesión cerrada en medio del onboarding (2026-12-09)
+
+- Síntoma: el comerciante ve "Edge Function returned a non-2xx status code" al subir fotos
+  en el onboarding y llega al panel con el catálogo vacío. Es el genérico de
+  `functions.invoke` ante un **401 de `storage-sign-upload`**: no había sesión.
+- Causa vista el 2026-12-08 (tienda 5611, Android): en el alta con Google in-app, el link
+  "Volver" seguía activo mientras el botón decía "Creando..."; tocarlo llama a `logout()`
+  pero la navegación al `/onboarding` ya estaba en curso, así que el wizard abría sin sesión
+  (las RPC devuelven 204 sin hacer nada, las fotos 401, el producto no se guarda).
+- Arreglo: "Volver" se oculta y no hace nada mientras se crea el catálogo;
+  `NativePlatformService.watchSessionLoss` lleva a `/login?sesion=cerrada` (con aviso) ante
+  cualquier `SIGNED_OUT` fuera del login; `signedUpload` traduce el 401 a "Tu sesión se cerró".
+- Para investigar casos así: `edge_logs` por `request.headers.cf_connecting_ip` muestra la
+  secuencia completa (`/auth/v1/logout` seguido de 401). E2E: `prueba-onboarding-sesion/` en
+  los archivos del proyecto (Capacitor emulado con `window.webkit` + `window.Capacitor.nativePromise`
+  falso para el login de Google).
