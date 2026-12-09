@@ -4,6 +4,7 @@ import {
   NO_CURRENCY_SYMBOL,
   TenantCurrencyStore,
 } from '@catalogohoy/ecommerce-config';
+import { environment } from '@catalogohoy/env';
 import { TenantStore } from '@catalogohoy/tenant';
 import { jsPDF } from 'jspdf';
 import {
@@ -33,6 +34,12 @@ const STATUS_LABELS: Record<string, string> = {
 const BLACK = [0, 0, 0] as const;
 const GREY = [120, 120, 120] as const;
 const LIGHT = [200, 200, 200] as const;
+
+/** Descargas de fotos en paralelo como máximo (órdenes de 40+ productos en
+ *  conexiones lentas: 40 fetch a la vez se pisaban y varios se caían). */
+const IMAGE_CONCURRENCY = 6;
+/** Tope por foto antes de pasar al plan B / rendirse. */
+const IMAGE_TIMEOUT_MS = 15_000;
 
 /** Store/currency context for rendering a receipt outside the admin (e.g. the
  *  public catalog invoice), where the config/tenant/currency stores aren't
@@ -67,13 +74,16 @@ export class OrderPdfService {
    *   same receipt can be produced outside the admin. Omit it in the admin and
    *   it derives everything from the config/tenant/currency stores.
    * @param opts    `as: 'blob'` devuelve el PDF en memoria (para enviarlo por
-   *   WhatsApp, CAT-80) en vez de descargarlo.
+   *   WhatsApp, CAT-80) en vez de descargarlo. `includePhotos: false` arma
+   *   el PDF sin las fotos de los productos (más liviano y rápido; pedido de
+   *   Universe Hair Color 2026-12-09). Default: con fotos.
    */
   async download(
     order: Order,
     context?: OrderPdfContext,
-    opts?: { as?: 'save' | 'blob' }
+    opts?: { as?: 'save' | 'blob'; includePhotos?: boolean }
   ): Promise<{ blob: Blob; filename: string } | void> {
+    const includePhotos = opts?.includePhotos !== false;
     let storeName: string;
     let showDualBs: boolean;
     let cs: string;
@@ -155,12 +165,13 @@ export class OrderPdfService {
     // ── Try to load logo ──────────────────────────────────────
     let logoData: string | null = null;
     if (logoUrl) {
-      try {
-        const res = await fetch(logoUrl, { mode: 'cors' });
-        const blob = await res.blob();
-        logoData = await this.blobToBase64(blob);
-      } catch {
-        /* logo failed — proceed without */
+      const blob = await this.loadImage(logoUrl);
+      if (blob) {
+        try {
+          logoData = await this.blobToBase64(blob);
+        } catch {
+          /* logo failed — proceed without */
+        }
       }
     }
 
@@ -313,21 +324,30 @@ export class OrderPdfService {
     const imgSize = 10; // mm
     const imageMap = new Map<number, string>();
 
-    const imagePromises = order.products.map(async (item, idx) => {
-      if (!item.photo) return;
-      try {
-        const res = await fetch(item.photo, { mode: 'cors' });
-        const blob = await res.blob();
-        // Thumbnail JPEG en vez de la foto original: se dibuja a 10mm, así que
-        // la resolución completa solo inflaba el PDF (facturas de 3+MB que no
-        // subían por conexiones lentas — caso Bioma 2026-09-25).
-        const b64 = await this.blobToThumbnailBase64(blob);
-        imageMap.set(idx, b64);
-      } catch {
-        /* image failed — skip */
-      }
-    });
-    await Promise.all(imagePromises);
+    if (includePhotos) {
+      // Cola con concurrencia limitada (no 40 fetch a la vez) y, por foto,
+      // fetch directo → plan B por image-proxy (ver loadImage).
+      const queue = order.products
+        .map((item, idx) => ({ url: item.photo, idx }))
+        .filter((x): x is { url: string; idx: number } => !!x.url);
+      const worker = async (): Promise<void> => {
+        for (let next = queue.shift(); next; next = queue.shift()) {
+          const blob = await this.loadImage(next.url);
+          if (!blob) continue;
+          try {
+            // Thumbnail JPEG en vez de la foto original: se dibuja a 10mm, así
+            // que la resolución completa solo inflaba el PDF (facturas de 3+MB
+            // que no subían por conexiones lentas — caso Bioma 2026-09-25).
+            imageMap.set(next.idx, await this.blobToThumbnailBase64(blob));
+          } catch {
+            /* image failed — skip */
+          }
+        }
+      };
+      await Promise.all(
+        Array.from({ length: Math.min(IMAGE_CONCURRENCY, queue.length) }, worker)
+      );
+    }
 
     const hasAnyImage = imageMap.size > 0;
     const imgColW = hasAnyImage ? imgSize + 3 : 0;
@@ -623,6 +643,43 @@ export class OrderPdfService {
       return { blob: doc.output('blob') as Blob, filename };
     }
     doc.save(filename);
+  }
+
+  /** Baja una imagen para el PDF. Devuelve null si no se pudo.
+   *
+   *  1) fetch directo al CDN (rápido, aprovecha la cache del navegador).
+   *  2) Si falla (CORS, timeout, 4xx/5xx o no es imagen) → la edge function
+   *     `image-proxy`, que la baja del lado del servidor y la re-sirve con
+   *     CORS. Causa real (Universe Hair Color 2026-12-09): CloudFront cachea
+   *     la respuesta de un <img> común SIN `Access-Control-Allow-Origin` y
+   *     después todo fetch() del navegador a esa foto falla por CORS; según
+   *     qué POP/variación estuviera "envenenada", unas fotos salían y otras no.
+   *     El proxy siempre responde con CORS, así que su URL no tiene ese
+   *     problema ni en CloudFront ni en la cache del navegador. */
+  private async loadImage(url: string): Promise<Blob | null> {
+    const attempt = async (target: string): Promise<Blob | null> => {
+      try {
+        const res = await fetch(target, {
+          mode: 'cors',
+          signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
+        });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        // Un 200 con HTML/XML (página de error) no es una foto.
+        if (blob.size === 0 || (blob.type && !blob.type.startsWith('image/'))) {
+          return null;
+        }
+        return blob;
+      } catch {
+        return null;
+      }
+    };
+
+    const direct = await attempt(url);
+    if (direct) return direct;
+    if (!/^https?:\/\//i.test(url)) return null;
+    const proxied = `${environment.supabaseUrl}/functions/v1/image-proxy?url=${encodeURIComponent(url)}`;
+    return attempt(proxied);
   }
 
   /** Foto → thumbnail JPEG (~256px de lado, fondo blanco porque JPEG no tiene
