@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 // =============================================================================
 // cs-followups (CAT-214) — seguimiento de Customer Success por WhatsApp desde
-// el número personal de Nicolás Soto (+58 414-4893123, tenant 6, coexistencia).
+// el número personal de Nicolás Soto (+58 414-4893123, tenant 6, coexistencia; WABA "Nicolas" 1150185004543277 en el portafolio CatalogoHoy Support, reconectado 2026-12-09).
 //
 // Pasos (uno por lead, idempotente en customer_success_sends
 // `cs_wa_<step>:<tenantId>`):
@@ -28,7 +28,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // =============================================================================
 
 const CS_TENANT_ID = 6;
-const CS_PNID = Deno.env.get("CS_WA_PNID") ?? "1521400934390973";
+const CS_PNID = Deno.env.get("CS_WA_PNID") ?? "1543800455484147";
 const WA_API_VERSION = Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0";
 const GRAPH = `https://graph.facebook.com/${WA_API_VERSION}`;
 // Números propios para pruebas (dígitos). Nunca clientes reales.
