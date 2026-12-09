@@ -225,6 +225,38 @@
 - **Reglas**: clientes se crean manual o se auto-backfillean desde órdenes (nombre/teléfono).
   Tags tenant-scoped para segmentar. Stats son agregados point-in-time (se actualizan al refetch).
   Realtime sobre `customers`.
+- **Importar / exportar Excel (CAT-239, 2026-12-09)**: botones en el header de Clientes.
+  Exportar = lo filtrado (`ClientExcelService.exportClients`, columnas `CLIENT_EXPORT_HEADERS`, sirve
+  de plantilla). Importar = `planClientImport()` (domain, puro y testeado): detecta columnas por
+  sinónimos en español, normaliza el teléfono al formato del checkout (`"+58 4121234567"`, usa el
+  país de la tienda; "0412…" → "+58 412…") y matchea contra los existentes por los últimos 10
+  dígitos. Muestra resumen (nuevos / ya estaban / omitidos) antes de aplicar. Nuevos → upsert
+  `ignoreDuplicates`; existentes → **solo llena campos vacíos** (nunca pisa datos del comerciante).
+- **"Con cuenta"**: insignia + filtro para los clientes que se registraron en el catálogo (ver
+  "Cuentas de compradores" abajo). Sale de `get_customer_accounts_by_tenant` (2º RPC en paralelo;
+  si falla, la lista sale igual).
+
+## Cuentas de compradores en el catálogo (CAT-239, 2026-12-09)
+
+- **Qué es**: el comprador entra al catálogo con un **código de 6 dígitos al correo** (sin
+  contraseña), guarda nombre/WhatsApp/dirección/cédula, el checkout se autocompleta y ve "Mis
+  pedidos" con estado. Opt-in por tienda: **Mi catálogo → Editar → Envío → "Cuentas de clientes"**
+  (`customer_fields.customerAccounts`, default false, sin migración).
+- **NO usa Supabase Auth** (auth.users es de los dueños y la vitrina comparte app con el panel):
+  edge `buyer-auth` manda/valida el código (SES, remitente con el nombre de la tienda) y emite un
+  token opaco de 180 días; en la base solo su sha256 (`customer_sessions`). El front lo guarda en
+  `localStorage['chy_buyer_<tenantId>']` (`BuyerAccountStore`, lo inicializa el shell `ECommerce`).
+- **Ruta** `/cuenta` (standalone como checkout/factura). Desde el checkout: banner "¿Ya compraste
+  aquí?" → `/cuenta?volver=checkout` → vuelve al checkout ya lleno. En dev, abrir `/cuenta` directo
+  redirige a la portada (como cualquier ruta del catálogo): se entra con el botón.
+- **Pedidos de la cuenta**: tabla aparte `customer_account_orders`; el checkout llama
+  `buyer_claim_order(token, orderId)` justo después de crear la orden (misma tienda, < 30 min, no
+  ligada a otra cuenta). No es columna en `orders` porque anon inserta órdenes y podría colgar un
+  pedido a otra cuenta.
+- **Clientes (CRM)**: al guardar datos con teléfono, `buyer_account_update` hace upsert en
+  `customers` por (tenant, phone) y liga `customer_accounts.customer_id`. Una cuenta nueva se
+  precarga con la ficha de Clientes que tenga ese correo.
+- Esquema/RPCs: `database.md` → "Cuentas de compradores".
 
 ## Vendedores con comisión (`@catalogohoy/sellers`, ruta `/admin/sellers`) — CAT-87 (2026-11-15)
 

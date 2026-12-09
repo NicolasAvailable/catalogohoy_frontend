@@ -26,6 +26,12 @@ export const ecommerceRoutes: Route[] = [
         loadComponent: () => import('./presenter/views/checkout/checkout'),
       },
       {
+        // "Mi cuenta" del comprador (CAT-239): entrar con código al correo,
+        // datos guardados y pedidos.
+        path: 'cuenta',
+        loadComponent: () => import('./presenter/views/account/account'),
+      },
+      {
         path: 'order/:id/invoice',
         loadComponent: () => import('./presenter/views/invoice/invoice'),
       },

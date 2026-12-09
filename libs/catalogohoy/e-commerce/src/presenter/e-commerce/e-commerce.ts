@@ -27,6 +27,7 @@ import { PlanStore } from '@catalogohoy/plan';
 import { getTenantSlugFromUrl } from '@catalogohoy/tenant';
 import { DialogService, IconComponent, dialogConfig } from '@ui';
 import {
+  BuyerAccountStore,
   CartStore,
   CatalogConfigLiveService,
   EcommerceService,
@@ -68,6 +69,11 @@ const DEFAULT_FAVICON =
 export class ECommerce implements OnInit, OnDestroy {
   public readonly ecommerceStore = inject(EcommerceStore);
   public readonly cartStore = inject(CartStore);
+  /** Sesión del comprador (CAT-239). */
+  public readonly buyer = inject(BuyerAccountStore);
+  public readonly accountsEnabled = computed(
+    () => this.ecommerceStore.effectiveCatalogInfo()?.customerAccounts === true
+  );
   public readonly planStore = inject(PlanStore);
   private readonly posthogService = inject(PosthogService);
   private readonly metaPixel = inject(MetaPixelService);
@@ -134,7 +140,11 @@ export class ECommerce implements OnInit, OnDestroy {
 
   private matchStandalone(url: string): boolean {
     const path = (url.split('?')[0] || '').replace(/\/$/, '');
-    return path === '/checkout' || /\/order\/[^/]+\/invoice$/.test(path);
+    return (
+      path === '/checkout' ||
+      path === '/cuenta' ||
+      /\/order\/[^/]+\/invoice$/.test(path)
+    );
   }
 
   public readonly whatsappUrl = computed(() => {
@@ -143,6 +153,10 @@ export class ECommerce implements OnInit, OnDestroy {
     const phone = String(btn.number).replace(/\D/g, '');
     return `https://wa.me/${phone}`;
   });
+
+  openAccount() {
+    this.router.navigate(['/cuenta'], { queryParamsHandling: 'preserve' });
+  }
 
   public async onShare(): Promise<void> {
     const info = this.ecommerceStore.effectiveCatalogInfo();
@@ -193,6 +207,14 @@ export class ECommerce implements OnInit, OnDestroy {
   };
 
   constructor() {
+    // "Cuentas de clientes" (CAT-239): cargar la sesión guardada del comprador
+    // apenas se conoce la tienda, así el checkout se autocompleta.
+    effect(() => {
+      const id = this.ecommerceStore.effectiveCatalogInfo()?.id;
+      if (!id || !this.accountsEnabled()) return;
+      void this.buyer.init(Number(id));
+    });
+
     if (typeof window !== 'undefined' && window.parent !== window) {
       // Vista previa del editor (iframe): sin skeletons. Con los skeletons
       // visibles dentro del iframe, el hilo Compositor de Chrome/Arc 157 se cae
