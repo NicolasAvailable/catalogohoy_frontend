@@ -73,6 +73,18 @@ categorías por `categories.position`, y si el diseño ordenaba A-Z lo pasa a ma
 que existe desde el 2026-12-04; antes de eso estima el stock inicial con las ventas) ·
 `send_catalog_qr` (PNG con `npm:qrcode`).
 
+## Herramientas agregadas el 2026-12-09
+
+`change_catalog_link` (cambia el slug con las mismas reglas que la RPC `change_tenant_slug`
+del panel: solo el dueño, 2 cambios cada 30 días o `tenants.slug_change_limit`, slugs
+reservados, sin dominio propio; registra en `tenant_slug_changes`. La RPC exige `auth.uid()`
+y el bot corre con service role, por eso la regla está replicada en el bot) ·
+`get_catalog_visits` (PostHog HogQL con `POSTHOG_PERSONAL_KEY`, igual que
+`posthog-analytics`: `$pageview` por `tenant_slug` (incluye slugs viejos del período), y
+productos más vistos = personas distintas con el evento `product_viewed` que manda la ficha
+del catálogo (`PosthogService.captureStorefront`) o con `/product/<id>` o `?product=<id>`
+en la URL. Solo planes pagos: el catálogo gratis no manda eventos).
+
 ## Cómo está desplegado (desde v42, 2026-12-07)
 
 `wa-store-bot` en producción es un `index.ts` de una línea que importa el código del repo

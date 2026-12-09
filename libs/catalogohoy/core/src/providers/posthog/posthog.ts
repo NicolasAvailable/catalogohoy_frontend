@@ -102,6 +102,15 @@ export class PosthogService {
     });
   }
 
+  /** Evento del catálogo público (p. ej. `product_viewed`): solo si el
+   *  catálogo tiene tracking público (plan pagado y vigente), igual que el
+   *  `$pageview`. Lleva `tenant_slug` por el `register` de arriba. Lo lee el
+   *  asistente de WhatsApp (get_catalog_visits → productos más vistos). */
+  captureStorefront(event: string, properties?: Record<string, unknown>): void {
+    if (!this.isConfigured || !this.publicTrackingEnabled) return;
+    this.ngZone.runOutsideAngular(() => posthog.capture(event, properties));
+  }
+
   identify(userId: string, properties?: Record<string, unknown>): void {
     if (!this.isConfigured) return;
     posthog.identify(userId, properties);
