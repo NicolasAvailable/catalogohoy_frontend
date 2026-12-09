@@ -13,7 +13,9 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 //   - código de 6 dígitos al correo ACTUAL (si recibe correos: los relay privados
 //     de Apple y los typos rebotan, ver gotchas.md);
 //   - o código por WhatsApp (plantilla AUTHENTICATION `codigo_verificacion`) al
-//     número de avisos del catálogo (resolve_billing_wa_recipient);
+//     teléfono de Perfil > Datos personales (users.phone), si no al WhatsApp del
+//     registro (user_metadata.store_whatsapp), si no al número de avisos del
+//     catálogo (resolve_billing_wa_recipient);
 //   - o código por push a la app (send-push-notification);
 //   - o volver a entrar con Apple en la app de iOS (idToken firmado por Apple
 //     cuyo `sub` coincide con la identidad Apple de la cuenta).
@@ -182,12 +184,29 @@ async function ownerTenantId(admin: Admin, authUserId: string): Promise<number |
   return ut?.tenant_id ?? null;
 }
 
-async function whatsappTarget(admin: Admin, authUserId: string): Promise<string | null> {
+// Número al que mandamos el código por WhatsApp. Orden:
+//  1) users.phone: el "Teléfono (WhatsApp)" de Perfil > General > Datos personales.
+//  2) user_metadata.store_whatsapp: el WhatsApp obligatorio del registro
+//     (cuentas que nunca guardaron el campo del perfil).
+//  3) El número de avisos de su tienda (resolve_billing_wa_recipient).
+async function whatsappTarget(
+  admin: Admin,
+  authUserId: string,
+  metadata?: Record<string, unknown> | null,
+): Promise<string | null> {
+  const valid = (v: unknown) => {
+    const digits = String(v ?? "").replace(/\D/g, "");
+    return digits.length >= 8 ? digits : null;
+  };
+  const { data: row } = await admin.from("users").select("phone").eq("auth_user_id", authUserId).maybeSingle();
+  const fromProfile = valid(row?.phone);
+  if (fromProfile) return fromProfile;
+  const fromSignup = valid(metadata?.store_whatsapp);
+  if (fromSignup) return fromSignup;
   const tenantId = await ownerTenantId(admin, authUserId);
   if (!tenantId) return null;
   const { data } = await admin.rpc("resolve_billing_wa_recipient", { p_tenant_id: tenantId, p_type: "plan_expiring" });
-  const digits = String(data ?? "").replace(/\D/g, "");
-  return digits.length >= 8 ? digits : null;
+  return valid(data);
 }
 
 async function hasPush(admin: Admin, authUserId: string): Promise<boolean> {
@@ -358,7 +377,7 @@ Deno.serve(async (req: Request) => {
     // ── Opciones ──────────────────────────────────────────────────────────────
     if (action === "options") {
       const emailOk = !isUndeliverableEmail(currentEmail);
-      const wa = await whatsappTarget(admin, uid);
+      const wa = await whatsappTarget(admin, uid, user.user_metadata);
       const push = await hasPush(admin, uid);
       const channels: { id: Channel; hint: string }[] = [];
       if (emailOk) channels.push({ id: "email", hint: maskEmail(currentEmail) });
@@ -384,7 +403,7 @@ Deno.serve(async (req: Request) => {
       let waTo: string | null = null;
       if (channel === "email" && isUndeliverableEmail(currentEmail)) return fail("channel_unavailable");
       if (channel === "whatsapp") {
-        waTo = await whatsappTarget(admin, uid);
+        waTo = await whatsappTarget(admin, uid, user.user_metadata);
         if (!waTo) return fail("channel_unavailable");
       }
       if (channel === "push" && !(await hasPush(admin, uid))) return fail("channel_unavailable");

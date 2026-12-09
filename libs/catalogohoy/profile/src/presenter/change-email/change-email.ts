@@ -117,6 +117,21 @@ const ERROR_MESSAGES: Record<string, string> = {
               }
             </div>
 
+            @if (options() && !hasWhatsApp()) {
+              <button
+                type="button"
+                class="flex items-start gap-2 rounded-lg bg-grey-50 border border-dashed border-grey-300 p-3 text-left text-sm text-grey-600 hover:border-primary"
+                data-testid="add-phone-hint"
+                (click)="goAddPhone()"
+              >
+                <ui-icon name="message-circle" styleClass="size-4 shrink-0 mt-0.5 text-primary" />
+                <span>
+                  {{ '¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.' | transloco }}
+                  <span class="font-semibold text-primary underline">{{ 'Agregar teléfono' | transloco }}</span>
+                </span>
+              </button>
+            }
+
             @if (!(options()?.channels?.length) && !canUseApple()) {
               <div class="rounded-lg bg-grey-50 border border-grey-200 p-3 text-sm text-grey-600" data-testid="no-channels">
                 {{ 'No tenemos otra forma de enviarte el código. Escríbenos y te ayudamos a cambiar tu correo.' | transloco }}
@@ -256,6 +271,8 @@ export class ChangeEmailComponent {
   public readonly appleVerifier = input<(() => Promise<string | null>) | null>(null);
   /** Se emite con el correo nuevo cuando el cambio termina. */
   public readonly changed = output<string>();
+  /** La persona quiere agregar su teléfono (Datos personales) para recibir el código por WhatsApp. */
+  public readonly addPhone = output<void>();
 
   protected readonly step = signal<Step>('loading');
   protected readonly options = signal<EmailChangeOptions | null>(null);
@@ -270,6 +287,15 @@ export class ChangeEmailComponent {
   protected readonly password = signal('');
   protected readonly passwordConfirm = signal('');
   protected readonly passwordWasSet = signal(false);
+
+  protected readonly hasWhatsApp = computed(
+    () => !!this.options()?.channels?.some((c) => c.id === 'whatsapp')
+  );
+
+  protected goAddPhone(): void {
+    this.dialog.hide();
+    this.addPhone.emit();
+  }
 
   protected readonly canUseApple = computed(() => !!this.appleVerifier() && !!this.options()?.apple);
   protected readonly emailLooksValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(this.newEmail().trim()));

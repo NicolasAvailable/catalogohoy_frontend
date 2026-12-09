@@ -73,6 +73,18 @@
           </span>
           }
         </div>
+        <div class="flex flex-col gap-1.5" id="profile-phone" data-testid="profile-phone">
+          <label class="text-sm font-medium text-grey-700">{{ 'Teléfono (WhatsApp)' | transloco }}</label>
+          <ui-input-phone formControlName="phone"></ui-input-phone>
+          <span class="text-xs text-grey-500">
+            {{ 'Es el número que diste al crear tu cuenta. Lo usamos para enviarte códigos de verificación, por ejemplo al cambiar tu correo.' | transloco }}
+          </span>
+          <ui-input-message
+            [control]="profileForm.get('phone')"
+            error="pattern"
+            text="Número de teléfono inválido"
+          />
+        </div>
 
         <div class="flex gap-3 justify-end w-full mt-4">
           <ui-button
@@ -845,4 +857,4 @@
   />
 </section>
 
-<lib-change-email #changeEmail (changed)="onEmailChanged()" />
+<lib-change-email #changeEmail (changed)="onEmailChanged()" (addPhone)="focusPhone()" />

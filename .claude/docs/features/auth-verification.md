@@ -73,8 +73,10 @@ correo `@privaterelay.appleid.com` (no recibe nuestros correos, ver gotchas.md).
 1. **Verificar al dueño** (paso 1), según lo que tenga la cuenta:
    - código de 6 dígitos al **correo actual** (solo si es entregable);
    - código por **WhatsApp** (plantilla AUTHENTICATION `codigo_verificacion`, botón "Copiar código")
-     al número de avisos del catálogo (`resolve_billing_wa_recipient`, el mismo de los avisos de
-     plan). Cubre 118 de los 133 relay de Apple (2026-12-09);
+     al **Teléfono (WhatsApp) de Perfil → General → Datos personales** (`users.phone`, E.164); si
+     está vacío, al WhatsApp obligatorio del registro (`user_metadata.store_whatsapp`); si tampoco,
+     al número de avisos del catálogo (`resolve_billing_wa_recipient`). Si no hay ninguno, el
+     diálogo sugiere "Agregar teléfono" y lleva al campo;
    - código por **push** a la app (`send-push-notification`, si hay `device_push_tokens`);
    - **Verificar con Apple** (solo app iOS): idToken fresco de Apple; la edge valida firma (JWKS),
      `aud=com.catalogohoy.app`, antigüedad ≤ 10 min y que el `sub` sea la identidad Apple de la cuenta.
@@ -84,6 +86,11 @@ correo `@privaterelay.appleid.com` (no recibe nuestros correos, ver gotchas.md).
    **crear contraseña** para poder entrar con correo y contraseña desde otro dispositivo. La identidad
    de Apple/Google sigue funcionando (se empareja por `sub`, no por correo). Aviso al correo viejo si
    es entregable.
+- **Teléfono en Datos personales**: `ui-input-phone` (mismo componente y formato que el registro).
+  Muestra `users.phone` o, si está vacío, `user_metadata.store_whatsapp` (el registro guarda el
+  número solo ahí: al 2026-12-09, 693 de 5829 cuentas tenían `users.phone` y 1074 el metadata).
+  "Guardar" escribe nombre + teléfono juntos (`ProfileService.updatePersonalData`). Es opcional en
+  el perfil para no trabar a cuentas viejas sin número.
 - Códigos hasheados (sha256 de `requestId:código`), 10 min, 5 intentos, 60 s entre envíos y máx. 6
   por hora. La tabla no tiene políticas RLS (solo service role).
 - La plantilla se crea/consulta con `{ action: "template_setup" | "template_status" }` y

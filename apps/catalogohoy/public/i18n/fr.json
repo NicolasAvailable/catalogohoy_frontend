@@ -3532,5 +3532,11 @@
   "No pudimos verificar tu cuenta de Apple. Intenta de nuevo.": "Nous n’avons pas pu vérifier votre compte Apple. Réessayez.",
   "Esa cuenta de Apple no es la de este usuario.": "Ce compte Apple n’appartient pas à cet utilisateur.",
   "Sin conexión. Revisa tu internet e intenta de nuevo.": "Pas de connexion. Vérifiez votre internet et réessayez.",
-  "Algo salió mal. Intenta de nuevo.": "Un problème est survenu. Réessayez."
+  "Algo salió mal. Intenta de nuevo.": "Un problème est survenu. Réessayez.",
+  "Teléfono (WhatsApp)": "Téléphone (WhatsApp)",
+  "Es el número que diste al crear tu cuenta. Lo usamos para enviarte códigos de verificación, por ejemplo al cambiar tu correo.": "C’est le numéro indiqué lors de la création de votre compte. Nous l’utilisons pour vous envoyer des codes de vérification, par exemple quand vous changez d’e-mail.",
+  "Número de teléfono inválido": "Numéro de téléphone invalide",
+  "Se guardaron tus datos personales": "Vos informations personnelles ont été enregistrées",
+  "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.": "Vous préférez le recevoir sur WhatsApp ? Ajoutez votre téléphone dans Données personnelles.",
+  "Agregar teléfono": "Ajouter un téléphone"
 }
