@@ -20,7 +20,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ProductStore } from '@catalogohoy/product';
+import { Product, ProductStore, publicStockOf, variantStock } from '@catalogohoy/product';
 import { RateStore, RateType } from '@catalogohoy/rate';
 import { Exception } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
@@ -155,9 +155,23 @@ export default class OrderSave implements OnInit {
       photos: [] as string[],
       isWholesale: false,
       wholesaleTiers: [] as { title: string; price: number }[],
+      outOfStock: false,
     };
-    return [customOption, ...real];
+    // Los agotados se listan (para que se entienda por qué no aparecen) pero
+    // deshabilitados: no se puede agregar a una orden algo sin existencia.
+    return [
+      customOption,
+      ...real.map((p) => ({ ...p, outOfStock: OrderSave.isOutOfStock(p) })),
+    ];
   });
+
+  /** Agotado con la misma regla que la tarjeta del catálogo: marcado como
+   *  "Agotado" o sin unidades (tallas/variantes incluidas). `null` = ilimitado. */
+  private static isOutOfStock(p: Product): boolean {
+    if (p.isSoldOut) return true;
+    const total = publicStockOf(p);
+    return total !== null && total <= 0;
+  }
 
   public readonly form = inject(FormBuilder).group({
     name: ['', [Validators.required, whiteSpacesValidator()]],
@@ -834,6 +848,9 @@ export default class OrderSave implements OnInit {
       .productList()
       .products.find((p) => p.id === productId);
 
+    // Un agotado no se puede agregar (el select ya lo muestra deshabilitado).
+    if (selectedProduct && OrderSave.isOutOfStock(selectedProduct)) return;
+
     if (selectedProduct) {
       const isWholesale =
         selectedProduct.isWholesale && selectedProduct.wholesaleTiers.length > 0;
@@ -901,17 +918,34 @@ export default class OrderSave implements OnInit {
   /** Variantes del producto de la fila (vacío si no tiene). */
   public getVariants(
     productId: string | number
-  ): { id: string; name: string; price: number; photo: string | null }[] {
+  ): {
+    id: string;
+    name: string;
+    price: number;
+    photo: string | null;
+    outOfStock: boolean;
+  }[] {
     const product = this.productStore
       .productList()
       .products.find((p) => p.id === productId);
     if (!product?.isVariant) return [];
-    return (product.variants ?? []).map((v) => ({
-      id: v.id,
-      name: v.name,
-      price: v.price,
-      photo: v.photos?.[0] ?? null,
-    }));
+    // Misma regla que la venta: una variante sin stock propio descuenta del
+    // producto, así que se agota cuando se agota el producto.
+    const productStock =
+      product.stock === null || product.stock === '' ? null : Number(product.stock);
+    return (product.variants ?? []).map((v) => {
+      const own = variantStock(v);
+      // Con tallas cada talla lleva su stock (null = ilimitada): no se cae al
+      // stock del producto para no marcar agotado algo que sí se puede vender.
+      const available = v.sizes?.length ? own : own ?? productStock;
+      return {
+        id: v.id,
+        name: v.name,
+        price: v.price,
+        photo: v.photos?.[0] ?? null,
+        outOfStock: product.isSoldOut || (available !== null && available <= 0),
+      };
+    });
   }
 
   /** Cambia la variante de la fila (null = Producto original): actualiza

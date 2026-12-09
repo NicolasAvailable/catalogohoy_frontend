@@ -134,6 +134,12 @@
 - **Stores/serv**: `OrderStore` (list filtrable + `pendingCount` separado para el badge del
   sidebar), `OrderRealtimeService` / `OrderBadgeRealtimeService` (Supabase realtime),
   `OrderPdfService` (PDF). El select de productos al crear orden tiene **buscador** (`[filter]`).
+  **Agotados no se pueden agregar** (crear y editar orden, 2026-12-09, caso Motofox): el select
+  lista los productos agotados (misma regla que la tarjeta del catálogo: `isSoldOut` o
+  `publicStockOf() ≤ 0`) con la etiqueta "Agotado" pero deshabilitados (`optionDisabled` de
+  `ui-select`); igual las variantes sin stock (propio, o el del producto si la variante no tiene).
+  Una fila ya guardada con un producto que hoy está agotado se sigue viendo. E2E:
+  `scripts/cuba/order-out-of-stock.e2e.js` (MODE=antes muestra el bug).
 - **Reglas**: orderNumber lo asigna el server al insertar. Status no cascadea. Realtime requiere
   auth activa (si deslogueás, la suscripción puede caer en silencio).
 - **Stock (fix 2026-07-09)**: el inventario se mueve al cruzar la frontera `completed`
