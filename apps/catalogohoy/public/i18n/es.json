@@ -3557,5 +3557,11 @@
   "No pudimos verificar tu cuenta de Apple. Intenta de nuevo.": "No pudimos verificar tu cuenta de Apple. Intenta de nuevo.",
   "Esa cuenta de Apple no es la de este usuario.": "Esa cuenta de Apple no es la de este usuario.",
   "Sin conexión. Revisa tu internet e intenta de nuevo.": "Sin conexión. Revisa tu internet e intenta de nuevo.",
-  "Algo salió mal. Intenta de nuevo.": "Algo salió mal. Intenta de nuevo."
+  "Algo salió mal. Intenta de nuevo.": "Algo salió mal. Intenta de nuevo.",
+  "Teléfono (WhatsApp)": "Teléfono (WhatsApp)",
+  "Es el número que diste al crear tu cuenta. Lo usamos para enviarte códigos de verificación, por ejemplo al cambiar tu correo.": "Es el número que diste al crear tu cuenta. Lo usamos para enviarte códigos de verificación, por ejemplo al cambiar tu correo.",
+  "Número de teléfono inválido": "Número de teléfono inválido",
+  "Se guardaron tus datos personales": "Se guardaron tus datos personales",
+  "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.": "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.",
+  "Agregar teléfono": "Agregar teléfono"
 }

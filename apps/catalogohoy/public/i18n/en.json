@@ -3557,5 +3557,11 @@
   "No pudimos verificar tu cuenta de Apple. Intenta de nuevo.": "We couldn’t verify your Apple account. Try again.",
   "Esa cuenta de Apple no es la de este usuario.": "That Apple account doesn’t belong to this user.",
   "Sin conexión. Revisa tu internet e intenta de nuevo.": "No connection. Check your internet and try again.",
-  "Algo salió mal. Intenta de nuevo.": "Something went wrong. Try again."
+  "Algo salió mal. Intenta de nuevo.": "Something went wrong. Try again.",
+  "Teléfono (WhatsApp)": "Phone (WhatsApp)",
+  "Es el número que diste al crear tu cuenta. Lo usamos para enviarte códigos de verificación, por ejemplo al cambiar tu correo.": "It’s the number you gave when you created your account. We use it to send you verification codes, for example when you change your email.",
+  "Número de teléfono inválido": "Invalid phone number",
+  "Se guardaron tus datos personales": "Your personal details were saved",
+  "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.": "Prefer to get it on WhatsApp? Add your phone in Personal information.",
+  "Agregar teléfono": "Add phone"
 }

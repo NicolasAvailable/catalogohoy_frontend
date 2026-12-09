@@ -21,6 +21,7 @@ import {
   IconComponent,
   InputMessageComponent,
   InputPasswordComponent,
+  InputPhoneComponent,
   InputTextComponent,
   ToggleComponent,
 } from '@ui';
@@ -50,6 +51,7 @@ const VALID_TABS: ProfileTabId[] = ['general', 'subscription', 'notifications', 
     InputTextComponent,
     InputMessageComponent,
     InputPasswordComponent,
+    InputPhoneComponent,
     ButtonComponent,
     ConfirmDialogComponent,
     IconComponent,
@@ -239,6 +241,9 @@ export class Profile {
       [Validators.required, Validators.minLength(4), whiteSpacesValidator()],
     ],
     email: [{ value: '', disabled: true }],
+    // Mismo WhatsApp (con código de país) que se pide obligatorio al
+    // registrarse. Vacío se permite para no trabar a cuentas viejas sin número.
+    phone: ['', [Validators.pattern(/^(\+\d{8,15})?$/)]],
   });
 
   public readonly passwordForm = inject(FormBuilder).group(
@@ -272,6 +277,7 @@ export class Profile {
       const profile = this.profileStore.profile();
       this.profileForm.get('name')?.setValue(profile.name);
       this.profileForm.get('email')?.setValue(profile.email);
+      this.profileForm.get('phone')?.setValue(profile.phone ?? '');
       // Sync notifications draft from server state. ProfileStore exposes
       // notifyPlanExpiry; default true so existing rows that never had the
       // column read true.
@@ -374,8 +380,9 @@ export class Profile {
 
   public async updateName(): Promise<void> {
     const name = this.profileForm.get('name')?.value;
+    const phone = this.profileForm.get('phone')?.value ?? '';
     if (this.profileForm.valid && name) {
-      await this.profileFacade.updateName(name);
+      await this.profileFacade.updatePersonalData({ name, phone });
       this.profileStore.$profile();
     }
   }
@@ -383,6 +390,13 @@ export class Profile {
   /** App iOS: "Verificar con Apple" en Cambiar correo (idToken fresco de Apple). */
   private readonly authService = inject(AuthenticationService);
   public readonly appleVerifier = isIosApp() ? () => this.authService.getAppleIdToken() : null;
+
+  /** Desde "Cambiar correo": llevar a la persona al campo Teléfono. */
+  public focusPhone(): void {
+    const el = document.getElementById('profile-phone');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => (el?.querySelector('input') as HTMLInputElement | null)?.focus(), 300);
+  }
 
   /** Tras cambiar el correo: recargar el perfil para mostrar el nuevo. */
   public onEmailChanged(): void {
