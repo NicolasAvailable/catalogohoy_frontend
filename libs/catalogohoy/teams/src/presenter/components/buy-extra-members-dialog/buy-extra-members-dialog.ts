@@ -12,7 +12,7 @@ const MAX_QTY = 10;
 
 /**
  * Equipo → "Agregar miembros": comprar miembros de equipo adicionales
- * (USD 3.99/mes c/u) cuando la tienda llegó al tope de su plan. El pago es
+ * (USD 4.99/mes c/u) cuando la tienda llegó al tope de su plan. El pago es
  * manual por WhatsApp y el equipo de CatalogoHoy los asigna desde el panel
  * interno (`admin_set_tenant_extra_team_members`); el límite efectivo pasa a
  * ser plan + adicionales.

@@ -77,7 +77,7 @@ export const PlanStore = signalStore(
     maxTeamMembers: computed(
       () => store.tenantPlanUsage()?.plan.maxTeamMembers ?? 0
     ),
-    /** Miembros adicionales comprados (USD 3.99/mes c/u). */
+    /** Miembros adicionales comprados (USD 4.99/mes c/u). */
     extraTeamMembers: computed(
       () => store.tenantPlanUsage()?.plan.extraTeamMembers ?? 0
     ),

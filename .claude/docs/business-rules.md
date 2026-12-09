@@ -168,7 +168,7 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   `team_member_permissions`. Owner tiene todo; member el subset asignado.
 - `canInviteMore` = miembros aceptados < `maxTeamMembers` **efectivo** = `plans.max_team_members`
   + `tenant_limits.extra_team_members`.
-- **Miembros de equipo adicionales** (desde 2026-12-09): **USD 3.99/mes c/u**
+- **Miembros de equipo adicionales** (desde 2026-12-09): **USD 4.99/mes c/u**
   (`TEAM_MEMBER_ADDON_PRICE`). Al llegar al tope, Equipo muestra «Agregar miembros» → diálogo
   con cantidad y total → WhatsApp de soporte. El cobro es **manual** y se asignan desde el panel
   interno (detalle del catálogo → «Miembros de equipo adicionales», RPC

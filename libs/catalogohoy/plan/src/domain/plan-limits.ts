@@ -18,7 +18,7 @@ export interface TenantLimitsRow {
   max_variants: number;
   max_addons: number;
   is_custom: boolean;
-  /** Miembros de equipo comprados aparte (USD 3.99/mes c/u). */
+  /** Miembros de equipo comprados aparte (USD 4.99/mes c/u). */
   extra_team_members?: number | null;
 }
 

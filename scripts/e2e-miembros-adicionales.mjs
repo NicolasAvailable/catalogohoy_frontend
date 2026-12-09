@@ -1,7 +1,7 @@
-// E2E: miembros de equipo adicionales (USD 3.99/mes c/u).
+// E2E: miembros de equipo adicionales (USD 4.99/mes c/u).
 // Tienda demo «Trendly» (id 892, Avanzado, tope 3) con 3 miembros de prueba
 // (correos +vendedorN de Nicolas) → reproduce el caso Motofox.
-//  1. Equipo al tope: aviso + «Agregar miembros» → diálogo (2 x 3.99 = 7.98) → WhatsApp
+//  1. Equipo al tope: aviso + «Agregar miembros» → diálogo (2 x 4.99 = 9.98) → WhatsApp
 //     (la URL de wa.me se intercepta: no se abre ni se envía nada).
 //  2. El servidor rechaza una 4ª invitación (422 team_limit_reached).
 //  3. Panel interno: detalle de Trendly → +1 +1 → límite 5.
@@ -64,14 +64,14 @@ await page.getByTestId('extra-members-plus').click(); await page.waitForTimeout(
 const qty = (await page.getByTestId('extra-members-qty').innerText()).trim();
 const total = (await page.getByTestId('extra-members-total').innerText()).trim();
 check(qty === '2', `cantidad 2 (${qty})`);
-check(/7[.,]98/.test(total), `total: «${total}»`);
+check(/9[.,]98/.test(total), `total: «${total}»`);
 check(!(await dlg.getByText('O mejora tu plan').isVisible()), 'en Avanzado no ofrece mejorar plan (ya es el tope)');
 await page.screenshot({ path: join(OUT, '03-dialogo-2-miembros.png') });
 const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }).catch(() => null), page.getByTestId('extra-members-pay').click()]);
 await page.waitForTimeout(1500);
 const wa = decodeURIComponent(waUrls[0] ?? '');
 console.log('   WhatsApp:', wa);
-check(/wa\.me\/584220240947/.test(wa) && /agregar 2 miembros/.test(wa) && /7\.98/.test(wa) && /Trendly/.test(wa), 'abre WhatsApp de soporte con tienda, cantidad y total');
+check(/wa\.me\/584220240947/.test(wa) && /agregar 2 miembros/.test(wa) && /9\.98/.test(wa) && /Trendly/.test(wa), 'abre WhatsApp de soporte con tienda, cantidad y total');
 if (popup) { await popup.waitForTimeout(800); await popup.close(); }
 
 // ── 2. El servidor bloquea la 4ª invitación ─────────────────────────
@@ -88,7 +88,7 @@ check(/Plan: 3 · Adicionales: 0 · Límite: 3/.test(await page.getByTestId('ext
 await page.getByTestId('extra-team-members-plus').click(); await page.waitForTimeout(1500);
 await page.getByTestId('extra-team-members-plus').click(); await page.waitForTimeout(1500);
 const sum = await page.getByTestId('extra-team-members-summary').innerText();
-check(/Adicionales: 2 · Límite: 5/.test(sum) && /7[.,]98/.test(sum), `admin: «${sum.replace(/\s+/g, ' ').trim()}»`);
+check(/Adicionales: 2 · Límite: 5/.test(sum) && /9[.,]98/.test(sum), `admin: «${sum.replace(/\s+/g, ' ').trim()}»`);
 await page.screenshot({ path: join(OUT, '05-admin-2-adicionales.png'), fullPage: false });
 await sec.screenshot({ path: join(OUT, '05b-admin-2-adicionales-recorte.png') });
 

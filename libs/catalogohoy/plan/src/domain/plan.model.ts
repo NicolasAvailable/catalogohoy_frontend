@@ -19,7 +19,7 @@ export interface Plan {
   maxTeamMembers: number;
   /** Miembros que trae el plan, sin adicionales (solo en el plan de la tienda). */
   planTeamMembers?: number;
-  /** Miembros adicionales comprados (USD 3.99/mes c/u, `tenant_limits`). */
+  /** Miembros adicionales comprados (USD 4.99/mes c/u, `tenant_limits`). */
   extraTeamMembers?: number;
   /** Max variants allowed per product on this plan (gratis 1, basico 3, avanzado 15). */
   maxVariants: number;

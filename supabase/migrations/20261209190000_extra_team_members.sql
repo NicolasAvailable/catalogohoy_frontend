@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- Miembros de equipo adicionales (complemento de USD 3.99/mes cada uno).
+-- Miembros de equipo adicionales (complemento de USD 4.99/mes cada uno).
 --
 -- El límite de miembros de un catálogo pasa a ser:
 --     plans.max_team_members + tenant_limits.extra_team_members
@@ -26,7 +26,7 @@ alter table public.tenant_limits
   check (extra_team_members between 0 and 100);
 
 comment on column public.tenant_limits.extra_team_members is
-  'Miembros de equipo comprados aparte (USD 3.99/mes c/u). Límite efectivo = plans.max_team_members + este valor. Se escribe solo con admin_set_tenant_extra_team_members.';
+  'Miembros de equipo comprados aparte (USD 4.99/mes c/u). Límite efectivo = plans.max_team_members + este valor. Se escribe solo con admin_set_tenant_extra_team_members.';
 
 -- Panel interno: lee (p_extra null) o fija la cantidad de extras.
 -- Devuelve el estado de cupos del equipo para pintarlo sin otra consulta.

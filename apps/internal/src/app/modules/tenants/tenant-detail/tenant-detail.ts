@@ -393,7 +393,7 @@ const MAX_BAR_REM = 8;
             <div class="flex flex-col">
               <h2 class="text-sm font-bold text-grey-700">Miembros de equipo adicionales</h2>
               <p class="text-xs text-grey-400">
-                USD 3.99/mes cada uno. Al cobrarlo por pago manual, asígnalos aquí: el límite del equipo pasa a ser el del plan más estos.
+                USD 4.99/mes cada uno. Al cobrarlo por pago manual, asígnalos aquí: el límite del equipo pasa a ser el del plan más estos.
               </p>
             </div>
             @if (teamSeats(); as t) {
@@ -412,7 +412,7 @@ const MAX_BAR_REM = 8;
             <p class="text-xs text-grey-500" data-testid="extra-team-members-summary">
               Plan: {{ t.planMax }} · Adicionales: {{ t.extra }} · Límite: {{ t.total }} ·
               En uso: {{ t.accepted }} activos{{ t.pending > 0 ? ' + ' + t.pending + ' invitaciones pendientes' : '' }}
-              · Facturación extra: USD {{ (t.extra * 3.99) | number: '1.2-2' }}/mes
+              · Facturación extra: USD {{ (t.extra * 4.99) | number: '1.2-2' }}/mes
             </p>
             <div class="flex flex-wrap items-center gap-2">
               <button
@@ -1070,7 +1070,7 @@ export class TenantDetail implements OnInit {
     const msg = next === 0
       ? `¿Quitar los ${current.extra} miembros adicionales? El límite del equipo vuelve a ${current.planMax}.`
       : delta > 0
-        ? `¿Sumar ${delta} miembro adicional? El límite del equipo queda en ${current.planMax + next} (USD ${(next * 3.99).toFixed(2)}/mes en adicionales).`
+        ? `¿Sumar ${delta} miembro adicional? El límite del equipo queda en ${current.planMax + next} (USD ${(next * 4.99).toFixed(2)}/mes en adicionales).`
         : `¿Quitar ${-delta} miembro adicional? El límite del equipo queda en ${current.planMax + next}.`;
     if (!window.confirm(msg)) return;
     this.isSavingSeats.set(true);

@@ -407,7 +407,7 @@ export class TenantsService {
     return E.right(String(data));
   }
 
-  /** Miembros de equipo adicionales (USD 3.99/mes c/u). `extra = null` solo
+  /** Miembros de equipo adicionales (USD 4.99/mes c/u). `extra = null` solo
    *  lee; un número fija la cantidad (0 los quita). El límite efectivo del
    *  catálogo pasa a ser el del plan + estos. */
   async setExtraTeamMembers(
