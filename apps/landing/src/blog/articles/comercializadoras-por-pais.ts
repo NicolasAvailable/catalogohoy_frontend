@@ -726,6 +726,84 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── Guatemala ─────────────────────────────
+  {
+    name: "Guatemala",
+    slug: "guatemala",
+    demonymF: "guatemaltecas",
+    metaWord: "distribuidoras",
+    currency: "quetzales",
+    date: "2026-12-09",
+    coverImage: "/blog/tablet-catalogo.jpg",
+    bodyImage: "/blog/equipo-trabajando.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en Guatemala: tiendas de barrio y depósitos, precios en quetzales, transferencias, crédito, envíos y FEL.",
+    excerpt:
+      "La Terminal, CENMA, tiendas de barrio y envíos al interior: así venden al mayor las distribuidoras en Guatemala y cómo ordenarlo con un catálogo.",
+    keyPoints: [
+      "Las distribuidoras en Guatemala abastecen sobre todo a tiendas de barrio, depósitos, abarroterías, comedores, farmacias y revendedores, y la reposición se coordina por WhatsApp.",
+      "Los precios se manejan en quetzales; conviene publicar la escala por unidad, docena, caja o fardo y aclarar si incluyen IVA.",
+      "La transferencia y el depósito bancario dominan los cobros, junto al efectivo contra entrega en la ruta y el cheque con clientes formales.",
+      "La mercancía sale de la capital hacia los departamentos por reparto propio, couriers como Guatex y Cargo Expreso, y fletes de confianza.",
+      "Los negocios formales piden factura electrónica FEL con su NIT: el catálogo ordena el pedido y tu certificador FEL emite el documento.",
+    ],
+    intro: [
+      "Las <strong>distribuidoras en Guatemala</strong> trabajan entre dos realidades: las bodegas y mercados mayoristas de la capital, como La Terminal en la zona 4 y la Central de Mayoreo (CENMA) en la zona 12, y miles de tiendas de barrio en todo el país que piden por WhatsApp cuando se les acaba el aceite, las aguas o el jabón. En medio están las comercializadoras y distribuidoras guatemaltecas que compran al fabricante o al importador y venden por caja, por fardo o por docena.",
+      "En esta guía vemos a quién le venden las distribuidoras y comercializadoras en Guatemala, cómo cotizan en quetzales, cómo cobran y dan crédito, cómo llegan a los departamentos, qué pasa con la factura FEL y qué cambia cuando la lista de precios deja de ser una foto o un PDF reenviado y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "El comercio mayorista guatemalteco se concentra en la Ciudad de Guatemala y sus municipios vecinos (Mixco, Villa Nueva, San Miguel Petapa). La Terminal y CENMA mueven abarrotes, granos y productos frescos; la zona 1, la Sexta Avenida y la 18 calle concentran mayoristas de ropa, calzado, plásticos, piñatería y variedades; y en los alrededores de la capital hay bodegas de distribuidoras de consumo masivo, licores, limpieza y ferretería. En el interior, Quetzaltenango, Escuintla, Huehuetenango, Cobán, Chimaltenango y los días de mercado de pueblos como San Francisco El Alto funcionan como polos mayoristas para sus regiones.",
+      "Un día típico se parece en casi todos los rubros: preventistas que visitan tiendas y depósitos con la lista en el teléfono, un WhatsApp del negocio que recibe pedidos de reposición desde temprano, alguien en la oficina que consolida, revisa existencias y arma la ruta, y un camión que sale a repartir al día siguiente. Los clientes de los departamentos piden por chat, pagan por transferencia o depósito y reciben la mercancía por courier o por flete.",
+      "En Guatemala el término <em>depósito</em> se usa para muchos negocios que venden al por mayor y al detalle a la vez. Eso hace que una misma distribuidora le venda a otro depósito, que a su vez abastece a las tiendas de su aldea: dos niveles de mayoreo con precios distintos que conviene tener bien separados.",
+    ],
+    buyers: [
+      ["Tiendas de barrio y abarroterías", "Pedidos semanales de muchas referencias en pocas unidades; compran por caja o fardo y valoran el crédito corto y la entrega en ruta."],
+      ["Depósitos del interior", "Compran volumen para revender en su municipio; comparan precio por caja y necesitan saber qué hay disponible antes de mandar el flete."],
+      ["Comedores, cafeterías y restaurantes", "Reposición frecuente de insumos y desechables, muchas veces con entrega el mismo día o el siguiente."],
+      ["Revendedores por Facebook, Instagram y WhatsApp", "Compran por docena o por paquete y quieren fotos y precios que puedan reenviar a sus propios clientes."],
+    ],
+    pains: [
+      "<strong>La lista en foto o PDF que nadie actualiza:</strong> sube el costo del proveedor, ajustas precios y la tienda sigue pidiendo con la lista de hace dos meses.",
+      "<strong>El pedido dictado por audio:</strong> la dueña de la tienda manda una nota de voz mientras atiende y alguien tiene que transcribirla sin confundir presentaciones.",
+      "<strong>Comprobantes por cuadrar:</strong> fotos de boletas de depósito y capturas de transferencias que hay que revisar una por una antes de despachar.",
+      "<strong>Los departamentos sin vendedor:</strong> los clientes de Petén, Izabal o Huehuetenango dependen de fotos sueltas y llamadas para armar su pedido.",
+      "<strong>Stock que no cuadra:</strong> se confirma un fardo que ya se vendió a otro cliente esa misma mañana, y el reclamo llega cuando el camión ya salió.",
+    ],
+    currencyNote:
+      "En Guatemala la lista de precios se maneja en quetzales (Q), aunque algunos productos importados se cotizan en dólares a nivel de proveedor. Para tus clientes, lo más claro es un solo precio en quetzales por presentación, con la escala de mayoreo a la vista: por unidad, por docena, por caja o por fardo. Define si tus precios incluyen el IVA y dilo en el catálogo, porque la tienda que compra como consumidor final y el negocio que pide factura con NIT hacen cuentas distintas. Si le vendes a la vez a depósitos y a tiendas, separa los niveles con rangos de cantidad: el que compra diez cajas no debería pagar lo mismo que el que compra una.",
+    payments: [
+      ["Transferencia bancaria", "El cobro principal con clientes fijos; Banrural, Banco Industrial y BAM concentran la mayoría de cuentas de los comerciantes."],
+      ["Depósito bancario", "Muy usado por tiendas del interior sin banca en línea; el cliente manda la foto de la boleta y se confirma antes de despachar."],
+      ["Efectivo contra entrega", "El método de confianza en la ruta de barrio, en el primer pedido y en pueblos alejados."],
+      ["Cheque", "Presente con empresas, supermercados regionales y pedidos grandes a crédito."],
+    ],
+    credit:
+      "El crédito de 15 a 30 días es habitual con tiendas y depósitos de confianza, y con empresas formales puede estirarse más. El riesgo está en la cartera que vive en la libreta o en la memoria del preventista: saber quién debe, cuánto y desde cuándo, y no volver a despachar a crédito a quien tiene saldos vencidos. Las distribuidoras que mejor cobran dan crédito solo después de varias compras al contado, fijan un cupo por cliente y aprovechan la visita de ruta para cobrar lo pendiente.",
+    logistics:
+      "En la capital y municipios cercanos se reparte con camión o panel propio por rutas fijas (\"los lunes, Mixco y Villa Nueva\"). Hacia los departamentos, las distribuidoras guatemaltecas combinan couriers como Guatex y Cargo Expreso para bultos y cajas, fletes de confianza o transportistas que hacen la ruta al occidente o al oriente para pedidos grandes, y el depósito del cliente como punto de entrega en aldeas sin dirección exacta. Publicar tus días de despacho por departamento y un pedido mínimo para envío evita cotizar cada pedido a mano.",
+    fiscal:
+      "En Guatemala la factura se emite como Factura Electrónica en Línea (FEL) a través de un certificador autorizado por la SAT, con el NIT del cliente o como consumidor final (CF). Las empresas, supermercados y negocios formales casi siempre la piden con su NIT. Si estás inscrito como pequeño contribuyente, el régimen y la forma de facturar cambian, así que confírmalo con tu contador. El catálogo digital ordena pedidos y cobros, pero <strong>no emite la factura</strong>: el flujo sano es recibir el pedido completo por el catálogo, con NIT y datos del cliente, confirmarlo y facturarlo en tu sistema o con tu certificador FEL.",
+    tips: [
+      "<strong>Cambia la foto de la lista por un enlace.</strong> El catálogo se actualiza en el mismo link: cuando sube el costo del proveedor, todas tus tiendas ven el precio nuevo sin que reenvíes nada.",
+      "<strong>Separa el precio de tienda y el de depósito con rangos de cantidad.</strong> Quien compra por volumen ve su precio sin negociar por chat, y quien compra poco ve cuánto ahorra si completa la caja.",
+      "<strong>Pide el NIT en el pedido.</strong> Así facturas con FEL sin volver a escribirle al cliente para preguntar a nombre de quién va.",
+      "<strong>Publica tus días de despacho por departamento.</strong> El cliente de Xela o de Cobán sabe cuándo le llega y arma su pedido para ese día.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Guatemala a las tiendas de barrio?",
+        a: "Con preventistas que visitan las tiendas por ruta y toman el pedido, más pedidos de reposición por WhatsApp entre visitas. La entrega se hace en camión propio en la capital y por courier o flete en los departamentos. Un catálogo digital hace que el pedido de WhatsApp llegue escrito, con cantidades, total y datos de entrega.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en Guatemala?",
+        a: "Transferencia bancaria con clientes fijos, depósito bancario con tiendas del interior sin banca en línea, efectivo contra entrega en la ruta y cheque con empresas. Conviene publicar los métodos aceptados en el catálogo y confirmar cada pago antes de despachar.",
+      },
+      {
+        q: "¿Una distribuidora en Guatemala tiene que emitir factura FEL?",
+        a: "Sí, en Guatemala la factura se emite de forma electrónica (FEL) por medio de un certificador autorizado por la SAT, con el NIT del cliente o como consumidor final. El régimen exacto depende de cómo estés inscrito, por ejemplo como pequeño contribuyente, así que confírmalo con tu contador. Un catálogo digital no reemplaza la FEL: ordena el pedido para que lo factures después.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [

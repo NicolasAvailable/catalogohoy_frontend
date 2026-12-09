@@ -188,6 +188,7 @@ export const catalogoGratisComercializadoras2026: BlogArticle = {
         "<a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-chile-2026\">Así venden las comercializadoras en Chile</a>",
         "<a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-republica-dominicana-2026\">Así venden las distribuidoras en República Dominicana</a>",
         "<a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-panama-2026\">Así venden las distribuidoras en Panamá</a>",
+        "<a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-guatemala-2026\">Así venden las distribuidoras en Guatemala</a>",
       ],
     },
     {

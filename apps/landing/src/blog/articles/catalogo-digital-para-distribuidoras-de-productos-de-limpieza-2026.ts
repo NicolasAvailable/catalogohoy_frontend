@@ -219,7 +219,7 @@ export const catalogoParaDistribuidorasDeLimpieza2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Para ver cómo se combinan estos elementos en cada mercado, revisa cómo venden las distribuidoras en <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-venezuela-2026\">Venezuela</a>, <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-colombia-2026\">Colombia</a>, <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-mexico-2026\">México</a>, <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-ecuador-2026\">Ecuador</a> o <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-panama-2026\">Panamá</a>.",
+      html: "Para ver cómo se combinan estos elementos en cada mercado, revisa cómo venden las distribuidoras en <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-venezuela-2026\">Venezuela</a>, <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-colombia-2026\">Colombia</a>, <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-mexico-2026\">México</a>, <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-ecuador-2026\">Ecuador</a>, <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-panama-2026\">Panamá</a> o <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-guatemala-2026\">Guatemala</a>.",
     },
 
     { type: "h2", id: "planes", text: "Cuánto cuesta el catálogo para una distribuidora de limpieza" },
