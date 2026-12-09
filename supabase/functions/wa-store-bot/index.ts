@@ -738,7 +738,11 @@ const TOOLS: Anthropic.Tool[] = [
     input_schema: {
       type: "object",
       properties: {
-        new_slug: { type: "string", description: "Dirección nueva (minúsculas, números y guiones; se normaliza sola)" },
+        new_slug: {
+          type: "string",
+          description: "Dirección nueva completa (se normaliza sola: minúsculas, números y guiones). Si pide AGREGAR una palabra " +
+            "(\"que diga al mayor\"), es la actual + la palabra (ej. mitienda → mitienda-al-mayor), no solo la palabra.",
+        },
         confirmed: { type: "boolean" },
       },
       required: ["new_slug", "confirmed"],
@@ -2462,7 +2466,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const newUrl = `https://${slug}.catalogohoy.com`;
       if (!a.confirmed) {
         return {
-          preview: true, old_url: oldUrl, new_url: newUrl, remaining_after: limit - used - 1,
+          preview: true, current_slug: t.slug, old_url: oldUrl, new_url: newUrl, remaining_after: limit - used - 1,
           warning: "El link viejo deja de funcionar: hay que volver a compartir el nuevo y reimprimir los QR. Entrar al panel desde el link nuevo.",
         };
       }
@@ -2507,7 +2511,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       try {
         const [totals, byDay, top] = await Promise.all([
           hogql(`SELECT count(), count(DISTINCT $session_id), count(DISTINCT distinct_id) FROM events WHERE event = '$pageview' AND ${where}`),
-          hogql(`SELECT toString(toDate(timestamp, 'America/Caracas')) AS d, count(), count(DISTINCT distinct_id) FROM events WHERE event = '$pageview' AND ${where} GROUP BY d ORDER BY d`),
+          hogql(`SELECT toString(toDate(toTimeZone(timestamp, 'America/Caracas'))) AS d, count(), count(DISTINCT distinct_id) FROM events WHERE event = '$pageview' AND ${where} GROUP BY d ORDER BY d`),
           // Ficha abierta: evento product_viewed (modal) o la página /product/<id> o ?product=<id> (links compartidos).
           hogql(`SELECT pid, count(DISTINCT distinct_id) AS people, count(DISTINCT $session_id) AS sessions FROM (
               SELECT distinct_id, $session_id,
