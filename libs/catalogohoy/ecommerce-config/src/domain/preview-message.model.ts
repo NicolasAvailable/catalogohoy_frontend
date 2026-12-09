@@ -1,3 +1,4 @@
+import { PaymentProofConfig } from './payment-proof.model';
 import {
   CatalogTemplate,
   PaymentMethodEntity,
@@ -17,6 +18,8 @@ export interface PreviewMessage {
     showCategoriesSection: boolean;
     showStock: boolean;
     sortAlphabetically: boolean;
+    /** CAT-192: comprobante de pago en el checkout. */
+    paymentProof: PaymentProofConfig;
     socialLinks: SocialLinks;
     template: CatalogTemplate;
     currencySymbol: string;

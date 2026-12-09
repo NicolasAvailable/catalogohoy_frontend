@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -47,6 +47,7 @@ import {
   OrderItem,
   OrderItemAddon,
   OrderStatus,
+  CustomerPaymentProof,
   PaymentEvidence,
 } from '../../../domain/order';
 import { isVentaFeatureEnabled } from '../../../domain/venta-feature';
@@ -74,6 +75,7 @@ interface CatalogAddon {
   selector: 'lib-order-save',
   standalone: true,
   imports: [
+    DatePipe,
     DecimalPipe,
     ReactiveFormsModule,
     FormsModule,
@@ -351,6 +353,13 @@ export default class OrderSave implements OnInit {
    *  Muestra el aviso sobre el Estado para que el comerciante confirme la
    *  orden como "A crédito" con un click informado. */
   public readonly creditRequested = signal(false);
+  /** CAT-192: comprobante que subió el comprador en el checkout (solo lectura). */
+  public readonly customerProof = signal<CustomerPaymentProof | null>(null);
+  public readonly customerProofIsPdf = computed(
+    () =>
+      this.customerProof()?.contentType === 'application/pdf' ||
+      /\.pdf$/i.test(this.customerProof()?.url ?? '')
+  );
 
   /** Borrador del plan de cuotas (CAT-79). Solo aplica con status 'credit';
    *  se persiste como orders.credit_installments. Mismo estilo signal-array
@@ -714,6 +723,7 @@ export default class OrderSave implements OnInit {
       order.paymentEvidence?.note || ''
     );
     this.paymentEvidenceImages.set(order.paymentEvidence?.images ?? []);
+    this.customerProof.set(order.customerPaymentProof ?? null);
     if (order.deliveryDate) {
       // Parse "YYYY-MM-DD" as local date (avoid the UTC-shift that new Date(iso) causes).
       const [y, m, d] = order.deliveryDate.split('-').map(Number);

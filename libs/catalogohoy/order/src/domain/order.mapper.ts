@@ -4,6 +4,7 @@ import {
   OrderAdjustment,
   OrderItem,
   OrderStatus,
+  CustomerPaymentProof,
   PaymentEvidence,
 } from './order';
 
@@ -29,6 +30,7 @@ export class OrderMapper {
       nit: e.nit ?? undefined,
       comments: e.comments,
       paymentEvidence: OrderMapper.toPaymentEvidence(e.payment_evidence),
+      customerPaymentProof: OrderMapper.toCustomerProof(e.customer_payment_proof),
       internalNotes: Array.isArray(e.internal_notes) ? e.internal_notes : [],
       paymentMethod: e.payment_method,
       shippingMethod: e.shipping_method ?? null,
@@ -78,6 +80,19 @@ export class OrderMapper {
     const note = typeof e.note === 'string' ? e.note : undefined;
     if (!note && images.length === 0) return null;
     return { note, images };
+  }
+
+  /** CAT-192: `customer_payment_proof` (jsonb) → dominio. Null si no hay. */
+  private static toCustomerProof(raw: unknown): CustomerPaymentProof | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const p = raw as Record<string, unknown>;
+    if (typeof p['url'] !== 'string' || !p['url']) return null;
+    return {
+      url: p['url'],
+      contentType: typeof p['contentType'] === 'string' ? p['contentType'] : '',
+      fileName: typeof p['fileName'] === 'string' ? p['fileName'] : 'comprobante',
+      uploadedAt: typeof p['uploadedAt'] === 'string' ? p['uploadedAt'] : '',
+    };
   }
 
   /** Normaliza la columna `payment_adjustment` (jsonb) a la forma de dominio.

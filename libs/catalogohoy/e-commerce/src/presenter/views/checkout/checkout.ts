@@ -14,8 +14,10 @@ import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { MetaPixelService } from '@catalogohoy/core';
 import {
+  DEFAULT_PAYMENT_PROOF,
   flagEmoji,
   paymentMethodFields,
+  paymentProofApplies,
   ShippingMethod,
   SUPPORTED_COUNTRIES,
 } from '@catalogohoy/ecommerce-config';
@@ -46,7 +48,21 @@ function isPagoMovil(name: string): boolean {
     .includes('pago movil');
 }
 
-type CheckoutPhase = 'form' | 'confirm' | 'sent';
+/** 'proof' = pantalla "Subir comprobante de pago" (CAT-192), entre crear la
+ *  orden y enviar el WhatsApp. Solo aparece si el catálogo lo pide. */
+type CheckoutPhase = 'form' | 'proof' | 'confirm' | 'sent';
+
+/** Token aleatorio (hex) con el que este navegador adjunta el comprobante. */
+function randomToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 @Component({
   selector: 'lib-checkout',
@@ -112,6 +128,35 @@ export default class Checkout {
   public readonly pendingWhatsappUrl = signal<string | null>(null);
   public readonly pendingMessage = signal<string>('');
   public readonly lastOrderId = signal<number | null>(null);
+  private pendingWhatsappNumber = '';
+
+  // --- Comprobante de pago (CAT-192) ---
+  public readonly paymentProofConfig = computed(
+    () => this.info()?.paymentProof ?? DEFAULT_PAYMENT_PROOF
+  );
+  /** ¿El pedido actual pedirá comprobante? (según método y contado/crédito). */
+  public readonly proofApplies = computed(() =>
+    paymentProofApplies(
+      this.paymentProofConfig(),
+      this.selectedPaymentMethod(),
+      this.isCredit()
+    )
+  );
+  public readonly proofRequired = computed(() => this.paymentProofConfig().required);
+  /** Token del pedido recién creado (solo vive en memoria de esta pestaña). */
+  private proofToken: string | null = null;
+  public readonly proofFile = signal<File | null>(null);
+  public readonly proofPreviewUrl = signal<string | null>(null);
+  public readonly proofIsPdf = computed(
+    () => this.proofFile()?.type === 'application/pdf'
+  );
+  public readonly proofDragOver = signal(false);
+  public readonly isUploadingProof = signal(false);
+  public readonly proofError = signal<string | null>(null);
+  /** Monto a pagar, congelado al crear la orden (el carrito ya se vació). */
+  public readonly proofTotal = signal(0);
+  public readonly proofPaymentInfo = signal<{ label: string; value: string }[]>([]);
+  public readonly proofMethodName = signal('');
 
   public readonly info = this.ecommerceStore.effectiveCatalogInfo;
 
@@ -717,6 +762,17 @@ export default class Checkout {
     const sel = this.selectedShipping();
     const phoneFull = f.phone.visible ? `${this.countryCode()} ${this.phone()}`.trim() : '';
 
+    // CAT-192: si este pedido pide comprobante, la orden guarda el hash de un
+    // token que solo conoce esta pestaña (con él se adjunta el archivo luego).
+    // crypto.subtle solo existe en contextos seguros (https / app nativa);
+    // sin él no se puede generar el hash y el pedido sigue sin comprobante.
+    const askProof =
+      this.proofApplies() && !this.isPreview && !!globalThis.crypto?.subtle;
+    this.proofToken = askProof ? randomToken() : null;
+    const proofTokenHash = this.proofToken
+      ? await sha256Hex(this.proofToken)
+      : undefined;
+
     const orderResult = await this.ecommerceStore.createOrder({
       name: this.name().trim() || 'Cliente',
       phone: phoneFull,
@@ -775,6 +831,7 @@ export default class Checkout {
         this.deliveryDateEnabled() && this.deliveryDate()
           ? this.toIsoDate(this.deliveryDate() as Date)
           : undefined,
+      payment_proof_token_hash: proofTokenHash,
     });
 
     if (!orderResult || orderResult.isLeft()) {
@@ -830,9 +887,19 @@ export default class Checkout {
 
     this.pendingMessage.set(message);
     this.pendingWhatsappUrl.set(whatsappUrl);
+    this.pendingWhatsappNumber = whatsappNumber;
     // Flip the phase BEFORE clearing the cart so the empty-cart guard (which
     // only fires in the 'form' phase) doesn't bounce us off the confirm screen.
-    this.phase.set('confirm');
+    if (askProof) {
+      this.proofTotal.set(total);
+      this.proofPaymentInfo.set(this.selectedPaymentInfo());
+      this.proofMethodName.set(this.selectedPaymentMethod());
+      this.resetProofFile();
+      this.phase.set('proof');
+      window.scrollTo({ top: 0 });
+    } else {
+      this.phase.set('confirm');
+    }
     this.cartStore.clearCart();
     this.isSubmitting.set(false);
   }
@@ -946,6 +1013,89 @@ export default class Checkout {
     if (paymentStr) message += `\n\n${paymentStr}`;
     return message;
   }
+
+  // --- Comprobante de pago (CAT-192) ---
+  public onProofInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) this.setProofFile(file);
+  }
+
+  public onProofDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.proofDragOver.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.setProofFile(file);
+  }
+
+  public onProofDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.proofDragOver.set(true);
+  }
+
+  private setProofFile(file: File): void {
+    const type = (file.type || '').toLowerCase();
+    const isImage = type.startsWith('image/');
+    if (!isImage && type !== 'application/pdf') {
+      this.proofError.set(
+        this.transloco.translate('Sube una imagen (JPG, PNG o WEBP) o un PDF.')
+      );
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      this.proofError.set(this.transloco.translate('El archivo pesa más de 10 MB.'));
+      return;
+    }
+    this.resetProofFile();
+    this.proofFile.set(file);
+    if (isImage) this.proofPreviewUrl.set(URL.createObjectURL(file));
+  }
+
+  public resetProofFile(): void {
+    const url = this.proofPreviewUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.proofPreviewUrl.set(null);
+    this.proofFile.set(null);
+    this.proofError.set(null);
+  }
+
+  async submitProof(): Promise<void> {
+    const file = this.proofFile();
+    const orderId = this.lastOrderId();
+    if (!file || orderId == null || !this.proofToken || this.isUploadingProof()) return;
+    this.isUploadingProof.set(true);
+    this.proofError.set(null);
+    const result = await this.ecommerceStore.uploadPaymentProof(
+      orderId,
+      this.proofToken,
+      file,
+      file.name
+    );
+    this.isUploadingProof.set(false);
+    if (result.isLeft()) {
+      this.proofError.set(this.transloco.translate(result.value.message));
+      return;
+    }
+    // El vendedor recibe el link del comprobante en el mismo mensaje.
+    const message = `${this.pendingMessage()}\n\n*${this.transloco.translate('Comprobante de pago')}:* ${result.value.url}`;
+    this.pendingMessage.set(message);
+    this.pendingWhatsappUrl.set(
+      `https://wa.me/${this.pendingWhatsappNumber}?text=${encodeURIComponent(message)}`
+    );
+    this.proofUploaded.set(true);
+    this.resetProofFile();
+    this.phase.set('confirm');
+  }
+
+  /** Solo cuando el comprobante es opcional. */
+  skipProof(): void {
+    if (this.proofRequired()) return;
+    this.resetProofFile();
+    this.phase.set('confirm');
+  }
+
+  public readonly proofUploaded = signal(false);
 
   // --- Post-order actions (confirm / sent) ---
   public readonly copied = signal(false);

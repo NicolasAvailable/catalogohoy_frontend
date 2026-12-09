@@ -2347,3 +2347,54 @@ button.de-color:hover { background: #f6f7fb; }
 .de-premium__actions { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
 .de-premium__actions > ui-button { width: 100%; }
 .de-premium__actions > ui-button ::ng-deep .p-button { width: 100%; justify-content: center; }
+
+/* ── Comprobante de pago (CAT-192) ── */
+.proof-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.proof-mode-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  padding: 0.625rem 0.75rem;
+  border: 0.0625rem solid #e5e7eb;
+  border-radius: 0.625rem;
+  background: white;
+  text-align: left;
+  cursor: pointer;
+}
+.proof-mode-option.active {
+  border-color: var(--p-primary-500, #3b82f6);
+  background: var(--p-primary-50, #eff6ff);
+  box-shadow: 0 0 0 0.0625rem var(--p-primary-500, #3b82f6);
+}
+.proof-mode-title {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-color, #1a1a1a);
+}
+.proof-mode-hint {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+.proof-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.proof-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border: 0.0625rem solid #e5e7eb;
+  border-radius: 999rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.proof-method input {
+  accent-color: var(--p-primary-500, #3b82f6);
+}

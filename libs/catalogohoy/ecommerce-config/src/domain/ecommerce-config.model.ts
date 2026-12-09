@@ -1,3 +1,4 @@
+import { PaymentProofConfig } from './payment-proof.model';
 export interface WhatsappButton {
   name: string;
   number: string;
@@ -468,6 +469,9 @@ export interface EcommerceConfig {
    *  manual (drag & drop) order. Persisted inside `customer_fields` jsonb.
    *  Default false. */
   sortAlphabetically: boolean;
+  /** CAT-192: pantalla "Subir comprobante de pago" en el checkout (obligatorio
+   *  u opcional, por método). Persisted inside `customer_fields.paymentProof`. */
+  paymentProof: PaymentProofConfig;
   /** Meta (Facebook) Pixel ID del dueño para medir su catálogo público en sus
    *  campañas de Meta Ads. Es un dato PÚBLICO: viaja por el RPC público y se
    *  inyecta en el storefront (dispara ViewContent/AddToCart/InitiateCheckout/

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { SupabaseClientProvider } from '@catalogohoy/core';
+import { compressImage, preferredImageFormat } from '@ui';
 import {
   Product,
   ProductList,
@@ -18,6 +19,7 @@ import {
   findCountryByCode,
   findCurrencyByCode,
   NO_CURRENCY_SYMBOL,
+  parsePaymentProofConfig,
   ShippingMethod,
   ShippingMethodType,
   SocialLinks,
@@ -28,6 +30,7 @@ import {
   CatalogInfo,
   Category,
   CategoryStats,
+  CustomerPaymentProof,
   PaginatedProductList,
   PublicCatalogData,
   PublicOrder,
@@ -39,6 +42,10 @@ import {
  *  producto con variantes que no vende la base. */
 const HIDE_SOLD_OUT_FILTER =
   'stock.is.null,stock.gt.0,and(is_variant.eq.true,sell_base.eq.false)';
+
+/** CAT-192: tipos y tamaño que acepta el comprobante del comprador. */
+const PAYMENT_PROOF_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const PAYMENT_PROOF_MAX_BYTES = 10 * 1024 * 1024;
 
 @Injectable({
   providedIn: 'root',
@@ -316,6 +323,10 @@ export class EcommerceService implements BaseEcommerceService {
       sortAlphabetically:
         (config?.customer_fields as { sortAlphabetically?: boolean })
           ?.sortAlphabetically ?? false,
+      // CAT-192: comprobante de pago — también dentro de `customer_fields`.
+      paymentProof: parsePaymentProofConfig(
+        (config?.customer_fields as { paymentProof?: unknown })?.paymentProof
+      ),
     };
 
     // El RPC devuelve solo categorías visibles, EXCEPTO la fila "Ver todos"
@@ -783,6 +794,9 @@ export class EcommerceService implements BaseEcommerceService {
     /** Vendedor atribuido por su link /v/<slug> (CAT-87). La DB valida que
      *  sea de esta tienda y copia su % de comisión. */
     seller_id?: string;
+    /** CAT-192: sha256 del token con el que el comprador adjunta su
+     *  comprobante después de crear la orden. */
+    payment_proof_token_hash?: string;
   }): Promise<E.Either<Error, { id: number }>> {
     const exchangeRate = await this.getExchangeRate(order.tenant_id);
     const totalBs = order.total_usd * exchangeRate;
@@ -816,6 +830,9 @@ export class EcommerceService implements BaseEcommerceService {
             ? { payment_condition: order.payment_condition }
             : {}),
           ...(order.seller_id ? { seller_id: order.seller_id } : {}),
+          ...(order.payment_proof_token_hash
+            ? { payment_proof_token_hash: order.payment_proof_token_hash }
+            : {}),
           status: 'pending',
           // Orden del catálogo público: sí dispara notificaciones (WhatsApp/email).
           source: 'public',
@@ -834,6 +851,65 @@ export class EcommerceService implements BaseEcommerceService {
     // inventario y evitamos restaurar stock por cada cancelación.
 
     return E.right({ id: data.id as number });
+  }
+
+  /** CAT-192: sube el comprobante del comprador (anónimo) a S3 vía la edge
+   *  `order-payment-proof` (firma → PUT directo → adjuntar a la orden). Las
+   *  imágenes se comprimen antes (las capturas de Pago móvil pesan poco así). */
+  public async uploadPaymentProof(
+    orderId: number,
+    token: string,
+    file: Blob,
+    fileName: string
+  ): Promise<E.Either<Error, CustomerPaymentProof>> {
+    const genericError = new Error(
+      'No pudimos subir tu comprobante. Revisa tu conexión e intenta de nuevo.'
+    );
+    try {
+      let blob: Blob = file;
+      let contentType = (file.type || '').toLowerCase();
+      if (contentType.startsWith('image/')) {
+        try {
+          blob = await compressImage(file, { maxWidth: 1600, quality: 0.85 });
+          contentType = preferredImageFormat().mime;
+        } catch {
+          // HEIC u otro formato que el navegador no decodifica: se sube tal
+          // cual solo si es JPG/PNG/WEBP; si no, se rechaza abajo.
+        }
+      }
+      if (!PAYMENT_PROOF_TYPES.includes(contentType)) {
+        return E.left(
+          new Error('Sube una imagen (JPG, PNG o WEBP) o un PDF.')
+        );
+      }
+      if (blob.size > PAYMENT_PROOF_MAX_BYTES) {
+        return E.left(new Error('El archivo pesa más de 10 MB.'));
+      }
+
+      const sign = await this.client.functions.invoke('order-payment-proof', {
+        body: { action: 'sign', orderId, token, contentType, fileName },
+      });
+      const signed = sign.data as
+        | { uploadUrl?: string; key?: string; headers?: Record<string, string> }
+        | null;
+      if (sign.error || !signed?.uploadUrl || !signed.key) return E.left(genericError);
+
+      const put = await fetch(signed.uploadUrl, {
+        method: 'PUT',
+        headers: signed.headers ?? { 'content-type': contentType },
+        body: blob,
+      });
+      if (!put.ok) return E.left(genericError);
+
+      const attach = await this.client.functions.invoke('order-payment-proof', {
+        body: { action: 'attach', orderId, token, key: signed.key, fileName },
+      });
+      const proof = (attach.data as { proof?: CustomerPaymentProof } | null)?.proof;
+      if (attach.error || !proof?.url) return E.left(genericError);
+      return E.right(proof);
+    } catch {
+      return E.left(genericError);
+    }
   }
 
   /** Vendedor activo de la tienda por el slug de su link (/v/<slug>).
