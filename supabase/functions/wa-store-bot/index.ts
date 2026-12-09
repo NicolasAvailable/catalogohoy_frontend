@@ -751,7 +751,10 @@ const TOOLS: Anthropic.Tool[] = [
       "y los productos más vistos (cuántas personas abrieron cada ficha). Solo se miden en planes pagos.",
     input_schema: {
       type: "object",
-      properties: { days: { type: "number", description: "Días hacia atrás (default 30, máx. 90; 1 = hoy)" } },
+      properties: {
+        days: { type: "number", description: "Días hacia atrás contando hoy (default 30, máx. 90; 1 = hoy)" },
+        from_date: { type: "string", description: "YYYY-MM-DD: desde ese día (hora de Venezuela) hasta hoy, ej. el día 1 para \"este mes\". Gana sobre days." },
+      },
     },
   },
   {
@@ -2475,7 +2478,15 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       return { changed: true, old_url: oldUrl, new_url: newUrl, admin_url: `${newUrl}/admin`, remaining: limit - used - 1 };
     }
     case "get_catalog_visits": {
-      const days = Math.min(Math.max(Math.round(Number(a.days) || 30), 1), 90);
+      // Inicio del período a medianoche de Venezuela (UTC-4): "hoy", "este mes" y "7 días" cuentan días completos.
+      const todayVe = new Date(Date.now() - 4 * 3600_000).toISOString().slice(0, 10);
+      const fromArg = /^\d{4}-\d{2}-\d{2}$/.test(String(a.from_date ?? "")) ? String(a.from_date) : null;
+      let startMs = fromArg
+        ? Date.parse(`${fromArg}T04:00:00Z`)
+        : Date.parse(`${todayVe}T04:00:00Z`) - (Math.min(Math.max(Math.round(Number(a.days) || 30), 1), 90) - 1) * 86400_000;
+      startMs = Math.max(Math.min(startMs, Date.parse(`${todayVe}T04:00:00Z`)), Date.now() - 90 * 86400_000);
+      const days = Math.round((Date.parse(`${todayVe}T04:00:00Z`) - startMs) / 86400_000) + 1;
+      const fromDay = new Date(startMs - 4 * 3600_000).toISOString().slice(0, 10);
       const { data: t } = await admin.from("tenants").select("slug, plan_id, plan_expired").eq("id", tenantId).maybeSingle();
       if (!t?.slug) return { error: "Tienda no encontrada" };
       const { data: plan } = t.plan_id
@@ -2487,16 +2498,16 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       }
       if (!POSTHOG_KEY) return { error: "Las estadísticas de visitas no están disponibles en este momento." };
       // Las visitas quedan con el slug que tenía el catálogo en ese momento: suma los de antes de un cambio.
-      const sinceIso = new Date(Date.now() - days * 86400_000).toISOString();
+      const sinceIso = new Date(startMs).toISOString();
       const { data: changes } = await admin.from("tenant_slug_changes").select("old_slug").eq("tenant_id", tenantId).gte("changed_at", sinceIso);
       const slugs = [...new Set([t.slug, ...(changes ?? []).map((c) => c.old_slug)])].filter((x) => /^[a-z0-9-]+$/.test(String(x)));
       const inSlugs = slugs.map((x) => `'${x}'`).join(", ");
-      const since = days === 1 ? "toStartOfDay(now())" : `now() - INTERVAL ${days} DAY`;
+      const since = `toDateTime('${sinceIso.slice(0, 19).replace("T", " ")}', 'UTC')`;
       const where = `properties.tenant_slug IN (${inSlugs}) AND timestamp >= ${since}`;
       try {
         const [totals, byDay, top] = await Promise.all([
           hogql(`SELECT count(), count(DISTINCT $session_id), count(DISTINCT distinct_id) FROM events WHERE event = '$pageview' AND ${where}`),
-          hogql(`SELECT toString(toDate(timestamp)) AS d, count(), count(DISTINCT distinct_id) FROM events WHERE event = '$pageview' AND ${where} GROUP BY d ORDER BY d`),
+          hogql(`SELECT toString(toDate(timestamp, 'America/Caracas')) AS d, count(), count(DISTINCT distinct_id) FROM events WHERE event = '$pageview' AND ${where} GROUP BY d ORDER BY d`),
           // Ficha abierta: evento product_viewed (modal) o la página /product/<id> o ?product=<id> (links compartidos).
           hogql(`SELECT pid, count(DISTINCT distinct_id) AS people, count(DISTINCT $session_id) AS sessions FROM (
               SELECT distinct_id, $session_id,
@@ -2515,7 +2526,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
           : { data: [] };
         const nameOf = new Map((prods ?? []).map((p) => [Number(p.id), p.name]));
         return {
-          tracked: true, days, pageviews, visitors, sessions,
+          tracked: true, from: fromDay, to: todayVe, days, pageviews, visitors, sessions,
           by_day: byDay.slice(-31).map(([d, pv, uv]) => ({ day: d, pageviews: Number(pv), visitors: Number(uv) })),
           top_products: top.filter((r) => nameOf.has(Number(r[0])))
             .map(([id, people, s]) => ({ id: Number(id), name: nameOf.get(Number(id)), people: Number(people), sessions: Number(s) })),
@@ -3316,7 +3327,7 @@ Reglas:
 - Mostrar u ocultar los precios del catálogo ("catálogo sin precios") o el stock que ven los clientes: update_store_settings con show_prices / show_stock.
 - Código QR del catálogo (o de un producto): send_catalog_qr; luego responde en una línea.
 - Cambiar el link o la dirección del catálogo ("quiero que mi link diga al mayor"): change_catalog_link. Primero confirmed=false y muéstrale el link nuevo, avísale que el link viejo y los QR dejan de funcionar y cuántos cambios le quedan; aplícalo con confirmed=true cuando confirme. Después dale el link nuevo y el del panel (admin_url), y ofrece mandarle el QR nuevo.
-- Visitas ("¿cuántas personas vieron mi catálogo?", "¿qué producto miran más?"): get_catalog_visits (days según lo que pida; default 30). Resume en 3-5 líneas: visitas, personas, el mejor día y el top 3-5 de productos más vistos. Si tracked es false, explícalo en una línea y ofrece mejorar el plan. Para lo más vendido usa get_metrics.
+- Visitas ("¿cuántas personas vieron mi catálogo?", "¿qué producto miran más?"): get_catalog_visits (days según lo que pida, default 30; "este mes" = from_date el día 1 del mes). Di el período con from y to, sin explicar cómo lo consultaste. Resume en 3-5 líneas: visitas, personas, el mejor día y el top 3-5 de productos más vistos. Si tracked es false, explícalo en una línea y ofrece mejorar el plan. Para lo más vendido usa get_metrics.
 - Órdenes de un producto ("¿en qué órdenes se vendió X?", "¿cuántas X vendí este mes?", "¿quién compró X?"): busca el producto con list_products y usa list_orders con product_id (o product_name). Nunca digas que no puedes filtrar órdenes por producto ni propongas revisarlas una por una.
 - Tasa de cambio (Venezuela): "¿cuál es la tasa?", "¿cuánto es en bolívares?" → get_exchange_rate; responde con la tasa que usa la tienda (di si es BCV dólar, BCV euro o su tasa propia) y, si sirve, la BCV del día. Para cambiarla usa set_exchange_rate. Nunca digas que no tienes la tasa sin consultarla.
 - Clientes ("datos de María", "¿quién es mi mejor cliente?", "teléfono de…"): usa list_customers.
