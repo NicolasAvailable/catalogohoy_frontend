@@ -62,3 +62,30 @@ if (!data.session) return E.right(SIGNUP_CONFIRM_EMAIL);   // ← SOLO si NO hay
   (ver `integrations.md` / `database.md`): `notify_new_lead` (en `users_tenants`, solo si el correo
   ya está confirmado → cubre toggle OFF) + `notify_lead_on_email_confirm` (en `auth.users` al
   confirmar → cubre toggle ON). Nunca duplica ni pierde, según el estado del toggle.
+
+## Cambiar el correo de la cuenta (2026-12-09)
+
+Perfil → General → botón **"Cambiar correo"** (`lib-change-email`, servicio `EmailChangeService`,
+edge `change-email`, tabla `email_change_requests`). Antes no se podía y era un pedido frecuente
+de soporte, sobre todo de quienes se registraron con **Iniciar sesión con Apple** y quedaron con un
+correo `@privaterelay.appleid.com` (no recibe nuestros correos, ver gotchas.md).
+
+1. **Verificar al dueño** (paso 1), según lo que tenga la cuenta:
+   - código de 6 dígitos al **correo actual** (solo si es entregable);
+   - código por **WhatsApp** (plantilla AUTHENTICATION `codigo_verificacion`, botón "Copiar código")
+     al número de avisos del catálogo (`resolve_billing_wa_recipient`, el mismo de los avisos de
+     plan). Cubre 118 de los 133 relay de Apple (2026-12-09);
+   - código por **push** a la app (`send-push-notification`, si hay `device_push_tokens`);
+   - **Verificar con Apple** (solo app iOS): idToken fresco de Apple; la edge valida firma (JWKS),
+     `aud=com.catalogohoy.app`, antigüedad ≤ 10 min y que el `sub` sea la identidad Apple de la cuenta.
+   - Sin ningún canal → link a soporte por WhatsApp.
+2. **Correo nuevo** (paso 2): código al correo nuevo; al confirmarlo `auth.admin.updateUserById`
+   (`email_confirm: true`) + `public.users.email`. Si la cuenta no tiene identidad `email`, ofrece
+   **crear contraseña** para poder entrar con correo y contraseña desde otro dispositivo. La identidad
+   de Apple/Google sigue funcionando (se empareja por `sub`, no por correo). Aviso al correo viejo si
+   es entregable.
+- Códigos hasheados (sha256 de `requestId:código`), 10 min, 5 intentos, 60 s entre envíos y máx. 6
+  por hora. La tabla no tiene políticas RLS (solo service role).
+- La plantilla se crea/consulta con `{ action: "template_setup" | "template_status" }` y
+  `x-webhook-secret` = Vault `plan_expiry_webhook_secret` (se puede llamar desde SQL con `net.http_post`).
+- Deploy de la edge con `verify_jwt: false` (hace su propia auth, como `delete-account`).

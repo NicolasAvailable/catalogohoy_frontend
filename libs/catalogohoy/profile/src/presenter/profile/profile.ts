@@ -32,6 +32,7 @@ import {
 import { ApiAccessComponent } from '../api-access/api-access';
 import { DomainShopComponent } from '../domain-shop/domain-shop';
 import { CustomerRemindersComponent } from '../customer-reminders/customer-reminders';
+import { ChangeEmailComponent } from '../change-email/change-email';
 
 export type ProfileTabId = 'general' | 'subscription' | 'notifications' | 'domain' | 'api' | 'danger';
 const VALID_TABS: ProfileTabId[] = ['general', 'subscription', 'notifications', 'domain', 'api', 'danger'];
@@ -55,6 +56,7 @@ const VALID_TABS: ProfileTabId[] = ['general', 'subscription', 'notifications', 
     ApiAccessComponent,
     DomainShopComponent,
     CustomerRemindersComponent,
+    ChangeEmailComponent,
   ],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
@@ -339,6 +341,11 @@ export class Profile {
       await this.profileFacade.updateName(name);
       this.profileStore.$profile();
     }
+  }
+
+  /** Tras cambiar el correo: recargar el perfil para mostrar el nuevo. */
+  public onEmailChanged(): void {
+    this.profileStore.$profile();
   }
 
   public async updatePassword(): Promise<void> {
