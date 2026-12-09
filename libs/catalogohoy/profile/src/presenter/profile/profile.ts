@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked, ViewChild } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AuthenticationService } from '@catalogohoy/auth';
 import { isIosApp, isNativeApp, RevenueCatService } from '@catalogohoy/core';
 import { CheckoutService, PLAN_FEATURES_DETAILED, PlanFeature, PlanStore } from '@catalogohoy/plan';
 import { CreditsStore } from '@catalogohoy/product';
@@ -33,6 +34,7 @@ import {
 import { ApiAccessComponent } from '../api-access/api-access';
 import { DomainShopComponent } from '../domain-shop/domain-shop';
 import { CustomerRemindersComponent } from '../customer-reminders/customer-reminders';
+import { ChangeEmailComponent } from '../change-email/change-email';
 
 export type ProfileTabId = 'general' | 'subscription' | 'notifications' | 'domain' | 'api' | 'danger';
 const VALID_TABS: ProfileTabId[] = ['general', 'subscription', 'notifications', 'domain', 'api', 'danger'];
@@ -56,6 +58,7 @@ const VALID_TABS: ProfileTabId[] = ['general', 'subscription', 'notifications', 
     ApiAccessComponent,
     DomainShopComponent,
     CustomerRemindersComponent,
+    ChangeEmailComponent,
   ],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
@@ -375,6 +378,15 @@ export class Profile {
       await this.profileFacade.updateName(name);
       this.profileStore.$profile();
     }
+  }
+
+  /** App iOS: "Verificar con Apple" en Cambiar correo (idToken fresco de Apple). */
+  private readonly authService = inject(AuthenticationService);
+  public readonly appleVerifier = isIosApp() ? () => this.authService.getAppleIdToken() : null;
+
+  /** Tras cambiar el correo: recargar el perfil para mostrar el nuevo. */
+  public onEmailChanged(): void {
+    this.profileStore.$profile();
   }
 
   public async updatePassword(): Promise<void> {
