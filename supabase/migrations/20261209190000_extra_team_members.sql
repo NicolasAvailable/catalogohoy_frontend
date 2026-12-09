@@ -59,7 +59,10 @@ begin
       raise exception 'extra_team_members fuera de rango (0-100)';
     end if;
     -- La fila puede no existir si el tenant nunca disparó sync_tenant_limits.
-    perform public.sync_tenant_limits(p_tenant_id);
+    -- Solo se crea si falta: no re-sincroniza límites a medida existentes.
+    if not exists (select 1 from public.tenant_limits where tenant_id = p_tenant_id) then
+      perform public.sync_tenant_limits(p_tenant_id);
+    end if;
     update public.tenant_limits
        set extra_team_members = p_extra, updated_at = now()
      where tenant_id = p_tenant_id;

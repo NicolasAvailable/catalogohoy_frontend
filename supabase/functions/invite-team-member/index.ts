@@ -106,7 +106,7 @@ async function deliverEmail(opts) {
     error: 'no recipients'
   };
   const fromName = opts.fromName ?? 'CatalogoHoy';
-  const fromEmail = opts.fromEmail ?? 'noreply@catalogohoy.com';
+  const fromEmail = opts.fromEmail ?? 'info@catalogohoy.com';
   if (Deno.env.get('AWS_SES_ACCESS_KEY_ID') && Deno.env.get('AWS_SES_SECRET_ACCESS_KEY')) {
     return await sendViaSes(to, fromName, fromEmail, opts.subject, opts.html, opts.text, opts.tags);
   }
@@ -333,8 +333,8 @@ Deno.serve(async (req)=>{
           to: email,
           subject: `Te invitaron a colaborar en ${tenantName}`,
           html: emailHtml,
-          fromName: 'Nicolas de CatalogoHoy',
-          fromEmail: 'nicolas@catalogohoy.com',
+          fromName: 'CatalogoHoy',
+          fromEmail: 'info@catalogohoy.com',
           // ses-events usa estos tags para encontrar la invitación si el
           // correo rebota y avisarle a quien invitó.
           tags: [
