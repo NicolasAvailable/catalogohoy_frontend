@@ -87,7 +87,7 @@
 ## teams (`@catalogohoy/teams`)
 
 - **Rol**: equipo por tenant (1:1), invitaciones, permisos `module:action`, activity log.
-- `TeamStore` (members, owners, `canInviteMore` = aceptados < maxTeamMembers) +
+- `TeamStore` (members, owners, `canInviteMore` = aceptados < maxTeamMembers efectivo = plan + `tenant_limits.extra_team_members`; ver business-rules «Miembros de equipo adicionales») +
   `TeamPermissionsStore` (`can(module, action)` = owner || key en permisos; `hasAccess`).
 - Invitar: edge function `invite-team-member` (token + email + permisos). RPCs SECURITY DEFINER
   `get_team_directory` / `get_my_team_permissions` (bypassan RLS de `users` para ver al owner).

@@ -18,6 +18,8 @@ export interface TenantLimitsRow {
   max_variants: number;
   max_addons: number;
   is_custom: boolean;
+  /** Miembros de equipo comprados aparte (USD 3.99/mes c/u). */
+  extra_team_members?: number | null;
 }
 
 /** Fotos por producto permitidas (0 = ilimitado). */
@@ -29,6 +31,7 @@ export function photoLimitOf(plan: Pick<Plan, 'id' | 'maxPhotos'> | null | undef
 /** El plan con los límites propios de la tienda encima. Sin fila = los del plan. */
 export function withTenantLimits(plan: Plan, row: TenantLimitsRow | null | undefined): Plan {
   if (!row) return plan;
+  const extraTeam = Math.max(0, row.extra_team_members ?? 0);
   return {
     ...plan,
     maxProducts: row.max_products,
@@ -36,5 +39,9 @@ export function withTenantLimits(plan: Plan, row: TenantLimitsRow | null | undef
     maxVariants: row.max_variants,
     maxAddons: row.max_addons,
     hasCustomLimits: row.is_custom,
+    // Límite efectivo de equipo = el del plan + los adicionales comprados.
+    maxTeamMembers: plan.maxTeamMembers + extraTeam,
+    planTeamMembers: plan.maxTeamMembers,
+    extraTeamMembers: extraTeam,
   };
 }

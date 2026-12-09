@@ -73,8 +73,13 @@ export const PlanStore = signalStore(
     ),
     maxCatalogs: computed(() => store.tenantPlanUsage()?.plan.maxCatalogs ?? 1),
     extraCatalogs: computed(() => store.tenantPlanUsage()?.extraCatalogs ?? 0),
+    /** Límite efectivo de miembros (plan + adicionales comprados). */
     maxTeamMembers: computed(
       () => store.tenantPlanUsage()?.plan.maxTeamMembers ?? 0
+    ),
+    /** Miembros adicionales comprados (USD 3.99/mes c/u). */
+    extraTeamMembers: computed(
+      () => store.tenantPlanUsage()?.plan.extraTeamMembers ?? 0
     ),
     usagePercentage: computed(() => {
       const usage = store.tenantPlanUsage();

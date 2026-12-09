@@ -283,3 +283,15 @@
   font-size: 0.875rem;
   color: var(--p-red-500);
 }
+
+.teams-view__limit-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-violet-100, #ede9fe);
+  background: var(--color-violet-50, #f5f3ff);
+}

@@ -3538,5 +3538,21 @@
   "Número de teléfono inválido": "Invalid phone number",
   "Se guardaron tus datos personales": "Your personal details were saved",
   "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.": "Prefer to get it on WhatsApp? Add your phone in Personal information.",
-  "Agregar teléfono": "Add phone"
+  "Agregar teléfono": "Add phone",
+  "incluye 1 adicional": "includes 1 add-on",
+  "incluye {n} adicionales": "includes {n} add-ons",
+  "Agregar miembros": "Add members",
+  "Llegaste al tope de {max} miembros": "You've reached the limit of {max} members",
+  "Suma miembros adicionales por USD {price} al mes cada uno, sin cambiar de plan.": "Add extra members for USD {price} per month each, without changing your plan.",
+  "Agregar miembros al equipo": "Add team members",
+  "Tu plan incluye {n} miembros y ya los estás usando.": "Your plan includes {n} members and you're using all of them.",
+  "Miembros adicionales": "Extra members",
+  "USD {price} al mes cada uno": "USD {price} per month each",
+  "Sumar uno": "Add one",
+  "Tu equipo quedaría en": "Your team would have",
+  "Hasta {n} miembros": "Up to {n} members",
+  "USD {total} al mes": "USD {total} per month",
+  "Te llevamos a WhatsApp con el pedido listo. Apenas confirmemos el pago, sumamos los miembros a tu equipo y ya puedes invitarlos.": "We'll take you to WhatsApp with your order ready. As soon as we confirm the payment, we add the members to your team and you can invite them.",
+  "O mejora tu plan": "Or upgrade your plan",
+  "Pagar por WhatsApp": "Pay via WhatsApp"
 }

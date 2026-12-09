@@ -5,6 +5,11 @@
       <h1 class="text-2xl sm:text-4xl font-bold shrink-0">{{ 'Equipo' | transloco }}</h1>
       <p class="teams-view__subtitle">
         {{ '{count} de {max} miembros activos' | transloco: { count: teamStore.memberCount(), max: planStore.maxTeamMembers() } }}
+        @if (planStore.extraTeamMembers() > 0) {
+          <span data-testid="team-extra-members">
+            · {{ (planStore.extraTeamMembers() === 1 ? 'incluye 1 adicional' : 'incluye {n} adicionales') | transloco: { n: planStore.extraTeamMembers() } }}
+          </span>
+        }
       </p>
     </div>
     @if (canInvite()) {
@@ -17,10 +22,10 @@
         />
       } @else if (teamFull()) {
         <ui-button
-          label="Mejorar plan"
-          icon="arrow-up-circle"
-          severity="secondary"
-          (click)="goToPlans()"
+          label="Agregar miembros"
+          icon="user-plus"
+          data-testid="team-buy-extra"
+          (click)="openBuyExtraDialog()"
         />
       } @else {
         <ui-button
@@ -56,6 +61,28 @@
       </div>
     </div>
   } @else {
+    @if (teamFull() && canInvite() && !planStore.isFreePlan() && planStore.maxTeamMembers() > 0) {
+      <div class="teams-view__limit-banner" data-testid="team-limit-banner">
+        <div class="flex items-start gap-3">
+          <lucide-icon name="users-round" [size]="18" class="text-violet-500 shrink-0 mt-0.5" />
+          <div class="flex flex-col gap-0.5">
+            <p class="text-sm font-semibold text-grey-800">
+              {{ 'Llegaste al tope de {max} miembros' | transloco: { max: planStore.maxTeamMembers() } }}
+            </p>
+            <p class="text-sm text-grey-500">
+              {{ 'Suma miembros adicionales por USD {price} al mes cada uno, sin cambiar de plan.' | transloco: { price: teamMemberAddonPrice } }}
+            </p>
+          </div>
+        </div>
+        <ui-button
+          label="Agregar miembros"
+          icon="plus"
+          size="small"
+          [fluid]="false"
+          (click)="openBuyExtraDialog()"
+        />
+      </div>
+    }
     <!-- Miembros activos -->
     <section class="teams-view__section">
       <h2 class="teams-view__section-title">{{ 'Miembros activos' | transloco }}</h2>
@@ -498,3 +525,5 @@
   acceptLabel="Confirmar"
   rejectLabel="Cancelar"
 />
+
+<lib-buy-extra-members-dialog />

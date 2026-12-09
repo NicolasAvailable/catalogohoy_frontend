@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Exception } from '@shared/domain';
 import { SupabaseClientProvider } from '@catalogohoy/core';
 import { OrderService, Order } from '@catalogohoy/order';
-import { PlanStore } from '@catalogohoy/plan';
+import { PlanStore, TEAM_MEMBER_ADDON_PRICE } from '@catalogohoy/plan';
 import { Product, ProductService } from '@catalogohoy/product';
 import { TenantStore } from '@catalogohoy/tenant';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -34,6 +34,7 @@ import {
   TeamMember,
 } from '../../../domain';
 import { InviteMemberDialogComponent } from '../../components/invite-member-dialog/invite-member-dialog';
+import { BuyExtraMembersDialogComponent } from '../../components/buy-extra-members-dialog/buy-extra-members-dialog';
 import { PermissionPickerComponent } from '../../components/permission-picker/permission-picker';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
@@ -50,6 +51,7 @@ type TabKey = 'members' | 'history';
     IconComponent,
     ConfirmDialogComponent,
     InviteMemberDialogComponent,
+    BuyExtraMembersDialogComponent,
     PermissionPickerComponent,
     PaginatorModule,
     FormsModule,
@@ -139,6 +141,10 @@ export default class TeamsViewComponent implements OnInit {
   protected readonly pendingRemoveMemberId = signal<number | null>(null);
 
   @ViewChild(InviteMemberDialogComponent) inviteDialog!: InviteMemberDialogComponent;
+  @ViewChild(BuyExtraMembersDialogComponent) buyExtraDialog!: BuyExtraMembersDialogComponent;
+
+  /** Precio del miembro adicional (USD/mes c/u) para el aviso de tope. */
+  protected readonly teamMemberAddonPrice = TEAM_MEMBER_ADDON_PRICE;
   @ViewChild(ConfirmDialogComponent) confirmDialog!: ConfirmDialogComponent;
 
   async ngOnInit(): Promise<void> {
@@ -162,6 +168,11 @@ export default class TeamsViewComponent implements OnInit {
 
   protected openInviteDialog(): void {
     this.inviteDialog.show();
+  }
+
+  protected openBuyExtraDialog(): void {
+    this.buyExtraDialog.upgrade = () => this.goToPlans();
+    this.buyExtraDialog.show();
   }
 
   protected goToPlans(): void {

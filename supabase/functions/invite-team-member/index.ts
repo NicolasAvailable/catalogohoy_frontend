@@ -225,14 +225,19 @@ Deno.serve(async (req)=>{
     }, 403);
     // Check plan limit
     const { data: planData } = await supabase.from('users_tenants').select('tenants(plans(max_team_members))').eq('tenant_id', tenantId).limit(1).maybeSingle();
-    const maxMembers = planData?.tenants?.plans?.max_team_members ?? 0;
+    // Límite efectivo = el del plan + los miembros adicionales comprados
+    // (tenant_limits.extra_team_members, USD 3.99/mes c/u).
+    const { data: limitsRow } = await supabase.from('tenant_limits').select('extra_team_members').eq('tenant_id', tenantId).maybeSingle();
+    const extraMembers = limitsRow?.extra_team_members ?? 0;
+    const maxMembers = (planData?.tenants?.plans?.max_team_members ?? 0) + extraMembers;
     const { count: currentCount } = await supabase.from('team_members').select('id', {
       count: 'exact',
       head: true
     }).eq('team_id', teamId).eq('status', 'accepted');
     if ((currentCount ?? 0) >= maxMembers) {
       return json({
-        error: `Has alcanzado el límite de ${maxMembers} miembros de tu plan`
+        error: `Has alcanzado el límite de ${maxMembers} miembros de tu plan`,
+        code: 'team_limit_reached'
       }, 422);
     }
     // Check for existing invitation

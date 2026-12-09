@@ -20,6 +20,7 @@ import {
   StripeBilling,
   Tenant,
   TenantAddons,
+  TenantTeamSeats,
   TenantDetail as TenantDetailModel,
   TenantMonthlyOrders,
 } from '../tenants.model';
@@ -381,6 +382,72 @@ const MAX_BAR_REM = 8;
               </button>
             }
           </div>
+        </section>
+
+        <!-- ============ Miembros de equipo adicionales ============ -->
+        <section
+          class="bg-white rounded-xl border border-grey-50 p-5 flex flex-col gap-3"
+          data-testid="extra-team-members"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-col">
+              <h2 class="text-sm font-bold text-grey-700">Miembros de equipo adicionales</h2>
+              <p class="text-xs text-grey-400">
+                USD 3.99/mes cada uno. Al cobrarlo por pago manual, asígnalos aquí: el límite del equipo pasa a ser el del plan más estos.
+              </p>
+            </div>
+            @if (teamSeats(); as t) {
+              <span
+                class="text-xs font-semibold px-2 py-1 rounded-md"
+                [class.bg-green-50]="t.extra > 0"
+                [class.text-green-700]="t.extra > 0"
+                [class.bg-grey-50]="t.extra === 0"
+                [class.text-grey-500]="t.extra === 0"
+              >
+                {{ t.extra > 0 ? '+' + t.extra + ' adicional' + (t.extra === 1 ? '' : 'es') : 'Sin adicionales' }}
+              </span>
+            }
+          </div>
+          @if (teamSeats(); as t) {
+            <p class="text-xs text-grey-500" data-testid="extra-team-members-summary">
+              Plan: {{ t.planMax }} · Adicionales: {{ t.extra }} · Límite: {{ t.total }} ·
+              En uso: {{ t.accepted }} activos{{ t.pending > 0 ? ' + ' + t.pending + ' invitaciones pendientes' : '' }}
+              · Facturación extra: USD {{ (t.extra * 3.99) | number: '1.2-2' }}/mes
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                [disabled]="isSavingSeats() || t.extra === 0"
+                (click)="onSetExtraTeamMembers(t.extra - 1)"
+                data-testid="extra-team-members-minus"
+                class="px-3 py-1.5 text-sm font-semibold rounded-md border border-grey-100 hover:bg-grey-50 cursor-pointer disabled:opacity-50"
+              >
+                − 1
+              </button>
+              <span class="min-w-8 text-center text-sm font-bold text-grey-800" data-testid="extra-team-members-value">{{ t.extra }}</span>
+              <button
+                type="button"
+                [disabled]="isSavingSeats() || t.extra >= 100"
+                (click)="onSetExtraTeamMembers(t.extra + 1)"
+                data-testid="extra-team-members-plus"
+                class="px-3 py-1.5 text-sm font-semibold rounded-md border border-grey-100 hover:bg-grey-50 cursor-pointer disabled:opacity-50"
+              >
+                + 1
+              </button>
+              @if (t.extra > 0) {
+                <button
+                  type="button"
+                  [disabled]="isSavingSeats()"
+                  (click)="onSetExtraTeamMembers(0)"
+                  class="px-3 py-1.5 text-sm font-semibold rounded-md border border-red-100 text-red-600 hover:bg-red-50 cursor-pointer disabled:opacity-50"
+                >
+                  Quitar todos
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="text-xs text-grey-400">Cargando…</p>
+          }
         </section>
 
         <!-- ============ KPIs ============ -->
@@ -943,6 +1010,8 @@ export class TenantDetail implements OnInit {
   protected readonly isSavingDemo = signal(false);
   protected readonly addons = signal<TenantAddons | null>(null);
   protected readonly isSavingAddon = signal(false);
+  protected readonly teamSeats = signal<TenantTeamSeats | null>(null);
+  protected readonly isSavingSeats = signal(false);
 
   /** Historial real de Stripe — se carga lazy solo si el tenant tiene
    *  stripe_customer_id (no bloquea el render del resto del detalle). */
@@ -988,6 +1057,29 @@ export class TenantDetail implements OnInit {
     demo.mapRight((v) => this.isDemo.set(v));
     const addons = await this.tenantsService.getAddons(id);
     addons.mapRight((a) => this.addons.set(a));
+    const seats = await this.tenantsService.setExtraTeamMembers(id, null);
+    seats.mapRight((t) => this.teamSeats.set(t));
+  }
+
+  /** Miembros de equipo adicionales: fija la cantidad (0 = los quita). */
+  protected async onSetExtraTeamMembers(next: number): Promise<void> {
+    const id = this.tenantId();
+    const current = this.teamSeats();
+    if (!current || next < 0) return;
+    const delta = next - current.extra;
+    const msg = next === 0
+      ? `¿Quitar los ${current.extra} miembros adicionales? El límite del equipo vuelve a ${current.planMax}.`
+      : delta > 0
+        ? `¿Sumar ${delta} miembro adicional? El límite del equipo queda en ${current.planMax + next} (USD ${(next * 3.99).toFixed(2)}/mes en adicionales).`
+        : `¿Quitar ${-delta} miembro adicional? El límite del equipo queda en ${current.planMax + next}.`;
+    if (!window.confirm(msg)) return;
+    this.isSavingSeats.set(true);
+    const res = await this.tenantsService.setExtraTeamMembers(id, next);
+    this.isSavingSeats.set(false);
+    res.fold(
+      (err) => window.alert(`No se pudo guardar: ${err.message}`),
+      (t) => this.teamSeats.set(t)
+    );
   }
 
   /** Cobranza automática: suma meses (pago manual) o la apaga (months = 0). */

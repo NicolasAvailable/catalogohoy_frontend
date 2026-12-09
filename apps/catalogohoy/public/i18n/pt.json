@@ -3538,5 +3538,21 @@
   "Número de teléfono inválido": "Número de telefone inválido",
   "Se guardaron tus datos personales": "Seus dados pessoais foram salvos",
   "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.": "Prefere receber pelo WhatsApp? Adicione seu telefone em Dados pessoais.",
-  "Agregar teléfono": "Adicionar telefone"
+  "Agregar teléfono": "Adicionar telefone",
+  "incluye 1 adicional": "inclui 1 adicional",
+  "incluye {n} adicionales": "inclui {n} adicionais",
+  "Agregar miembros": "Adicionar membros",
+  "Llegaste al tope de {max} miembros": "Você atingiu o limite de {max} membros",
+  "Suma miembros adicionales por USD {price} al mes cada uno, sin cambiar de plan.": "Adicione membros extras por USD {price} por mês cada, sem mudar de plano.",
+  "Agregar miembros al equipo": "Adicionar membros à equipe",
+  "Tu plan incluye {n} miembros y ya los estás usando.": "Seu plano inclui {n} membros e você já está usando todos.",
+  "Miembros adicionales": "Membros adicionais",
+  "USD {price} al mes cada uno": "USD {price} por mês cada",
+  "Sumar uno": "Adicionar um",
+  "Tu equipo quedaría en": "Sua equipe ficaria com",
+  "Hasta {n} miembros": "Até {n} membros",
+  "USD {total} al mes": "USD {total} por mês",
+  "Te llevamos a WhatsApp con el pedido listo. Apenas confirmemos el pago, sumamos los miembros a tu equipo y ya puedes invitarlos.": "Vamos levar você ao WhatsApp com o pedido pronto. Assim que confirmarmos o pagamento, adicionamos os membros à sua equipe e você já pode convidá-los.",
+  "O mejora tu plan": "Ou melhore seu plano",
+  "Pagar por WhatsApp": "Pagar pelo WhatsApp"
 }
