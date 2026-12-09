@@ -103,10 +103,11 @@ function digits(s) {
   if (m.type === "order") return "🛒 Pedido desde el catálogo de WhatsApp";
   if (m.type === "system") return `ℹ️ ${m.system?.body ?? "Aviso del sistema de WhatsApp"}`;
   if (m.type === "unsupported" || (m.errors ?? []).length > 0) {
-    const kind = m.unsupported?.type ? ` (${m.unsupported.type})` : "";
-    const found = firstText(m.unsupported);
-    if (found) return found;
-    return `⚠️ WhatsApp no nos entregó el contenido de este mensaje${kind}. ` + "Suele pasar con códigos de verificación o mensajes con botones de otras empresas: revísalo en el teléfono.";
+    // Meta NO manda el contenido (error 131051, unsupported.type "unknown"):
+    // pasa con los códigos de verificación (plantillas de autenticación) que
+    // otras empresas mandan a un número conectado por API. No hay forma de
+    // recuperarlo; dejamos un aviso claro en vez de "unknown".
+    return "⚠️ WhatsApp no entregó el contenido de este mensaje (Meta no lo permite en números conectados por API). " + "Suele pasar con códigos de verificación de otras empresas (TikTok, Google…): pide el código por SMS o a otro número.";
   }
   // Tipo nuevo/desconocido: intentamos sacar cualquier texto que traiga.
   const found = firstText(m[m.type]);
