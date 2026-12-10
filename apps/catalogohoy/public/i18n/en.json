@@ -3538,5 +3538,18 @@
   "Número de teléfono inválido": "Invalid phone number",
   "Se guardaron tus datos personales": "Your personal details were saved",
   "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.": "Prefer to get it on WhatsApp? Add your phone in Personal information.",
-  "Agregar teléfono": "Add phone"
+  "Agregar teléfono": "Add phone",
+  "La bitácora registra los cambios desde el 4 de diciembre de 2026.": "The log records changes since December 4, 2026.",
+  "No se pudo cargar la bitácora. Intenta de nuevo.": "Couldn't load the log. Try again.",
+  "Persona": "Person",
+  "Quitar filtros": "Clear filters",
+  "Solo movimientos de stock": "Stock movements only",
+  "Todo lo que cambia en tu catálogo: quién lo hizo, cuándo y, si cambió el stock, qué orden lo movió. Busca un producto o una orden (por ejemplo #923) para ver su historia.": "Everything that changes in your catalog: who did it, when and, if stock changed, which order moved it. Search for a product or an order (for example #923) to see its history.",
+  "cambió": "changed",
+  "No hay cambios con esos filtros": "No changes match these filters",
+  "Ver historia de este producto": "See this product's history",
+  "Ver historia de esta orden": "See this order's history",
+  "Buscar producto, orden o #número...": "Search product, order or #number...",
+  "Bitácora": "Activity log",
+  "Ver historial": "View history"
 }
