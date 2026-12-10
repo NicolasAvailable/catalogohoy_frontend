@@ -66,7 +66,7 @@ const HIDDEN_FIELDS = new Set([
   'payment_intent_id',
 ]);
 
-/** Bitácora del catálogo con buscador y filtros (Equipo → Bitácora).
+/** Bitácora del catálogo con buscador y filtros (Equipo → Historial).
  *  Responde "¿qué pasó con este producto / esta orden?": quién lo cambió,
  *  cuándo, desde dónde y, si fue el stock, qué orden lo movió. */
 @Component({
