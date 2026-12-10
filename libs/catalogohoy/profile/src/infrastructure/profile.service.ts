@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { SupabaseClientProvider } from '@catalogohoy/core';
 import { E } from '@shared/domain';
 import { Either } from '@sweet-monads/either';
-import { BaseProfileService, NotificationPreferences } from '../domain';
+import { BaseProfileService, NotificationPreferences, PersonalData } from '../domain';
 import { ProfileMapper } from './mappers';
 
 @Injectable({
@@ -38,6 +38,16 @@ export class ProfileService implements BaseProfileService {
       }
     }
 
+    // Cuentas que nunca guardaron el teléfono en el perfil: mostramos el
+    // WhatsApp obligatorio que dejaron al registrarse (user_metadata).
+    if (!profile.user?.phone) {
+      const { data: session } = await this.client.auth.getSession();
+      const fromSignup = session.session?.user?.user_metadata?.['store_whatsapp'];
+      if (typeof fromSignup === 'string' && fromSignup.trim()) {
+        profile.user.phone = fromSignup.trim();
+      }
+    }
+
     return E.right(ProfileMapper.toDomain(profile));
   }
 
@@ -56,6 +66,27 @@ export class ProfileService implements BaseProfileService {
       .select();
     if (error) {
       return E.left(error);
+    }
+    return E.right(undefined);
+  }
+
+  public async updatePersonalData(
+    personal: PersonalData
+  ): Promise<Either<Error, void>> {
+    const { data } = await this.client.auth.getUser();
+    if (data.user === null) {
+      return E.left(new Error('User not authenticated'));
+    }
+    const { error } = await this.client
+      .from('users')
+      .update({
+        name: personal.name,
+        phone: personal.phone.trim() || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('auth_user_id', data.user.id);
+    if (error) {
+      return E.left(new Error(error.message));
     }
     return E.right(undefined);
   }

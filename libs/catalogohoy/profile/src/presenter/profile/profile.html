@@ -46,7 +46,21 @@
         </div>
         <div class="flex flex-col gap-1.5">
           <label for="email" class="text-sm font-medium text-grey-700">{{ 'E-mail' | transloco }}</label>
-          <ui-input-text formControlName="email" inputId="email"></ui-input-text>
+          <div class="flex flex-col sm:flex-row sm:items-start gap-2">
+            <div class="flex-1 min-w-0">
+              <ui-input-text formControlName="email" inputId="email"></ui-input-text>
+            </div>
+            <ui-button
+              data-testid="change-email-button"
+              (click)="changeEmail.open()"
+              [label]="'Cambiar correo' | transloco"
+              icon="pencil"
+              variant="outlined"
+              severity="secondary"
+              [fluid]="false"
+              class="self-start"
+            ></ui-button>
+          </div>
           @if (isGoogleAccount()) {
           <span class="inline-flex items-center gap-1.5 self-start mt-1 px-2.5 py-1 rounded-full bg-grey-50 border border-grey-200 text-xs font-medium text-grey-600">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -58,6 +72,18 @@
             {{ 'Registrado con Google' | transloco }}
           </span>
           }
+        </div>
+        <div class="flex flex-col gap-1.5" id="profile-phone" data-testid="profile-phone">
+          <label class="text-sm font-medium text-grey-700">{{ 'Teléfono (WhatsApp)' | transloco }}</label>
+          <ui-input-phone formControlName="phone"></ui-input-phone>
+          <span class="text-xs text-grey-500">
+            {{ 'Es el número que diste al crear tu cuenta. Lo usamos para enviarte códigos de verificación, por ejemplo al cambiar tu correo.' | transloco }}
+          </span>
+          <ui-input-message
+            [control]="profileForm.get('phone')"
+            error="pattern"
+            text="Número de teléfono inválido"
+          />
         </div>
 
         <div class="flex gap-3 justify-end w-full mt-4">
@@ -830,3 +856,5 @@
     rejectLabel="Cancelar"
   />
 </section>
+
+<lib-change-email #changeEmail (changed)="onEmailChanged()" (addPhone)="focusPhone()" />

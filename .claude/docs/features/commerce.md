@@ -27,7 +27,10 @@
     La orden a crédito nace `pending` + `orders.payment_condition='credit'` (NUNCA status
     `credit` directo: eso descuenta stock y lo decide el comerciante) → chip "Solicitó crédito"
     en el listado + aviso en order-save. Config dentro de `customer_fields` jsonb.
-  - **Mostrar stock** (PR #86, 2026-10-27): toggle en Editar catálogo → General, guardado en
+  - **Mostrar stock** (PR #86, 2026-10-27): toggle en **Mi catálogo → Editar → Productos**
+    (desde 2026-12-09; antes estaba en el viejo "General (block 2)", que el editor a pantalla
+    completa `/admin/catalog/edit` oculta con `designMode()`, así que quedó inaccesible y un
+    cliente no lo encontraba). "Orden alfabético" vive al lado por la misma razón. Guardado en
     `customer_fields.showStock` (default false, sin migración). Muestra "Quedan N" en tarjeta
     (`totalStockOf()` suma tallas/variantes) y modal (stock de la selección − carrito), y
     "Stock: N" en el carrito. Los TOPES de stock aplican siempre, con o sin el toggle; el
@@ -131,6 +134,12 @@
 - **Stores/serv**: `OrderStore` (list filtrable + `pendingCount` separado para el badge del
   sidebar), `OrderRealtimeService` / `OrderBadgeRealtimeService` (Supabase realtime),
   `OrderPdfService` (PDF). El select de productos al crear orden tiene **buscador** (`[filter]`).
+  **Agotados no se pueden agregar** (crear y editar orden, 2026-12-09, caso Motofox): el select
+  lista los productos agotados (misma regla que la tarjeta del catálogo: `isSoldOut` o
+  `publicStockOf() ≤ 0`) con la etiqueta "Agotado" pero deshabilitados (`optionDisabled` de
+  `ui-select`); igual las variantes sin stock (propio, o el del producto si la variante no tiene).
+  Una fila ya guardada con un producto que hoy está agotado se sigue viendo. E2E:
+  `scripts/cuba/order-out-of-stock.e2e.js` (MODE=antes muestra el bug).
 - **Reglas**: orderNumber lo asigna el server al insertar. Status no cascadea. Realtime requiere
   auth activa (si deslogueás, la suscripción puede caer en silencio).
 - **Stock (fix 2026-07-09)**: el inventario se mueve al cruzar la frontera `completed`
