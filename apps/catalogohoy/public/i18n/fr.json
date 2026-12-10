@@ -3582,5 +3582,18 @@
   "ya estaban": "déjà présents",
   "se omiten": "ignorés",
   "De los que ya estaban solo completamos los datos vacíos; no cambiamos lo que ya tienes.": "Pour les clients existants, nous ne remplissons que les champs vides ; nous ne modifions pas ce que vous avez déjà.",
-  "Se omiten las filas sin teléfono o repetidas:": "Les lignes sans téléphone ou en double sont ignorées :"
+  "Se omiten las filas sin teléfono o repetidas:": "Les lignes sans téléphone ou en double sont ignorées :",
+  "La bitácora registra los cambios desde el 4 de diciembre de 2026.": "Le journal enregistre les modifications depuis le 4 décembre 2026.",
+  "No se pudo cargar la bitácora. Intenta de nuevo.": "Impossible de charger le journal. Réessayez.",
+  "Persona": "Personne",
+  "Quitar filtros": "Effacer les filtres",
+  "Solo movimientos de stock": "Mouvements de stock uniquement",
+  "Todo lo que cambia en tu catálogo: quién lo hizo, cuándo y, si cambió el stock, qué orden lo movió. Busca un producto o una orden (por ejemplo #923) para ver su historia.": "Tout ce qui change dans votre catalogue : qui l'a fait, quand et, si le stock a changé, quelle commande l'a modifié. Cherchez un produit ou une commande (par exemple #923) pour voir son historique.",
+  "cambió": "modifié",
+  "No hay cambios con esos filtros": "Aucune modification avec ces filtres",
+  "Ver historia de este producto": "Voir l'historique de ce produit",
+  "Ver historia de esta orden": "Voir l'historique de cette commande",
+  "Buscar producto, orden o #número...": "Rechercher un produit, une commande ou un #numéro...",
+  "Bitácora": "Journal",
+  "Ver historial": "Voir l'historique"
 }

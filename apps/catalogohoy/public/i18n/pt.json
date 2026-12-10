@@ -3582,5 +3582,18 @@
   "ya estaban": "já existiam",
   "se omiten": "ignorados",
   "De los que ya estaban solo completamos los datos vacíos; no cambiamos lo que ya tienes.": "Nos que já existiam só completamos os dados vazios; não mudamos o que você já tem.",
-  "Se omiten las filas sin teléfono o repetidas:": "As linhas sem telefone ou repetidas são ignoradas:"
+  "Se omiten las filas sin teléfono o repetidas:": "As linhas sem telefone ou repetidas são ignoradas:",
+  "La bitácora registra los cambios desde el 4 de diciembre de 2026.": "O registro guarda as alterações desde 4 de dezembro de 2026.",
+  "No se pudo cargar la bitácora. Intenta de nuevo.": "Não foi possível carregar o registro. Tente novamente.",
+  "Persona": "Pessoa",
+  "Quitar filtros": "Limpar filtros",
+  "Solo movimientos de stock": "Somente movimentos de estoque",
+  "Todo lo que cambia en tu catálogo: quién lo hizo, cuándo y, si cambió el stock, qué orden lo movió. Busca un producto o una orden (por ejemplo #923) para ver su historia.": "Tudo o que muda no seu catálogo: quem fez, quando e, se o estoque mudou, qual pedido o movimentou. Busque um produto ou um pedido (por exemplo #923) para ver o histórico.",
+  "cambió": "mudou",
+  "No hay cambios con esos filtros": "Nenhuma alteração com esses filtros",
+  "Ver historia de este producto": "Ver histórico deste produto",
+  "Ver historia de esta orden": "Ver histórico deste pedido",
+  "Buscar producto, orden o #número...": "Buscar produto, pedido ou #número...",
+  "Bitácora": "Registro",
+  "Ver historial": "Ver histórico"
 }
