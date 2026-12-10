@@ -20,7 +20,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ProductStore } from '@catalogohoy/product';
+import { Product, ProductStore, publicStockOf, variantStock } from '@catalogohoy/product';
 import { RateStore, RateType } from '@catalogohoy/rate';
 import { Exception } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
@@ -155,9 +155,23 @@ export default class OrderSave implements OnInit {
       photos: [] as string[],
       isWholesale: false,
       wholesaleTiers: [] as { title: string; price: number }[],
+      outOfStock: false,
     };
-    return [customOption, ...real];
+    // Los agotados se listan (para que se entienda por qué no aparecen) pero
+    // deshabilitados: no se puede agregar a una orden algo sin existencia.
+    return [
+      customOption,
+      ...real.map((p) => ({ ...p, outOfStock: OrderSave.isOutOfStock(p) })),
+    ];
   });
+
+  /** Agotado con la misma regla que la tarjeta del catálogo: marcado como
+   *  "Agotado" o sin unidades (tallas/variantes incluidas). `null` = ilimitado. */
+  private static isOutOfStock(p: Product): boolean {
+    if (p.isSoldOut) return true;
+    const total = publicStockOf(p);
+    return total !== null && total <= 0;
+  }
 
   public readonly form = inject(FormBuilder).group({
     name: ['', [Validators.required, whiteSpacesValidator()]],
@@ -457,6 +471,14 @@ export default class OrderSave implements OnInit {
   /** Lightbox: which evidence image is open in the big preview (null = closed). */
   public readonly evidencePreviewUrl = signal<string | null>(null);
   public readonly isCreate = signal<boolean>(true);
+  /** Al editar: unidades que la orden YA tiene descontadas, por unidad de
+   *  stock (producto|variante|talla). Se suman a lo disponible porque al
+   *  guardar la base primero las repone y después descuenta lo nuevo. */
+  private readonly heldStock = signal<Map<string, number>>(new Map());
+  /** Al editar: cantidades con las que se abrió la orden si su estado ya
+   *  descontaba stock (si no, 0). Solo se bloquea lo que se AGREGA por encima
+   *  de esto, para no trabar órdenes viejas que ya venían descuadradas. */
+  private readonly baselineQty = signal<Map<string, number>>(new Map());
   public readonly isSubmitting = signal<boolean>(false);
   public readonly selectedRateType = signal<RateType>('bcv_usd');
   /** Envío/flete del alta manual (lo paga el cliente). Se suma al total. */
@@ -731,6 +753,24 @@ export default class OrderSave implements OnInit {
       })
     );
 
+    const loadedDeducts = behaviorOf(order.status).deductsStock;
+    const held = new Map<string, number>();
+    const applied =
+      order.stockApplied ?? (loadedDeducts ? order.products : []);
+    for (const l of applied) {
+      const k = OrderSave.stockKey(l.productId, l.variantId, l.size);
+      held.set(k, (held.get(k) ?? 0) + (Number(l.quantity) || 0));
+    }
+    this.heldStock.set(held);
+    const baseline = new Map<string, number>();
+    if (loadedDeducts) {
+      for (const l of order.products) {
+        const k = OrderSave.stockKey(l.productId, l.variantId, l.size);
+        baseline.set(k, (baseline.get(k) ?? 0) + (Number(l.quantity) || 0));
+      }
+    }
+    this.baselineQty.set(baseline);
+
     const storeProducts = this.productStore.productList().products;
     this.products.set(
       order.products.map((p) => {
@@ -834,6 +874,9 @@ export default class OrderSave implements OnInit {
       .productList()
       .products.find((p) => p.id === productId);
 
+    // Un agotado no se puede agregar (el select ya lo muestra deshabilitado).
+    if (selectedProduct && OrderSave.isOutOfStock(selectedProduct)) return;
+
     if (selectedProduct) {
       const isWholesale =
         selectedProduct.isWholesale && selectedProduct.wholesaleTiers.length > 0;
@@ -901,17 +944,34 @@ export default class OrderSave implements OnInit {
   /** Variantes del producto de la fila (vacío si no tiene). */
   public getVariants(
     productId: string | number
-  ): { id: string; name: string; price: number; photo: string | null }[] {
+  ): {
+    id: string;
+    name: string;
+    price: number;
+    photo: string | null;
+    outOfStock: boolean;
+  }[] {
     const product = this.productStore
       .productList()
       .products.find((p) => p.id === productId);
     if (!product?.isVariant) return [];
-    return (product.variants ?? []).map((v) => ({
-      id: v.id,
-      name: v.name,
-      price: v.price,
-      photo: v.photos?.[0] ?? null,
-    }));
+    // Misma regla que la venta: una variante sin stock propio descuenta del
+    // producto, así que se agota cuando se agota el producto.
+    const productStock =
+      product.stock === null || product.stock === '' ? null : Number(product.stock);
+    return (product.variants ?? []).map((v) => {
+      const own = variantStock(v);
+      // Con tallas cada talla lleva su stock (null = ilimitada): no se cae al
+      // stock del producto para no marcar agotado algo que sí se puede vender.
+      const available = v.sizes?.length ? own : own ?? productStock;
+      return {
+        id: v.id,
+        name: v.name,
+        price: v.price,
+        photo: v.photos?.[0] ?? null,
+        outOfStock: product.isSoldOut || (available !== null && available <= 0),
+      };
+    });
   }
 
   /** Cambia la variante de la fila (null = Producto original): actualiza
@@ -1091,22 +1151,57 @@ export default class OrderSave implements OnInit {
     return num(product.stock);
   }
 
-  /** Nombres de las filas cuya cantidad (sumada por unidad de stock) supera el
-   *  stock limitado. */
-  private rowsOverStock(): string[] {
-    const used = new Map<string, { qty: number; available: number; label: string }>();
+  private static stockKey(
+    productId: string | number | null | undefined,
+    variantId?: string | null,
+    size?: string | null
+  ): string {
+    return `${productId ?? ''}|${variantId ?? ''}|${size ?? ''}`;
+  }
+
+  /** Por unidad de stock: lo pedido en el form, lo que se puede usar (stock
+   *  actual + lo que esta orden ya tiene descontado) y con cuánto se abrió. */
+  private readonly stockUsage = computed(() => {
+    const held = this.heldStock();
+    const baseline = this.baselineQty();
+    const used = new Map<
+      string,
+      { qty: number; available: number; baseline: number; label: string }
+    >();
     for (const row of this.products()) {
-      const available = this.rowAvailable(row);
-      if (available === null) continue;
-      const key = `${row.productId}|${row.variantId ?? ''}|${row.size ?? ''}`;
+      const base = this.rowAvailable(row);
+      if (base === null) continue;
+      const key = OrderSave.stockKey(row.productId, row.variantId, row.size);
       const label = [row.name, row.variantName, row.size].filter(Boolean).join(' · ');
-      const entry = used.get(key) ?? { qty: 0, available, label };
+      const entry = used.get(key) ?? {
+        qty: 0,
+        available: Math.max(0, base) + (held.get(key) ?? 0),
+        baseline: baseline.get(key) ?? 0,
+        label,
+      };
       entry.qty += row.quantity;
       used.set(key, entry);
     }
-    return [...used.values()]
-      .filter((e) => e.qty > e.available)
-      .map((e) => `${e.label} (${Math.max(0, e.available)} disponibles)`);
+    return used;
+  });
+
+  /** Lo disponible para la fila (null = ilimitado) y si la orden se pasa. */
+  public rowStockInfo(row: OrderItem): { available: number; over: boolean } | null {
+    if (!row.productId || row.isCustom) return null;
+    const e = this.stockUsage().get(
+      OrderSave.stockKey(row.productId, row.variantId, row.size)
+    );
+    if (!e) return null;
+    return { available: e.available, over: e.qty > e.available && e.qty > e.baseline };
+  }
+
+  /** Nombres de las filas cuya cantidad (sumada por unidad de stock) supera lo
+   *  disponible. Al editar solo cuenta lo que se agregó por encima de lo que
+   *  la orden ya traía. */
+  private rowsOverStock(): string[] {
+    return [...this.stockUsage().values()]
+      .filter((e) => e.qty > e.available && e.qty > e.baseline)
+      .map((e) => `${e.label} (${e.available} disponibles)`);
   }
 
   private rowBaseUnitPrice(row: OrderItem): number {
@@ -1415,13 +1510,14 @@ export default class OrderSave implements OnInit {
       return;
     }
 
-    // Una venta nueva que descuenta stock no puede pedir más unidades de las
-    // que hay cargadas (CAT-164). Ediciones y presupuestos no se bloquean.
-    if (this.isCreate() && behaviorOf(this.statusValue() ?? 'pending').deductsStock) {
+    // Una orden que descuenta stock (nueva o editada) no puede pedir más
+    // unidades de las que hay (CAT-164). Si no, la base descuenta hasta 0 y al
+    // quitarlas después las "devuelve" y aparece stock que no existe.
+    if (behaviorOf(this.statusValue() ?? 'pending').deductsStock) {
       const over = this.rowsOverStock();
       if (over.length) {
         this.toastService.warning(
-          `Llegaste al límite de stock de ${over.join(', ')}. Ajustá las cantidades para registrar la venta.`
+          `Llegaste al límite de stock de ${over.join(', ')}. Ajustá las cantidades para guardar la orden.`
         );
         return;
       }
