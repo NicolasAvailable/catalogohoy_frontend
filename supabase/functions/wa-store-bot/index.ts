@@ -2318,6 +2318,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const round = (n: number) => Math.round(n * 100) / 100;
       let units = 0, value = 0, cost = 0, withCost = 0, unlimited = 0, counted = 0;
       const byCat = new Map<string, { products: number; units: number; value: number }>();
+      const items: { name: string; units: number; price: number; value: number }[] = [];
       for (const p of data ?? []) {
         // deno-lint-ignore no-explicit-any
         const variants = (p.is_variant ? (p.variants ?? []) : []) as any[];
@@ -2335,6 +2336,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         if (pu <= 0) continue;
         counted++;
         units += pu; value += pv;
+        items.push({ name: p.name, units: pu, price: Number(p.price) || 0, value: pv });
         if (Number(p.production_cost) > 0) { cost += pu * Number(p.production_cost); withCost++; }
         // deno-lint-ignore no-explicit-any
         const cats = ((p.product_categories ?? []) as any[]).filter((c) => c.categories && !c.categories.is_view_all).map((c) => c.categories.name);
@@ -2347,6 +2349,9 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         products_with_stock: counted, units, value_at_price: round(value),
         ...(withCost ? { value_at_cost: round(cost), products_with_cost: withCost, note_cost: "Solo los productos que tienen costo cargado" } : {}),
         unlimited_stock_products: unlimited,
+        // Los que más pesan: así el valor de una categoría con pocos productos (pero mucho stock) se explica solo.
+        top_products_by_value: items.sort((x, y) => y.value - x.value).slice(0, 5)
+          .map((i) => ({ name: i.name, units: i.units, price: i.price, value: round(i.value) })),
         by_category: [...byCat.entries()].map(([name, c]) => ({ name, products: c.products, units: c.units, value: round(c.value) }))
           .sort((x, y) => y.value - x.value).slice(0, 15),
         note: "Precio normal (no el de oferta). Un producto en varias categorías suma en cada una.",
