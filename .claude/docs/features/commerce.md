@@ -165,6 +165,16 @@
   Al migrar las edge functions: quitar su `moveStock` y mandar el header. Motofox: su estado
   propio "Despachado" tiene base `cancelled` (repone stock y no cuenta como venta) — causa del
   "descuento doble" que reportó Saúl el 2 dic.
+  **Stock fantasma (2026-12-10, migración `20261210230000_order_stock_applied_real.sql`)**:
+  `decrement_product_stock` recorta en 0, pero antes `stock_applied` guardaba lo PEDIDO; una
+  orden que pedía 5 con 0 en stock no descontaba nada y al quitar la línea/cancelar se
+  "devolvían" 5. Ahora el trigger recorta con `_order_stock_clamp` (después de reponer lo
+  previo) y `stock_applied` = solo lo que de verdad descontó. Ojo: por eso `stock_applied`
+  puede tener menos que `products`; cualquier UPDATE posterior con header vuelve a intentar
+  descontar lo faltante si ya hay stock. En el editor (order-save) la validación de stock
+  aplica también al EDITAR: disponible = stock actual + lo que la orden ya tiene descontado;
+  solo se bloquea lo que se agrega por encima de lo que la orden traía. Cada línea muestra
+  "Disponible: N".
 - **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
   bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
 - **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de
