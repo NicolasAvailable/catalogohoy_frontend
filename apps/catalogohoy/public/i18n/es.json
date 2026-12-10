@@ -3551,5 +3551,9 @@
   "Ver historia de esta orden": "Ver historia de esta orden",
   "Buscar producto, orden o #número...": "Buscar producto, orden o #número...",
   "Bitácora": "Bitácora",
-  "Ver historial": "Ver historial"
+  "Ver historial": "Ver historial",
+  "Responsable": "Responsable",
+  "Responsable:": "Responsable:",
+  "Todos los responsables": "Todos los responsables",
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable."
 }

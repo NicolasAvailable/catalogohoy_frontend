@@ -3551,5 +3551,9 @@
   "Ver historia de esta orden": "Voir l'historique de cette commande",
   "Buscar producto, orden o #número...": "Rechercher un produit, une commande ou un #numéro...",
   "Bitácora": "Journal",
-  "Ver historial": "Voir l'historique"
+  "Ver historial": "Voir l'historique",
+  "Responsable": "Responsable",
+  "Responsable:": "Responsable :",
+  "Todos los responsables": "Tous les responsables",
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choisissez qui dans l'équipe s'occupe de cette commande. Vous pourrez ensuite filtrer les commandes par responsable."
 }
