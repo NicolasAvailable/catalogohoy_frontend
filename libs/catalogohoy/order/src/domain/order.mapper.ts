@@ -17,6 +17,14 @@ export class OrderMapper {
       products: Array.isArray(e.products)
         ? e.products.map(OrderMapper.toOrderItemDomain)
         : [],
+      stockApplied: Array.isArray(e.stock_applied)
+        ? e.stock_applied.map((l: any) => ({
+            productId: String(l?.productId ?? l?.product_id ?? ''),
+            variantId: l?.variantId ?? l?.variant_id ?? null,
+            size: l?.size || null,
+            quantity: Number(l?.quantity) || 0,
+          }))
+        : null,
       status: e.status as OrderStatus,
       stageId: e.stage_id ?? null,
       tenantId: e.tenant_id,
