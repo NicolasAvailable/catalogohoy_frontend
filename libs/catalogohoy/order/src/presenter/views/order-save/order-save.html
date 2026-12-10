@@ -847,6 +847,14 @@
                       [showButtons]="true"
                       [inputId]="'quantity-' + $index"
                     />
+                    @if (rowStockInfo(product); as stock) {
+                      <span
+                        class="text-xs"
+                        [class.text-red-500]="stock.over"
+                        [class.text-grey-400]="!stock.over"
+                        >{{ 'Disponible' | transloco }}: {{ stock.available }}</span
+                      >
+                    }
                   </div>
                   <div class="flex flex-col gap-1">
                     <span class="text-sm text-grey-400">{{ 'Subtotal' | transloco }}</span>
