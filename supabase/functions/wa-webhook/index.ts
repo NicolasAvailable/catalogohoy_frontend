@@ -135,6 +135,18 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
     const peer = waIdentity(first ?? {}, value.contacts);
     const from = peer.phone ?? peer.id;
     if (!from) return;
+    // Lo que el número de Avisos le mandó (plantillas: pedidos, códigos,
+    // vencimientos…) se trae al chat para que el equipo vea a qué responde.
+    let chatId = null;
+    try {
+      chatId = (await findOrCreateChat(SUPPORT_TENANT_ID, peer, notifyPnid))?.id ?? null;
+      if (chatId) {
+        const { error } = await admin.rpc("avisos_sync_chat", { p_chat_id: chatId });
+        if (error) console.error("[wa-webhook] avisos_sync_chat", error.message);
+      }
+    } catch (e) {
+      console.error("[wa-webhook] avisos sync fallo", e instanceof Error ? e.message : String(e));
+    }
     // Remitentes automáticos (códigos de verificación de otras empresas,
     // avisos del sistema): no tiene sentido auto-responderles.
     const automated = (value.messages ?? []).every((m)=>m.type === "unsupported" || m.type === "system" || m.type === "reaction");
@@ -149,6 +161,7 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
     }
     if (!claim?.[0]?.claimed) return;
     const prevReplied = claim[0].prev_replied_at ?? null;
+    let autoReplyWamid = null;
     {
       const res = await fetch(`https://graph.facebook.com/v23.0/${notifyPnid}/messages`, {
         method: "POST",
@@ -168,6 +181,8 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
       if (!res.ok) {
         console.error("[wa-webhook] auto-reply avisos fallo", res.status, (await res.text()).slice(0, 300));
       }
+      const sent = res.ok ? await res.json().catch(()=>null) : null;
+      autoReplyWamid = sent?.messages?.[0]?.id ?? null;
       // Si Meta falla (throttle/timeout) devolvemos el dedupe a como estaba →
       // el próximo mensaje reintenta (un fallo no bloquea la respuesta 24h).
       if (!res.ok) {
@@ -175,16 +190,22 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
         return;
       }
     }
-    // 3) Nota interna en el chat de soporte para dar contexto al equipo.
-    const chat = await findOrCreateChat(SUPPORT_TENANT_ID, peer, notifyPnid);
-    if (chat) {
+    // 3) La auto-respuesta queda en el chat como mensaje enviado (antes era
+    //    una nota interna que solo decía que se había mandado).
+    if (chatId) {
       await admin.from("chat_messages").insert({
-        chat_id: chat.id,
-        content: "🤖 El cliente escribió al número de AVISOS. Se le envió la auto-respuesta indicando que respondemos desde este número.",
+        chat_id: chatId,
+        content: NOTIFY_AUTO_REPLY,
         is_mine: true,
-        is_internal: true,
-        message_type: "text"
+        message_type: "text",
+        wa_message_id: autoReplyWamid,
+        delivery_status: "sent"
       });
+      await admin.from("chats").update({
+        last_message: NOTIFY_AUTO_REPLY,
+        last_message_at: new Date().toISOString(),
+        last_message_is_mine: true
+      }).eq("id", chatId);
     }
   } catch (e) {
     console.error("[wa-webhook] notify-inbound fallo", e instanceof Error ? e.message : String(e));
