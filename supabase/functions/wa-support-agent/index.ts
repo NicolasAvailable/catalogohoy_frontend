@@ -175,22 +175,68 @@ const isLegacyBot = (content: unknown) => LEGACY_BOT_PREFIXES.some((p) => String
 
 /** Nota de voz → texto (Whisper vía fal). Guarda el transcript en el mensaje
  *  para que la bandeja también lo muestre. "" si no se pudo. */
-async function transcribe(messageId: number, audioUrl: string): Promise<string> {
+/** Nota de voz (o audio de un video) → texto. Whisper en fal; si falla, Wizper
+ *  (otro modelo) y un reintento. Guarda el texto en chat_messages.transcript. */
+async function transcribe(messageId: number | null, audioUrl: string): Promise<string> {
   if (!FAL_KEY || !/^https:\/\//.test(audioUrl)) return "";
-  try {
-    const res = await fetch("https://fal.run/fal-ai/whisper", {
-      method: "POST",
-      headers: { Authorization: `Key ${FAL_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ audio_url: audioUrl, task: "transcribe" }),
-    });
-    if (!res.ok) return "";
-    const text = String(((await res.json().catch(() => ({}))) as { text?: string }).text ?? "").trim();
-    if (text) await admin.from("chat_messages").update({ transcript: text }).eq("id", messageId);
-    return text;
-  } catch {
-    return "";
+  for (const model of ["fal-ai/whisper", "fal-ai/wizper", "fal-ai/whisper"]) {
+    try {
+      const res = await fetch(`https://fal.run/${model}`, {
+        method: "POST",
+        headers: { Authorization: `Key ${FAL_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ audio_url: audioUrl, task: "transcribe" }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (!res.ok) { console.error("[transcribe]", model, res.status, (await res.text()).slice(0, 200)); continue; }
+      const text = String(((await res.json().catch(() => ({}))) as { text?: string }).text ?? "").trim();
+      if (!text) continue;
+      if (messageId) await admin.from("chat_messages").update({ transcript: text }).eq("id", messageId);
+      return text;
+    } catch (e) {
+      console.error("[transcribe]", model, e instanceof Error ? e.message : String(e));
+    }
   }
+  return "";
 }
+
+/** Video → 3 cuadros (inicio, medio y final) + lo que se habla. Se guarda en
+ *  chat_messages.transcript como JSON para no repetirlo en el próximo turno. */
+type VideoInfo = { frames: string[]; audio: string };
+async function videoInfo(messageId: number | null, videoUrl: string, cached?: string | null): Promise<VideoInfo> {
+  if (cached) {
+    try {
+      const c = JSON.parse(cached);
+      if (Array.isArray(c?.frames)) return { frames: c.frames, audio: String(c.audio ?? "") };
+    } catch { /* texto viejo: se rehace */ }
+  }
+  if (!FAL_KEY || !/^https:\/\//.test(videoUrl)) return { frames: [], audio: "" };
+  const frame = async (frame_type: string): Promise<string | null> => {
+    try {
+      const res = await fetch("https://fal.run/fal-ai/ffmpeg-api/extract-frame", {
+        method: "POST",
+        headers: { Authorization: `Key ${FAL_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ video_url: videoUrl, frame_type }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (!res.ok) { console.error("[video frame]", frame_type, res.status, (await res.text()).slice(0, 200)); return null; }
+      const j = await res.json().catch(() => ({})) as { images?: { url?: string }[]; image?: { url?: string } };
+      return j.images?.[0]?.url ?? j.image?.url ?? null;
+    } catch (e) {
+      console.error("[video frame]", frame_type, e instanceof Error ? e.message : String(e));
+      return null;
+    }
+  };
+  const [frames, audio] = await Promise.all([
+    Promise.all(["first", "middle", "last"].map(frame)).then((f) => f.filter((u): u is string => !!u)),
+    transcribe(null, videoUrl),
+  ]);
+  if (messageId && (frames.length || audio)) {
+    await admin.from("chat_messages").update({ transcript: JSON.stringify({ frames, audio }) }).eq("id", messageId);
+  }
+  return { frames, audio };
+}
+
+const IMG_OK = /\.(jpe?g|png|gif|webp)(\?|$)/i;
 
 /** 7867.12 → "7.867,12" (formato es-VE). */
 function formatBs(n: number): string {
@@ -435,6 +481,8 @@ Datos de la cuenta:
 - No puedes cambiar nada en la cuenta (ni planes, ni productos, ni contraseñas). Para eso, guía al cliente en el panel o pasa a una persona.
 
 Mensajes con la etiqueta [Equipo] son de personas de CatalogoHoy en este chat: respétalos y no los contradigas.
+
+Fotos, videos, PDFs y notas de voz: los ves y los entiendes. Las notas de voz te llegan transcritas; de un video te llegan 3 cuadros (inicio, medio y final) y lo que se escucha. Úsalos para responder: si en el video muestra una pantalla o un catálogo, di qué ves y explica cómo lograrlo en CatalogoHoy. No digas que no puedes ver videos o escuchar audios. Si un adjunto no se pudo abrir, pídele con amabilidad que te cuente qué muestra o que mande una captura.
 
 # Centro de ayuda (${LINKS.help})
 Cuando una respuesta salga de un artículo, puedes mandar su enlace. Si algo no está ni acá ni en "Qué hace CatalogoHoy", pásalo al equipo en vez de suponer.
@@ -962,6 +1010,20 @@ const costUsd = (u: Usage) =>
 
 type Turn = { role: "user" | "assistant"; content: Anthropic.Beta.BetaContentBlockParam[] };
 
+/** Cambia imágenes y PDFs por un aviso de texto. Devuelve true si había alguno. */
+function stripMedia(messages: Anthropic.Beta.BetaMessageParam[]): boolean {
+  let found = false;
+  for (const m of messages) {
+    if (!Array.isArray(m.content)) continue;
+    m.content = m.content.map((b) => {
+      if (b.type !== "image" && b.type !== "document") return b;
+      found = true;
+      return { type: "text", text: "(Adjunto que no se pudo abrir)" } as Anthropic.Beta.BetaTextBlockParam;
+    });
+  }
+  return found;
+}
+
 async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
   const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   const trace: { name: string; input: unknown; output: string }[] = [];
@@ -972,17 +1034,28 @@ async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
 
   const system = await systemPrompt();
   let reply = "";
+  const call = () => anthropic.beta.messages.create({
+    model: MODEL,
+    max_tokens: 2000,
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+    tools: TOOLS,
+    messages,
+    output_config: { effort: "low" },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+  } as Anthropic.Beta.MessageCreateParamsNonStreaming);
   for (let step = 0; step < MAX_AGENT_STEPS; step++) {
-    const res = await anthropic.beta.messages.create({
-      model: MODEL,
-      max_tokens: 2000,
-      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-      tools: TOOLS,
-      messages,
-      output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    } as Anthropic.Beta.MessageCreateParamsNonStreaming);
+    let res: Anthropic.Beta.BetaMessage;
+    try {
+      res = await call();
+    } catch (e) {
+      // Una foto, cuadro de video o PDF que no se pudo descargar tumba toda la
+      // llamada: se reintenta sin adjuntos (queda el texto que los describe).
+      const hadMedia = stripMedia(messages);
+      if (!hadMedia || !(e instanceof Anthropic.APIError) || e.status !== 400) throw e;
+      console.error("[wa-support-agent] adjunto no procesable, reintento sin adjuntos:", e.message.slice(0, 200));
+      res = await call();
+    }
     usage.input += res.usage.input_tokens ?? 0;
     usage.output += res.usage.output_tokens ?? 0;
     usage.cacheRead += res.usage.cache_read_input_tokens ?? 0;
@@ -1038,6 +1111,46 @@ async function buildContext(phone: string, profileName: string | null, channel: 
     ` · Cuenta: ${account ? JSON.stringify(account) : "no hay catálogos ligados a este número (puede ser un lead o registrarse con otro teléfono)"}]`;
 }
 
+// ── Multimedia del cliente ──────────────────────────────────────────────────
+/** Fotos, videos, PDFs y stickers del cliente → bloques para el modelo. Los del
+ *  último bloque van completos (imagen, cuadros del video, PDF); los anteriores,
+ *  como texto para no gastar de más. Notas de voz: ya vienen transcritas. */
+function mediaBlocks(
+  r: { is_mine?: boolean; message_type?: string | null; media_url?: string | null; transcript?: string | null },
+  recent: boolean,
+  video?: VideoInfo,
+): { blocks: Anthropic.Beta.BetaContentBlockParam[]; text: string } {
+  const blocks: Anthropic.Beta.BetaContentBlockParam[] = [];
+  const url = /^https:\/\//.test(r.media_url ?? "") ? r.media_url! : "";
+  const type = r.message_type ?? "";
+  if (r.is_mine || !["image", "sticker", "video", "document"].includes(type)) return { blocks, text: "" };
+  if (type === "image" || type === "sticker") {
+    if (recent && url) { blocks.push({ type: "image", source: { type: "url", url } }); return { blocks, text: "" }; }
+    return { blocks, text: type === "image" ? "(Mandó una foto antes)" : "(Sticker)" };
+  }
+  if (type === "video") {
+    const v = video ?? { frames: [], audio: "" };
+    if (recent) for (const f of v.frames) blocks.push({ type: "image", source: { type: "url", url: f } });
+    const parts = [
+      !recent ? "(Video que mandó antes)"
+        : v.frames.length ? `(Video: arriba van ${v.frames.length} cuadros, del inicio, el medio y el final)`
+        : "(Video que no se pudo abrir: pídele que te cuente qué muestra o que mande capturas)",
+      v.audio ? `Lo que se escucha en el video: ${v.audio}` : "",
+    ].filter(Boolean);
+    return { blocks, text: parts.join("\n") };
+  }
+  // document
+  if (recent && url && /\.pdf(\?|$)/i.test(url)) {
+    blocks.push({ type: "document", source: { type: "url", url } });
+    return { blocks, text: "(PDF adjunto)" };
+  }
+  if (recent && url && IMG_OK.test(url)) {
+    blocks.push({ type: "image", source: { type: "url", url } });
+    return { blocks, text: "" };
+  }
+  return { blocks, text: "(Documento adjunto)" };
+}
+
 // ── Historial desde la bandeja ──────────────────────────────────────────────
 async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerWamid: string | null }> {
   const since = new Date(Date.now() - HISTORY_HOURS * 3600_000).toISOString();
@@ -1060,12 +1173,19 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
   let lastMineIdx = -1;
   rows.forEach((r, i) => { if (r.is_mine) lastMineIdx = i; });
 
-  // Notas de voz sin transcribir del último bloque del cliente.
-  await Promise.all(rows.map(async (r, i) => {
-    if (!r.is_mine && r.message_type === "audio" && !r.transcript && r.media_url && i > lastMineIdx) {
-      r.transcript = await transcribe(r.id, r.media_url);
-    }
-  }));
+  // Notas de voz sin transcribir (las últimas del cliente, no solo del último
+  // bloque: así entiende lo que mandó antes) y videos del último bloque.
+  const pendingAudio = rows.map((r, i) => ({ r, i }))
+    .filter(({ r }) => !r.is_mine && r.message_type === "audio" && !r.transcript && r.media_url).slice(-4);
+  const videos = new Map<number, VideoInfo>();
+  await Promise.all([
+    ...pendingAudio.map(async ({ r }) => { r.transcript = await transcribe(r.id, r.media_url); }),
+    ...rows.map(async (r, i) => {
+      if (!r.is_mine && r.message_type === "video" && r.media_url && (i > lastMineIdx || r.transcript)) {
+        videos.set(r.id, await videoInfo(r.id, r.media_url, r.transcript));
+      }
+    }),
+  ]);
 
   const turns: Turn[] = [];
   rows.forEach((r, i) => {
@@ -1074,11 +1194,9 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
     let text = String(r.content ?? "").trim();
     if (r.message_type === "audio") text = r.transcript ? `(Nota de voz) ${r.transcript}` : "(Nota de voz sin transcribir)";
     if (r.is_mine && !(r.wa_message_id && aiSet.has(r.wa_message_id)) && !isLegacyBot(r.content)) text = `[Equipo] ${text}`;
-    if (!r.is_mine && r.message_type === "image" && r.media_url && i > lastMineIdx && /^https:\/\//.test(r.media_url)) {
-      blocks.push({ type: "image", source: { type: "url", url: r.media_url } });
-    } else if (!r.is_mine && ["image", "video", "document", "sticker"].includes(r.message_type ?? "") && !text) {
-      text = `(${r.message_type})`;
-    }
+    const blk = mediaBlocks(r, i > lastMineIdx, videos.get(r.id));
+    blocks.push(...blk.blocks);
+    if (blk.text) text = text && !/^(📷|🎥|📄|🎤|🖼)/u.test(text) ? `${blk.text}\n${text}` : blk.text;
     if (text) blocks.push({ type: "text", text });
     if (!blocks.length) return;
     const prev = turns[turns.length - 1];
@@ -1260,7 +1378,8 @@ async function simulate(b: {
   profileName?: string;
   channel?: string;
   country?: string;
-  messages?: { role: string; text: string }[];
+  /** media (opcional): adjunto del cliente, igual que en la bandeja. */
+  messages?: { role: string; text?: string; media?: { type: string; url: string } }[];
   button?: string;
   pending?: Record<string, unknown>;
   /** Prueba del corte: chat de prueba del soporte cuyo interruptor se revisa
@@ -1274,12 +1393,32 @@ async function simulate(b: {
     return { reply: "", sent: ctx.sent, handoff: null, tools: [{ name: "send_ve_payment_details", output: out }], cost_usd: 0 };
   }
   const turns: Turn[] = [];
-  for (const m of b.messages ?? []) {
+  const msgs = b.messages ?? [];
+  const lastMine = msgs.map((m) => m.role === "assistant").lastIndexOf(true);
+  const mediaInfo: Record<string, unknown>[] = [];
+  for (const [i, m] of msgs.entries()) {
     const role: Turn["role"] = m.role === "assistant" ? "assistant" : "user";
+    const blocks: Anthropic.Beta.BetaContentBlockParam[] = [];
+    let text = String(m.text ?? "").trim();
+    if (role === "user" && m.media?.url) {
+      const r = { is_mine: false, message_type: m.media.type, media_url: m.media.url, transcript: null as string | null };
+      if (r.message_type === "audio") {
+        r.transcript = await transcribe(null, r.media_url);
+        mediaInfo.push({ type: "audio", transcript: r.transcript });
+        text = r.transcript ? `(Nota de voz) ${r.transcript}` : "(Nota de voz sin transcribir)";
+      } else {
+        const v = r.message_type === "video" ? await videoInfo(null, r.media_url) : undefined;
+        if (v) mediaInfo.push({ type: "video", ...v });
+        const blk = mediaBlocks(r, i > lastMine, v);
+        blocks.push(...blk.blocks);
+        if (blk.text) text = text ? `${blk.text}\n${text}` : blk.text;
+      }
+    }
+    if (text) blocks.push({ type: "text", text });
+    if (!blocks.length) continue;
     const prev = turns[turns.length - 1];
-    const block = { type: "text" as const, text: String(m.text ?? "") };
-    if (prev && prev.role === role) prev.content.push(block);
-    else turns.push({ role, content: [block] });
+    if (prev && prev.role === role) prev.content.push(...blocks);
+    else turns.push({ role, content: blocks });
   }
   if (!turns.length || turns[turns.length - 1].role !== "user") return { error: "El último mensaje debe ser del cliente." };
   const channel = asChannel(b.channel);
@@ -1294,7 +1433,7 @@ async function simulate(b: {
   if (ctx.probeChatId && (ctx.cancelled || !(await stillOn(ctx)))) {
     return { reply: "", sent: [], buttons: null, handoff: null, cancelled: true, would_have_sent: reply, tools: trace, usage, cost_usd: costUsd(usage) };
   }
-  return { reply, sent: ctx.sent, buttons: ctx.buttons ?? null, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage) };
+  return { reply, sent: ctx.sent, buttons: ctx.buttons ?? null, handoff: ctx.handoff, tools: trace, usage, cost_usd: costUsd(usage), media: mediaInfo };
 }
 
 // ── Instagram / TikTok vía inbox-agent (responde, no envía) ────────────────
