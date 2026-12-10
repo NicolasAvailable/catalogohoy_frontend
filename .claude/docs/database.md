@@ -644,7 +644,18 @@ updated `[{field,from,to}]` solo lo que cambió; en altas/bajas la fila completa
 [Despachado]"). Ignora columnas de ruido (`_audit_ignored_column`) y enmascara secretos
 (`_audit_secret_column` → "***"). Nunca bloquea un guardado (exception → warning). RLS: solo
 lectura para miembros (`_is_service_or_member`); nadie escribe directo. Reemplazó a
-`product_audit_log` (vivió unas horas el mismo día). Aún no tiene UI: se consulta por SQL.
+`product_audit_log` (vivió unas horas el mismo día).
+
+**UI (2026-12-10): Equipo → Bitácora** (`lib-audit-log-panel`, reemplaza la pestaña "Historial" que
+leía `activity_log`). Lee la RPC `get_tenant_audit_log(p_tenant_id, p_search, p_actor, p_entity,
+p_entity_type, p_entity_id, p_since, p_stock_only, p_limit, p_offset)` (security definer con chequeo
+`_is_service_or_member`): busca en `entity_name` y `reason` ("orden #923" trae también los
+movimientos de stock que hizo esa orden), `p_actor` = email o `kind:cliente`/`kind:sistema`,
+`p_entity` = products/orders/categories/other. Junta las filas con el mismo (tabla, registro,
+orden, created_at) —el devolver+descontar que deja una orden al volver a guardarse— en una sola con
+el stock neto, y omite las que quedan en cero. `get_tenant_audit_actors(p_tenant_id)` da los emails
+para el filtro "Persona". Desde Productos, menú ⋯ → "Ver historial" abre
+`/admin/teams?tab=bitacora&tipo=products&id=<id>&nombre=<nombre>`.
 
 ## RLS Summary
 
@@ -696,6 +707,16 @@ Los listados usan búsqueda+paginación server-side (`p_search/p_limit/p_offset`
 `total_count`, migración `20260811_internal_lists_search_pagination.sql`):
 `list_all_tenants_admin`, `list_all_users_admin`, `list_paying_clients_admin`,
 `channel_connections_admin`, `list_enterprise_leads_admin`.
+
+**`cs_recent_signups_admin(p_days)`** (CAT-214, 2026-12-09, migración
+`20261209220000_cs_recent_signups_admin.sql`): tiendas creadas en los últimos
+`p_days` días (1–60, sin demos) con el WhatsApp del registro (`store_whatsapp`
+o `users.phone`, solo dígitos), onboarding pendiente, nº de productos, plan,
+seguimientos automáticos ya enviados (`customer_success_sends` `cs_wa_*`) y
+último mensaje nuestro / del lead en chats de WhatsApp del tenant 6. Lo consume
+la vista "Nuevos registros" del internal (`/nuevos-registros`): botón Escribir
+→ `wa.me` con mensaje predefinido editable, enviado desde la app de WhatsApp
+Business del número de Customer Success (coexistencia → queda en la bandeja).
 
 **`platform_orders_stats_admin()` / `list_platform_orders_admin(p_limit)`**
 (fix 2026-08-26, migración `20260826_platform_orders_currency.sql`): ⚠️

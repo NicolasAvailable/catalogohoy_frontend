@@ -1,0 +1,178 @@
+<div class="flex flex-col gap-4 py-2">
+  <!-- Intro -->
+  <p class="text-sm text-grey-500">
+    {{ 'Todo lo que cambia en tu catálogo: quién lo hizo, cuándo y, si cambió el stock, qué orden lo movió. Busca un producto o una orden (por ejemplo #923) para ver su historia.' | transloco }}
+  </p>
+
+  <!-- Filtros -->
+  <div class="flex flex-col gap-2">
+    <ui-input-text
+      [ngModel]="search()"
+      (ngModelChange)="onSearchChange($event)"
+      placeholder="Buscar producto, orden o #número..."
+      styleClass="w-full"
+      class="w-full"
+    />
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <ui-select
+        [options]="actorOptions()"
+        [ngModel]="actor()"
+        (ngModelChange)="onActorChange($event)"
+        optionLabel="label"
+        optionValue="value"
+        [placeholder]="'Persona' | transloco"
+        [clearable]="true"
+        [filter]="true"
+        styleClass="w-full"
+      />
+      <ui-select
+        [options]="entityOptions"
+        [ngModel]="entity()"
+        (ngModelChange)="onEntityChange($event)"
+        optionLabel="label"
+        optionValue="value"
+        [placeholder]="'Tipo' | transloco"
+        [clearable]="true"
+        styleClass="w-full"
+      />
+      <ui-select
+        [options]="periodOptions"
+        [ngModel]="period()"
+        (ngModelChange)="onPeriodChange($event)"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full"
+      />
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <label class="flex items-center gap-2 text-sm text-grey-600 cursor-pointer">
+        <ui-toggle [ngModel]="stockOnly()" (ngModelChange)="onStockOnlyChange($event)" />
+        {{ 'Solo movimientos de stock' | transloco }}
+      </label>
+      @if (hasFilters()) {
+        <button type="button" class="text-sm text-primary-600 hover:underline" (click)="clearFilters()">
+          {{ 'Quitar filtros' | transloco }}
+        </button>
+      }
+    </div>
+
+    @if (focus(); as f) {
+      <div class="flex items-center gap-2 self-start rounded-full bg-primary-50 text-primary-700 pl-3 pr-1 py-1 text-sm">
+        <ui-icon name="history" size="14" />
+        <span>{{ 'Historial de' | transloco }} <strong>{{ f.name || f.id }}</strong></span>
+        <button
+          type="button"
+          class="w-6 h-6 rounded-full flex items-center justify-center hover:bg-primary-100"
+          [attr.aria-label]="'Quitar' | transloco"
+          (click)="clearFocus()"
+        >
+          <ui-icon name="x" size="14" />
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Lista -->
+  @if (loading() && rows().length === 0) {
+    <div class="flex flex-col gap-4 py-4">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="flex items-start gap-4">
+          <p-skeleton shape="circle" size="2.25rem" />
+          <div class="flex-1 flex flex-col gap-1.5">
+            <p-skeleton width="70%" height="0.75rem" borderRadius="9999px" />
+            <p-skeleton width="40%" height="0.625rem" borderRadius="9999px" />
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (error()) {
+    <p class="text-sm text-red-500 py-6 text-center">{{ 'No se pudo cargar la bitácora. Intenta de nuevo.' | transloco }}</p>
+  } @else if (rows().length === 0) {
+    <div class="flex flex-col items-center justify-center py-14 text-center gap-3">
+      <div class="w-16 h-16 bg-grey-50 rounded-full flex items-center justify-center text-grey-300">
+        <ui-icon name="search" size="28" />
+      </div>
+      <div>
+        <h3 class="text-lg font-semibold text-grey-700">
+          {{ (hasFilters() ? 'No hay cambios con esos filtros' : 'Sin actividad registrada') | transloco }}
+        </h3>
+        <p class="text-sm text-grey-400 mt-1">{{ 'La bitácora registra los cambios desde el 4 de diciembre de 2026.' | transloco }}</p>
+      </div>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-2" [class.opacity-60]="loading()">
+      @for (row of rows(); track row.entry.id; let i = $index) {
+        @if (isNewDay(i)) {
+          <h4 class="text-xs font-semibold uppercase tracking-wide text-grey-400 mt-3 first:mt-0 first-letter:uppercase">
+            {{ row.dayLabel }}
+          </h4>
+        }
+        <div class="bg-white border border-grey-100 rounded-xl px-4 py-3 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center shrink-0">
+            <ui-icon [name]="row.icon" size="16" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-sm font-semibold text-grey-800 break-words">{{ row.title }}</p>
+              <span class="text-xs text-grey-400 shrink-0 mt-0.5">{{ row.time }}</span>
+            </div>
+            <p class="text-sm text-grey-600">
+              <span class="font-medium text-grey-700">{{ row.actor }}</span>
+              {{ row.verb }}
+              <span class="text-grey-400">· {{ row.typeLabel }}</span>
+            </p>
+
+            @if (row.reason) {
+              <p class="text-xs text-grey-500 mt-1 flex items-center gap-1.5">
+                <ui-icon name="receipt" size="12" styleClass="text-grey-400" />
+                {{ row.reason }}
+              </p>
+            }
+
+            @if (row.stockDelta !== null) {
+              <div class="mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                [class.bg-green-50]="row.stockDelta > 0" [class.text-green-700]="row.stockDelta > 0"
+                [class.bg-red-50]="row.stockDelta < 0" [class.text-red-600]="row.stockDelta < 0">
+                {{ 'Stock' | transloco }} {{ row.entry.stockBefore }} → {{ row.entry.stockAfter }}
+                ({{ row.stockDelta > 0 ? '+' : '' }}{{ row.stockDelta }})
+              </div>
+            }
+
+            @if (row.changes.length > 0) {
+              <div class="mt-1.5 flex flex-col gap-0.5">
+                @for (change of row.changes; track $index) {
+                  <div class="text-xs text-grey-500 flex items-center gap-1.5 flex-wrap">
+                    <span class="font-medium text-grey-600">{{ change.label }}</span>
+                    @if (change.from !== null) {
+                      <span class="line-through text-red-400 break-all">{{ change.from }}</span>
+                      <ui-icon name="arrow-right" size="11" styleClass="text-grey-300" />
+                      <span class="text-green-600 font-medium break-all">{{ change.to }}</span>
+                    } @else {
+                      <span>{{ 'cambió' | transloco }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            @if (!focus() && row.entry.entityId && (row.entry.entityType === 'products' || row.entry.entityType === 'orders')) {
+              <button type="button" class="mt-1.5 text-xs text-primary-600 hover:underline" (click)="focusOn(row)">
+                {{ (row.entry.entityType === 'products' ? 'Ver historia de este producto' : 'Ver historia de esta orden') | transloco }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (totalCount() > pageSize()) {
+      <p-paginator
+        [first]="(page() - 1) * pageSize()"
+        [rows]="pageSize()"
+        [totalRecords]="totalCount()"
+        [rowsPerPageOptions]="[20, 50, 100]"
+        (onPageChange)="onPageChange($event)"
+      />
+    }
+  }
+</div>
