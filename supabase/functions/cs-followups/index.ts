@@ -57,13 +57,14 @@ type Tpl = {
   urlButton?: { text: string; url: string }; // URL fija (sin variables)
 };
 // Tono de Nicolás: cercano e informal (sin ¡ ¿ de apertura), "uno más, no un
-// robot", con un salto de línea entre cada idea. Las v1 y v2 quedaron sin usar.
+// robot", con un salto de línea entre cada idea y sin emojis (pedido de Nicolas
+// 2026-12-10: "se ve poco profesional"). v1–v3 quedaron sin usar.
 const TEMPLATES: Record<Step, Tpl> = {
   welcome_advisor: {
-    name: "cs_asesor_bienvenida_v3",
+    name: "cs_asesor_bienvenida_v4",
     category: "UTILITY",
     body:
-      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌\n\n" +
+      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
       "Vi que ya terminaste de configurar *{{2}}*, felicidades!\n\n" +
       "Cualquier duda que tengas, escríbeme por aquí que yo te ayudo.\n\n" +
       "Y si quieres, agendamos una llamadita y te muestro todo lo que puedes hacer con tu catálogo.",
@@ -73,10 +74,10 @@ const TEMPLATES: Record<Step, Tpl> = {
   // Meta clasificó como MARKETING todas las versiones de este aviso, incluso
   // la redactada como estado de cuenta: se pide MARKETING directamente.
   onboarding_pending: {
-    name: "cs_registro_incompleto_v3",
+    name: "cs_registro_incompleto_v4",
     category: "MARKETING",
     body:
-      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌\n\n" +
+      "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
       "Vi que empezaste a crear tu catálogo pero no lo terminaste de configurar.\n\n" +
       "Todo bien? Si te trabaste en algo o la app te dio algún problema, cuéntame por aquí y lo resolvemos juntos.",
     example: ["María"],
@@ -84,10 +85,10 @@ const TEMPLATES: Record<Step, Tpl> = {
     buttons: ["Tuve un problema"],
   },
   first_product: {
-    name: "cs_primer_producto_v3",
+    name: "cs_primer_producto_v4",
     category: "MARKETING",
     body:
-      "Hola, {{1}}! Por aquí Nicolás de CatalogoHoy otra vez 👋\n\n" +
+      "Hola, {{1}}! Por aquí Nicolás de CatalogoHoy otra vez.\n\n" +
       "Vi que *{{2}}* todavía no tiene productos.\n\n" +
       "Te ayudo a cargarlos? Mándame tu lista en Excel o PDF, o unas fotos, y te explico cómo subirlos en un momento.",
     example: ["María", "Tienda María"],
@@ -132,7 +133,7 @@ function firstName(name: string | null): string {
   return n ? n.charAt(0).toUpperCase() + n.slice(1) : "";
 }
 function varsFor(step: Step, c: { owner_name: string | null; catalog_name: string | null }): string[] {
-  const name = firstName(c.owner_name) || "👋";
+  const name = firstName(c.owner_name) || "qué tal";
   if (step === "onboarding_pending") return [name];
   return [name, (c.catalog_name ?? "").trim() || "tu tienda"];
 }
@@ -237,7 +238,7 @@ Deno.serve(async (req) => {
     return json({ results: out });
   }
   if (opts.action === "template_status") {
-    const names = [...Object.values(TEMPLATES).map((t) => t.name), "cs_asesor_bienvenida_v2", "cs_registro_incompleto_v2", "cs_primer_producto_v2"];
+    const names = [...Object.values(TEMPLATES).map((t) => t.name), "cs_asesor_bienvenida_v3", "cs_registro_incompleto_v3", "cs_primer_producto_v3"];
     const r = await graph(token, `${acct.waba_id}/message_templates?fields=name,status,category,language,rejected_reason&limit=100`);
     // deno-lint-ignore no-explicit-any
     const rows = (r.body?.data ?? []).filter((x: any) => names.includes(x.name));
