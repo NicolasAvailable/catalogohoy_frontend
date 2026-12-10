@@ -85,7 +85,7 @@ productos más vistos = personas distintas con el evento `product_viewed` que ma
 del catálogo (`PosthogService.captureStorefront`) o con `/product/<id>` o `?product=<id>`
 en la URL. Solo planes pagos: el catálogo gratis no manda eventos).
 
-## Cómo está desplegado (desde v42, 2026-12-07)
+## Cómo está desplegado (desde v42, 2026-12-07; v43 = `b4902d38`, 2026-12-10)
 
 `wa-store-bot` en producción es un `index.ts` de una línea que importa el código del repo
 desde jsDelivr **fijado a un commit** (v42 = `07d340ba`, PR #248). Supabase lo empaqueta al
