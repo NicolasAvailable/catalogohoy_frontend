@@ -1871,15 +1871,22 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const { data: order } = await q.maybeSingle();
       if (!order) return { error: "Orden no encontrada" };
       const current = await dualRate(tenantId);
-      const rate = a.bs_rate === "current" ? current : (orderRate(order) || current);
-      if (currency === "bs" && !rate) return { error: "La tienda no tiene tasa en bolívares: configúrala con set_exchange_rate o envía la factura en la moneda del catálogo." };
+      let rate = a.bs_rate === "current" ? current : (orderRate(order) || current);
+      let rateNote: string | undefined;
+      if (currency === "bs" && !rate) {
+        // Pidió Bs pero la tienda no usa doble moneda ni la orden tiene tasa: usa la BCV dólar del día y lo avisa.
+        const { data: ex } = await admin.from("exchange_rates").select("bcv_usd").eq("id", 1).maybeSingle();
+        rate = Number(ex?.bcv_usd) || 0;
+        if (!rate) return { error: "No hay tasa en bolívares disponible: configúrala con set_exchange_rate o envía la factura en la moneda del catálogo." };
+        rateNote = "La tienda no tiene tasa propia: se usó la BCV dólar de hoy. Para usar otra, configúrala con set_exchange_rate.";
+      }
       const store = await loadInvoiceStore(admin, tenantId, ctx.shopName);
       const { blob, filename } = await renderInvoice(order, store, currency, rate, current > 0);
       const failed = await sendDocument(ctx.link.phone, blob, filename);
       if (failed) return failed;
       const result = { sent: true as const, filename };
       ctx.reports.set(key, result);
-      return { ...result, order_number: order.order_number, currency, ...(rate ? { bs_rate: Math.round(rate * 100) / 100 } : {}) };
+      return { ...result, order_number: order.order_number, currency, ...(rate ? { bs_rate: Math.round(rate * 100) / 100 } : {}), ...(rateNote ? { rate_note: rateNote } : {}) };
     }
     case "list_products": {
       const limit = Math.min(Number(a.limit) || 50, LIST_MAX);
@@ -3325,7 +3332,7 @@ Reglas:
 - Si pide la factura, recibo o nota de entrega de una orden, usa send_order_invoice (se envía a este chat como PDF; el dueño la reenvía a su cliente). Si da el nombre del cliente, busca la orden con list_orders; si hay varias, pregunta cuál. "En bolívares" o "en Bs" = currency bs (por defecto con la tasa guardada en la orden; usa bs_rate current solo si pide la tasa de hoy). Confirma la tasa usada.
 - Si pide un archivo de ventas o inventario, usa send_report. Si pide agregar o quitar columnas del inventario anterior (por ejemplo variantes y adicionales), regenera el archivo en el mismo formato con fields actualizado. Menciona las columnas entregadas. Si un campo no está disponible, identifícalo sin inventar datos. Excel = xlsx. Si pide un reporte sin formato, usa PDF. Para ventas sin período, pregúntalo. Si Sheets devuelve una URL porque falló el mensaje con el enlace, inclúyela en tu respuesta. Confirma el envío solo si la herramienta tuvo éxito.
 - Métricas ("¿cuánto vendí?", "lo más vendido", "ventas de la semana"): usa get_metrics y resume en 3-5 líneas.
-- Inventario: "¿cuánto vale mi inventario?" → get_inventory_value (da el valor a precio de venta y, si hay costos, a costo). "¿Cuánto stock tenía al principio?", "¿por qué bajó el stock de X?", "historial de X" → get_stock_history (si el stock inicial es estimado, dilo). Para cargar el stock de muchos productos (una planilla de inventario, una lista) usa update_stock en UNA llamada: primero confirmed=false, muéstrale cuántos coinciden y cuáles no se encontraron, y aplica con confirmed=true cuando confirme. Stock ilimitado o "sin control de stock" en un producto → update_product con unlimited_stock=true.
+- Inventario: "¿cuánto vale mi inventario?" → get_inventory_value (da el valor a precio de venta y, si hay costos, a costo). Sus totales son exactos (unidades × precio de cada producto; pocos productos con mucho stock pueden sumar mucho): no los pongas en duda ni digas que pueden estar mal. "¿Cuánto stock tenía al principio?", "¿por qué bajó el stock de X?", "historial de X" → get_stock_history (si el stock inicial es estimado, dilo). Para cargar el stock de muchos productos (una planilla de inventario, una lista) usa update_stock en UNA llamada: primero confirmed=false, muéstrale cuántos coinciden y cuáles no se encontraron, y aplica con confirmed=true cuando confirme. Stock ilimitado o "sin control de stock" en un producto → update_product con unlimited_stock=true.
 - Categorías: renombrar u ocultar → update_category; eliminar → delete_category (solo con confirmación; los productos no se borran). Productos sin categoría → list_products con no_category=true (y bulk_edit_products con no_category + add_category_ids para asignarles una).
 - Orden del catálogo ("ordena de la A a la Z", "pon primero tal categoría", "los más baratos primero", "este producto de primero"): reorder_catalog. Muestra la vista previa en una línea y aplícalo con confirmed=true cuando confirme (si ya lo pidió claro, aplícalo directo).
 - Mostrar u ocultar los precios del catálogo ("catálogo sin precios") o el stock que ven los clientes: update_store_settings con show_prices / show_stock.
