@@ -94,6 +94,14 @@ export interface OrderAdjustment {
   visible: boolean;
 }
 
+/** Una línea del ledger de stock de la orden: qué unidad y cuánto descontó. */
+export interface StockAppliedLine {
+  productId: string;
+  variantId: string | null;
+  size: string | null;
+  quantity: number;
+}
+
 export interface Order {
   id: number;
   /** Per-tenant incremental number shown in the UI (#N). Display-only;
@@ -101,6 +109,9 @@ export interface Order {
   orderNumber?: number;
   name: string;
   products: OrderItem[];
+  /** Lo que la orden tiene descontado del inventario hoy (`orders.stock_applied`).
+   *  null = orden vieja sin ledger (se deduce de su estado). */
+  stockApplied?: StockAppliedLine[] | null;
   status: OrderStatus;
   /** Estado propio de la tienda (`order_stages.id`) en el que está la orden,
    *  ej. "Despacho". null = solo su estado base. `status` sigue mandando para
