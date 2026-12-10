@@ -11,8 +11,8 @@
 --      Meta, cron diario).
 --   2) avisos_render_log(log): arma el texto que vio el cliente.
 --   3) avisos_sync_chat(chat): copia al chat los envíos de los últimos 30 días
---      a ese teléfono (dedupe por wamid). La llama wa-webhook cuando el cliente
---      escribe al número de Avisos.
+--      a ese teléfono (dedupe por wamid). La llama el trigger
+--      chat_messages_avisos_sync cuando el cliente escribe al número de Avisos.
 --   4) Trigger en whatsapp_notification_logs: si el teléfono YA tiene chat de
 --      Avisos, el envío nuevo aparece en vivo. No crea chats (no se llena la
 --      bandeja con cada aviso de pedido); el chat nace cuando el cliente
@@ -82,6 +82,18 @@ begin
     case when jsonb_typeof(p_log.variables) = 'array' then p_log.variables else '[]'::jsonb end
   ) with ordinality as e(x, o);
 
+  -- Cobranza automática: la 5.ª variable logueada es la plantilla usada
+  -- (credit_reminder_auto o el fallback credit_payment_reminder), no el contacto.
+  if p_log.template_type = 'credit_reminder_auto'
+     and v_vars[5] in ('credit_reminder_auto', 'credit_payment_reminder') then
+    v_name := v_vars[5];
+    v_vars := v_vars[1:4];
+    select * into v_tpl from wa_template_bodies t
+    where t.name = v_name
+    order by (t.language = 'es') desc, t.synced_at desc
+    limit 1;
+  end if;
+
   if v_tpl.body is null then
     -- Plantilla aún no sincronizada: al menos el nombre y los datos.
     return '📨 Plantilla «' || v_name || '»'
@@ -96,6 +108,8 @@ begin
       v_body := replace(v_body, '{{' || v_i || '}}', coalesce(v_vars[v_i], ''));
     end loop;
   end if;
+  -- Variables que el envío no logueó (p. ej. el monto en send-order-action).
+  v_body := regexp_replace(v_body, '\{\{\d+\}\}', '…', 'g');
 
   if v_tpl.header_format = 'DOCUMENT' then
     v_out := '📄 Documento adjunto' || E'\n\n';
@@ -228,3 +242,31 @@ select cron.schedule(
   );
   $cron$
 );
+
+-- Cuando el cliente escribe en un chat de Avisos, se trae el historial de
+-- envíos a ese chat (idempotente: dedupe por wamid). Va en la base y no en
+-- wa-webhook para no depender de un redeploy del webhook.
+create or replace function public.avisos_sync_on_inbound()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if new.is_mine or coalesce(new.is_internal, false) then return new; end if;
+  begin
+    if exists (
+      select 1 from chats c
+      where c.id = new.chat_id and c.tenant_id = 6 and c.channel = 'whatsapp'
+        and c.channel_account_id = avisos_account_key()
+    ) then
+      perform avisos_sync_chat(new.chat_id);
+    end if;
+  exception when others then
+    raise warning 'avisos_sync_on_inbound: %', sqlerrm;
+  end;
+  return new;
+end $$;
+
+drop trigger if exists chat_messages_avisos_sync on public.chat_messages;
+create trigger chat_messages_avisos_sync
+  after insert on public.chat_messages
+  for each row execute function public.avisos_sync_on_inbound();
