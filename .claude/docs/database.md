@@ -644,7 +644,18 @@ updated `[{field,from,to}]` solo lo que cambió; en altas/bajas la fila completa
 [Despachado]"). Ignora columnas de ruido (`_audit_ignored_column`) y enmascara secretos
 (`_audit_secret_column` → "***"). Nunca bloquea un guardado (exception → warning). RLS: solo
 lectura para miembros (`_is_service_or_member`); nadie escribe directo. Reemplazó a
-`product_audit_log` (vivió unas horas el mismo día). Aún no tiene UI: se consulta por SQL.
+`product_audit_log` (vivió unas horas el mismo día).
+
+**UI (2026-12-10): Equipo → Bitácora** (`lib-audit-log-panel`, reemplaza la pestaña "Historial" que
+leía `activity_log`). Lee la RPC `get_tenant_audit_log(p_tenant_id, p_search, p_actor, p_entity,
+p_entity_type, p_entity_id, p_since, p_stock_only, p_limit, p_offset)` (security definer con chequeo
+`_is_service_or_member`): busca en `entity_name` y `reason` ("orden #923" trae también los
+movimientos de stock que hizo esa orden), `p_actor` = email o `kind:cliente`/`kind:sistema`,
+`p_entity` = products/orders/categories/other. Junta las filas con el mismo (tabla, registro,
+orden, created_at) —el devolver+descontar que deja una orden al volver a guardarse— en una sola con
+el stock neto, y omite las que quedan en cero. `get_tenant_audit_actors(p_tenant_id)` da los emails
+para el filtro "Persona". Desde Productos, menú ⋯ → "Ver historial" abre
+`/admin/teams?tab=bitacora&tipo=products&id=<id>&nombre=<nombre>`.
 
 ## RLS Summary
 
