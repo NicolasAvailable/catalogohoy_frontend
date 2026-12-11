@@ -20,6 +20,8 @@ interface PayingClientRow {
   days_until_expiry: number | null;
   country_code: string | null;
   stripe_subscription_status: string | null;
+  /** Solo en list_expired_clients_admin: WhatsApp del dueño (dígitos). */
+  owner_phone?: string | null;
 }
 
 interface HistoryRow {
@@ -94,6 +96,7 @@ export class PayingClientsService {
         row.days_until_expiry === null ? null : Number(row.days_until_expiry),
       countryCode: row.country_code ?? null,
       stripeSubscriptionStatus: row.stripe_subscription_status ?? null,
+      ownerPhone: row.owner_phone ?? null,
     }));
   }
 
