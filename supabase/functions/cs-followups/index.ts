@@ -34,9 +34,11 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 //   { live: true, limit? }                             → envío real (cron)
 //   { backlog: true, since?, dryRun|live, limit? }     → envío único a registros
 //                                                        incompletos desde `since`
-//   { welcomeBacklog: true, dryRun|live, limit? }      → envío único de la bienvenida a
+//   { welcomeBacklog: true, from?, to?, dryRun|live, limit? } → envío único de la bienvenida a
+//                                                        (con from/to: registros de ese rango, RPC
+//                                                        cs_welcome_range_candidates; si no,
 //                                                        los últimos `limit` registros que
-//                                                        terminaron el onboarding (≤8 días)
+//                                                        terminaron el onboarding, ≤8 días)
 // =============================================================================
 
 const CS_TENANT_ID = 6;
@@ -317,8 +319,13 @@ Deno.serve(async (req) => {
   const backlog = opts.backlog === true;
   const welcomeBacklog = opts.welcomeBacklog === true;
   if (backlog && !ENABLED_STEPS.has("onboarding_pending")) return json({ skipped: "onboarding_pending desactivado (CS_ENABLED_STEPS)" });
+  // welcomeBacklog con from/to: registros de un rango de fechas (p. ej. semanas
+  // anteriores a los 8 días del cron). Pedido de Nicolas 2026-12-11.
+  const ranged = welcomeBacklog && opts.from && opts.to;
   const { data: rows, error } = backlog
     ? await admin.rpc("cs_onboarding_backlog", { p_since: opts.since ?? "2026-10-10", p_cs_account: CS_PNID })
+    : ranged
+    ? await admin.rpc("cs_welcome_range_candidates", { p_cs_account: CS_PNID, p_from: opts.from, p_to: opts.to })
     : await admin.rpc("cs_followup_candidates", { p_cs_account: CS_PNID });
   if (error) return json({ error: error.message }, 500);
   let cands = ((rows ?? []) as Cand[])
