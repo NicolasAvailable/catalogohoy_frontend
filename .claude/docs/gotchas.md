@@ -309,6 +309,20 @@ Toda ganancia debe usar `orderPriceAdjustment()` (`libs/catalogohoy/order/src/do
 `ajuste = (total_usd + comisión − envío) − Σ líneas`. El descuento sale de la ganancia; el
 costo de producción no cambia. El reporte (`build_report_snapshot`) hace lo mismo en SQL.
 
+## Fotos del CDN sin CORS en `fetch()` (2026-12-09)
+`cdn.catalogohoy.com` es CloudFront delante de S3 (bucket privado `catalogohoy-media`, sa-east-1). La
+cache de CloudFront **no** usa el header `Origin` en la clave y S3 solo responde
+`Access-Control-Allow-Origin` cuando la petición trae `Origin`. Si el primer pedido a un POP fue un `<img>`
+común (catálogo, panel), queda cacheada la respuesta SIN CORS y todo `fetch()`/canvas desde el navegador
+falla para esa foto (la query string tampoco cambia la clave). Síntoma: PDF de órdenes con unas fotos sí y
+otras no (Universe Hair Color). Mitigación en código: `OrderPdfService.loadImage` reintenta por la edge fn
+`image-proxy` (sin JWT, solo hosts propios). Arreglo de fondo pendiente en AWS: response headers policy
+`Managed-SimpleCORS` en la distribución del CDN + invalidar `/multimedia/*`.
+
+PDF de órdenes configurable por tienda: menú ⋯ de una orden → "Configurar PDF" (fotos, SKU, logo, notas) →
+`tenant_ecommerce_config.order_pdf_settings` (jsonb, null = todo visible). Lo respetan el botón de descarga y la
+factura por WhatsApp; la factura del catálogo público todavía muestra todo.
+
 ## WhatsApp: ediciones / mensajes eliminados llegaban como "wamid.HBg…" (2026-12-11)
 Cuando alguien edita o elimina un mensaje, Meta manda un evento cuyo único dato es el id del
 mensaje original; `describeMessage`/`firstText` de wa-webhook lo guardaba como texto. Parche en BD
