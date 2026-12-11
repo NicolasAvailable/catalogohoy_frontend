@@ -10,6 +10,7 @@ import {
   withState,
 } from '@ngrx/signals';
 import { Chat, ChatMessage, ChatNote, PipelineStatus, QuickReply, inboxAccountId } from '../domain';
+import { insertByCreatedAt, isOlderThan } from './message-order';
 import { ChatService, SavedCustomer } from './chat.service';
 
 type ChatState = {
@@ -662,7 +663,7 @@ export const ChatStore = signalStore(
         const isSelected = store.selectedChatId() === msg.chatId;
 
         if (isSelected && !store.messages().some((m) => m.id === msg.id)) {
-          patchState(store, { messages: [...store.messages(), msg] });
+          patchState(store, { messages: insertByCreatedAt(store.messages(), msg) });
         }
 
         const known = store.chats().some((c) => c.id === msg.chatId);
@@ -674,9 +675,16 @@ export const ChatStore = signalStore(
                 c.id === msg.chatId
                   ? {
                       ...c,
-                      lastMessage: msg.content,
-                      lastMessageAt: msg.createdAt,
-                      lastMessageIsMine: msg.isMine,
+                      // Un mensaje con fecha vieja (p. ej. los avisos que se
+                      // traen al chat cuando el cliente responde) no pisa la
+                      // vista previa del último mensaje.
+                      ...(isOlderThan(msg.createdAt, c.lastMessageAt)
+                        ? {}
+                        : {
+                            lastMessage: msg.content,
+                            lastMessageAt: msg.createdAt,
+                            lastMessageIsMine: msg.isMine,
+                          }),
                       unreadCount:
                         !msg.isMine && !isSelected
                           ? c.unreadCount + 1
