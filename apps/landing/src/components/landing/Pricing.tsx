@@ -7,13 +7,14 @@ import PlanComparison from "@/components/landing/PlanComparison";
 /* ═══════════════════════════════════════
    TYPES & CONFIG
    ═══════════════════════════════════════ */
-type BillingPeriod = "monthly" | "annual";
+type BillingPeriod = "monthly" | "quarterly" | "annual";
 
+// quarterly: 10% de descuento (retirado 2026-09, vuelve 2026-12).
 // annual: 50% de descuento (meses gratis por plan, ver ANNUAL_FREE_MONTHS).
-// Trimestral retirado 2026-09: solo mensual + anual.
 const BILLING_CONFIG: Record<BillingPeriod, { months: number; discount: number }> = {
-  monthly: { months: 1,  discount: 0 },
-  annual:  { months: 12, discount: 0 },
+  monthly:   { months: 1,  discount: 0 },
+  quarterly: { months: 3,  discount: 0.10 },
+  annual:    { months: 12, discount: 0 },
 };
 
 // Switch 2026-10: precios con decimales y el Básico vuelve a ofrecerse.
@@ -29,10 +30,11 @@ const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planI
 
 const CATALOG_ADDON_PRICE = 4.99;
 
-// Solo mensual y anual (el ahorro anual −50% se renderiza como badge flotante).
+// Mensual, trimestral (−10%) y anual (−50%). El ahorro se renderiza como badge flotante.
 const billingOptions: { key: BillingPeriod; label: string; savingsLabel?: string }[] = [
-  { key: "monthly", label: "Mensual" },
-  { key: "annual",  label: "Anual", savingsLabel: "-50%" },
+  { key: "monthly",   label: "Mensual" },
+  { key: "quarterly", label: "Trimestral", savingsLabel: "-10%" },
+  { key: "annual",    label: "Anual", savingsLabel: "-50%" },
 ];
 
 /* ═══════════════════════════════════════
@@ -175,6 +177,7 @@ function formatPrice(value: number): string {
 function getPeriodLabel(period: BillingPeriod, isFree: boolean): string {
   if (isFree) return "por siempre";
   if (period === "monthly") return "/mes";
+  if (period === "quarterly") return "/trimestre";
   return "/año";
 }
 
@@ -357,7 +360,7 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
                       </p>
                       <p className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#16a34a]">
                         <Gift className="h-3.5 w-3.5 shrink-0" />
-                        50% de descuento
+                        {billingPeriod === "quarterly" ? "10% de descuento" : "50% de descuento"}
                       </p>
                     </div>
                   )}
