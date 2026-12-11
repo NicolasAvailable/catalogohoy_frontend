@@ -11,11 +11,12 @@ import { CHANNEL_LABELS, ChatChannel, isMultiAccountBetaSlug } from '../../../do
 import { AccountChipComponent } from '../account-chip/account-chip';
 import { ChannelsCustomizeDrawerComponent } from '../channels-customize-drawer/channels-customize-drawer';
 import { isAgentBetaTenant } from '../../../domain/inbox-agent';
+import { InboxTabsComponent } from '../inbox-tabs/inbox-tabs';
 
 @Component({
   selector: 'lib-chat-list-panel',
   standalone: true,
-  imports: [ToddComponent, IconComponent, InputSearchComponent, RouterLink, TranslocoPipe, PopoverModule, AccountChipComponent, ChannelsCustomizeDrawerComponent],
+  imports: [ToddComponent, IconComponent, InputSearchComponent, RouterLink, TranslocoPipe, PopoverModule, AccountChipComponent, ChannelsCustomizeDrawerComponent, InboxTabsComponent],
   templateUrl: './chat-list-panel.html',
 })
 export class ChatListPanelComponent {

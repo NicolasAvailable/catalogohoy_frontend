@@ -71,6 +71,19 @@ const PrivacyPolicy = () => {
                 conversaciones.
               </li>
               <li>
+                <strong>Cuenta profesional de Instagram:</strong> al conectar tu cuenta con
+                Instagram Login recibimos tu ID y nombre de usuario de Instagram, tu foto de perfil
+                y un token de acceso, y leemos los datos básicos de tus publicaciones (texto, imagen
+                y enlace) para mostrar a qué post corresponde cada comentario.
+              </li>
+              <li>
+                <strong>Mensajes y comentarios de Instagram:</strong> los mensajes directos y los
+                comentarios que tus clientes dejan en tus publicaciones (texto, usuario que comenta
+                y fecha) se almacenan para mostrarlos en tu bandeja y que tú o tu equipo los
+                respondan. Las respuestas a comentarios solo se publican cuando un miembro de tu
+                equipo las escribe y envía.
+              </li>
+              <li>
                 <strong>Datos de pago:</strong> la información de facturación y pago es procesada
                 directamente por Stripe. CatalogoHoy no almacena números de tarjeta de crédito ni
                 datos financieros sensibles.
@@ -167,6 +180,15 @@ const PrivacyPolicy = () => {
                 .
               </li>
               <li>
+                <strong>Meta Platforms, Inc. (Instagram):</strong> utilizamos la Instagram API con
+                Instagram Login (permisos instagram_business_basic,
+                instagram_business_manage_messages e instagram_business_manage_comments) para
+                recibir y responder los mensajes directos y los comentarios de las publicaciones de
+                la cuenta que conectas. No usamos estos datos para publicidad ni los compartimos con
+                otros negocios. Puedes desconectar tu cuenta en cualquier momento desde CatalogoHoy o
+                desde la configuración de Instagram (Apps y sitios web).
+              </li>
+              <li>
                 <strong>Supabase, Inc.:</strong> proveedor de infraestructura (base de datos,
                 autenticación y almacenamiento de archivos). Los datos se almacenan en servidores
                 seguros gestionados por Supabase.
@@ -199,7 +221,8 @@ const PrivacyPolicy = () => {
                 de ser eliminados, para permitir la reactivación.
               </li>
               <li>
-                <strong>Mensajes de WhatsApp:</strong> mientras tu cuenta esté activa. Se eliminan
+                <strong>Mensajes de WhatsApp e Instagram y comentarios de Instagram:</strong>{" "}
+                mientras tu cuenta esté activa. Se eliminan
                 junto con los demás datos de la cuenta tras la cancelación.
               </li>
               <li>
