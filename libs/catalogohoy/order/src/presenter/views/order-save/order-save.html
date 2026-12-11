@@ -403,6 +403,7 @@
                     [options]="selectableProducts()"
                     optionLabel="name"
                     optionValue="id"
+                    optionDisabled="outOfStock"
                     [placeholder]="'Seleccionar producto' | transloco"
                     [ngModel]="product.productId"
                     (ngModelChange)="onProductSelect($index, $event)"
@@ -478,7 +479,7 @@
                           />
                         </div>
                         }
-                        <div class="flex flex-col">
+                        <div class="flex flex-col flex-1 min-w-0">
                           <span class="text-grey-800 font-medium"
                             >{{ item.name }}</span
                           >
@@ -497,6 +498,12 @@
                           >
                           }
                         </div>
+                        @if (item.outOfStock) {
+                        <span
+                          class="ml-auto shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600"
+                          >{{ 'Agotado' | transloco }}</span
+                        >
+                        }
                         }
                       </div>
                     </ng-template>
@@ -514,6 +521,7 @@
                     [options]="getVariants(product.productId)"
                     optionLabel="name"
                     optionValue="id"
+                    optionDisabled="outOfStock"
                     [placeholder]="'Producto original' | transloco"
                     [clearable]="true"
                     [ngModel]="product.variantId"
@@ -559,6 +567,12 @@
                         <span class="text-xs text-grey-400"
                           >{{ cs() }} {{ variant.price.toFixed(2) }}</span
                         >
+                        @if (variant.outOfStock) {
+                        <span
+                          class="ml-auto shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600"
+                          >{{ 'Agotado' | transloco }}</span
+                        >
+                        }
                       </div>
                     </ng-template>
                   </ui-select>
@@ -833,6 +847,14 @@
                       [showButtons]="true"
                       [inputId]="'quantity-' + $index"
                     />
+                    @if (rowStockInfo(product); as stock) {
+                      <span
+                        class="text-xs"
+                        [class.text-red-500]="stock.over"
+                        [class.text-grey-400]="!stock.over"
+                        >{{ 'Disponible' | transloco }}: {{ stock.available }}</span
+                      >
+                    }
                   </div>
                   <div class="flex flex-col gap-1">
                     <span class="text-sm text-grey-400">{{ 'Subtotal' | transloco }}</span>
@@ -1067,6 +1089,33 @@
           </div>
           }
         </div>
+      </div>
+    </ui-card>
+    }
+
+    <!-- Responsable: la persona del equipo que lleva esta orden (Motofox, dic-2026). -->
+    @if (assigneeOptions().length > 0) {
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
+      <div class="flex flex-col gap-3" data-testid="order-assignee">
+        <div class="flex items-center gap-3">
+          <h2 class="text-xl font-bold">{{ 'Responsable' | transloco }}</h2>
+          <span class="text-sm text-grey-400">{{ '(Opcional)' | transloco }}</span>
+        </div>
+        <p class="text-sm text-grey-400 -mt-1">
+          {{ 'Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.' | transloco }}
+        </p>
+        <ui-select
+          [options]="assigneeOptions()"
+          optionLabel="label"
+          optionValue="id"
+          [ngModel]="assignedUserId()"
+          (ngModelChange)="assignedUserId.set($event ?? null)"
+          [ngModelOptions]="{ standalone: true }"
+          [placeholder]="'Sin asignar' | transloco"
+          [clearable]="true"
+          [filter]="assigneeOptions().length > 6"
+          styleClass="w-full sm:max-w-md"
+        />
       </div>
     </ui-card>
     }

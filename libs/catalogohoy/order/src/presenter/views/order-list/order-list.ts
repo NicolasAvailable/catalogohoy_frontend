@@ -85,6 +85,7 @@ import { OrderImportExportHubComponent } from '../order-import-export/order-impo
 import { OrderRealtimeService } from '../../../infrastructure/order-realtime.service';
 import { OrderStore } from '../../../infrastructure/order.store';
 import { OrderSellerNamesService } from '../../../infrastructure/order-seller-names.service';
+import { OrderAssigneesService } from '../../../infrastructure/order-assignees.service';
 
 type FilterTab = {
   label: string;
@@ -147,6 +148,15 @@ export class OrderListComponent implements OnInit, OnDestroy {
   private readonly rateStore = inject(RateStore);
   private readonly orderService = inject(OrderService);
   public readonly sellerNames = inject(OrderSellerNamesService);
+  /** Responsables (equipo) para mostrar "Responsable: Ana" y filtrar. */
+  public readonly assignees = inject(OrderAssigneesService);
+  /** Filtro por responsable: 'all' = todas, 'none' = sin asignar, o users.id. */
+  public readonly assigneeFilter = signal<number | 'none' | 'all'>('all');
+  public readonly assigneeFilterOptions = computed(() => [
+    { value: 'all' as const, label: 'Todos los responsables' },
+    { value: 'none' as const, label: 'Sin asignar' },
+    ...this.assignees.list().map((p) => ({ value: p.id, label: p.name })),
+  ]);
   private readonly planStore = inject(PlanStore);
   private readonly supabase = SupabaseClientProvider.getInstance();
 
@@ -1077,6 +1087,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
       this.restoreProfitSelection(tenantId);
       // Vendedores (CAT-87): para mostrar "Vendedor: Juan" en sus órdenes.
       this.sellerNames.load(tenantId, true);
+      this.assignees.load(tenantId, true);
     }
     // Estados propios de la tienda (Despacho, Revisión...) para filtros y selectores.
     this.stageStore.load();
@@ -1285,14 +1296,26 @@ export class OrderListComponent implements OnInit, OnDestroy {
     this.reloadOrders();
   }
 
+  setAssigneeFilter(value: number | 'none' | 'all' | null) {
+    this.assigneeFilter.set(value ?? 'all');
+    this.pageFirst.set(0);
+    this.reloadOrders();
+  }
+
+  private assigneeQuery(): number | 'none' | undefined {
+    const value = this.assigneeFilter();
+    return value === 'all' ? undefined : value;
+  }
+
   reloadOrders() {
     const date = this.selectedDate() ?? undefined;
     const search = this.searchQuery() || undefined;
     const { status, stageId } = this.filterQuery();
+    const assignee = this.assigneeQuery();
     const orderBy = this.selectedOrder();
     const pageSize = this.pageRows();
     const page = Math.floor(this.pageFirst() / pageSize) + 1;
-    this.orderStore.loadOrders({ date, search, status, stageId, orderBy, page, pageSize });
+    this.orderStore.loadOrders({ date, search, status, stageId, assignee, orderBy, page, pageSize });
     // La barra "por cobrar" del filtro A crédito se refresca junto con la tabla
     // (también cubre los cambios de estado, que terminan llamando acá).
     if (status === 'credit') this.refreshCreditSummary();
@@ -1530,6 +1553,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
         date: this.selectedDate() ?? undefined,
         search: this.searchQuery() || undefined,
         ...this.filterQuery(),
+        assignee: this.assigneeQuery(),
         orderBy: this.selectedOrder(),
       });
       if (orders.length === 0) {

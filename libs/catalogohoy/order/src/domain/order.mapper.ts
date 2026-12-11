@@ -17,6 +17,14 @@ export class OrderMapper {
       products: Array.isArray(e.products)
         ? e.products.map(OrderMapper.toOrderItemDomain)
         : [],
+      stockApplied: Array.isArray(e.stock_applied)
+        ? e.stock_applied.map((l: any) => ({
+            productId: String(l?.productId ?? l?.product_id ?? ''),
+            variantId: l?.variantId ?? l?.variant_id ?? null,
+            size: l?.size || null,
+            quantity: Number(l?.quantity) || 0,
+          }))
+        : null,
       status: e.status as OrderStatus,
       stageId: e.stage_id ?? null,
       tenantId: e.tenant_id,
@@ -37,6 +45,7 @@ export class OrderMapper {
       commission: e.commission != null ? Number(e.commission) : undefined,
       sellerId: e.seller_id ?? null,
       sellerCommissionPct: e.seller_commission_pct != null ? Number(e.seller_commission_pct) : null,
+      assignedUserId: e.assigned_user_id != null ? Number(e.assigned_user_id) : null,
       paymentAdjustment: OrderMapper.toAdjustment(e.payment_adjustment),
       deliveryDate: e.delivery_date,
       creditInstallments: OrderMapper.toInstallments(e.credit_installments),
