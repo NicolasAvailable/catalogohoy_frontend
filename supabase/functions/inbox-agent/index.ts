@@ -30,6 +30,14 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 //       por coma, "*" = todos; default: chats de prueba de Nicolas) limita a
 //       qué chats responde mientras se prueba.
 //       WhatsApp del soporte NO pasa por acá: lo enruta wa-webhook directo a Otto.
+//   · Trigger de BD `cs_wa_inbound_agent` (x-webhook-secret = Vault
+//       `customer_success_webhook_secret`): { action: "inbound", chatId } por cada
+//       mensaje de un cliente al WhatsApp de Customer Success (Nicolás Soto,
+//       CS_WA_PNID, tenant 6). Mismo flujo con Otto y se responde por ese número
+//       (pedido de Nicolas 2026-12-11). No responde si una persona ya escribió en
+//       el chat en las últimas 24 h (aparte de las plantillas automáticas de
+//       cs-followups). Marca el mensaje como leído y muestra "escribiendo…" antes
+//       de cada burbuja. Apagar: secret INBOX_AGENT_CS_WA=off.
 //
 // Deploy con verify_jwt=false (auth propia).
 // =============================================================================
@@ -414,9 +422,15 @@ async function simulateSupport(tenantId: number, body: any) {
 
 // ── Entrada real (DMs de Instagram / TikTok) ─────────────────────────────────
 const INBOUND_CHANNELS = ["instagram", "tiktok"];
+// WhatsApp de Customer Success (Nicolás Soto, +58 414-4893123, tenant 6).
+const CS_WA_PNID = Deno.env.get("CS_WA_PNID") ?? "1543800455484147";
+const CS_WA_ON = (Deno.env.get("INBOX_AGENT_CS_WA") ?? "on") !== "off";
+const WA_GRAPH = `https://graph.facebook.com/${Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0"}`;
+// Plantillas automáticas de cs-followups: no cuentan como "una persona escribió".
+const CS_TEMPLATE_RE = /^Hola, [^\n]{0,60}! (Soy|Por aquí) Nicolás de CatalogoHoy/;
 const DEBOUNCE_MS = Number(Deno.env.get("INBOX_AGENT_DEBOUNCE_MS") ?? 7000);
 const HOLD_MAX_WAIT_MS = 90_000;
-const MAX_LEN: Record<string, number> = { instagram: 1000, tiktok: 1000 };
+const MAX_LEN: Record<string, number> = { instagram: 1000, tiktok: 1000, whatsapp: 1500 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // Fase de prueba: solo los chats de Nicolas en el soporte (IG nicolas.soto___,
 // TikTok sotic0). Para abrirlo a todos: secret INBOX_AGENT_CHAT_ALLOWLIST="*"
@@ -437,7 +451,7 @@ async function lastCustomerMessageId(chatId: number): Promise<number | null> {
 
 async function chatState(chatId: number) {
   const { data } = await admin.from("chats")
-    .select("id, tenant_id, channel, agent_enabled, agent_hold_until, last_message_is_mine")
+    .select("id, tenant_id, channel, channel_account_id, agent_enabled, agent_hold_until, last_message_is_mine")
     .eq("id", chatId).maybeSingle();
   return data;
 }
@@ -464,6 +478,7 @@ const TT_API = "https://business-api.tiktok.com/open_api/v1.3";
  *  Directo (no vía ig-send/tiktok-send): esas funciones autorizan con el JWT de
  *  un miembro del equipo (RLS) y rechazan la llamada del servidor. */
 async function sendOnChannel(channel: string, chatId: number, text: string): Promise<{ ok: boolean; messageId: string | null; error?: string }> {
+  if (channel === "whatsapp") return await sendCsWhatsApp(chatId, text);
   const { data: chat } = await admin.from("chats").select("tenant_id, channel, external_user_id").eq("id", chatId).maybeSingle();
   if (!chat?.external_user_id || chat.channel !== channel) return { ok: false, messageId: null, error: "chat sin destinatario" };
   const { data: account } = await admin.from("social_accounts").select("access_token, external_account_id")
@@ -499,6 +514,69 @@ async function sendOnChannel(channel: string, chatId: number, text: string): Pro
     return { ok: false, messageId: null, error: String(e) };
   }
 
+  return await persistSent(chatId, text, messageId);
+}
+
+/** WhatsApp de Customer Success: envía por la Cloud API con el token de esa cuenta. */
+async function sendCsWhatsApp(chatId: number, text: string): Promise<{ ok: boolean; messageId: string | null; error?: string }> {
+  const { data: chat } = await admin.from("chats").select("customer_phone, channel_account_id").eq("id", chatId).maybeSingle();
+  const to = String(chat?.customer_phone ?? "").replace(/\D/g, "");
+  if (!to || chat?.channel_account_id !== CS_WA_PNID) return { ok: false, messageId: null, error: "chat sin destinatario" };
+  const { data: acct } = await admin.from("whatsapp_accounts").select("access_token").eq("phone_number_id", CS_WA_PNID).maybeSingle();
+  if (!acct?.access_token) return { ok: false, messageId: null, error: "WhatsApp de Customer Success no conectado" };
+  let messageId: string | null = null;
+  try {
+    const res = await fetch(`${WA_GRAPH}/${CS_WA_PNID}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${acct.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: text, preview_url: true } }),
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, messageId: null, error: `WhatsApp: ${out?.error?.message ?? res.status}` };
+    messageId = out?.messages?.[0]?.id ?? null;
+  } catch (e) {
+    return { ok: false, messageId: null, error: String(e) };
+  }
+  return await persistSent(chatId, text, messageId);
+}
+
+/** WhatsApp de Customer Success: marca el mensaje del cliente como leído (✓✓
+ *  azul) y muestra "escribiendo…" (dura hasta 25 s o hasta que llega la respuesta). */
+async function csReadTyping(chatId: number, msgId: number | null) {
+  try {
+    if (!msgId) return;
+    const { data: m } = await admin.from("chat_messages").select("wa_message_id").eq("id", msgId).eq("chat_id", chatId).maybeSingle();
+    if (!m?.wa_message_id || String(m.wa_message_id).startsWith("wamid.") === false) return;
+    const { data: acct } = await admin.from("whatsapp_accounts").select("access_token").eq("phone_number_id", CS_WA_PNID).maybeSingle();
+    if (!acct?.access_token) return;
+    await fetch(`${WA_GRAPH}/${CS_WA_PNID}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${acct.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: m.wa_message_id, typing_indicator: { type: "text" } }),
+    });
+  } catch { /* no bloquea la respuesta */ }
+}
+
+/** ¿Una persona del equipo escribió en este chat en las últimas 24 h? (no Otto
+ *  ni las plantillas automáticas). Entonces el chat es suyo y el agente calla. */
+async function humanActive(chatId: number): Promise<boolean> {
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { data: mine } = await admin.from("chat_messages").select("content, wa_message_id")
+    .eq("chat_id", chatId).eq("is_mine", true).not("is_internal", "is", true).gte("created_at", since)
+    .order("created_at", { ascending: false }).limit(30);
+  const rows = (mine ?? []).filter((m) => !CS_TEMPLATE_RE.test(String(m.content ?? "")));
+  if (!rows.length) return false;
+  const ids = rows.map((m) => m.wa_message_id).filter(Boolean) as string[];
+  if (ids.length < rows.length) return true; // sin wamid: lo escribió alguien desde la bandeja
+  const [{ data: a }, { data: b }] = await Promise.all([
+    admin.from("inbox_agent_log").select("wa_message_id").in("wa_message_id", ids),
+    admin.from("wa_support_ai_log").select("wa_message_id").in("wa_message_id", ids),
+  ]);
+  const ai = new Set([...(a ?? []), ...(b ?? [])].map((x) => x.wa_message_id));
+  return ids.some((id) => !ai.has(id));
+}
+
+async function persistSent(chatId: number, text: string, messageId: string | null): Promise<{ ok: boolean; messageId: string | null }> {
   // Persistir (si el eco del webhook ya guardó el mensaje, no duplicar).
   const now = new Date().toISOString();
   const echoed = messageId
@@ -546,11 +624,14 @@ async function readyToReply(chatId: number, triggerMsgId: number | null): Promis
 
 async function handleInbound(chatId: number) {
   const chat = await chatState(chatId);
-  if (!chat || !INBOUND_CHANNELS.includes(chat.channel)) return { skipped: "canal no soportado" };
+  const csWa = chat?.channel === "whatsapp" && chat?.channel_account_id === CS_WA_PNID;
+  if (!chat || !(INBOUND_CHANNELS.includes(chat.channel) || csWa)) return { skipped: "canal no soportado" };
   if (chat.tenant_id !== SUPPORT_TENANT_ID) return { skipped: "tienda sin agente en canales" };
-  const allow = allowlist();
+  if (csWa && !CS_WA_ON) return { skipped: "agente apagado en el WhatsApp de Customer Success" };
+  const allow = csWa ? null : allowlist();
   if (allow && !allow.includes(chatId)) return { skipped: "chat fuera de la lista de prueba" };
   if (chat.agent_enabled === false) return { skipped: "agente apagado en el chat" };
+  if (csWa && await humanActive(chatId)) return { skipped: "una persona del equipo está atendiendo este chat" };
 
   // Debounce: si el cliente manda varios mensajes seguidos, responde solo al último.
   const trigger = await lastCustomerMessageId(chatId);
@@ -558,6 +639,7 @@ async function handleInbound(chatId: number) {
   const ready = await readyToReply(chatId, trigger);
   if (!ready.ok) return { skipped: ready.reason };
   if (!(await claimTrigger(chatId, trigger))) return { skipped: "otra invocación ya tomó este mensaje" };
+  if (csWa) await csReadTyping(chatId, trigger);
 
   const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
     method: "POST",
@@ -587,6 +669,11 @@ async function handleInbound(chatId: number) {
 
   const sentIds: string[] = [];
   for (const [i, text] of bubbles.entries()) {
+    if (csWa) {
+      // "escribiendo…" un momento antes de cada burbuja, como una persona.
+      await csReadTyping(chatId, trigger);
+      await sleep(Math.min(1500 + text.length * 25, 6000));
+    }
     const r = await sendOnChannel(chat.channel, chatId, text);
     if (!r.ok) {
       console.error("[inbox-agent] envío falló", chatId, r.error);
@@ -607,13 +694,22 @@ async function handleInbound(chatId: number) {
   return { ok: true, sent: sentIds.length, handoff: out.handoff?.reason ?? null };
 }
 
+/** Secreto del trigger de BD (Vault `customer_success_webhook_secret`). */
+async function validCsSecret(secret: string | null): Promise<boolean> {
+  if (!secret || secret.length < 16) return false;
+  const { data } = await admin.rpc("internal_get_secret", { p_name: "customer_success_webhook_secret" });
+  return !!data && data === secret;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method Not Allowed" }, 405);
   const body = await req.json().catch(() => ({}));
   try {
     if (body?.action === "inbound") {
-      if (req.headers.get("x-internal-secret") !== SERVICE_ROLE_KEY) return json({ error: "Forbidden" }, 403);
+      if (req.headers.get("x-internal-secret") !== SERVICE_ROLE_KEY && !(await validCsSecret(req.headers.get("x-webhook-secret")))) {
+        return json({ error: "Forbidden" }, 403);
+      }
       const chatId = Number(body.chatId);
       if (!chatId) return json({ error: "Falta chatId" }, 400);
       // 202 inmediato: el webhook no espera el debounce ni a Otto.
