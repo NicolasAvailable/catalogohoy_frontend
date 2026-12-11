@@ -38,6 +38,13 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 //       el chat en las últimas 24 h (aparte de las plantillas automáticas de
 //       cs-followups). Marca el mensaje como leído y muestra "escribiendo…" antes
 //       de cada burbuja. Apagar: secret INBOX_AGENT_CS_WA=off.
+//       Lo escrito antes de volver a prender el agente no cuenta (human_seen_at).
+//   · Trigger de BD `chats_agent_resume_reply` (mismo secreto): { action:
+//       "resume", chatId } cuando el equipo vuelve a prender el agente en un
+//       chat de WhatsApp del tenant 6 (botón "Reanudar" o el interruptor). Si el
+//       cliente quedó esperando (último mensaje suyo, < 24 h), el agente lee la
+//       conversación y responde: CS por este mismo flujo, soporte reenviando a
+//       wa-support-agent como si fuera el mensaje entrante.
 //
 // Deploy con verify_jwt=false (auth propia).
 // =============================================================================
@@ -424,6 +431,7 @@ async function simulateSupport(tenantId: number, body: any) {
 const INBOUND_CHANNELS = ["instagram", "tiktok"];
 // WhatsApp de Customer Success (Nicolás Soto, +58 414-4893123, tenant 6).
 const CS_WA_PNID = Deno.env.get("CS_WA_PNID") ?? "1543800455484147";
+const SUPPORT_WA_PNID = Deno.env.get("SUPPORT_WA_PNID") ?? "1011157635415699";
 const CS_WA_ON = (Deno.env.get("INBOX_AGENT_CS_WA") ?? "on") !== "off";
 const WA_GRAPH = `https://graph.facebook.com/${Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0"}`;
 // Plantillas automáticas de cs-followups: no cuentan como "una persona escribió".
@@ -560,7 +568,12 @@ async function csReadTyping(chatId: number, msgId: number | null) {
 /** ¿Una persona del equipo escribió en este chat en las últimas 24 h? (no Otto
  *  ni las plantillas automáticas). Entonces el chat es suyo y el agente calla. */
 async function humanActive(chatId: number): Promise<boolean> {
-  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  // Lo escrito antes de prender (o reanudar) el agente ya no cuenta: el trigger
+  // chats_agent_reenabled_ack_human deja la hora en wa_support_ai_chats.human_seen_at.
+  const { data: st } = await admin.from("wa_support_ai_chats").select("human_seen_at").eq("chat_id", chatId).maybeSingle();
+  const dayAgo = Date.now() - 24 * 3600_000;
+  const seen = st?.human_seen_at ? Date.parse(st.human_seen_at) : 0;
+  const since = new Date(Math.max(dayAgo, seen)).toISOString();
   const { data: mine } = await admin.from("chat_messages").select("content, wa_message_id")
     .eq("chat_id", chatId).eq("is_mine", true).not("is_internal", "is", true).gte("created_at", since)
     .order("created_at", { ascending: false }).limit(30);
@@ -631,7 +644,17 @@ async function handleInbound(chatId: number) {
   const allow = csWa ? null : allowlist();
   if (allow && !allow.includes(chatId)) return { skipped: "chat fuera de la lista de prueba" };
   if (chat.agent_enabled === false) return { skipped: "agente apagado en el chat" };
-  if (csWa && await humanActive(chatId)) return { skipped: "una persona del equipo está atendiendo este chat" };
+  if (csWa && await humanActive(chatId)) {
+    // Antes Otto callaba con el interruptor visible en "encendido" y el cliente
+    // quedaba sin respuesta sin que nadie lo notara. Ahora lo apagamos de verdad:
+    // la bandeja muestra "El agente IA está en pausa" + Reanudar IA.
+    await admin.from("wa_support_ai_chats").upsert(
+      { chat_id: chatId, pause_reason: "humano", updated_at: new Date().toISOString() },
+      { onConflict: "chat_id" },
+    );
+    await admin.from("chats").update({ agent_enabled: false }).eq("id", chatId);
+    return { skipped: "una persona del equipo está atendiendo este chat: interruptor apagado" };
+  }
 
   // Debounce: si el cliente manda varios mensajes seguidos, responde solo al último.
   const trigger = await lastCustomerMessageId(chatId);
@@ -694,6 +717,38 @@ async function handleInbound(chatId: number) {
   return { ok: true, sent: sentIds.length, handoff: out.handoff?.reason ?? null };
 }
 
+/** Reanudar: el equipo volvió a prender el agente en un chat de WhatsApp del
+ *  tenant de soporte (trigger chats_agent_resume_reply). Si el cliente quedó
+ *  esperando respuesta (su mensaje es el último y está dentro de las 24 h de
+ *  WhatsApp), el agente lee la conversación y contesta. Si el último mensaje
+ *  es nuestro, no dice nada: solo queda atento al próximo mensaje. */
+async function resumeChat(chatId: number) {
+  const chat = await chatState(chatId);
+  if (!chat || chat.tenant_id !== SUPPORT_TENANT_ID || chat.channel !== "whatsapp") return { skipped: "no es un chat de WhatsApp de soporte" };
+  if (chat.agent_enabled === false) return { skipped: "agente apagado en el chat" };
+  const { data: last } = await admin.from("chat_messages").select("id, is_mine, content, wa_message_id, created_at")
+    .eq("chat_id", chatId).not("is_internal", "is", true)
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1);
+  const m = last?.[0];
+  if (!m || m.is_mine) return { skipped: "el cliente no está esperando respuesta" };
+  if (Date.parse(m.created_at) < Date.now() - 23.5 * 3600_000) return { skipped: "pasaron más de 24 h (WhatsApp no deja escribir sin plantilla)" };
+  const { data: auto } = await admin.rpc("cs_wa_looks_auto_reply", { p: String(m.content ?? "") });
+  if (auto === true) return { skipped: "el último mensaje parece una respuesta automática" };
+
+  if (chat.channel_account_id === CS_WA_PNID) return handleInbound(chatId);
+  if (chat.channel_account_id === SUPPORT_WA_PNID) {
+    const { data: c } = await admin.from("chats").select("customer_phone, customer_name").eq("id", chatId).maybeSingle();
+    if (!c?.customer_phone) return { skipped: "chat sin teléfono" };
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
+      body: JSON.stringify({ chatId, from: c.customer_phone, wamid: m.wa_message_id, profileName: c.customer_name ?? undefined }),
+    });
+    return { forwarded: "wa-support-agent", status: res.status };
+  }
+  return { skipped: "número sin agente" };
+}
+
 /** Secreto del trigger de BD (Vault `customer_success_webhook_secret`). */
 async function validCsSecret(secret: string | null): Promise<boolean> {
   if (!secret || secret.length < 16) return false;
@@ -717,6 +772,19 @@ Deno.serve(async (req) => {
         handleInbound(chatId)
           .then((r) => console.log("[inbox-agent] inbound", chatId, JSON.stringify(r)))
           .catch((e) => console.error("[inbox-agent] inbound error", chatId, e instanceof Error ? e.message : String(e))),
+      );
+      return json({ accepted: true }, 202);
+    }
+    if (body?.action === "resume") {
+      if (req.headers.get("x-internal-secret") !== SERVICE_ROLE_KEY && !(await validCsSecret(req.headers.get("x-webhook-secret")))) {
+        return json({ error: "Forbidden" }, 403);
+      }
+      const chatId = Number(body.chatId);
+      if (!chatId) return json({ error: "Falta chatId" }, 400);
+      EdgeRuntime.waitUntil(
+        resumeChat(chatId)
+          .then((r) => console.log("[inbox-agent] resume", chatId, JSON.stringify(r)))
+          .catch((e) => console.error("[inbox-agent] resume error", chatId, e instanceof Error ? e.message : String(e))),
       );
       return json({ accepted: true }, 202);
     }

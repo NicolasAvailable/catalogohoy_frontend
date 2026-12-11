@@ -3555,5 +3555,7 @@
   "Responsable": "Responsável",
   "Responsable:": "Responsável:",
   "Todos los responsables": "Todos os responsáveis",
-  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Escolha quem da equipe cuida deste pedido. Depois você pode filtrar os pedidos por responsável."
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Escolha quem da equipe cuida deste pedido. Depois você pode filtrar os pedidos por responsável.",
+  "El agente IA está en pausa: respondes tú en este chat.": "O agente de IA está pausado: você responde neste chat.",
+  "Reanudar IA": "Retomar IA"
 }

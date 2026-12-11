@@ -3555,5 +3555,7 @@
   "Responsable": "Assignee",
   "Responsable:": "Assignee:",
   "Todos los responsables": "All assignees",
-  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choose who on your team handles this order. You can then filter orders by assignee."
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choose who on your team handles this order. You can then filter orders by assignee.",
+  "El agente IA está en pausa: respondes tú en este chat.": "The AI agent is paused: you're replying in this chat.",
+  "Reanudar IA": "Resume AI"
 }

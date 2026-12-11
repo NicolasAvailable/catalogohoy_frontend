@@ -329,7 +329,8 @@ export const ChatStore = signalStore(
               .messages()
               .filter((m) => m.id !== tempId && m.id !== msg.id);
             patchState(store, {
-              messages: [...cleaned, { ...msg, clientKey }],
+              // Si ya cambió de chat, la respuesta no se pinta en el abierto.
+              messages: store.selectedChatId() === chatId ? [...cleaned, { ...msg, clientKey }] : cleaned,
               isSendingMessage: false,
               chats: store.chats().map((c) =>
                 c.id === chatId
@@ -386,7 +387,8 @@ export const ChatStore = signalStore(
               .messages()
               .filter((m) => m.id !== tempId && m.id !== msg.id);
             patchState(store, {
-              messages: [...cleaned, { ...msg, clientKey }],
+              // Si ya cambió de chat, la respuesta no se pinta en el abierto.
+              messages: store.selectedChatId() === chatId ? [...cleaned, { ...msg, clientKey }] : cleaned,
               isSendingMessage: false,
             });
           }
@@ -452,6 +454,8 @@ export const ChatStore = signalStore(
             ),
           });
 
+        // Canal del chat donde se envió (tras el upload el usuario pudo cambiar de chat).
+        const channel = chat.channel ?? 'whatsapp';
         const up = await chatService.uploadMedia(file, chat.tenantId);
         if (up.isLeft()) {
           markFailed('No se pudo subir el archivo al servidor.');
@@ -464,7 +468,7 @@ export const ChatStore = signalStore(
           mediaType,
           cap,
           replyToId,
-          store.selectedChat()?.channel ?? 'whatsapp'
+          channel
         );
         result.fold(
           (err) => markFailed(err.message),
@@ -473,7 +477,8 @@ export const ChatStore = signalStore(
               .messages()
               .filter((m) => m.id !== tempId && m.id !== msg.id);
             patchState(store, {
-              messages: [...cleaned, { ...msg, clientKey }],
+              // Si ya cambió de chat, la respuesta no se pinta en el abierto.
+              messages: store.selectedChatId() === chatId ? [...cleaned, { ...msg, clientKey }] : cleaned,
               isSendingMessage: false,
               chats: store.chats().map((c) =>
                 c.id === chatId
@@ -551,7 +556,8 @@ export const ChatStore = signalStore(
               .messages()
               .filter((m) => m.id !== tempId && m.id !== msg.id);
             patchState(store, {
-              messages: [...cleaned, { ...msg, clientKey }],
+              // Si ya cambió de chat, la respuesta no se pinta en el abierto.
+              messages: store.selectedChatId() === chatId ? [...cleaned, { ...msg, clientKey }] : cleaned,
               isSendingMessage: false,
               chats: store.chats().map((c) =>
                 c.id === chatId
