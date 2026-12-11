@@ -28,6 +28,10 @@ const PLAN_BASE_PRICES: Record<string, number> = {
 const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 6, pro: 6, avanzado: 6 };
 const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 6;
 
+// Trimestral con precio propio en Stripe: Avanzado quedó en $80.97 (creado cuando
+// costaba $29.99, se mantiene desde 2026-12-11). Igual al PRICE_MAP del checkout.
+const QUARTERLY_PRICE_USD: Record<string, number> = { avanzado: 80.97 };
+
 const CATALOG_ADDON_PRICE = 4.99;
 
 // Mensual, trimestral (−10%) y anual (−50%). El ahorro se renderiza como badge flotante.
@@ -153,6 +157,8 @@ function getBasePrice(plan: PlanData): number {
  *  plan (2 meses gratis en todos los planes). */
 function paidMonthsFor(planId: string, period: BillingPeriod): number {
   if (period === "annual") return 12 - annualFreeMonthsFor(planId);
+  const fixed = period === "quarterly" ? QUARTERLY_PRICE_USD[planId] : undefined;
+  if (fixed && PLAN_BASE_PRICES[planId]) return fixed / PLAN_BASE_PRICES[planId];
   const { months, discount } = BILLING_CONFIG[period];
   return months * (1 - discount);
 }
@@ -360,7 +366,9 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
                       </p>
                       <p className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#16a34a]">
                         <Gift className="h-3.5 w-3.5 shrink-0" />
-                        {billingPeriod === "quarterly" ? "10% de descuento" : "50% de descuento"}
+                        {billingPeriod === "quarterly"
+                          ? `${Math.round((1 - paidMonthsFor(plan.id, "quarterly") / 3) * 100)}% de descuento`
+                          : "50% de descuento"}
                       </p>
                     </div>
                   )}

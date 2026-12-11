@@ -77,7 +77,7 @@ const Precios = () => {
               <p className="mt-4 text-lg text-muted-foreground">
                 Empieza gratis y sube de plan cuando tu negocio lo necesite. Sin
                 contratos, sin permanencia mínima y con la opción de pagar
-                mensual, trimestral (10% de descuento) o anual (50% de descuento).
+                mensual, trimestral o anual con hasta 50% de descuento.
               </p>
             </div>
           </section>
