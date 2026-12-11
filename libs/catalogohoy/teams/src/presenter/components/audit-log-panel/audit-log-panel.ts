@@ -66,7 +66,7 @@ const HIDDEN_FIELDS = new Set([
   'payment_intent_id',
 ]);
 
-/** Bitácora del catálogo con buscador y filtros (Equipo → Bitácora).
+/** Bitácora del catálogo con buscador y filtros (Equipo → Historial).
  *  Responde "¿qué pasó con este producto / esta orden?": quién lo cambió,
  *  cuándo, desde dónde y, si fue el stock, qué orden lo movió. */
 @Component({
@@ -107,6 +107,8 @@ export class AuditLogPanelComponent implements OnInit {
   protected readonly page = signal(1);
   protected readonly pageSize = signal(20);
   protected readonly loading = signal(true);
+  /** users.id → nombre, para el cambio de responsable de una orden. */
+  private readonly peopleNames = signal<Record<string, string>>({});
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<AuditView[]>([]);
   protected readonly totalCount = signal(0);
@@ -178,6 +180,7 @@ export class AuditLogPanelComponent implements OnInit {
       (await this.service.getActors(tenantId)).mapRight((emails) =>
         this.actorEmails.set(emails)
       );
+      this.peopleNames.set(await this.service.getPeopleNames(tenantId));
     }
     await this.load();
   }
@@ -422,6 +425,9 @@ export class AuditLogPanelComponent implements OnInit {
   private formatValue(field: string, value: unknown): string {
     if (value === null || value === undefined || value === '') return '—';
     if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+    if (field === 'assigned_user_id') {
+      return this.peopleNames()[String(value)] ?? 'Persona que ya no está en el equipo';
+    }
     if ((field === 'status' || field === 'base_status') && typeof value === 'string') {
       return ORDER_STATUS_LABELS[value] ?? value;
     }
