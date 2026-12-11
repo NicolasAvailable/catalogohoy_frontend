@@ -120,6 +120,14 @@
   los dice), el adicional conserva su foto, la talla su SKU. Respeta `maxVariants`/`maxAddons`
   del plan (la fila falla con mensaje). La plantilla trae ejemplos + hoja "Como llenar".
   E2E: `scripts/e2e-import-variants.mjs` (Supabase simulado, valida lo escrito).
+- **Imágenes por Excel** (2026-12-11): el import lee la columna `imagenes` (sinónimos
+  `imagen`/`fotos`/`foto`/`images`…; URLs separadas por `|`, `parseExcelImageUrls`). Al CREAR el
+  producto nace con esas fotos (cap `maxPhotos` del plan); al ACTUALIZAR solo se usan si el
+  producto no tiene fotos. El import toma la primera hoja que tenga `nombre`+`precio` (no
+  siempre la primera: el Excel de órdenes trae "Órdenes" antes que "Productos").
+  `normalizeImportedRow` (en `enterPreview`, aplica a Excel/IA/PDF) limpia filas de un PDF de
+  orden convertido a Excel: "NOMBRE\nSKU: X" → nombre + sku en su columna, y descarta filas
+  sueltas "SKU: …"/"Talla …" (caso Motofox, orden #929, creó productos basura).
 - **Componente exportado**: `CreditsWidgetComponent` (chip de créditos del navbar) se importa
   desde el navbar de la app catalogohoy.
 
@@ -211,6 +219,14 @@
   `order_metrics_by_day_status` (invoker) con los mismos cortes de día que `order_metrics.byDay`;
   el front mapea `status + stageId` con `statusKeyOf`. Si la RPC no existe o falla, la gráfica
   no se muestra. Migración: `20261102_order_metrics_by_day_status.sql`.
+
+- **Excel de órdenes** (`OrderExcelService.exportOrders`, async, 2026-12-11): 3 hojas —
+  "Órdenes" (una fila por orden), "Detalle" (una fila por producto de cada orden, con `Imagen`
+  como link clickeable) y "Productos" (un producto único por fila con las columnas del import de
+  productos: `nombre`, `precio`, `sku`, `imagenes` → se sube tal cual en otro catálogo y los
+  productos se crean con su foto). Imagen = `products[].photo` del snapshot; si falta, la 1ª foto
+  actual del producto (`OrderService.getProductPhotos`). Pedido de Motofox (pasar órdenes a
+  "Moto Fox Previa"). E2E: project-files `ordenes-excel-imagenes/`.
 
 ## category (`@catalogohoy/category`)
 

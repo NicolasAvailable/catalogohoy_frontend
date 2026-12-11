@@ -789,6 +789,28 @@ export class OrderService {
     return E.right(OrderMapper.toDomain(data));
   }
 
+  /** Primera foto ACTUAL de cada producto (id → URL). Para el Excel de
+   *  órdenes: las líneas viejas sin foto en el snapshot toman la del catálogo.
+   *  En lotes para no pasar el largo máximo de la URL de PostgREST. */
+  async getProductPhotos(
+    productIds: string[]
+  ): Promise<E.Either<Error, Map<string, string>>> {
+    const ids = [...new Set(productIds.filter((id) => /^\d+$/.test(id)))];
+    const photos = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await this.client
+        .from('products')
+        .select('id, photos')
+        .in('id', ids.slice(i, i + 200));
+      if (error) return E.left(new Error(error.message));
+      for (const row of (data ?? []) as { id: number; photos: string[] | null }[]) {
+        const first = row.photos?.find((u) => !!u);
+        if (first) photos.set(String(row.id), first);
+      }
+    }
+    return E.right(photos);
+  }
+
   async getHomeStats(tenantId: number): Promise<E.Either<Error, HomeStats>> {
     const now = new Date();
 

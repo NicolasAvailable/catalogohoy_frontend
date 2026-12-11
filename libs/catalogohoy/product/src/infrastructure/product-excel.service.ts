@@ -11,6 +11,7 @@ import {
   mergeExcelSizes,
   mergeExcelVariants,
   parseExcelAddons,
+  parseExcelImageUrls,
   parseExcelSizes,
   parseExcelVariants,
   parseExcelWholesale,
@@ -25,7 +26,13 @@ import { ProductService } from './product.service';
 export interface ImportPlanLimits {
   maxVariants: number;
   maxAddons: number;
+  /** Fotos por producto (0 = ilimitado). Las URLs de más se descartan. */
+  maxPhotos?: number;
 }
+
+/** Encabezados que se aceptan para la columna de imágenes (el export escribe
+ *  `imagenes`; el resto son sinónimos que la gente escribe a mano). */
+const IMAGE_COLUMNS = ['imagenes', 'imágenes', 'imagen', 'fotos', 'foto', 'images', 'image', 'photos', 'photo'];
 
 @Injectable({ providedIn: 'root' })
 export class ProductExcelService {
@@ -51,6 +58,9 @@ export class ProductExcelService {
       mayoreo: p.isWholesale ? formatExcelWholesale(p.wholesaleTiers) : '',
       variantes: p.isVariant ? formatExcelVariants(p.variants) : '',
       adicionales: formatExcelAddons(p.addons ?? []),
+      // URLs de las fotos: el import las usa para crear el producto con sus
+      // imágenes (ej. pasar productos de un catálogo a otro).
+      imagenes: (p.photos ?? []).join(' | '),
     }));
   }
 
@@ -231,9 +241,17 @@ export class ProductExcelService {
               ? { type: 'array', raw: true, cellFormula: false }
               : { type: 'array' }
           );
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          // La hoja con las columnas del import puede no ser la primera (el
+          // Excel de órdenes trae "Órdenes" primero y "Productos" después).
+          const sheetRows = workbook.SheetNames.map((name) =>
+            XLSX.utils.sheet_to_json<Record<string, unknown>>(
+              workbook.Sheets[name]
+            )
+          );
           const jsonRows =
-            XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
+            sheetRows.find(
+              (r) => r.length > 0 && 'nombre' in r[0] && 'precio' in r[0]
+            ) ?? sheetRows[0];
 
           if (jsonRows.length === 0) {
             resolve(E.left(new Error('El archivo no contiene datos')));
@@ -382,6 +400,9 @@ export class ProductExcelService {
     if (limitError) return E.left(limitError);
 
     const categoryIds = this.resolveCategoryIds(row.categories);
+    const maxPhotos = limits?.maxPhotos ?? 0;
+    const photos =
+      maxPhotos > 0 ? (row.photos ?? []).slice(0, maxPhotos) : row.photos ?? [];
 
     const existingId = await this.productService.findProductIdForImport(
       row.sku,
@@ -404,6 +425,7 @@ export class ProductExcelService {
         variants: row.variants,
         addons: row.addons,
         wholesaleTiers: row.wholesaleTiers,
+        photos,
       });
       return result.mapRight(() => 'updated' as const);
     }
@@ -423,7 +445,7 @@ export class ProductExcelService {
       price: String(row.price),
       pricePromotional:
         row.pricePromotional != null ? String(row.pricePromotional) : '',
-      photos: [],
+      photos,
       // Con tallas el stock vive en cada talla (el editor deja el del
       // producto en "sin límite").
       stock: hasSizes ? null : row.stock,
@@ -501,7 +523,7 @@ export class ProductExcelService {
    *  export y algunos sinónimos que la gente escribe a mano. */
   private parseRichColumns(row: Record<string, unknown>): Pick<
     ProductExcelRow,
-    'sizes' | 'variants' | 'addons' | 'wholesaleTiers'
+    'sizes' | 'variants' | 'addons' | 'wholesaleTiers' | 'photos'
   > {
     const cell = (...keys: string[]) => {
       for (const k of keys) {
@@ -513,7 +535,9 @@ export class ProductExcelService {
     const variants = parseExcelVariants(cell('variantes', 'variante'));
     const addons = parseExcelAddons(cell('adicionales', 'adicional', 'extras'));
     const wholesaleTiers = parseExcelWholesale(cell('mayoreo', 'precios_mayoreo'));
+    const photos = parseExcelImageUrls(cell(...IMAGE_COLUMNS));
     return {
+      ...(photos.length ? { photos } : {}),
       ...(sizes.length ? { sizes } : {}),
       ...(variants.length ? { variants } : {}),
       ...(addons.length ? { addons } : {}),
@@ -603,6 +627,11 @@ export class ProductExcelService {
         'Envoltorio: 2 | Tarjeta: 0 (por defecto)',
       ],
       ['mayoreo', 'Nombre: precio, separados por |. No se combina con tallas ni variantes.', 'Docena: 8 | Caja: 6'],
+      [
+        'imagenes',
+        'Links (URL) de las fotos, separados por |. Al crear el producto se cargan; si el producto ya existe, solo se agregan cuando no tiene fotos.',
+        'https://cdn.catalogohoy.com/multimedia/foto1.webp | https://…/foto2.webp',
+      ],
       [
         'Importante',
         'Si una columna va vacía, no se cambia lo que ya tiene el producto. Si trae algo, reemplaza la lista completa (las fotos de las variantes que ya existían se conservan).',
