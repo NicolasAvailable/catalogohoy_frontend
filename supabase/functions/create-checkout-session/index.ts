@@ -61,7 +61,7 @@ const PRICE_MAP: Record<string, Record<string, string>> = {
   },
   avanzado: {
     monthly:   "price_1UOJFK85rys2QLXdN1DNC5Uh", // $34.99
-    quarterly: "price_1TyBl785rys2QLXdp7nbigVf",
+    quarterly: "price_1TyBl785rys2QLXdp7nbigVf", // $80.97 (de cuando costaba 29.99; se mantiene, 2026-12-11)
     annual:    "price_1UOJFV85rys2QLXdkcOdcw0T", // $209.94 (-50% anual)
   },
 };
