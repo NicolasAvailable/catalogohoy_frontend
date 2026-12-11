@@ -47,6 +47,7 @@ export class OrderMapper {
       commission: e.commission != null ? Number(e.commission) : undefined,
       sellerId: e.seller_id ?? null,
       sellerCommissionPct: e.seller_commission_pct != null ? Number(e.seller_commission_pct) : null,
+      assignedUserId: e.assigned_user_id != null ? Number(e.assigned_user_id) : null,
       paymentAdjustment: OrderMapper.toAdjustment(e.payment_adjustment),
       deliveryDate: e.delivery_date,
       creditInstallments: OrderMapper.toInstallments(e.credit_installments),

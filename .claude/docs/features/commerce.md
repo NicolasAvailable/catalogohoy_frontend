@@ -274,6 +274,22 @@
   `get_seller_commissions`; "Marcar pagada": RPC `set_seller_commissions_paid` (por vendedor y mes).
 - En la orden manual se puede elegir el vendedor (`order-save`, card "Vendedor").
 - Permiso de equipo: módulo `vendedores` (view/create/edit/delete).
+
+## Responsable de la orden (2026-12-10, pedido de Distribuidora Motofox)
+
+- `orders.assigned_user_id` → `users.id`: la persona del equipo que lleva la orden. **No es el
+  vendedor** (`seller_id`): el vendedor no entra al panel y existe solo para comisiones; el
+  responsable es un dueño (`users_tenants.role='owner'`) o un miembro de equipo `accepted`.
+- Trigger `orders_check_assignee`: solo alguien del panel del catálogo puede asignar, y solo a
+  alguien del mismo catálogo (`assignee_not_in_team`). El checkout público (anon) no puede dejarlo
+  (se ignora). Service role (edge/API) puede, pero igual valida que sea del catálogo.
+- RPC `get_order_assignees(p_tenant_id)` → lista para el selector (vacía si no sos del catálogo).
+  Front: `OrderAssigneesService` (carga por tienda, `nameFor`).
+- UI: card "Responsable" en `order-save`; chip "Responsable: X" en el listado (escritorio y
+  móvil) y en el detalle; filtro por responsable en Órdenes → Lista (también aplica al Excel).
+  El tablero no filtra por responsable todavía.
+- El cambio queda en Equipo → Historial (`assigned_user_id` → "responsable", con el nombre).
+- Prueba: `scripts/cuba/order-assignee.e2e.js`.
 - Límite por plan: ver `business-rules.md`.
 
 ## POS — Punto de Venta (`apps/catalogohoy/src/app/modules/pos/`, ruta `/pos`)

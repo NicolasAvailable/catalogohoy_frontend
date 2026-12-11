@@ -193,6 +193,31 @@
       <div class="flex items-center gap-2 shrink-0">
         @if (viewMode() === 'list') {
         <div class="hidden md:block w-px h-6 bg-grey-100 mx-1"></div>
+        @if (assignees.list().length > 0) {
+        <!-- Responsable (en móvil solo el icono hasta elegir a alguien) -->
+        <ui-select
+          [options]="assigneeFilterOptions()"
+          [ngModel]="assigneeFilter()"
+          (ngModelChange)="setAssigneeFilter($event)"
+          optionLabel="label"
+          optionValue="value"
+          size="small"
+          [filter]="assigneeFilterOptions().length > 8"
+          [styleClass]="'order-sort-select ' + (assigneeFilter() === 'all' ? 'md:w-40' : 'w-40 md:w-44')"
+          panelStyleClass="min-w-52"
+          data-testid="order-assignee-filter"
+        >
+          <ng-template selectSelectedItem let-selected>
+            <div class="flex items-center gap-2 min-w-0">
+              <ui-icon name="user-check" [styleClass]="'size-4 ' + (assigneeFilter() === 'all' ? 'text-grey-400' : 'text-primary-500')" />
+              <span [class]="(assigneeFilter() === 'all' ? 'hidden md:inline text-grey-300' : 'text-grey-700') + ' font-bold truncate'">{{ (assigneeFilter() === 'all' ? 'Responsable' : selected.label) | transloco }}</span>
+            </div>
+          </ng-template>
+          <ng-template selectItem let-item>
+            <span class="text-grey-700 font-medium">{{ item.label | transloco }}</span>
+          </ng-template>
+        </ui-select>
+        }
         <!-- Order Select (en móvil solo el icono) -->
         <ui-select
           [options]="orderOptions"
@@ -286,6 +311,9 @@
             <div><span class="text-grey-800 font-bold">{{ 'Nombre:' | transloco }} </span><span class="text-grey-700">{{ order.name }}</span></div>
             @if (sellerNames.nameFor(order.sellerId); as sellerName) {
             <div data-testid="order-seller"><span class="text-grey-800 font-bold">{{ 'Vendedor:' | transloco }} </span><span class="text-primary-600 font-medium">{{ sellerName }}</span></div>
+            }
+            @if (assignees.nameFor(order.assignedUserId); as assigneeName) {
+            <div data-testid="order-assignee"><span class="text-grey-800 font-bold">{{ 'Responsable:' | transloco }} </span><span class="text-grey-700 font-medium">{{ assigneeName }}</span></div>
             }
             @if (order.phone) {
             <div>
@@ -561,6 +589,13 @@
               <div class="mt-1" data-testid="order-seller">
                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary-50 text-primary-600 text-[11px] font-semibold whitespace-nowrap">
                   <ui-icon name="handshake" styleClass="size-3" />{{ 'Vendedor:' | transloco }} {{ sellerName }}
+                </span>
+              </div>
+              }
+              @if (assignees.nameFor(order.assignedUserId); as assigneeName) {
+              <div class="mt-1" data-testid="order-assignee">
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-grey-50 text-grey-700 text-[0.6875rem] font-semibold whitespace-nowrap">
+                  <ui-icon name="user-check" styleClass="size-3" />{{ 'Responsable:' | transloco }} {{ assigneeName }}
                 </span>
               </div>
               }

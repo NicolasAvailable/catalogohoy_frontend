@@ -53,6 +53,7 @@ import {
 import { isVentaFeatureEnabled } from '../../../domain/venta-feature';
 import { OrderStore } from '../../../infrastructure/order.store';
 import { OrderService } from '../../../infrastructure/order.service';
+import { OrderAssigneesService } from '../../../infrastructure/order-assignees.service';
 import { OrderStageStore } from '../../../infrastructure/order-stage.store';
 import { behaviorOf, OrderStatusDef, OrderStatusKey } from '../../../domain/order-stage';
 import { openOrderStagesEditor } from '../../components/order-stages-modal/order-stages-modal';
@@ -115,6 +116,23 @@ export default class OrderSave implements OnInit {
   /** Vendedores con comisión de la tienda (CAT-87) y el elegido para esta venta. */
   public readonly sellers = signal<{ id: string; name: string; isActive: boolean; commissionPct: number }[]>([]);
   public readonly sellerId = signal<string | null>(null);
+
+  /** Responsable de la orden: alguien del equipo (dueño o miembro aceptado). */
+  public readonly assignees = inject(OrderAssigneesService);
+  public readonly assignedUserId = signal<number | null>(null);
+  /** El equipo + el responsable actual aunque ya no esté en el equipo, para
+   *  no perderlo al editar. */
+  public readonly assigneeOptions = computed(() => {
+    const opts = this.assignees.list().map((p) => ({
+      id: p.id,
+      label: p.isOwner ? `${p.name} (dueño)` : p.name,
+    }));
+    const current = this.assignedUserId();
+    if (current != null && !opts.some((o) => o.id === current)) {
+      opts.push({ id: current, label: 'Persona que ya no está en el equipo' });
+    }
+    return opts;
+  });
   /** Activos + el de la orden (aunque esté inactivo), para no perderlo al editar. */
   public readonly sellerOptions = computed(() =>
     this.sellers()
@@ -605,6 +623,7 @@ export default class OrderSave implements OnInit {
         // el país del input de teléfono (sin esto queda el fallback VE).
         this.configStore.loadConfig(String(tid));
         this.orderService.listSellers(tid).then((list) => this.sellers.set(list));
+        this.assignees.load(tid, true);
       }
     });
 
@@ -800,6 +819,7 @@ export default class OrderSave implements OnInit {
     this.commissionAmount.set(order.commission ?? 0);
     this.commissionPercent.set(0);
     this.sellerId.set(order.sellerId ?? null);
+    this.assignedUserId.set(order.assignedUserId ?? null);
     if (sm) {
       // Mapear al método del catálogo por nombre; si no matchea (manual o
       // método borrado), cae a "Otro" conservando el snapshot original.
@@ -1556,6 +1576,7 @@ export default class OrderSave implements OnInit {
       shippingFee: this.effectiveShippingFee(),
       commission: this.effectiveCommission(),
       sellerId: this.sellerId(),
+      assignedUserId: this.assignedUserId(),
       paymentAdjustment: this.paymentAdjustment(),
       shippingMethod: this.buildShippingMethod(),
       creditInstallments: this.buildInstallmentsPayload(),
