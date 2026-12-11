@@ -34,7 +34,8 @@ Authorization: Bearer cht_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 | \`orders:read\` | Ver órdenes, estados y métricas de ventas |
 | \`orders:write\` | Crear, editar, cambiar estado y borrar órdenes; gestionar estados propios |
 | \`customers:read\` | Ver clientes |
-| \`chats:read\` | Leer la bandeja de chats (WhatsApp, Instagram, TikTok, Messenger). Solo lectura: no envía mensajes |
+| \`chats:read\` | Leer la bandeja de chats (WhatsApp, Instagram, TikTok, Messenger) |
+| \`chats:write\` | Responder chats de WhatsApp con \`send_chat_message\` (mensaje real al cliente, dentro de la ventana de 24 h) |
 | \`settings:read\` | Ver configuración de la tienda y tasa de cambio |
 | \`settings:write\` | Cambiar configuración, horario, pagos, envíos, WhatsApp, tasa de cambio |
 | \`expenses:read\` | Ver gastos y facturas de proveedores |
