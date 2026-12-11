@@ -322,3 +322,15 @@ otras no (Universe Hair Color). Mitigación en código: `OrderPdfService.loadIma
 PDF de órdenes configurable por tienda: menú ⋯ de una orden → "Configurar PDF" (fotos, SKU, logo, notas) →
 `tenant_ecommerce_config.order_pdf_settings` (jsonb, null = todo visible). Lo respetan el botón de descarga y la
 factura por WhatsApp; la factura del catálogo público todavía muestra todo.
+
+## WhatsApp: ediciones / mensajes eliminados llegaban como "wamid.HBg…" (2026-12-11)
+Cuando alguien edita o elimina un mensaje, Meta manda un evento cuyo único dato es el id del
+mensaje original; `describeMessage`/`firstText` de wa-webhook lo guardaba como texto. Parche en BD
+(no en wa-webhook): triggers `chat_messages_hide_raw_wamid` (BEFORE INSERT, lo vuelve nota interna
+legible) y `chats_hide_raw_wamid_preview` (vista previa del chat). Arreglo de fondo pendiente:
+manejar los tipos `edit`/`revoke` en wa-webhook y actualizar el mensaje original.
+
+## Estilo de Otto (soporte y Customer Success)
+Lo manda `inbox_agents.personality` / `use_emojis` del tenant 6 (Otto lo lee con caché de 60 s y
+tiene prioridad sobre su prompt base). Desde 2026-12-11, por pedido de Nicolas: sin ¡ ni ¿ de
+apertura (solo el signo de cierre), sin emojis, tono un poco más informal.

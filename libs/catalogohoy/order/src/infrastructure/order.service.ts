@@ -84,6 +84,9 @@ export interface CreateOrderInput {
   /** Vendedor con comisión al que se atribuye la venta (CAT-87). null = sin
    *  vendedor. La DB valida que sea de la tienda y copia su %. */
   sellerId?: string | null;
+  /** Persona del equipo responsable de la orden (users.id). null = sin asignar.
+   *  La DB valida que sea del catálogo (trigger `orders_check_assignee`). */
+  assignedUserId?: number | null;
   /** Ajuste (descuento/recargo) del método de pago, snapshot para la factura.
    *  A diferencia de la comisión, SÍ se le muestra al cliente. null = sin ajuste. */
   paymentAdjustment?: OrderAdjustment | null;
@@ -112,6 +115,15 @@ export interface CreateOrderInput {
   /** Plan de cuotas de la orden a crédito ([{dueDate, amount?, paid?}]).
    *  Solo lo manda el editor cuando status='credit'; null = sin cuotas. */
   creditInstallments?: CreditInstallment[] | null;
+}
+
+/** Persona del equipo que puede ser responsable de una orden. */
+export interface OrderAssignee {
+  /** users.id */
+  id: number;
+  name: string;
+  email: string | null;
+  isOwner: boolean;
 }
 
 export interface UpdateOrderInput extends CreateOrderInput {
@@ -150,6 +162,9 @@ export class OrderService {
       /** Estado propio (`order_stages.id`). string = solo ese estado; null =
        *  solo órdenes SIN estado propio (columna base); undefined = sin filtro. */
       stageId?: string | null;
+      /** Responsable: número = solo las de esa persona; 'none' = sin asignar;
+       *  undefined = sin filtro. */
+      assignee?: number | 'none';
       /** 1-based page index. */
       page?: number;
       /** How many rows per page. When omitted, no range is applied (all). */
@@ -171,6 +186,12 @@ export class OrderService {
       query = query.eq('stage_id', options.stageId);
     } else if (options?.stageId === null) {
       query = query.is('stage_id', null);
+    }
+
+    if (options?.assignee === 'none') {
+      query = query.is('assigned_user_id', null);
+    } else if (typeof options?.assignee === 'number') {
+      query = query.eq('assigned_user_id', options.assignee);
     }
 
     // Filter by ISO range [fromIso, toIso) (Métricas) o por día único (`date`).
@@ -548,6 +569,7 @@ export class OrderService {
     if (input.commission !== undefined)
       payload['commission'] = input.commission ?? 0;
     if (input.sellerId !== undefined) payload['seller_id'] = input.sellerId || null;
+    if (input.assignedUserId !== undefined) payload['assigned_user_id'] = input.assignedUserId ?? null;
     if (input.paymentAdjustment !== undefined)
       payload['payment_adjustment'] = input.paymentAdjustment ?? null;
     if (input.shippingMethod !== undefined) payload['shipping_method'] = input.shippingMethod;
@@ -604,6 +626,19 @@ export class OrderService {
     }));
   }
 
+  /** Personas del equipo a las que se les puede asignar una orden (dueños y
+   *  miembros aceptados). Si el usuario no es del catálogo, devuelve []. */
+  async listAssignees(tenantId: number): Promise<OrderAssignee[]> {
+    const { data, error } = await this.client.rpc('get_order_assignees', { p_tenant_id: tenantId });
+    if (error || !Array.isArray(data)) return [];
+    return data.map((r: Record<string, unknown>) => ({
+      id: Number(r['user_id']),
+      name: String(r['name'] ?? '').trim() || String(r['email'] ?? '').split('@')[0] || 'Sin nombre',
+      email: r['email'] ? String(r['email']) : null,
+      isOwner: r['is_owner'] === true,
+    }));
+  }
+
   async updateOrder(input: UpdateOrderInput): Promise<E.Either<Error, Order>> {
     // Snapshot before for diff (historial de cambios)
     const { data: before } = await this.client
@@ -633,6 +668,7 @@ export class OrderService {
     if (input.commission !== undefined)
       patch['commission'] = input.commission ?? 0;
     if (input.sellerId !== undefined) patch['seller_id'] = input.sellerId || null;
+    if (input.assignedUserId !== undefined) patch['assigned_user_id'] = input.assignedUserId ?? null;
     if (input.paymentAdjustment !== undefined)
       patch['payment_adjustment'] = input.paymentAdjustment ?? null;
     if (input.shippingMethod !== undefined) patch['shipping_method'] = input.shippingMethod;

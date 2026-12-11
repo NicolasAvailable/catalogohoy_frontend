@@ -27,7 +27,10 @@
     La orden a crédito nace `pending` + `orders.payment_condition='credit'` (NUNCA status
     `credit` directo: eso descuenta stock y lo decide el comerciante) → chip "Solicitó crédito"
     en el listado + aviso en order-save. Config dentro de `customer_fields` jsonb.
-  - **Mostrar stock** (PR #86, 2026-10-27): toggle en Editar catálogo → General, guardado en
+  - **Mostrar stock** (PR #86, 2026-10-27): toggle en **Mi catálogo → Editar → Productos**
+    (desde 2026-12-09; antes estaba en el viejo "General (block 2)", que el editor a pantalla
+    completa `/admin/catalog/edit` oculta con `designMode()`, así que quedó inaccesible y un
+    cliente no lo encontraba). "Orden alfabético" vive al lado por la misma razón. Guardado en
     `customer_fields.showStock` (default false, sin migración). Muestra "Quedan N" en tarjeta
     (`totalStockOf()` suma tallas/variantes) y modal (stock de la selección − carrito), y
     "Stock: N" en el carrito. Los TOPES de stock aplican siempre, con o sin el toggle; el
@@ -131,6 +134,12 @@
 - **Stores/serv**: `OrderStore` (list filtrable + `pendingCount` separado para el badge del
   sidebar), `OrderRealtimeService` / `OrderBadgeRealtimeService` (Supabase realtime),
   `OrderPdfService` (PDF). El select de productos al crear orden tiene **buscador** (`[filter]`).
+  **Agotados no se pueden agregar** (crear y editar orden, 2026-12-09, caso Motofox): el select
+  lista los productos agotados (misma regla que la tarjeta del catálogo: `isSoldOut` o
+  `publicStockOf() ≤ 0`) con la etiqueta "Agotado" pero deshabilitados (`optionDisabled` de
+  `ui-select`); igual las variantes sin stock (propio, o el del producto si la variante no tiene).
+  Una fila ya guardada con un producto que hoy está agotado se sigue viendo. E2E:
+  `scripts/cuba/order-out-of-stock.e2e.js` (MODE=antes muestra el bug).
 - **Reglas**: orderNumber lo asigna el server al insertar. Status no cascadea. Realtime requiere
   auth activa (si deslogueás, la suscripción puede caer en silencio).
 - **Stock (fix 2026-07-09)**: el inventario se mueve al cruzar la frontera `completed`
@@ -156,6 +165,16 @@
   Al migrar las edge functions: quitar su `moveStock` y mandar el header. Motofox: su estado
   propio "Despachado" tiene base `cancelled` (repone stock y no cuenta como venta) — causa del
   "descuento doble" que reportó Saúl el 2 dic.
+  **Stock fantasma (2026-12-10, migración `20261210230000_order_stock_applied_real.sql`)**:
+  `decrement_product_stock` recorta en 0, pero antes `stock_applied` guardaba lo PEDIDO; una
+  orden que pedía 5 con 0 en stock no descontaba nada y al quitar la línea/cancelar se
+  "devolvían" 5. Ahora el trigger recorta con `_order_stock_clamp` (después de reponer lo
+  previo) y `stock_applied` = solo lo que de verdad descontó. Ojo: por eso `stock_applied`
+  puede tener menos que `products`; cualquier UPDATE posterior con header vuelve a intentar
+  descontar lo faltante si ya hay stock. En el editor (order-save) la validación de stock
+  aplica también al EDITAR: disponible = stock actual + lo que la orden ya tiene descontado;
+  solo se bloquea lo que se agrega por encima de lo que la orden traía. Cada línea muestra
+  "Disponible: N".
 - **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
   bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
 - **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de
@@ -241,6 +260,22 @@
   `get_seller_commissions`; "Marcar pagada": RPC `set_seller_commissions_paid` (por vendedor y mes).
 - En la orden manual se puede elegir el vendedor (`order-save`, card "Vendedor").
 - Permiso de equipo: módulo `vendedores` (view/create/edit/delete).
+
+## Responsable de la orden (2026-12-10, pedido de Distribuidora Motofox)
+
+- `orders.assigned_user_id` → `users.id`: la persona del equipo que lleva la orden. **No es el
+  vendedor** (`seller_id`): el vendedor no entra al panel y existe solo para comisiones; el
+  responsable es un dueño (`users_tenants.role='owner'`) o un miembro de equipo `accepted`.
+- Trigger `orders_check_assignee`: solo alguien del panel del catálogo puede asignar, y solo a
+  alguien del mismo catálogo (`assignee_not_in_team`). El checkout público (anon) no puede dejarlo
+  (se ignora). Service role (edge/API) puede, pero igual valida que sea del catálogo.
+- RPC `get_order_assignees(p_tenant_id)` → lista para el selector (vacía si no sos del catálogo).
+  Front: `OrderAssigneesService` (carga por tienda, `nameFor`).
+- UI: card "Responsable" en `order-save`; chip "Responsable: X" en el listado (escritorio y
+  móvil) y en el detalle; filtro por responsable en Órdenes → Lista (también aplica al Excel).
+  El tablero no filtra por responsable todavía.
+- El cambio queda en Equipo → Historial (`assigned_user_id` → "responsable", con el nombre).
+- Prueba: `scripts/cuba/order-assignee.e2e.js`.
 - Límite por plan: ver `business-rules.md`.
 
 ## POS — Punto de Venta (`apps/catalogohoy/src/app/modules/pos/`, ruta `/pos`)
