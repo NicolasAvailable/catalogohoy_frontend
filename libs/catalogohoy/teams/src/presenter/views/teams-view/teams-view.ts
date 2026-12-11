@@ -71,7 +71,7 @@ export default class TeamsViewComponent implements OnInit {
   protected readonly activeTab = signal<TabKey>('members');
   protected readonly tabHeaders: TabHeader[] = [
     { ref: 'members', label: 'Miembros' },
-    { ref: 'history', label: 'Bitácora' },
+    { ref: 'history', label: 'Historial' },
   ];
 
   /** Bitácora abierta ya filtrada desde la URL:
