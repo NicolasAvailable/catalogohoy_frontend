@@ -49,6 +49,22 @@
   color: var(--color-primary-500);
 }
 
+/* Botón "Mi cuenta" (CAT-239): punto verde con la sesión abierta. */
+.ecommerce__account-btn {
+  position: relative;
+}
+.ecommerce__account-btn.is-logged::after {
+  content: '';
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #22c55e;
+  border: 2px solid white;
+}
+
 /* ===== Floating "Ver Carrito" pill bar ===== */
 .ecommerce__cart-pill {
   position: fixed;

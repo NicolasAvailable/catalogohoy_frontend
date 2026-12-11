@@ -90,17 +90,25 @@ export class ClientService {
   async getCustomersByTenant(
     tenantId: number
   ): Promise<E.Either<Error, ClientList>> {
-    const { data, error } = await this.client.rpc('get_customers_by_tenant', {
-      p_tenant_id: tenantId,
-    });
+    const [{ data, error }, accounts] = await Promise.all([
+      this.client.rpc('get_customers_by_tenant', { p_tenant_id: tenantId }),
+      // Quién tiene cuenta en el catálogo (CAT-239). Si falla, la lista sale igual.
+      this.client.rpc('get_customer_accounts_by_tenant', { p_tenant_id: tenantId }),
+    ]);
 
     if (error) {
       return E.left(new Error(error.message));
     }
 
-    const items: Client[] = ((data as RpcCustomerRow[]) ?? []).map((row) =>
-      this.mapRow(row)
+    const withAccount = new Set<number>(
+      ((accounts.data as { customer_id: number | null }[] | null) ?? [])
+        .map((a) => Number(a.customer_id))
+        .filter((id) => Number.isFinite(id))
     );
+    const items: Client[] = ((data as RpcCustomerRow[]) ?? []).map((row) => ({
+      ...this.mapRow(row),
+      hasAccount: withAccount.has(Number(row.id)),
+    }));
 
     return E.right({ items });
   }

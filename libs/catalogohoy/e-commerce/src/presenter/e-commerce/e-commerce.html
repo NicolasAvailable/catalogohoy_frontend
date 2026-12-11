@@ -14,6 +14,18 @@
   } @else {
     <!-- Top floating action buttons (Fatness-style) -->
     <nav class="ecommerce__top-actions">
+      @if (accountsEnabled()) {
+      <button
+        class="ecommerce__action-btn ecommerce__account-btn"
+        [class.is-logged]="buyer.isLoggedIn()"
+        [attr.aria-label]="'Mi cuenta' | transloco"
+        type="button"
+        (click)="openAccount()"
+        data-testid="buyer-account-btn"
+      >
+        <ui-icon name="user-round" styleClass="size-5" />
+      </button>
+      }
       <button class="ecommerce__action-btn" [attr.aria-label]="'Favorito' | transloco" type="button">
         <ui-icon name="heart" styleClass="size-5" />
       </button>

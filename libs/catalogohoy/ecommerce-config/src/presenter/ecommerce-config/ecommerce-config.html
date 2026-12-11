@@ -2143,6 +2143,27 @@
         </div>
       </ui-card>
 
+      <!-- Card: Cuentas de clientes (CAT-239) — customer_fields.customerAccounts -->
+      <ui-card styleClass="config-card" data-testid="config-customer-accounts">
+        <div class="card-header-custom">
+          <div class="card-header-left">
+            <div class="card-icon location-icon">
+              <ui-icon name="user-round" styleClass="size-5"></ui-icon>
+            </div>
+            <div>
+              <h2 class="card-title">{{ 'Cuentas de clientes' | transloco }}</h2>
+              <small class="card-subtitle">
+                {{ 'Tus clientes entran al catálogo con un código que les llega al correo, guardan sus datos y ven sus pedidos. En Clientes verás quién tiene cuenta.' | transloco }}
+              </small>
+            </div>
+          </div>
+          <ui-toggle
+            [ngModel]="draftCustomerAccounts()"
+            (ngModelChange)="draftCustomerAccounts.set($event)"
+          ></ui-toggle>
+        </div>
+      </ui-card>
+
       <!-- Card: Métodos de envío -->
       <ui-card styleClass="config-card">
         <div class="card-header-custom">

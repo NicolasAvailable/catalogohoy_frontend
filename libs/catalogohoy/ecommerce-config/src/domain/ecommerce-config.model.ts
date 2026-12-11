@@ -464,6 +464,10 @@ export interface EcommerceConfig {
    *  again once they get stock. Persisted inside `customer_fields` jsonb.
    *  Default false. */
   hideSoldOut: boolean;
+  /** "Cuentas de clientes" (CAT-239): los compradores pueden entrar al catálogo
+   *  con un código al correo, guardar sus datos y ver sus pedidos. Persisted
+   *  inside `customer_fields` jsonb. Default false. */
+  customerAccounts: boolean;
   /** When true, the public catalog lists products A→Z by name instead of the
    *  manual (drag & drop) order. Persisted inside `customer_fields` jsonb.
    *  Default false. */

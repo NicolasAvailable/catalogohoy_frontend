@@ -31,9 +31,10 @@ import {
   isDivisasPaymentMethod,
   isNitFeatureEnabled,
   PublicOrderAdjustment,
+  splitBuyerPhone,
   usesDivisasPromo,
 } from '../../../domain';
-import { CartStore, EcommerceStore } from '../../../infrastructure';
+import { BuyerAccountStore, CartStore, EcommerceStore } from '../../../infrastructure';
 import { parseQuantityInput } from '../../utils/quantity-input';
 import { TenantPricePipe } from '../../pipes/tenant-price.pipe';
 import { CartChangesNotice } from '../../components/cart-changes-notice/cart-changes-notice';
@@ -76,6 +77,12 @@ export default class Checkout {
   public readonly showReferencePrice = this.ecommerceStore.showReferencePrice;
   private readonly metaPixel = inject(MetaPixelService);
   private readonly router = inject(Router);
+  /** Sesión del comprador (CAT-239): autocompleta el formulario y liga el pedido. */
+  public readonly buyer = inject(BuyerAccountStore);
+  public readonly accountsEnabled = computed(
+    () => this.info()?.customerAccounts === true && !this.isPreview
+  );
+  private buyerPrefilled = false;
   private readonly transloco = inject(TranslocoService);
 
   /** Rendered inside the catalog-editor preview iframe (?preview=true). In that
@@ -440,6 +447,34 @@ export default class Checkout {
   private userPickedCountry = false;
 
   constructor() {
+    // Cuenta del comprador (CAT-239): llenar los datos guardados una sola vez,
+    // sin pisar lo que ya haya escrito.
+    effect(() => {
+      const p = this.buyer.profile();
+      if (!p || this.buyerPrefilled || !this.accountsEnabled()) return;
+      this.buyerPrefilled = true;
+      untracked(() => {
+        if (!this.name().trim() && p.name) this.name.set(p.name);
+        if (!this.email().trim() && p.email) this.email.set(p.email);
+        if (!this.nit().trim() && p.document) this.nit.set(p.document);
+        if (!this.customerAddress().trim() && p.address) this.customerAddress.set(p.address);
+        if (!this.phone().trim() && p.phone) {
+          const split = splitBuyerPhone(p.phone, this.countryCodes.map((c) => c.code));
+          this.phone.set(split.number);
+          if (split.code) {
+            const match =
+              this.countryCodes.find((c) => c.code === split.code && c.iso === this.info()?.countryCode) ??
+              this.countryCodes.find((c) => c.code === split.code);
+            if (match) {
+              this.userPickedCountry = true;
+              this.countryIso.set(match.iso);
+              this.countryCode.set(match.code);
+            }
+          }
+        }
+      });
+    });
+
     // Default phone country from the catalog's country (ISO-2).
     effect(() => {
       if (this.userPickedCountry) return;
@@ -548,6 +583,15 @@ export default class Checkout {
   }
   onRemove(item: CartItem) {
     this.cartStore.removeItem(item.id);
+  }
+
+  /** "Entrar a mi cuenta" desde el checkout: vuelve acá al terminar. */
+  openAccount() {
+    if (this.isPreview) return;
+    this.router.navigate(['/cuenta'], {
+      queryParams: { volver: 'checkout' },
+      queryParamsHandling: 'merge',
+    });
   }
 
   goToStore() {
@@ -811,6 +855,8 @@ export default class Checkout {
     }
 
     this.lastOrderId.set(orderResult.value.id);
+    // Con la sesión abierta, el pedido queda en "Mis pedidos" (no bloquea).
+    if (this.buyer.isLoggedIn()) void this.buyer.claimOrder(orderResult.value.id);
 
     const message = this.buildWhatsappMessage(items, subtotal, fee, total, sel);
     const whatsappNumber = seller.number.replace(/\D/g, '');
