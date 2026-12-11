@@ -3551,5 +3551,9 @@
   "Ver historia de esta orden": "See this order's history",
   "Buscar producto, orden o #número...": "Search product, order or #number...",
   "Bitácora": "Activity log",
-  "Ver historial": "View history"
+  "Ver historial": "View history",
+  "Responsable": "Assignee",
+  "Responsable:": "Assignee:",
+  "Todos los responsables": "All assignees",
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choose who on your team handles this order. You can then filter orders by assignee."
 }

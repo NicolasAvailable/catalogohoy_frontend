@@ -226,6 +226,12 @@
           <span class="text-grey-700">{{ 'Vendedor:' | transloco }} <span class="font-semibold text-primary-600">{{ sellerName }}</span></span>
         </div>
         }
+        @if (assignees.nameFor(order.assignedUserId); as assigneeName) {
+        <div class="flex items-center gap-2 text-sm" data-testid="order-detail-assignee">
+          <ui-icon name="user-check" styleClass="size-4 text-grey-300" />
+          <span class="text-grey-700">{{ 'Responsable:' | transloco }} <span class="font-semibold text-grey-800">{{ assigneeName }}</span></span>
+        </div>
+        }
         @if (order.nit) {
         <div class="flex items-center gap-2 text-sm">
           <ui-icon name="file-text" styleClass="size-4 text-grey-300" />
