@@ -11,7 +11,16 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 //   onboarding_pending  1 h después del registro sin terminar el onboarding (≤72 h)
 //   first_product       24 h después del onboarding sin productos (≤7 días)
 //
-// Reglas: solo de 8 a.m. a 8 p.m. hora de Venezuela; si el lead ya escribió
+// Pasos activos: env CS_ENABLED_STEPS (coma). Por defecto SOLO welcome_advisor
+// (pedido de Nicolas 2026-12-10: Meta pasó todas a MARKETING; por ahora solo
+// se envía la bienvenida del asesor).
+//
+// Plantilla: cada paso tiene nombres en orden de preferencia (v4 sin emojis,
+// luego v3) y se usa la primera APROBADA en Meta (pedido de Nicolas
+// 2026-12-10: arrancar con la aprobada más parecida y pasar a la nueva apenas
+// la aprueben).
+//
+// Reglas: solo de 6 a.m. a 9 p.m. hora de Venezuela; si el lead ya escribió
 // al número no le mandamos más automáticos; máx. 1 aviso por teléfono cada
 // 20 h (la bienvenida responde a una acción del lead y no cuenta). El mensaje
 // queda en la bandeja de soporte (tenant 6) con el Agente IA apagado en ese
@@ -25,6 +34,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 //   { live: true, limit? }                             → envío real (cron)
 //   { backlog: true, since?, dryRun|live, limit? }     → envío único a registros
 //                                                        incompletos desde `since`
+//   { welcomeBacklog: true, dryRun|live, limit? }      → envío único de la bienvenida a
+//                                                        los últimos `limit` registros que
+//                                                        terminaron el onboarding (≤8 días)
 // =============================================================================
 
 const CS_TENANT_ID = 6;
@@ -46,9 +58,15 @@ const json = (b: unknown, status = 200) =>
 
 type Step = "welcome_advisor" | "onboarding_pending" | "first_product";
 
+const ENABLED_STEPS = new Set(
+  (Deno.env.get("CS_ENABLED_STEPS") ?? "welcome_advisor").split(",").map((s) => s.trim()).filter(Boolean),
+);
+
 // --- Plantillas ----------------------------------------------------------------
 type Tpl = {
   name: string;
+  /** Versiones ya aprobadas a usar mientras `name` está en revisión. */
+  fallbacks?: string[];
   category: "UTILITY" | "MARKETING";
   body: string;
   example: string[];
@@ -62,6 +80,7 @@ type Tpl = {
 const TEMPLATES: Record<Step, Tpl> = {
   welcome_advisor: {
     name: "cs_asesor_bienvenida_v4",
+    fallbacks: ["cs_asesor_bienvenida_v3"],
     category: "UTILITY",
     body:
       "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
@@ -75,6 +94,7 @@ const TEMPLATES: Record<Step, Tpl> = {
   // la redactada como estado de cuenta: se pide MARKETING directamente.
   onboarding_pending: {
     name: "cs_registro_incompleto_v4",
+    fallbacks: ["cs_registro_incompleto_v3"],
     category: "MARKETING",
     body:
       "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
@@ -86,6 +106,7 @@ const TEMPLATES: Record<Step, Tpl> = {
   },
   first_product: {
     name: "cs_primer_producto_v4",
+    fallbacks: ["cs_primer_producto_v3"],
     category: "MARKETING",
     body:
       "Hola, {{1}}! Por aquí Nicolás de CatalogoHoy otra vez.\n\n" +
@@ -96,8 +117,27 @@ const TEMPLATES: Record<Step, Tpl> = {
   },
 };
 
-function render(step: Step, vars: string[]): string {
-  return TEMPLATES[step].body.replace(/\{\{(\d+)\}\}/g, (_, n) => vars[Number(n) - 1] ?? "");
+// Cuerpos de las versiones anteriores (para dejar en la bandeja el texto real).
+const FALLBACK_BODIES: Record<string, string> = {
+  cs_asesor_bienvenida_v3: TEMPLATES.welcome_advisor.body.replace("tu asesor.\n", "tu asesor 🙌\n"),
+  cs_registro_incompleto_v3: TEMPLATES.onboarding_pending.body.replace("tu asesor.\n", "tu asesor 🙌\n"),
+  cs_primer_producto_v3: TEMPLATES.first_product.body.replace("otra vez.\n", "otra vez 👋\n"),
+};
+
+/** Nombre de plantilla a usar por paso: la preferida si está aprobada, si no la
+ *  primera versión anterior aprobada; null si ninguna lo está. */
+type Picked = Record<Step, string | null>;
+function pickTemplates(approved: Set<string>): Picked {
+  const out = {} as Picked;
+  for (const [step, t] of Object.entries(TEMPLATES) as [Step, Tpl][]) {
+    out[step] = [t.name, ...(t.fallbacks ?? [])].find((n) => approved.has(n)) ?? null;
+  }
+  return out;
+}
+
+function render(step: Step, vars: string[], name?: string | null): string {
+  const body = (name && FALLBACK_BODIES[name]) || TEMPLATES[step].body;
+  return body.replace(/\{\{(\d+)\}\}/g, (_, n) => vars[Number(n) - 1] ?? "");
 }
 
 // --- Candidatos ------------------------------------------------------------------
@@ -112,6 +152,7 @@ type Cand = {
   onboarding_completed_at: string | null;
   has_product: boolean;
   lead_replied: boolean;
+  we_contacted?: boolean;
 };
 
 const H = 3600_000;
@@ -119,12 +160,12 @@ function resolveStep(c: Cand, now: number): Step | null {
   const created = Date.parse(c.created_at);
   if (c.onboarding_step != null) {
     const age = now - created;
-    return age >= 1 * H && age <= 72 * H ? "onboarding_pending" : null;
+    return ENABLED_STEPS.has("onboarding_pending") && age >= 1 * H && age <= 72 * H ? "onboarding_pending" : null;
   }
   if (!c.onboarding_completed_at) return null; // tiendas anteriores a este cambio
   const since = now - Date.parse(c.onboarding_completed_at);
-  if (!c.has_product && since >= 24 * H && since <= 7 * 24 * H) return "first_product";
-  if (since >= 10 * 60_000 && since <= 48 * H) return "welcome_advisor";
+  if (ENABLED_STEPS.has("first_product") && !c.has_product && since >= 24 * H && since <= 7 * 24 * H) return "first_product";
+  if (ENABLED_STEPS.has("welcome_advisor") && since >= 10 * 60_000 && since <= 48 * H) return "welcome_advisor";
   return null;
 }
 
@@ -141,7 +182,7 @@ function varsFor(step: Step, c: { owner_name: string | null; catalog_name: strin
 // Hora de Venezuela (UTC-4, sin horario de verano).
 function inSendingHours(now: number): boolean {
   const h = new Date(now - 4 * H).getUTCHours();
-  return h >= 8 && h < 20;
+  return h >= 6 && h < 21; // 6 a.m. a 9 p.m. (pedido de Nicolas 2026-12-10)
 }
 
 // --- Meta ------------------------------------------------------------------------
@@ -154,8 +195,7 @@ async function graph(token: string, path: string, init?: RequestInit) {
   return { ok: res.ok, status: res.status, body };
 }
 
-async function sendTemplate(token: string, phone: string, step: Step, vars: string[]) {
-  const t = TEMPLATES[step];
+async function sendTemplate(token: string, phone: string, name: string, vars: string[]) {
   return await graph(token, `${CS_PNID}/messages`, {
     method: "POST",
     body: JSON.stringify({
@@ -163,7 +203,7 @@ async function sendTemplate(token: string, phone: string, step: Step, vars: stri
       to: phone,
       type: "template",
       template: {
-        name: t.name,
+        name,
         language: { code: "es" },
         components: [{ type: "body", parameters: vars.map((v) => ({ type: "text", text: v })) }],
       },
@@ -190,6 +230,12 @@ async function persist(admin: Admin, phone: string, name: string | null, text: s
     last_message: text, last_message_at: new Date().toISOString(), last_message_is_mine: true,
   }).eq("id", chatId);
   return { chatId, error: null };
+}
+
+async function approvedNames(token: string, wabaId: string): Promise<Set<string>> {
+  const r = await graph(token, `${wabaId}/message_templates?fields=name,status&limit=200`);
+  // deno-lint-ignore no-explicit-any
+  return new Set((r.body?.data ?? []).filter((x: any) => x.status === "APPROVED").map((x: any) => x.name as string));
 }
 
 Deno.serve(async (req) => {
@@ -238,11 +284,11 @@ Deno.serve(async (req) => {
     return json({ results: out });
   }
   if (opts.action === "template_status") {
-    const names = [...Object.values(TEMPLATES).map((t) => t.name), "cs_asesor_bienvenida_v3", "cs_registro_incompleto_v3", "cs_primer_producto_v3"];
+    const names = Object.values(TEMPLATES).flatMap((t) => [t.name, ...(t.fallbacks ?? [])]);
     const r = await graph(token, `${acct.waba_id}/message_templates?fields=name,status,category,language,rejected_reason&limit=100`);
     // deno-lint-ignore no-explicit-any
     const rows = (r.body?.data ?? []).filter((x: any) => names.includes(x.name));
-    return json({ templates: rows });
+    return json({ templates: rows, enabledSteps: [...ENABLED_STEPS], using: pickTemplates(await approvedNames(token, acct.waba_id)) });
   }
 
   // --- Prueba a un número propio ---------------------------------------------------
@@ -252,29 +298,40 @@ Deno.serve(async (req) => {
     if (!TEMPLATES[step]) return json({ error: "step inválido" }, 400);
     if (!TEST_PHONES.has(phone)) return json({ error: "Solo se puede probar con números propios (CS_TEST_PHONES)" }, 403);
     const vars = varsFor(step, { owner_name: opts.name ?? "Nicolas", catalog_name: opts.catalog ?? "Tienda de prueba" });
-    const r = await sendTemplate(token, phone, step, vars);
+    const tplName = opts.template ?? pickTemplates(await approvedNames(token, acct.waba_id))[step];
+    if (!tplName) return json({ error: "Ninguna versión de la plantilla está aprobada todavía" }, 409);
+    const r = await sendTemplate(token, phone, tplName, vars);
     const wamid = r.body?.messages?.[0]?.id ?? null;
-    const p = r.ok ? await persist(admin, phone, opts.name ?? null, render(step, vars), wamid) : null;
-    return json({ ok: r.ok, status: r.status, wamid, meta: r.ok ? undefined : r.body, chatId: p?.chatId });
+    const p = r.ok ? await persist(admin, phone, opts.name ?? null, render(step, vars, tplName), wamid) : null;
+    return json({ ok: r.ok, status: r.status, template: tplName, wamid, meta: r.ok ? undefined : r.body, chatId: p?.chatId });
   }
 
   // --- Corrida (dryRun o live) -------------------------------------------------------
   const dryRun = opts.dryRun === true;
   if (!dryRun && opts.live !== true) return json({ error: "Pasa dryRun:true o live:true" }, 400);
   const now = Date.now();
-  if (!dryRun && !inSendingHours(now) && !opts.ignoreHours) return json({ skipped: "fuera de horario (8 a.m.–8 p.m. VE)" });
+  if (!dryRun && !inSendingHours(now) && !opts.ignoreHours) return json({ skipped: "fuera de horario (6 a.m.–9 p.m. VE)" });
+  const picked = pickTemplates(await approvedNames(token, acct.waba_id));
 
   // backlog: tiendas registradas desde `since` que nunca terminaron el
   // onboarding (envío único de `onboarding_pending`, mismo ledger que el cron).
   const backlog = opts.backlog === true;
+  const welcomeBacklog = opts.welcomeBacklog === true;
+  if (backlog && !ENABLED_STEPS.has("onboarding_pending")) return json({ skipped: "onboarding_pending desactivado (CS_ENABLED_STEPS)" });
   const { data: rows, error } = backlog
     ? await admin.rpc("cs_onboarding_backlog", { p_since: opts.since ?? "2026-10-10", p_cs_account: CS_PNID })
     : await admin.rpc("cs_followup_candidates", { p_cs_account: CS_PNID });
   if (error) return json({ error: error.message }, 500);
   let cands = ((rows ?? []) as Cand[])
-    .filter((c) => !c.lead_replied)
-    .map((c) => ({ ...c, step: backlog ? "onboarding_pending" as Step : resolveStep(c, now) }))
-    .filter((c) => c.step) as (Cand & { step: Step })[];
+    .filter((c) => !c.lead_replied && !c.we_contacted)
+    // welcomeBacklog: bienvenida a los últimos registros que terminaron el onboarding
+    .filter((c) => !welcomeBacklog || c.onboarding_step == null)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .map((c) => ({
+      ...c,
+      step: backlog ? "onboarding_pending" as Step : welcomeBacklog ? "welcome_advisor" as Step : resolveStep(c, now),
+    }))
+    .filter((c) => c.step && picked[c.step as Step]) as (Cand & { step: Step })[];
   if (opts.onlyTenantId) cands = cands.filter((c) => c.tenant_id === Number(opts.onlyTenantId));
 
   // Ledger: ya enviado ese paso a esa tienda, o a ese teléfono hace < 20 h.
@@ -305,23 +362,24 @@ Deno.serve(async (req) => {
     const byStep: Record<string, number> = {};
     for (const c of cands) byStep[c.step] = (byStep[c.step] ?? 0) + 1;
     return json({
-      dryRun: true, inSendingHours: inSendingHours(now), count: cands.length, byStep,
-      sample: cands.slice(0, 20).map((c) => ({ tenant_id: c.tenant_id, slug: c.slug, step: c.step, phone: mask(c.phone), text: render(c.step, varsFor(c.step, c)) })),
+      dryRun: true, inSendingHours: inSendingHours(now), enabledSteps: [...ENABLED_STEPS], using: picked, count: cands.length, byStep,
+      sample: cands.slice(0, 20).map((c) => ({ tenant_id: c.tenant_id, slug: c.slug, step: c.step, phone: mask(c.phone), text: render(c.step, varsFor(c.step, c), picked[c.step]) })),
     });
   }
 
   const summary = [];
   for (const c of cands) {
     const vars = varsFor(c.step, c);
-    const r = await sendTemplate(token, c.phone, c.step, vars);
+    const tplName = picked[c.step]!;
+    const r = await sendTemplate(token, c.phone, tplName, vars);
     const wamid = r.body?.messages?.[0]?.id ?? null;
     if (r.ok) {
       await admin.from("customer_success_sends").insert({
         tenant_id: c.tenant_id, event_key: `cs_wa_${c.step}:${c.tenant_id}`, channel: "whatsapp", recipient: c.phone,
       });
-      await persist(admin, c.phone, c.owner_name, render(c.step, vars), wamid);
+      await persist(admin, c.phone, c.owner_name, render(c.step, vars, tplName), wamid);
     }
-    summary.push({ tenant_id: c.tenant_id, step: c.step, ok: r.ok, error: r.ok ? undefined : r.body?.error?.message });
+    summary.push({ tenant_id: c.tenant_id, step: c.step, template: tplName, ok: r.ok, error: r.ok ? undefined : r.body?.error?.message });
   }
   return json({ sent: summary.filter((s) => s.ok).length, failed: summary.filter((s) => !s.ok).length, summary });
 });
