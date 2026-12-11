@@ -3555,5 +3555,21 @@
   "Responsable": "Responsable",
   "Responsable:": "Responsable:",
   "Todos los responsables": "Todos los responsables",
-  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable."
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.",
+  "incluye 1 adicional": "incluye 1 adicional",
+  "incluye {n} adicionales": "incluye {n} adicionales",
+  "Agregar miembros": "Agregar miembros",
+  "Llegaste al tope de {max} miembros": "Llegaste al tope de {max} miembros",
+  "Suma miembros adicionales por USD {price} al mes cada uno, sin cambiar de plan.": "Suma miembros adicionales por USD {price} al mes cada uno, sin cambiar de plan.",
+  "Agregar miembros al equipo": "Agregar miembros al equipo",
+  "Tu plan incluye {n} miembros y ya los estás usando.": "Tu plan incluye {n} miembros y ya los estás usando.",
+  "Miembros adicionales": "Miembros adicionales",
+  "USD {price} al mes cada uno": "USD {price} al mes cada uno",
+  "Sumar uno": "Sumar uno",
+  "Tu equipo quedaría en": "Tu equipo quedaría en",
+  "Hasta {n} miembros": "Hasta {n} miembros",
+  "USD {total} al mes": "USD {total} al mes",
+  "Te llevamos a WhatsApp con el pedido listo. Apenas confirmemos el pago, sumamos los miembros a tu equipo y ya puedes invitarlos.": "Te llevamos a WhatsApp con el pedido listo. Apenas confirmemos el pago, sumamos los miembros a tu equipo y ya puedes invitarlos.",
+  "O mejora tu plan": "O mejora tu plan",
+  "Pagar por WhatsApp": "Pagar por WhatsApp"
 }

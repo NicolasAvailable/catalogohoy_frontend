@@ -106,7 +106,7 @@ async function deliverEmail(opts) {
     error: 'no recipients'
   };
   const fromName = opts.fromName ?? 'CatalogoHoy';
-  const fromEmail = opts.fromEmail ?? 'noreply@catalogohoy.com';
+  const fromEmail = opts.fromEmail ?? 'info@catalogohoy.com';
   if (Deno.env.get('AWS_SES_ACCESS_KEY_ID') && Deno.env.get('AWS_SES_SECRET_ACCESS_KEY')) {
     return await sendViaSes(to, fromName, fromEmail, opts.subject, opts.html, opts.text, opts.tags);
   }
@@ -225,14 +225,19 @@ Deno.serve(async (req)=>{
     }, 403);
     // Check plan limit
     const { data: planData } = await supabase.from('users_tenants').select('tenants(plans(max_team_members))').eq('tenant_id', tenantId).limit(1).maybeSingle();
-    const maxMembers = planData?.tenants?.plans?.max_team_members ?? 0;
+    // Límite efectivo = el del plan + los miembros adicionales comprados
+    // (tenant_limits.extra_team_members; precio en TEAM_MEMBER_ADDON_PRICE).
+    const { data: limitsRow } = await supabase.from('tenant_limits').select('extra_team_members').eq('tenant_id', tenantId).maybeSingle();
+    const extraMembers = limitsRow?.extra_team_members ?? 0;
+    const maxMembers = (planData?.tenants?.plans?.max_team_members ?? 0) + extraMembers;
     const { count: currentCount } = await supabase.from('team_members').select('id', {
       count: 'exact',
       head: true
     }).eq('team_id', teamId).eq('status', 'accepted');
     if ((currentCount ?? 0) >= maxMembers) {
       return json({
-        error: `Has alcanzado el límite de ${maxMembers} miembros de tu plan`
+        error: `Has alcanzado el límite de ${maxMembers} miembros de tu plan`,
+        code: 'team_limit_reached'
       }, 422);
     }
     // Check for existing invitation
@@ -328,8 +333,8 @@ Deno.serve(async (req)=>{
           to: email,
           subject: `Te invitaron a colaborar en ${tenantName}`,
           html: emailHtml,
-          fromName: 'Nicolas de CatalogoHoy',
-          fromEmail: 'nicolas@catalogohoy.com',
+          fromName: 'CatalogoHoy',
+          fromEmail: 'info@catalogohoy.com',
           // ses-events usa estos tags para encontrar la invitación si el
           // correo rebota y avisarle a quien invitó.
           tags: [

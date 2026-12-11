@@ -3555,5 +3555,21 @@
   "Responsable": "Responsable",
   "Responsable:": "Responsable :",
   "Todos los responsables": "Tous les responsables",
-  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choisissez qui dans l'équipe s'occupe de cette commande. Vous pourrez ensuite filtrer les commandes par responsable."
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choisissez qui dans l'équipe s'occupe de cette commande. Vous pourrez ensuite filtrer les commandes par responsable.",
+  "incluye 1 adicional": "dont 1 supplémentaire",
+  "incluye {n} adicionales": "dont {n} supplémentaires",
+  "Agregar miembros": "Ajouter des membres",
+  "Llegaste al tope de {max} miembros": "Vous avez atteint la limite de {max} membres",
+  "Suma miembros adicionales por USD {price} al mes cada uno, sin cambiar de plan.": "Ajoutez des membres supplémentaires pour {price} USD par mois chacun, sans changer de forfait.",
+  "Agregar miembros al equipo": "Ajouter des membres à l'équipe",
+  "Tu plan incluye {n} miembros y ya los estás usando.": "Votre forfait inclut {n} membres et vous les utilisez tous.",
+  "Miembros adicionales": "Membres supplémentaires",
+  "USD {price} al mes cada uno": "{price} USD par mois chacun",
+  "Sumar uno": "En ajouter un",
+  "Tu equipo quedaría en": "Votre équipe aurait",
+  "Hasta {n} miembros": "Jusqu'à {n} membres",
+  "USD {total} al mes": "{total} USD par mois",
+  "Te llevamos a WhatsApp con el pedido listo. Apenas confirmemos el pago, sumamos los miembros a tu equipo y ya puedes invitarlos.": "Nous vous emmenons sur WhatsApp avec la commande prête. Dès que nous confirmons le paiement, nous ajoutons les membres à votre équipe et vous pouvez les inviter.",
+  "O mejora tu plan": "Ou passez à un forfait supérieur",
+  "Pagar por WhatsApp": "Payer via WhatsApp"
 }

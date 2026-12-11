@@ -28,6 +28,11 @@ export const AVANZADO_PLAN_ID = 'avanzado';
  *  `create-checkout-session` / `update-catalog-slots` edge functions. */
 export const CATALOG_ADDON_PRICE = 4.99;
 
+/** Miembro de equipo adicional (USD/mes, cada uno). Hoy se cobra por pago
+ *  manual (WhatsApp) y se asigna desde el panel interno
+ *  (`admin_set_tenant_extra_team_members`). */
+export const TEAM_MEMBER_ADDON_PRICE = 4.99;
+
 /** Créditos de IA que se pueden sumar al pago del plan (cargo único).
  *  ⚠️ Display only: misma tabla que `supabase/functions/_shared/credit-pack.ts`
  *  y `create-credit-checkout` (el server calcula el cobro real) y que

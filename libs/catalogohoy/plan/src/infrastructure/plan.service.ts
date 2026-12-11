@@ -67,7 +67,7 @@ export class PlanService implements BasePlanService {
     // puede leer, quedan los del plan.
     const { data: limits } = await this.client
       .from('tenant_limits')
-      .select('max_products, max_photos, max_variants, max_addons, is_custom')
+      .select('max_products, max_photos, max_variants, max_addons, is_custom, extra_team_members')
       .eq('tenant_id', tenantId)
       .maybeSingle();
 
