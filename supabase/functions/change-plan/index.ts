@@ -354,7 +354,7 @@ Deno.serve(async (req: Request) => {
       const e = err as Stripe.errors.StripeError;
       const needsAuth = e?.code === "authentication_required";
       const message = needsAuth
-        ? "Tu banco requiere autenticar el pago. Escribinos por WhatsApp y completamos el upgrade juntos."
+        ? "Tu banco requiere autenticar el pago. Escríbenos por WhatsApp y completamos el upgrade juntos."
         : (e?.message ?? "No pudimos cobrar la diferencia con tu tarjeta guardada.");
       return json({ success: false, error: message, code: e?.code ?? null }, 402);
     }

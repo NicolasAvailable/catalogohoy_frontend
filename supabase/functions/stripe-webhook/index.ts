@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { billingAccount, billingStripe, originalPrice, type BillingAccount } from "../_shared/stripe-billing.ts";
 import Stripe from "npm:stripe@17";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { advanceDomain, DOMAIN_COLUMNS, type DomainRow, isSandboxTenant, renewDomain, stripeFor } from "../_shared/domains.ts";
@@ -80,6 +81,9 @@ async function notifyDiscord(embed: {
 }
 
 const CATALOG_ADDON_PRICE_SET = new Set([
+  "price_1TpXhq85rys2QLXd4BJAH6kl",
+  "price_1TpXi985rys2QLXdcaQRPqrL",
+  "price_1TpXia85rys2QLXd5OORzQS9",
   "price_1T6FOP85rys2QLXdBCv2bKYj",
   "price_1T6FeL85rys2QLXdTynF6gvl",
   "price_1T6FeM85rys2QLXd0oiLc2jh",
@@ -88,8 +92,8 @@ const CATALOG_ADDON_PRICE_SET = new Set([
   "price_1TSKFj85rys2QLXdAo6dtEpx",
 ]);
 
-function getCatalogAddonQtyFromSub(sub: Stripe.Subscription): number {
-  return sub.items.data.filter((item) => CATALOG_ADDON_PRICE_SET.has(item.price.id))
+function getCatalogAddonQtyFromSub(sub: Stripe.Subscription, account: BillingAccount): number {
+  return sub.items.data.filter((item) => CATALOG_ADDON_PRICE_SET.has(originalPrice(account, item.price)))
     .reduce((sum, item) => sum + (item.quantity ?? 0), 0);
 }
 
@@ -559,7 +563,7 @@ async function emailPaymentFailed(admin: ReturnType<typeof createClient>, owner:
   if (!owner.email) return;
   const subject = `Cobro fallido · ${owner.tenantName} — CatalogoHoy`;
   const headline = "No pudimos cobrar tu suscripción";
-  const body = nextAttempt ? `Stripe intentó cobrar la renovación de tu plan ${planLbl} pero el pago fue rechazado. Vamos a reintentar automáticamente el ${nextAttempt}. Actualizá tu método de pago.` : `Stripe intentó cobrar la renovación de tu plan ${planLbl} pero el pago fue rechazado y ya no hay más reintentos. Actualizá tu método de pago para no perder tu plan.`;
+  const body = nextAttempt ? `Stripe intentó cobrar la renovación de tu plan ${planLbl} pero el pago fue rechazado. Vamos a reintentar automáticamente el ${nextAttempt}. Actualiza tu método de pago.` : `Stripe intentó cobrar la renovación de tu plan ${planLbl} pero el pago fue rechazado y ya no hay más reintentos. Actualiza tu método de pago para no perder tu plan.`;
   const html = emailShell({ title: subject, headlineColor: "#dc2626", headline, greetingName: owner.name, body, rows: [{ label: "Catálogo", value: owner.tenantName }, { label: "Plan", value: planLbl }, { label: "Monto pendiente", value: amountStr }, { label: "Intento N°", value: String(attempt) }, { label: "Próximo intento", value: nextAttempt ?? "Sin reintento programado" }, { label: "Motivo", value: reason }], ctaLabel: "Actualizar método de pago", ctaUrl: adminUrlFor(owner), themeColor: owner.themeColor, logo: owner.logo, brandName: owner.tenantName });
   const text = [headline, "", body, "", `Catálogo: ${owner.tenantName}`, `Plan: ${planLbl}`, `Monto pendiente: ${amountStr}`, `Intento N°: ${attempt}`, `Próximo intento: ${nextAttempt ?? "Sin reintento programado"}`, `Motivo: ${reason}`, "", `Actualizar método de pago: ${adminUrlFor(owner)}`].join("\n");
   await sendResendEmail(admin, owner.email, subject, html, text);
@@ -591,17 +595,18 @@ async function sendWhatsAppPaymentFailed(admin: ReturnType<typeof createClient>,
   }
 }
 
-async function applyPlanUpdate(admin: ReturnType<typeof createClient>, primaryTenantId: number, full: Record<string, unknown>, shared: Record<string, unknown>): Promise<void> {
-  await admin.from("tenants").update(full).eq("id", primaryTenantId);
-  const { data: ownerLink } = await admin.from("users_tenants").select("user_id").eq("tenant_id", primaryTenantId).eq("role", "owner").maybeSingle();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ownerUserId = (ownerLink as any)?.user_id ?? null;
-  if (!ownerUserId) return;
-  const { data: siblings } = await admin.from("users_tenants").select("tenant_id").eq("user_id", ownerUserId).eq("role", "owner").neq("tenant_id", primaryTenantId);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const siblingIds = (siblings ?? []).map((r: any) => r.tenant_id).filter((id: number) => id !== primaryTenantId);
-  if (siblingIds.length === 0) return;
-  await admin.from("tenants").update(shared).in("id", siblingIds);
+class BillingWriteError extends Error {}
+
+async function applyPlanUpdate(admin: ReturnType<typeof createClient>, account: BillingAccount,
+  tenantId: number, customer: string | { id: string } | null, expectedSub: string | undefined,
+  patch: Record<string, unknown>): Promise<boolean> {
+  const { data, error } = await admin.rpc("apply_stripe_billing_plan", {
+    p_tenant_id: tenantId, p_llc: account === "llc",
+    p_customer: typeof customer === "string" ? customer : customer?.id ?? null,
+    p_expected_sub: expectedSub || null, p_patch: patch,
+  });
+  if (error) throw new BillingWriteError(error.message);
+  return data === true;
 }
 
 // ─── Referral reward ─────────────────────────────────────────────────
@@ -617,7 +622,6 @@ interface ReferralRewardResult { status: string; fraud_flag?: string | null; ref
 
 async function maybeApplyReferralReward(
   admin: ReturnType<typeof createClient>,
-  stripe: Stripe,
   referredTenantId: number,
   paidAmountUsd: number,
   paymentMethod: "stripe" | "pago_movil"
@@ -639,7 +643,13 @@ async function maybeApplyReferralReward(
   if (paymentMethod === "stripe" && result.status === "rewarded" && result.referrer_stripe_customer_id) {
     const awarded = result.referrer_credit_usd_awarded ?? 0;
     try {
-      const balanceTx = await stripe.customers.createBalanceTransaction(
+      const { data: referrer, error } = await admin.from("tenants")
+        .select("stripe_customer_id,stripe_llc_billing_accounts(customer_id)")
+        .eq("id", result.referrer_tenant_id).single();
+      if (error || !referrer || referrer.stripe_customer_id !== result.referrer_stripe_customer_id) {
+        throw new Error("No se pudo verificar la cuenta de facturación del referido");
+      }
+      const balanceTx = await billingStripe(billingAccount(referrer)).customers.createBalanceTransaction(
         result.referrer_stripe_customer_id,
         {
           amount: -1 * Math.round(awarded * 100),
@@ -725,30 +735,42 @@ async function handleDomainPaid(
 Deno.serve(async (req: Request) => {
   const sig  = req.headers.get("stripe-signature") ?? "";
   const body = await req.text();
-  const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!);
-
-  let event: Stripe.Event;
-  try {
-    event = await stripe.webhooks.constructEventAsync(body, sig, Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "");
-  } catch (err: unknown) {
-    // Eventos del modo prueba de Stripe (endpoint aparte con su propio secreto).
-    const testSecret = Deno.env.get("STRIPE_TEST_WEBHOOK_SECRET");
-    let testEvent: Stripe.Event | null = null;
-    if (testSecret) {
-      try { testEvent = await stripe.webhooks.constructEventAsync(body, sig, testSecret); } catch { /* noop */ }
+  let stripe = billingStripe("personal");
+  let account: BillingAccount = "personal";
+  let event: Stripe.Event | undefined;
+  let domainTest = false;
+  for (const [label, secret] of [
+    ["personal", Deno.env.get("STRIPE_WEBHOOK_SECRET")],
+    ["llc", Deno.env.get("STRIPE_LLC_WEBHOOK_SECRET")],
+    ["llc-sandbox", Deno.env.get("STRIPE_LLC_SANDBOX_WEBHOOK_SECRET")],
+    ["domain-test", Deno.env.get("STRIPE_TEST_WEBHOOK_SECRET")],
+  ]) {
+    if (!secret) continue;
+    try {
+      event = await stripe.webhooks.constructEventAsync(body, sig, secret);
+    } catch { continue; }
+    if (label === "llc-sandbox") {
+      if (event.livemode) return new Response("Invalid mode", { status: 400 });
+      return Response.json({ received: true, test: true });
     }
-    if (!testEvent) {
-      const msg = err instanceof Error ? err.message : "Invalid signature";
-      return new Response(JSON.stringify({ error: msg }), { status: 400 });
+    domainTest = label === "domain-test";
+    if (label === "llc") {
+      account = "llc";
+      stripe = billingStripe(account);
     }
-    event = testEvent;
+    break;
   }
-
+  if (!event || (domainTest && event.livemode)) return new Response("Invalid signature or mode", { status: 400 });
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   // Modo prueba: SOLO compras de dominio de tiendas de prueba. Cualquier otro
   // evento de prueba se ignora para no tocar planes ni datos reales.
-  if (!event.livemode) {
+  const localBillingTest = !domainTest && !event.livemode &&
+    Deno.env.get("STRIPE_LOCAL_BILLING_TEST") === "true" &&
+    ["localhost", "127.0.0.1", "kong", "supabase_kong"].includes(new URL(Deno.env.get("SUPABASE_URL")!).hostname) &&
+    ["STRIPE_SECRET_KEY", "STRIPE_LLC_SECRET_KEY"].every(name => /^(sk|rk)_test_/.test(Deno.env.get(name) ?? ""));
+  if (!event.livemode && !localBillingTest) {
+    if (account === "llc") return Response.json({ received: true, test: true });
     const ok = { headers: { "Content-Type": "application/json" } };
     if (event.type === "checkout.session.completed") {
       const s = event.data.object as Stripe.Checkout.Session;
@@ -774,6 +796,7 @@ Deno.serve(async (req: Request) => {
       // Venta de dominios (edge fn `domains`): la sesión NO trae tenant_id a
       // propósito, para que los handlers de planes la ignoren.
       if (sessionType === "domain") {
+        if (account !== "personal") return Response.json({ received: true });
         await handleDomainPaid(admin, stripe, session);
         return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
       }
@@ -781,9 +804,13 @@ Deno.serve(async (req: Request) => {
       if (!tenantId) return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
 
       if (sessionType === "catalog_addon" && newSubId) {
-        const { data: tenantRow } = await admin.from("tenants").select("extra_catalogs, name, slug").eq("id", Number(tenantId)).single();
-        const newCount = (tenantRow?.extra_catalogs ?? 0) + 1;
-        await admin.from("tenants").update({ extra_catalogs: newCount }).eq("id", Number(tenantId));
+        const { data: tenantRow, error } = await admin.rpc("apply_stripe_billing_lifecycle", {
+          p_tenant_id: Number(tenantId), p_llc: account === "llc", p_customer: session.customer,
+          p_subscription_id: newSubId, p_addon: true, p_deleted: false,
+        });
+        if (error) throw new BillingWriteError(error.message);
+        if (!tenantRow) return Response.json({ received: true });
+        const newCount = tenantRow.extra_catalogs;
         const amountStr = formatStripeAmount(session.amount_total, session.currency);
         await notifyDiscord({
           title: "📂 Catálogo adicional activado",
@@ -824,16 +851,13 @@ Deno.serve(async (req: Request) => {
         // trial como consumido — así el tenant no puede volver a pedir otro.
         if (subscription.trial_end) fullUpdate["trial_used_at"] = new Date().toISOString();
         if (addonQty > 0) {
-          const qtyFromSub = getCatalogAddonQtyFromSub(subscription);
+          const qtyFromSub = getCatalogAddonQtyFromSub(subscription, account);
           fullUpdate["extra_catalogs"] = qtyFromSub > 0 ? qtyFromSub : addonQty;
         }
 
-        const sharedUpdate: Record<string, unknown> = {
-          plan_id: planId, plan_expired: false, stripe_subscription_status: subscription.status, locked_plan_price: null,
-        };
-        if (expiresAtIso) sharedUpdate["plan_expires_at"] = expiresAtIso;
-
-        await applyPlanUpdate(admin, Number(tenantId), fullUpdate, sharedUpdate);
+        if (!await applyPlanUpdate(admin, account, Number(tenantId), session.customer, previousSubId, fullUpdate)) {
+          return Response.json({ received: true, stale: true });
+        }
 
         // Créditos de IA comprados en el mismo checkout del plan. Idempotente
         // por stripe_session_id (unique en ai_credit_purchases), igual que
@@ -862,7 +886,7 @@ Deno.serve(async (req: Request) => {
         // Solo aplicar referral reward en primer pago (no upgrades).
         let referral: ReferralRewardResult | null = null;
         if (!isPlanChange) {
-          referral = await maybeApplyReferralReward(admin, stripe, Number(tenantId), paidAmountUsd, "stripe");
+          referral = await maybeApplyReferralReward(admin, Number(tenantId), paidAmountUsd, "stripe");
         }
 
         const fields: { name: string; value: string; inline?: boolean }[] = [
@@ -951,12 +975,10 @@ Deno.serve(async (req: Request) => {
         const VALID_STATUSES = new Set(["active", "trialing", "past_due"]);
         const isValid    = VALID_STATUSES.has(sub.status);
         const isExpired  = sub.status === "canceled" || sub.status === "unpaid" || sub.status === "incomplete_expired";
-        const catalogQty = getCatalogAddonQtyFromSub(sub);
+        const catalogQty = getCatalogAddonQtyFromSub(sub, account);
         const fullUpdate: Record<string, unknown> = { plan_expired: isExpired, stripe_subscription_status: sub.status, extra_catalogs: catalogQty };
-        const sharedUpdate: Record<string, unknown> = { plan_expired: isExpired, stripe_subscription_status: sub.status };
         if (expiresAtIso && isValid) {
           fullUpdate["plan_expires_at"] = expiresAtIso;
-          sharedUpdate["plan_expires_at"] = expiresAtIso;
         } else if (!expiresAtIso) {
           await logDebug(admin, `customer.subscription.updated: missing period end for sub ${sub.id} (tenant ${tenantId})`);
         }
@@ -968,9 +990,8 @@ Deno.serve(async (req: Request) => {
         const metaPlanId = sub.metadata?.plan_id;
         if (metaPlanId && isValid) {
           fullUpdate["plan_id"] = metaPlanId;
-          sharedUpdate["plan_id"] = metaPlanId;
         }
-        await applyPlanUpdate(admin, Number(tenantId), fullUpdate, sharedUpdate);
+        if (!await applyPlanUpdate(admin, account, Number(tenantId), sub.customer, sub.id, fullUpdate)) return Response.json({ received: true, stale: true });
         const { data: tenant } = await admin.from("tenants").select("name, slug").eq("id", Number(tenantId)).single();
         const tName = tenant?.name ?? `Tenant #${tenantId}`;
         const tSlug = tenant?.slug ?? String(tenantId);
@@ -1037,6 +1058,7 @@ Deno.serve(async (req: Request) => {
       if (!subscriptionId) { await logDebug(admin, `invoice.payment_succeeded: no subscription id on invoice ${invoice.id}`); return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } }); }
       const sub = await stripe.subscriptions.retrieve(subscriptionId);
       // Renovación anual de un dominio vendido en la app → renovar en Namecheap.
+      if (sub.metadata?.type === "domain" && account !== "personal") return Response.json({ received: true });
       if (sub.metadata?.type === "domain" && billingReason === "subscription_cycle") {
         const { data: row } = await admin.from("tenant_domains").select(DOMAIN_COLUMNS).eq("stripe_subscription_id", sub.id).maybeSingle();
         if (row) await renewDomain(admin, row as DomainRow);
@@ -1047,9 +1069,11 @@ Deno.serve(async (req: Request) => {
       if (!tenantId) return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
       const periodEnd  = getSubPeriodEnd(sub);
       const expiresAtIso = toIsoOrNull(periodEnd);
-      if (expiresAtIso) {
-        const sharedUpdate: Record<string, unknown> = { plan_expires_at: expiresAtIso, plan_expired: false, stripe_subscription_status: sub.status };
-        await applyPlanUpdate(admin, Number(tenantId), sharedUpdate, sharedUpdate);
+      const renewal = expiresAtIso
+        ? { plan_expires_at: expiresAtIso, plan_expired: false, stripe_subscription_status: sub.status }
+        : {};
+      if (!await applyPlanUpdate(admin, account, Number(tenantId), sub.customer, sub.id, renewal)) {
+        return Response.json({ received: true, stale: true });
       }
       // `subscription_update` = factura de prorrateo de un UPGRADE (edge fn
       // `change-plan` cambia el precio del ítem con proration_behavior:
@@ -1109,7 +1133,7 @@ Deno.serve(async (req: Request) => {
       const tenantId = sub.metadata?.tenant_id;
       if (!tenantId) return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
       const statusUpdate: Record<string, unknown> = { stripe_subscription_status: sub.status };
-      await applyPlanUpdate(admin, Number(tenantId), statusUpdate, statusUpdate);
+      if (!await applyPlanUpdate(admin, account, Number(tenantId), sub.customer, sub.id, statusUpdate)) return Response.json({ received: true, stale: true });
       const owner = await fetchOwnerInfo(admin, Number(tenantId));
       const tenantName = owner?.tenantName ?? `Tenant #${tenantId}`;
       const slug = owner?.slug ?? String(tenantId);
@@ -1142,16 +1166,26 @@ Deno.serve(async (req: Request) => {
       // Dominio: deja de renovarse. Sigue activo hasta `expires_at`; luego el
       // cron de `domains` lo marca vencido y el catálogo vuelve al subdominio.
       if (sub.metadata?.type === "domain") {
+        if (account !== "personal") return Response.json({ received: true });
         await admin.from("tenant_domains").update({ status: "canceled", auto_renew: false }).eq("stripe_subscription_id", sub.id).eq("status", "active");
         return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
       }
       const tenantId = sub.metadata?.tenant_id;
       const subType  = sub.metadata?.type;
       if (!tenantId) return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
+      const { data: tenantRow, error } = await admin.rpc("apply_stripe_billing_lifecycle", {
+        p_llc: account === "llc", p_customer: sub.customer, p_deleted: true,
+        p_tenant_id: Number(tenantId),
+        p_subscription_id: sub.id,
+        p_addon: subType === "catalog_addon",
+      });
+      if (error) {
+        await logDebug(admin, `Subscription deletion failed for ${sub.id}: ${error.message}`);
+        return new Response("Could not apply subscription deletion", { status: 500 });
+      }
+      if (!tenantRow) return Response.json({ received: true });
       if (subType === "catalog_addon") {
-        const { data: tenantRow } = await admin.from("tenants").select("extra_catalogs, name, slug").eq("id", Number(tenantId)).single();
-        const newCount = Math.max(0, (tenantRow?.extra_catalogs ?? 0) - 1);
-        await admin.from("tenants").update({ extra_catalogs: newCount }).eq("id", Number(tenantId));
+        const newCount = tenantRow.extra_catalogs;
         await notifyDiscord({
           title: "📂 Catálogo adicional cancelado",
           description: `Se canceló un catálogo adicional de **${tenantRow?.name ?? `Tenant #${tenantId}`}**.`,
@@ -1163,39 +1197,24 @@ Deno.serve(async (req: Request) => {
         });
         return new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
       }
-      const { data: tenantRow } = await admin.from("tenants").select("stripe_subscription_id, name, slug, plan_id").eq("id", Number(tenantId)).single();
-      if (tenantRow?.stripe_subscription_id === sub.id) {
-        // Churn real: cuando Stripe BORRA la suscripción (cancelación inmediata o
-        // fin de período de un cancel_at_period_end), no basta con marcar
-        // plan_expired: bajamos el plan a 'gratis' y guardamos el plan pago que
-        // tenían en previous_plan_id (para reactivar y para que el interno lo
-        // clasifique como churn, no como pago vigente). También limpiamos
-        // plan_expires_at porque 'gratis' no tiene vencimiento.
-        // El guard `stripe_subscription_id === sub.id` evita que esto dispare en
-        // upgrades: ahí el sub viejo se cancela pero el tenant ya apunta al nuevo.
-        const currentPlan = (tenantRow as { plan_id?: string | null }).plan_id ?? null;
-        const wasPaid = !!currentPlan && currentPlan !== "gratis";
-        const fullUpdate: Record<string, unknown> = { plan_id: "gratis", plan_expired: true, plan_expires_at: null, stripe_subscription_status: "canceled", extra_catalogs: 0, locked_plan_price: null };
-        const sharedUpdate: Record<string, unknown> = { plan_id: "gratis", plan_expired: true, plan_expires_at: null, stripe_subscription_status: "canceled", locked_plan_price: null };
-        if (wasPaid) {
-          fullUpdate["previous_plan_id"] = currentPlan;
-          sharedUpdate["previous_plan_id"] = currentPlan;
-        }
-        await applyPlanUpdate(admin, Number(tenantId), fullUpdate, sharedUpdate);
-        await notifyDiscord({
-          title: "❌ Suscripción cancelada",
-          description: `La suscripción de **${tenantRow?.name ?? `Tenant #${tenantId}`}** ha sido cancelada.${wasPaid ? ` Plan bajado a gratis (antes: ${planLabel(currentPlan)}).` : ""}`,
-          color: 0xef4444,
-          fields: [
-            { name: "Slug", value: tenantRow?.slug ?? String(tenantId), inline: true },
-            { name: "Plan anterior", value: wasPaid ? planLabel(currentPlan) : "—", inline: true },
-          ],
-        });
-      }
+      const currentPlan = tenantRow.previous_plan;
+      const wasPaid = !!currentPlan && currentPlan !== "gratis";
+      await notifyDiscord({
+        title: "❌ Suscripción cancelada",
+        description: `La suscripción de **${tenantRow?.name ?? `Tenant #${tenantId}`}** ha sido cancelada.${wasPaid ? ` Plan bajado a gratis (antes: ${planLabel(currentPlan)}).` : ""}`,
+        color: 0xef4444,
+        fields: [
+          { name: "Slug", value: tenantRow?.slug ?? String(tenantId), inline: true },
+          { name: "Plan anterior", value: wasPaid ? planLabel(currentPlan) : "—", inline: true },
+        ],
+      });
     }
   } catch (err: unknown) {
     const msg = err instanceof Error ? `${err.message}\n${err.stack ?? ""}` : String(err);
     await logDebug(admin, `Unhandled error on event ${event.type} (${event.id}): ${msg}`);
+    if (account === "llc" || err instanceof BillingWriteError) {
+      return new Response("Billing update pending", { status: 500 });
+    }
     return new Response(JSON.stringify({ received: true, logged_error: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   }
 

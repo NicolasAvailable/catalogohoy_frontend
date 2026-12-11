@@ -210,8 +210,8 @@ Deno.serve(async (req) => {
       const headline = anyOut ? "Tienes productos agotados" : "Productos por agotarse";
       const headlineColor = anyOut ? "#dc2626" : "#f59e0b";
       const body = list.length === 1
-        ? "Este producto de tu catálogo necesita reposición. Actualizá su stock para que tus clientes lo sigan viendo disponible."
-        : "Estos productos de tu catálogo están bajos o agotados. Actualizá su stock para que tus clientes los sigan viendo disponibles.";
+        ? "Este producto de tu catálogo necesita reposición. Actualiza su stock para que tus clientes lo sigan viendo disponible."
+        : "Estos productos de tu catálogo están bajos o agotados. Actualiza su stock para que tus clientes los sigan viendo disponibles.";
       const html = emailShell({
         title: headline, headline, headlineColor,
         greetingName: owner.name, body, rows,
@@ -220,7 +220,7 @@ Deno.serve(async (req) => {
       });
       const text = `${headline} en ${owner.tenantName}:\n` +
         rows.map((r) => `- ${r.label}: ${r.value}`).join("\n") +
-        `\n\nReponé stock desde tu panel > Productos. Ajustá o apagá estos avisos en Perfil > Notificaciones.`;
+        `\n\nRepón stock desde tu panel > Productos. Ajusta o apaga estos avisos en Perfil > Notificaciones.`;
       const subject = list.length === 1
         ? `${anyOut ? "⚠️ Se agotó" : "⚠️ Poco stock"}: ${list[0].product_name ?? "un producto"}`
         : `⚠️ ${list.length} productos por agotarse en ${owner.tenantName}`;

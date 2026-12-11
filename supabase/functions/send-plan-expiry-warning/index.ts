@@ -146,8 +146,8 @@ function copyForThreshold(_days: Threshold, autoRenews: boolean): {
     subject: "Tu plan vence en 6 días — CatalogoHoy",
     headline: "Tu plan vence en 6 días",
     body: autoRenews
-      ? "En 6 días se cobra automáticamente la renovación de tu plan. Si querés actualizar tu método de pago o cancelar, hacelo desde tu panel."
-      : "Tu plan está por expirar en 6 días. Renovalo cuando puedas para mantener tu catálogo activo.",
+      ? "En 6 días se cobra automáticamente la renovación de tu plan. Si quieres actualizar tu método de pago o cancelar, hazlo desde tu panel."
+      : "Tu plan está por expirar en 6 días. Renuévalo cuando puedas para mantener tu catálogo activo.",
     cta,
     color: "#0ea5e9",
   };
