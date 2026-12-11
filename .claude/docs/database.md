@@ -314,6 +314,7 @@ await Promise.all(
 | credit_reminded_at | timestamptz | NULL | CAT-79: anti-spam del cron `send-credit-reminders` (no repite la misma orden por 7 días) |
 | payment_condition | text | NULL | Condición que ELIGIÓ el cliente en el checkout: `'cash'` \| `'credit'` (check constraint). `'credit'` = pidió a crédito pero la orden nace `pending`; pasarla a status `credit` es del comerciante. NULL = sin selector (admin/POS/históricas). Migración `20260928_checkout_credit_conditions.sql` |
 | stage_id | uuid | NULL | FK → `order_stages.id` ON DELETE SET NULL. Estado propio de la tienda (ej. "Despacho"); su `base_status` = `orders.status` (trigger `orders_sync_stage` lo limpia si no coincide). Migración `20261029_order_stages.sql` |
+| assigned_user_id | int8 | NULL | FK → `users.id` ON DELETE SET NULL. **Responsable** de la orden (dueño o miembro aceptado; ≠ `seller_id`). Trigger `orders_check_assignee` valida que sea del catálogo y que asigne alguien del panel (anon se ignora). RPC `get_order_assignees`. Migración `20261210240000_order_assignee.sql` |
 
 > **RPC `get_customer_purchase_count(p_tenant_id bigint, p_phone text) → int`** (SECURITY DEFINER, grant anon):
 > gate "crédito después de N compras" del checkout público. Cuenta órdenes `completed|credit` del tenant
@@ -644,7 +645,18 @@ updated `[{field,from,to}]` solo lo que cambió; en altas/bajas la fila completa
 [Despachado]"). Ignora columnas de ruido (`_audit_ignored_column`) y enmascara secretos
 (`_audit_secret_column` → "***"). Nunca bloquea un guardado (exception → warning). RLS: solo
 lectura para miembros (`_is_service_or_member`); nadie escribe directo. Reemplazó a
-`product_audit_log` (vivió unas horas el mismo día). Aún no tiene UI: se consulta por SQL.
+`product_audit_log` (vivió unas horas el mismo día).
+
+**UI (2026-12-10): Equipo → Bitácora** (`lib-audit-log-panel`, reemplaza la pestaña "Historial" que
+leía `activity_log`). Lee la RPC `get_tenant_audit_log(p_tenant_id, p_search, p_actor, p_entity,
+p_entity_type, p_entity_id, p_since, p_stock_only, p_limit, p_offset)` (security definer con chequeo
+`_is_service_or_member`): busca en `entity_name` y `reason` ("orden #923" trae también los
+movimientos de stock que hizo esa orden), `p_actor` = email o `kind:cliente`/`kind:sistema`,
+`p_entity` = products/orders/categories/other. Junta las filas con el mismo (tabla, registro,
+orden, created_at) —el devolver+descontar que deja una orden al volver a guardarse— en una sola con
+el stock neto, y omite las que quedan en cero. `get_tenant_audit_actors(p_tenant_id)` da los emails
+para el filtro "Persona". Desde Productos, menú ⋯ → "Ver historial" abre
+`/admin/teams?tab=bitacora&tipo=products&id=<id>&nombre=<nombre>`.
 
 ## RLS Summary
 

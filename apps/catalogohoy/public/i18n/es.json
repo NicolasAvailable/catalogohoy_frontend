@@ -3538,5 +3538,22 @@
   "Número de teléfono inválido": "Número de teléfono inválido",
   "Se guardaron tus datos personales": "Se guardaron tus datos personales",
   "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.": "¿Prefieres recibirlo por WhatsApp? Agrega tu teléfono en Datos personales.",
-  "Agregar teléfono": "Agregar teléfono"
+  "Agregar teléfono": "Agregar teléfono",
+  "La bitácora registra los cambios desde el 4 de diciembre de 2026.": "La bitácora registra los cambios desde el 4 de diciembre de 2026.",
+  "No se pudo cargar la bitácora. Intenta de nuevo.": "No se pudo cargar la bitácora. Intenta de nuevo.",
+  "Persona": "Persona",
+  "Quitar filtros": "Quitar filtros",
+  "Solo movimientos de stock": "Solo movimientos de stock",
+  "Todo lo que cambia en tu catálogo: quién lo hizo, cuándo y, si cambió el stock, qué orden lo movió. Busca un producto o una orden (por ejemplo #923) para ver su historia.": "Todo lo que cambia en tu catálogo: quién lo hizo, cuándo y, si cambió el stock, qué orden lo movió. Busca un producto o una orden (por ejemplo #923) para ver su historia.",
+  "cambió": "cambió",
+  "No hay cambios con esos filtros": "No hay cambios con esos filtros",
+  "Ver historia de este producto": "Ver historia de este producto",
+  "Ver historia de esta orden": "Ver historia de esta orden",
+  "Buscar producto, orden o #número...": "Buscar producto, orden o #número...",
+  "Bitácora": "Bitácora",
+  "Ver historial": "Ver historial",
+  "Responsable": "Responsable",
+  "Responsable:": "Responsable:",
+  "Todos los responsables": "Todos los responsables",
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable."
 }

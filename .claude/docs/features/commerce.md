@@ -165,6 +165,16 @@
   Al migrar las edge functions: quitar su `moveStock` y mandar el header. Motofox: su estado
   propio "Despachado" tiene base `cancelled` (repone stock y no cuenta como venta) — causa del
   "descuento doble" que reportó Saúl el 2 dic.
+  **Stock fantasma (2026-12-10, migración `20261210230000_order_stock_applied_real.sql`)**:
+  `decrement_product_stock` recorta en 0, pero antes `stock_applied` guardaba lo PEDIDO; una
+  orden que pedía 5 con 0 en stock no descontaba nada y al quitar la línea/cancelar se
+  "devolvían" 5. Ahora el trigger recorta con `_order_stock_clamp` (después de reponer lo
+  previo) y `stock_applied` = solo lo que de verdad descontó. Ojo: por eso `stock_applied`
+  puede tener menos que `products`; cualquier UPDATE posterior con header vuelve a intentar
+  descontar lo faltante si ya hay stock. En el editor (order-save) la validación de stock
+  aplica también al EDITAR: disponible = stock actual + lo que la orden ya tiene descontado;
+  solo se bloquea lo que se agrega por encima de lo que la orden traía. Cada línea muestra
+  "Disponible: N".
 - **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
   bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
 - **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de
@@ -250,6 +260,22 @@
   `get_seller_commissions`; "Marcar pagada": RPC `set_seller_commissions_paid` (por vendedor y mes).
 - En la orden manual se puede elegir el vendedor (`order-save`, card "Vendedor").
 - Permiso de equipo: módulo `vendedores` (view/create/edit/delete).
+
+## Responsable de la orden (2026-12-10, pedido de Distribuidora Motofox)
+
+- `orders.assigned_user_id` → `users.id`: la persona del equipo que lleva la orden. **No es el
+  vendedor** (`seller_id`): el vendedor no entra al panel y existe solo para comisiones; el
+  responsable es un dueño (`users_tenants.role='owner'`) o un miembro de equipo `accepted`.
+- Trigger `orders_check_assignee`: solo alguien del panel del catálogo puede asignar, y solo a
+  alguien del mismo catálogo (`assignee_not_in_team`). El checkout público (anon) no puede dejarlo
+  (se ignora). Service role (edge/API) puede, pero igual valida que sea del catálogo.
+- RPC `get_order_assignees(p_tenant_id)` → lista para el selector (vacía si no sos del catálogo).
+  Front: `OrderAssigneesService` (carga por tienda, `nameFor`).
+- UI: card "Responsable" en `order-save`; chip "Responsable: X" en el listado (escritorio y
+  móvil) y en el detalle; filtro por responsable en Órdenes → Lista (también aplica al Excel).
+  El tablero no filtra por responsable todavía.
+- El cambio queda en Equipo → Historial (`assigned_user_id` → "responsable", con el nombre).
+- Prueba: `scripts/cuba/order-assignee.e2e.js`.
 - Límite por plan: ver `business-rules.md`.
 
 ## POS — Punto de Venta (`apps/catalogohoy/src/app/modules/pos/`, ruta `/pos`)

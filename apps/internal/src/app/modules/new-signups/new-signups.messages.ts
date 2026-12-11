@@ -9,7 +9,7 @@ export interface QuickMessage {
   text: string;
 }
 
-/** Mensajes predefinidos de Customer Success (mismo tono que las plantillas
+/** Mensajes predefinidos de Customer Success (mismo tono que las plantillas, sin emojis
  *  automáticas de cs-followups: informal, sin ¡¿ de apertura, una idea por
  *  párrafo). Se envían desde la app de WhatsApp Business del teléfono vía
  *  wa.me, así que no necesitan aprobación de Meta y se pueden editar. */
@@ -18,7 +18,7 @@ export const QUICK_MESSAGES: QuickMessage[] = [
     id: 'pending',
     label: 'Registro sin terminar',
     text:
-      'Hola, {nombre}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌\n\n' +
+      'Hola, {nombre}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n' +
       'Vi que empezaste a crear tu catálogo pero no lo terminaste de configurar.\n\n' +
       'Todo bien? Si te trabaste en algo o la app te dio algún problema, cuéntame por aquí y lo resolvemos juntos.',
   },
@@ -26,7 +26,7 @@ export const QUICK_MESSAGES: QuickMessage[] = [
     id: 'no_products',
     label: 'Sin productos',
     text:
-      'Hola, {nombre}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌\n\n' +
+      'Hola, {nombre}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n' +
       'Vi que *{catalogo}* todavía no tiene productos.\n\n' +
       'Te ayudo a cargarlos? Mándame tu lista en Excel o PDF, o unas fotos, y te explico cómo subirlos en un momento.',
   },
@@ -34,7 +34,7 @@ export const QUICK_MESSAGES: QuickMessage[] = [
     id: 'welcome',
     label: 'Bienvenida',
     text:
-      'Hola, {nombre}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor 🙌\n\n' +
+      'Hola, {nombre}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n' +
       'Vi que ya creaste *{catalogo}*, felicidades!\n\n' +
       'Cualquier duda que tengas, escríbeme por aquí que yo te ayudo.\n\n' +
       'Y si quieres, agendamos una llamadita y te muestro todo lo que puedes hacer con tu catálogo.',
@@ -42,7 +42,7 @@ export const QUICK_MESSAGES: QuickMessage[] = [
   {
     id: 'free',
     label: 'Mensaje libre',
-    text: 'Hola, {nombre}! Soy Nicolás de CatalogoHoy 👋\n\n',
+    text: 'Hola, {nombre}! Soy Nicolás de CatalogoHoy.\n\n',
   },
 ];
 
