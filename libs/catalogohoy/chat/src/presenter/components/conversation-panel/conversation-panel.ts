@@ -125,6 +125,46 @@ export class ConversationPanelComponent {
     if (!chat || !this.agentStore.isActive()) return false;
     return this.agentStore.activeChannels().includes(chat.channel);
   });
+  /** Aviso visible del estado del agente en el chat abierto: 'on' (responde
+   *  la IA), 'off' (apagado en este chat: responde tú) o 'paused' (pausado en
+   *  todos los chats). Se cierra con la X; vuelve a salir si cambia el estado. */
+  protected readonly agentBannerState = computed<'on' | 'off' | 'paused' | null>(() => {
+    const chat = this.chatStore.selectedChat();
+    if (!chat) return null;
+    if (this.agentAvailable()) return chat.agentEnabled ? 'on' : 'off';
+    if (this.agentStore.pausedEverywhere() && this.agentStore.activeChannels().includes(chat.channel)) return 'paused';
+    return null;
+  });
+  private readonly dismissedBanners = signal<Set<string>>(this.readDismissedBanners());
+  private agentBannerKey(): string | null {
+    const st = this.agentBannerState();
+    const chat = this.chatStore.selectedChat();
+    return st && chat ? `${chat.id}:${st}` : null;
+  }
+  protected readonly showAgentBanner = computed(() => {
+    const key = this.agentBannerKey();
+    return !!key && !this.dismissedBanners().has(key);
+  });
+  protected dismissAgentBanner(): void {
+    const key = this.agentBannerKey();
+    if (!key) return;
+    const next = new Set(this.dismissedBanners());
+    next.add(key);
+    this.dismissedBanners.set(next);
+    try {
+      localStorage.setItem('chat.agentBanner.dismissed', JSON.stringify([...next].slice(-200)));
+    } catch {
+      /* localStorage bloqueado: solo se cierra en esta sesión */
+    }
+  }
+  private readDismissedBanners(): Set<string> {
+    try {
+      return new Set(JSON.parse(localStorage.getItem('chat.agentBanner.dismissed') ?? '[]'));
+    } catch {
+      return new Set();
+    }
+  }
+
   /** Hay texto en el composer de un chat con el agente encendido → el agente
    *  espera (banner + `inbox_agent_hold` renovado cada AGENT_HOLD_PING_MS). */
   protected readonly agentHolding = computed(

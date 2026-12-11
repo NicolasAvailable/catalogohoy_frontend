@@ -50,12 +50,12 @@ export const pedidos: Category = {
       slug: "estado-pedido",
       title: "Cambiar el estado de un pedido",
       description:
-        "Marca un pedido como Pendiente, Completada o Cancelada y entiende qué pasa con tu stock.",
-      related: ["ver-pedidos", "ver-detalle"],
+        "Pendiente, Completada, A crédito, Cancelada o tus propios estados, y qué pasa con tu stock.",
+      related: ["ver-pedidos", "ver-detalle", "vender-a-credito"],
       blocks: [
         {
           type: "paragraph",
-          text: "Cada pedido tiene uno de tres estados: **Pendiente**, **Completada** o **Cancelada**. Cambiarlo te ayuda a llevar el control de qué ventas ya entregaste.",
+          text: "Cada pedido tiene un estado: **Pendiente**, **Completada**, **A crédito** (entregado pero por cobrar) o **Cancelada**. Además puedes crear **tus propios estados** (por ejemplo, Despachado o En revisión) con el botón **Estados** en Órdenes: cada uno se comporta como uno de los estados base para el stock y las métricas.",
         },
         {
           type: "steps",
@@ -69,18 +69,18 @@ export const pedidos: Category = {
               imageAlt: "Selector de estado de un pedido",
             },
             {
-              text: "Elige **Pendiente**, **Completada** o **Cancelada**. El cambio se guarda al instante.",
+              text: "Elige el nuevo estado. El cambio se guarda al instante.",
             },
           ],
         },
         {
           type: "note",
           variant: "warning",
-          text: "Cuando marcas un pedido como **Completada**, se descuenta automáticamente el stock de los productos vendidos. Si luego lo sacas de **Completada** (a Pendiente o Cancelada), ese stock se restaura.",
+          text: "Cuando marcas un pedido como **Completada** o **A crédito**, se descuenta automáticamente el stock de los productos vendidos. Si luego lo pasas a Pendiente o Cancelada, ese stock se restaura. **Pendiente no aparta stock.**",
         },
         {
           type: "paragraph",
-          text: "También puedes cambiar el estado desde el detalle del pedido, sin salir del modal.",
+          text: "También puedes cambiar el estado desde el detalle del pedido, o usar la vista **Tablero** de Órdenes y arrastrar cada pedido a la columna de su estado.",
         },
       ],
     },
