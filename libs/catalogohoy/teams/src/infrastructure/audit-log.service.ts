@@ -74,6 +74,21 @@ export class AuditLogService {
     );
   }
 
+  /** users.id → nombre de las personas del equipo, para mostrar el
+   *  responsable de una orden ("Responsable: — → Ana"). */
+  async getPeopleNames(tenantId: number): Promise<Record<string, string>> {
+    const { data, error } = await this.client.rpc('get_order_assignees', {
+      p_tenant_id: tenantId,
+    });
+    if (error || !Array.isArray(data)) return {};
+    return Object.fromEntries(
+      (data as { user_id: number; name: string | null; email: string | null }[]).map((r) => [
+        String(r.user_id),
+        r.name || (r.email ?? '').split('@')[0] || String(r.user_id),
+      ])
+    );
+  }
+
   private toEntry(row: AuditLogRow): AuditLogEntry {
     let changes = row.changes ?? [];
     if (typeof changes === 'string') {
