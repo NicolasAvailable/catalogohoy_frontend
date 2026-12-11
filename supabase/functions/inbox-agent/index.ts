@@ -36,7 +36,8 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 //       CS_WA_PNID, tenant 6). Mismo flujo con Otto y se responde por ese número
 //       (pedido de Nicolas 2026-12-11). No responde si una persona ya escribió en
 //       el chat en las últimas 24 h (aparte de las plantillas automáticas de
-//       cs-followups). Apagar: secret INBOX_AGENT_CS_WA=off.
+//       cs-followups). Marca el mensaje como leído y muestra "escribiendo…" antes
+//       de cada burbuja. Apagar: secret INBOX_AGENT_CS_WA=off.
 //
 // Deploy con verify_jwt=false (auth propia).
 // =============================================================================
@@ -539,6 +540,23 @@ async function sendCsWhatsApp(chatId: number, text: string): Promise<{ ok: boole
   return await persistSent(chatId, text, messageId);
 }
 
+/** WhatsApp de Customer Success: marca el mensaje del cliente como leído (✓✓
+ *  azul) y muestra "escribiendo…" (dura hasta 25 s o hasta que llega la respuesta). */
+async function csReadTyping(chatId: number, msgId: number | null) {
+  try {
+    if (!msgId) return;
+    const { data: m } = await admin.from("chat_messages").select("wa_message_id").eq("id", msgId).eq("chat_id", chatId).maybeSingle();
+    if (!m?.wa_message_id || String(m.wa_message_id).startsWith("wamid.") === false) return;
+    const { data: acct } = await admin.from("whatsapp_accounts").select("access_token").eq("phone_number_id", CS_WA_PNID).maybeSingle();
+    if (!acct?.access_token) return;
+    await fetch(`${WA_GRAPH}/${CS_WA_PNID}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${acct.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: m.wa_message_id, typing_indicator: { type: "text" } }),
+    });
+  } catch { /* no bloquea la respuesta */ }
+}
+
 /** ¿Una persona del equipo escribió en este chat en las últimas 24 h? (no Otto
  *  ni las plantillas automáticas). Entonces el chat es suyo y el agente calla. */
 async function humanActive(chatId: number): Promise<boolean> {
@@ -621,6 +639,7 @@ async function handleInbound(chatId: number) {
   const ready = await readyToReply(chatId, trigger);
   if (!ready.ok) return { skipped: ready.reason };
   if (!(await claimTrigger(chatId, trigger))) return { skipped: "otra invocación ya tomó este mensaje" };
+  if (csWa) await csReadTyping(chatId, trigger);
 
   const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
     method: "POST",
@@ -650,6 +669,11 @@ async function handleInbound(chatId: number) {
 
   const sentIds: string[] = [];
   for (const [i, text] of bubbles.entries()) {
+    if (csWa) {
+      // "escribiendo…" un momento antes de cada burbuja, como una persona.
+      await csReadTyping(chatId, trigger);
+      await sleep(Math.min(1500 + text.length * 25, 6000));
+    }
     const r = await sendOnChannel(chat.channel, chatId, text);
     if (!r.ok) {
       console.error("[inbox-agent] envío falló", chatId, r.error);
