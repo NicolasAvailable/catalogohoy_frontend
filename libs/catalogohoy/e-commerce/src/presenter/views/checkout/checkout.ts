@@ -33,7 +33,7 @@ import {
   PublicOrderAdjustment,
   usesDivisasPromo,
 } from '../../../domain';
-import { CartStore, EcommerceStore } from '../../../infrastructure';
+import { CartStore, EcommerceService, EcommerceStore } from '../../../infrastructure';
 import { parseQuantityInput } from '../../utils/quantity-input';
 import { TenantPricePipe } from '../../pipes/tenant-price.pipe';
 import { CartChangesNotice } from '../../components/cart-changes-notice/cart-changes-notice';
@@ -46,7 +46,27 @@ function isPagoMovil(name: string): boolean {
     .includes('pago movil');
 }
 
-type CheckoutPhase = 'form' | 'confirm' | 'sent';
+type CheckoutPhase =
+  | 'form'
+  | 'confirm'
+  | 'sent'
+  /** Volvió de Stripe: esperando que el webhook marque la orden como pagada. */
+  | 'verifying'
+  /** Volvió de Stripe sin pagar (canceló o falló). */
+  | 'payment_failed';
+
+/** Id sintético del método "Tarjeta" (Stripe Connect) en la lista de métodos. */
+const CARD_METHOD_ID = -1;
+/** Lo que se guarda antes de ir a Stripe para retomar el pedido al volver. */
+interface PendingCardCheckout {
+  orderId: number;
+  whatsappNumber: string;
+  messagePaid: string;
+  messagePending: string;
+}
+const CARD_STORAGE_PREFIX = 'ch_card_checkout_';
+const VERIFY_INTERVAL_MS = 2000;
+const VERIFY_TIMEOUT_MS = 60000;
 
 @Component({
   selector: 'lib-checkout',
@@ -77,6 +97,7 @@ export default class Checkout {
   private readonly metaPixel = inject(MetaPixelService);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
+  private readonly ecommerceService = inject(EcommerceService);
 
   /** Rendered inside the catalog-editor preview iframe (?preview=true). In that
    *  mode there's no real cart, so the empty-cart guard must not bounce out —
@@ -366,11 +387,43 @@ export default class Checkout {
     () => this.total() * this.ecommerceStore.exchangeRate()
   );
 
+  // --- Pago con tarjeta (Stripe Connect, CAT-163) ---
+  /** La tienda tiene Stripe listo, el cobro prendido y plan pago. */
+  public readonly cardAvailable = signal(false);
+  public readonly cardMethodName = computed(() =>
+    this.transloco.translate('Tarjeta de crédito o débito')
+  );
+  public readonly isCardSelected = computed(
+    () => this.cardAvailable() && this.selectedPaymentMethod() === this.cardMethodName()
+  );
+  /** El pedido actual se pagó con tarjeta (pantalla de confirmación). */
+  public readonly paidByCard = signal(false);
+  /** Pagó con tarjeta pero el webhook aún no lo confirmó al cerrar la espera. */
+  public readonly cardPaymentUnconfirmed = signal(false);
+  public readonly cardError = signal<string | null>(null);
+  private cardOrderId: number | null = null;
+
   public readonly availablePaymentMethods = computed(() => {
     const i = this.info();
-    if (!i?.showPaymentMethodsSection || !i.paymentMethods?.length) return [];
-    if (this.ecommerceStore.isVenezuela()) return i.paymentMethods;
-    return i.paymentMethods.filter((m) => !isPagoMovil(m.name));
+    const manual =
+      !i?.showPaymentMethodsSection || !i.paymentMethods?.length
+        ? []
+        : this.ecommerceStore.isVenezuela()
+        ? i.paymentMethods
+        : i.paymentMethods.filter((m) => !isPagoMovil(m.name));
+    if (!this.cardAvailable() || !i) return manual;
+    return [
+      {
+        id: CARD_METHOD_ID,
+        tenantId: Number(i.id),
+        name: this.cardMethodName(),
+        icon: 'credit-card',
+        isActive: true,
+        createdAt: '',
+        details: {} as Record<string, string>,
+      },
+      ...manual,
+    ];
   });
 
   /** Datos (banco, cuenta, etc.) del método de pago elegido, listos para
@@ -440,6 +493,18 @@ export default class Checkout {
   private userPickedCountry = false;
 
   constructor() {
+    // Volvió del Checkout de Stripe (?stripe_order=…&stripe_result=…).
+    this.handleCardReturn();
+
+    // ¿La tienda acepta tarjeta? (RPC pública; ante error no se ofrece).
+    effect(() => {
+      const id = Number(this.info()?.id);
+      if (!id || this.isPreview) return;
+      untracked(async () => {
+        this.cardAvailable.set(await this.ecommerceService.isCardCheckoutAvailable(id));
+      });
+    });
+
     // Default phone country from the catalog's country (ISO-2).
     effect(() => {
       if (this.userPickedCountry) return;
@@ -828,6 +893,19 @@ export default class Checkout {
     this.metaPixel.trackActiveTenant('Lead', orderData, orderEventId);
     this.metaPixel.trackActiveTenant('Purchase', orderData, orderEventId);
 
+    if (this.isCardSelected()) {
+      // Pago con tarjeta: el carrito NO se vacía hasta que el pago se confirme
+      // (si cancela en Stripe, puede reintentar). El mensaje de WhatsApp se
+      // guarda para mostrarlo al volver, ya con el pago confirmado.
+      await this.goToCardCheckout({
+        orderId: orderResult.value.id,
+        whatsappNumber,
+        messagePaid: this.buildWhatsappMessage(items, subtotal, fee, total, sel, 'paid'),
+        messagePending: this.buildWhatsappMessage(items, subtotal, fee, total, sel, 'pending'),
+      });
+      return;
+    }
+
     this.pendingMessage.set(message);
     this.pendingWhatsappUrl.set(whatsappUrl);
     // Flip the phase BEFORE clearing the cart so the empty-cart guard (which
@@ -854,7 +932,9 @@ export default class Checkout {
     subtotal: number,
     fee: number,
     total: number,
-    shipping: ShippingMethod | null
+    shipping: ShippingMethod | null,
+    /** Solo pago con tarjeta: cómo quedó el pago al enviar el mensaje. */
+    cardState?: 'paid' | 'pending'
   ): string {
     let productsList = '';
     items.forEach((item) => {
@@ -896,6 +976,10 @@ export default class Checkout {
     // A crédito: no hay método de pago; se avisa la condición al vendedor.
     const paymentStr = this.isCredit()
       ? `*Condición de pago:* A crédito (a coordinar con el vendedor)`
+      : cardState === 'paid'
+      ? `*Método de pago:* ${this.selectedPaymentMethod()} (pagado en línea ✅)`
+      : cardState === 'pending'
+      ? `*Método de pago:* ${this.selectedPaymentMethod()} (pago en línea en verificación)`
       : this.selectedPaymentMethod()
       ? `*Método de pago:* ${this.selectedPaymentMethod()}\nPor favor compartir los datos para realizar el pago.`
       : '';
@@ -945,6 +1029,148 @@ export default class Checkout {
     if (commentsStr) message += `\n\n${commentsStr}`;
     if (paymentStr) message += `\n\n${paymentStr}`;
     return message;
+  }
+
+  // --- Pago con tarjeta (Stripe Connect) ---
+
+  /** Guarda lo necesario para retomar el pedido y redirige a Stripe. */
+  private async goToCardCheckout(pending: PendingCardCheckout): Promise<void> {
+    this.cardError.set(null);
+    this.cardOrderId = pending.orderId;
+    this.lastOrderId.set(pending.orderId);
+    try {
+      sessionStorage.setItem(
+        `${CARD_STORAGE_PREFIX}${pending.orderId}`,
+        JSON.stringify(pending)
+      );
+    } catch {
+      /* sin storage: al volver se muestra la confirmación sin mensaje */
+    }
+    const result = await this.ecommerceService.startCardCheckout(
+      pending.orderId,
+      this.cardReturnUrl()
+    );
+    if (result.isLeft()) {
+      this.isSubmitting.set(false);
+      this.cardError.set(result.value.message);
+      this.phase.set('payment_failed');
+      return;
+    }
+    window.location.assign(result.value);
+  }
+
+  /** URL a la que vuelve Stripe: esta misma pantalla, sin parámetros de pago. */
+  private cardReturnUrl(): string {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('stripe_order');
+    url.searchParams.delete('stripe_result');
+    return url.toString();
+  }
+
+  private readCardPending(orderId: number): PendingCardCheckout | null {
+    try {
+      const raw = sessionStorage.getItem(`${CARD_STORAGE_PREFIX}${orderId}`);
+      return raw ? (JSON.parse(raw) as PendingCardCheckout) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private clearCardPending(orderId: number): void {
+    try {
+      sessionStorage.removeItem(`${CARD_STORAGE_PREFIX}${orderId}`);
+    } catch {
+      /* noop */
+    }
+  }
+
+  private handleCardReturn(): void {
+    if (this.isPreview) return;
+    const params = new URLSearchParams(window.location.search);
+    const orderId = Number(params.get('stripe_order'));
+    const result = params.get('stripe_result');
+    if (!orderId || !result) return;
+
+    // Limpiar los parámetros para que un refresh no repita el flujo.
+    history.replaceState(history.state, '', this.cardReturnUrl());
+    this.cardOrderId = orderId;
+    this.lastOrderId.set(orderId);
+
+    if (result === 'cancel') {
+      this.phase.set('payment_failed');
+      return;
+    }
+    this.phase.set('verifying');
+    void this.waitForCardPayment(orderId);
+  }
+
+  /** Espera a que el webhook marque la orden como pagada. */
+  private async waitForCardPayment(orderId: number): Promise<void> {
+    const started = Date.now();
+    while (Date.now() - started < VERIFY_TIMEOUT_MS) {
+      const status = await this.ecommerceService.getOrderPaymentStatus(orderId);
+      if (status.isRight()) {
+        if (status.value === 'paid') {
+          this.showCardConfirmation(orderId, true);
+          return;
+        }
+        if (status.value === 'failed') {
+          this.phase.set('payment_failed');
+          return;
+        }
+      }
+      await new Promise((r) => setTimeout(r, VERIFY_INTERVAL_MS));
+    }
+    // Stripe ya cobró (volvió por success_url) pero el webhook no llegó aún:
+    // se deja seguir, avisando que el pago está en verificación.
+    this.showCardConfirmation(orderId, false);
+  }
+
+  private showCardConfirmation(orderId: number, confirmed: boolean): void {
+    const pending = this.readCardPending(orderId);
+    this.paidByCard.set(true);
+    this.cardPaymentUnconfirmed.set(!confirmed);
+    if (pending) {
+      const message = confirmed ? pending.messagePaid : pending.messagePending;
+      this.pendingMessage.set(message);
+      this.pendingWhatsappUrl.set(
+        `https://wa.me/${pending.whatsappNumber}?text=${encodeURIComponent(message)}`
+      );
+      this.phase.set('confirm');
+    } else {
+      // Volvió en otra pestaña/dispositivo: sin el mensaje armado.
+      this.phase.set('sent');
+    }
+    this.cartStore.clearCart();
+    if (confirmed) this.clearCardPending(orderId);
+  }
+
+  /** Reintenta pagar la MISMA orden (sin crear otra). */
+  async retryCardPayment(): Promise<void> {
+    const orderId = this.cardOrderId;
+    if (!orderId || this.isSubmitting()) return;
+    this.isSubmitting.set(true);
+    const pending = this.readCardPending(orderId);
+    const result = await this.ecommerceService.startCardCheckout(
+      orderId,
+      this.cardReturnUrl()
+    );
+    if (result.isLeft()) {
+      this.isSubmitting.set(false);
+      this.cardError.set(result.value.message);
+      return;
+    }
+    if (!pending) this.cardError.set(null);
+    window.location.assign(result.value);
+  }
+
+  /** Volver al formulario para elegir otro método (crea un pedido nuevo). */
+  chooseAnotherMethod(): void {
+    if (this.cardOrderId) this.clearCardPending(this.cardOrderId);
+    this.cardOrderId = null;
+    this.cardError.set(null);
+    this.selectedPaymentMethod.set('');
+    this.phase.set('form');
   }
 
   // --- Post-order actions (confirm / sent) ---

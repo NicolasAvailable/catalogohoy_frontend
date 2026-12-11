@@ -1,0 +1,159 @@
+<!-- Fila de pasarela "automática" dentro de Métodos de pago (CAT-163):
+     logo oficial a la izquierda, nombre + descripción, estado a la derecha y
+     debajo la configuración (conectar, completar datos, interruptor). -->
+<div
+  class="flex flex-col gap-3 rounded-xl border border-[#e2e8f0] bg-white px-4 py-3"
+  data-testid="stripe-connect-card"
+>
+  <div class="flex items-center gap-3">
+    <lib-provider-logo provider="stripe"></lib-provider-logo>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[0.95rem] font-medium text-grey-900">Stripe</span>
+        @switch (view()) {
+          @case ('active') {
+            <span class="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">{{ 'Conectado' | transloco }}</span>
+          }
+          @case ('restricted') {
+            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">{{ 'Requiere atención' | transloco }}</span>
+          }
+          @case ('pending') {
+            <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">{{ 'Datos pendientes' | transloco }}</span>
+          }
+          @case ('in_review') {
+            <span class="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700">{{ 'En revisión' | transloco }}</span>
+          }
+          @case ('revoked') {
+            <span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">{{ 'Desconectado' | transloco }}</span>
+          }
+        }
+      </div>
+      <p class="text-xs text-grey-500">
+        {{ 'Tus clientes pagan con tarjeta de crédito o débito y el dinero llega a tu propia cuenta de Stripe. El pedido se marca como pagado solo.' | transloco }}
+      </p>
+    </div>
+
+    @if (view() === 'active' || view() === 'restricted') {
+      <ui-toggle
+        data-testid="stripe-connect-toggle"
+        [ngModel]="store.account()?.isEnabled ?? false"
+        (ngModelChange)="toggle($event)"
+        [disabled]="store.isBusy() || !store.canCharge()"
+      ></ui-toggle>
+    }
+  </div>
+
+  @if (!countrySupported() && view() === 'not_connected') {
+    <p class="rounded-lg bg-grey-50 p-3 text-sm text-grey-600">
+      {{ 'Stripe todavía no permite abrir cuentas para cobrar en el país de tu catálogo. Por ahora está disponible en Estados Unidos, México y Brasil.' | transloco }}
+    </p>
+  } @else if (store.isLoading()) {
+    <p class="text-sm text-grey-500">{{ 'Cargando…' | transloco }}</p>
+  } @else {
+    @switch (view()) {
+      @case ('not_connected') {
+        <div class="flex flex-col gap-2 border-t border-[#f1f5f9] pt-3">
+          <ui-button
+            data-testid="stripe-connect-start"
+            [label]="'Conectar con Stripe' | transloco"
+            icon="link"
+            [fluid]="false"
+            [isLoading]="store.isBusy()"
+            (click)="connect()"
+          ></ui-button>
+          <p class="text-xs text-grey-500">
+            {{ 'Stripe te pedirá tus datos y los de tu banco. Si ya tienes una cuenta de Stripe, puedes usarla.' | transloco }}
+          </p>
+        </div>
+      }
+      @case ('pending') {
+        <div class="flex flex-col gap-3 border-t border-[#f1f5f9] pt-3">
+          <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+            {{ 'Falta completar tus datos en Stripe para poder cobrar.' | transloco }}
+            @if (store.pendingRequirements().length) {
+              <span>({{ store.pendingRequirements().length }} {{ 'pendientes' | transloco }})</span>
+            }
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <ui-button
+              [label]="'Completar datos en Stripe' | transloco"
+              icon="arrow-up-right"
+              [fluid]="false"
+              [isLoading]="store.isBusy()"
+              (click)="connect()"
+            ></ui-button>
+            <ui-button
+              [label]="'Actualizar estado' | transloco"
+              icon="refresh-cw"
+              variant="outlined"
+              [fluid]="false"
+              [disabled]="store.isBusy()"
+              (click)="refresh()"
+            ></ui-button>
+          </div>
+        </div>
+      }
+      @case ('in_review') {
+        <div class="flex flex-col gap-3 border-t border-[#f1f5f9] pt-3">
+          <div class="rounded-lg bg-sky-50 p-3 text-sm text-sky-800">
+            {{ 'Stripe está revisando tus datos. Te avisaremos cuando puedas cobrar.' | transloco }}
+          </div>
+          <ui-button
+            [label]="'Actualizar estado' | transloco"
+            icon="refresh-cw"
+            variant="outlined"
+            [fluid]="false"
+            [isLoading]="store.isBusy()"
+            (click)="refresh()"
+          ></ui-button>
+        </div>
+      }
+      @case ('revoked') {
+        <div class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {{ 'Tu cuenta de Stripe se desconectó de CatalogoHoy.' | transloco }}
+        </div>
+      }
+      @default {
+        <div class="flex flex-col gap-3 border-t border-[#f1f5f9] pt-3">
+          @if (view() === 'restricted') {
+            <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+              {{ 'Stripe necesita información adicional. Complétala para no perder la posibilidad de cobrar.' | transloco }}
+            </div>
+          } @else {
+            <p class="text-sm text-grey-600">
+              @if (store.account()?.isEnabled) {
+                {{ 'Tus clientes ven "Tarjeta de crédito o débito" en el checkout.' | transloco }}
+              } @else {
+                {{ 'Prende el interruptor para ofrecer el pago con tarjeta en el checkout.' | transloco }}
+              }
+            </p>
+          }
+          <div class="flex flex-wrap gap-2">
+            @if (view() === 'restricted') {
+              <ui-button
+                [label]="'Completar datos en Stripe' | transloco"
+                icon="arrow-up-right"
+                [fluid]="false"
+                [isLoading]="store.isBusy()"
+                (click)="connect()"
+              ></ui-button>
+            }
+            <ui-button
+              [label]="'Abrir mi panel de Stripe' | transloco"
+              icon="external-link"
+              variant="outlined"
+              size="small"
+              [fluid]="false"
+              (click)="openDashboard()"
+            ></ui-button>
+          </div>
+        </div>
+      }
+    }
+  }
+
+  @if (store.error()) {
+    <p class="text-sm text-red-600" role="alert">{{ store.error() }}</p>
+  }
+</div>
