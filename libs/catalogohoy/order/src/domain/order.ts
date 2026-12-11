@@ -59,6 +59,14 @@ export interface PaymentEvidence {
   images: string[];
 }
 
+/** CAT-192: comprobante que subió el comprador en el checkout público. */
+export interface CustomerPaymentProof {
+  url: string;
+  contentType: string;
+  fileName: string;
+  uploadedAt: string;
+}
+
 /** A single internal team note (chat-style). */
 export interface InternalNote {
   author: string;
@@ -125,6 +133,8 @@ export interface Order {
    *  admin order form — never from the public catalog checkout — and never
    *  printed on the customer receipt PDF. */
   paymentEvidence?: PaymentEvidence | null;
+  /** CAT-192: comprobante de pago subido por el comprador (checkout). */
+  customerPaymentProof?: CustomerPaymentProof | null;
   /** Internal team notes thread — admin-only, never shown to the customer. */
   internalNotes?: InternalNote[];
   paymentMethod?: string;

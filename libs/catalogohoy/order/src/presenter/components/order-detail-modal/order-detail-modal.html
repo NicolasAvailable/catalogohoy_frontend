@@ -264,6 +264,19 @@
           <span class="text-grey-700">{{ getPaymentMethodLabel(order.paymentMethod) | transloco }}</span>
         </div>
         }
+        @if (order.customerPaymentProof; as proof) {
+        <a
+          [href]="proof.url"
+          target="_blank"
+          rel="noopener"
+          class="flex items-center gap-2 text-sm text-green-700 font-semibold hover:underline w-fit"
+          data-testid="order-detail-proof"
+        >
+          <ui-icon name="receipt" styleClass="size-4" />
+          {{ 'Ver comprobante de pago del cliente' | transloco }}
+          <ui-icon name="external-link" styleClass="size-3.5" />
+        </a>
+        }
         @if (order.shippingMethod) {
         <div class="flex items-start gap-2 text-sm">
           <ui-icon name="truck" styleClass="size-4 text-grey-300 mt-0.5 shrink-0" />

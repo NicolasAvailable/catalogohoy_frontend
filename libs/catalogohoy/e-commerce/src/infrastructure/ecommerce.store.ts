@@ -375,6 +375,7 @@ export const EcommerceStore = signalStore(
       payment_adjustment?: PublicOrderAdjustment | null;
       /** Condición elegida por el cliente ('cash' | 'credit'). Opcional. */
       payment_condition?: 'cash' | 'credit';
+      payment_proof_token_hash?: string;
     }) {
       const catalogInfo = store.catalogInfo();
       if (!catalogInfo) return;
@@ -398,10 +399,16 @@ export const EcommerceStore = signalStore(
         payment_adjustment: order.payment_adjustment,
         payment_condition: order.payment_condition,
         seller_id: store.seller()?.id,
+        payment_proof_token_hash: order.payment_proof_token_hash,
       });
 
       patchState(store, () => ({ isLoading: false }));
       return result;
+    },
+
+    /** CAT-192: sube el comprobante del comprador a su orden. */
+    uploadPaymentProof(orderId: number, token: string, file: Blob, fileName: string) {
+      return ecommerceService.uploadPaymentProof(orderId, token, file, fileName);
     },
 
     /** Gate de crédito del checkout: compras previas (completadas o a crédito)

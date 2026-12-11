@@ -475,6 +475,14 @@
     @for (field of missingFields(); track field) {<strong>{{ field | transloco }}</strong>@if (!$last) {, }}
   </p>
   }
+  @if (proofApplies()) {
+  <p class="checkout__submit-hint checkout__proof-hint" data-testid="payment-proof-hint">
+    <ui-icon name="receipt" size="14" />
+    {{ (proofRequired()
+      ? 'Al realizar el pedido te pediremos el comprobante de pago.'
+      : 'Al realizar el pedido podrás adjuntar tu comprobante de pago.') | transloco }}
+  </p>
+  }
   <div class="checkout__submit-group">
     @if (whatsappButtons().length > 0) {
     @for (seller of whatsappButtons(); track seller.number) {
@@ -492,6 +500,109 @@
   </div>
   }
 
+  <!-- ===== Phase: proof (CAT-192) ===== -->
+  @if (phase() === 'proof') {
+  <div class="checkout__post checkout__proof" data-testid="payment-proof-step">
+    <h2 class="checkout__post-title">{{ 'Subir comprobante de pago' | transloco }}</h2>
+    <p class="checkout__post-subtitle">
+      @if (proofRequired()) {
+      {{ 'Tu pedido quedó registrado. Para confirmarlo, sube el comprobante de tu pago.' | transloco }}
+      } @else {
+      {{ 'Tu pedido quedó registrado. Si ya pagaste, sube el comprobante para que la tienda lo confirme más rápido.' | transloco }}
+      }
+    </p>
+
+    <div class="checkout__proof-amount">
+      <span>{{ 'Monto a pagar' | transloco }}</span>
+      <strong>
+        @if (showReferencePrice()) {
+        {{ cs() }}{{ proofTotal() | tenantPrice }}
+        @if (showBs()) { <small>Bs. {{ proofTotal() * ecommerceStore.exchangeRate() | number:'1.2-2' }}</small> }
+        } @else if (showBs()) {
+        Bs. {{ proofTotal() * ecommerceStore.exchangeRate() | number:'1.2-2' }}
+        } @else {
+        {{ cs() }}{{ proofTotal() | tenantPrice }}
+        }
+      </strong>
+      @if (proofMethodName()) {
+      <small>{{ proofMethodName() }}</small>
+      }
+    </div>
+
+    @if (proofPaymentInfo().length) {
+    <dl class="checkout__proof-info">
+      @for (f of proofPaymentInfo(); track f.label) {
+      <div><dt>{{ f.label | transloco }}</dt><dd>{{ f.value }}</dd></div>
+      }
+    </dl>
+    }
+
+    <input
+      #proofInput
+      type="file"
+      class="checkout__proof-input"
+      accept="image/*,application/pdf"
+      data-testid="payment-proof-input"
+      (change)="onProofInput($event)"
+    />
+    @if (!proofFile()) {
+    <button
+      type="button"
+      class="checkout__proof-drop"
+      [class.checkout__proof-drop--over]="proofDragOver()"
+      data-testid="payment-proof-drop"
+      (click)="proofInput.click()"
+      (dragover)="onProofDragOver($event)"
+      (dragleave)="proofDragOver.set(false)"
+      (drop)="onProofDrop($event)"
+    >
+      <ui-icon name="upload" size="28" />
+      <span class="checkout__proof-drop-title">{{ 'Toca para adjuntar tu comprobante' | transloco }}</span>
+      <span class="checkout__proof-drop-hint">{{ 'Captura o foto del pago (JPG, PNG) o PDF, hasta 10 MB' | transloco }}</span>
+    </button>
+    } @else {
+    <div class="checkout__proof-file" data-testid="payment-proof-file">
+      @if (proofPreviewUrl(); as url) {
+      <img [src]="url" alt="" class="checkout__proof-thumb" />
+      } @else {
+      <div class="checkout__proof-pdf"><ui-icon name="file-text" size="28" /></div>
+      }
+      <div class="checkout__proof-file-info">
+        <span class="checkout__proof-file-name">{{ proofFile()?.name }}</span>
+        <button type="button" class="checkout__proof-change" [disabled]="isUploadingProof()" (click)="proofInput.click()">
+          {{ 'Cambiar archivo' | transloco }}
+        </button>
+      </div>
+    </div>
+    }
+
+    @if (proofError(); as err) {
+    <p class="checkout__proof-error" role="alert">{{ err }}</p>
+    }
+
+    <button
+      type="button"
+      class="checkout__post-primary"
+      data-testid="payment-proof-submit"
+      [disabled]="!proofFile() || isUploadingProof()"
+      (click)="submitProof()"
+    >
+      @if (isUploadingProof()) { {{ 'Enviando...' | transloco }} } @else { {{ 'Enviar comprobante' | transloco }} }
+    </button>
+    @if (!proofRequired()) {
+    <button
+      type="button"
+      class="checkout__post-secondary"
+      data-testid="payment-proof-skip"
+      [disabled]="isUploadingProof()"
+      (click)="skipProof()"
+    >
+      {{ 'Lo envío después' | transloco }}
+    </button>
+    }
+  </div>
+  }
+
   <!-- ===== Phase: confirm ===== -->
   @if (phase() === 'confirm') {
   <div class="checkout__post">
@@ -499,6 +610,11 @@
       <ui-icon name="check-circle" size="64" />
     </div>
     <h2 class="checkout__post-title">{{ '¡Pedido realizado!' | transloco }}</h2>
+    @if (proofUploaded()) {
+    <p class="checkout__proof-ok" data-testid="payment-proof-ok">
+      <ui-icon name="check" size="16" /> {{ 'Recibimos tu comprobante de pago.' | transloco }}
+    </p>
+    }
     <p class="checkout__post-subtitle">
       {{ 'Envíanos los detalles por WhatsApp para confirmarlo con la tienda.' | transloco }}
     </p>
