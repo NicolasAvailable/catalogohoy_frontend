@@ -16,6 +16,7 @@ import {
   ProductVariant,
   WholesaleTier,
   publicStockOf,
+  variantStock,
 } from '@catalogohoy/product';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MetaPixelService } from '@catalogohoy/core';
@@ -211,10 +212,25 @@ export class ProductDetailModal {
       });
     }
     // Hidden variants (e.g. a colour that sold out) stay on the product but
-    // never reach the buyer's option selector.
-    options.push(...this.product.variants.filter((v) => !v.isHidden));
+    // never reach the buyer's option selector. With "Ocultar productos
+    // agotados" on, a variant whose own stock reached 0 is left out too
+    // (caso Sajamax 2026-12-10: el color rojo se agotó y seguía saliendo);
+    // with it off it stays listed but disabled with "Agotado".
+    const hideSoldOut = this.ecommerceStore.catalogInfo()?.hideSoldOut ?? false;
+    options.push(
+      ...this.product.variants.filter(
+        (v) => !v.isHidden && !(hideSoldOut && variantStock(v) === 0)
+      )
+    );
     return options;
   })();
+
+  /** A real variant whose own stock (or its sizes) sums 0. The base option
+   *  is never flagged here: it shares the product stock, and a product at 0
+   *  is already shown as sold out as a whole. */
+  isOptionSoldOut(variant: ProductVariant): boolean {
+    return variant.id !== ProductDetailModal.BASE_ID && variantStock(variant) === 0;
+  }
 
   /** Defaults to the base/original product so clicking a product always opens
    *  on the product itself, not a variant. */
@@ -239,6 +255,7 @@ export class ProductDetailModal {
   }
 
   selectVariant(variant: ProductVariant): void {
+    if (this.isOptionSoldOut(variant)) return;
     this.selectedVariant.set(variant);
     // The available sizes change per variant, so drop the size selection.
     this.selectedSize.set(null);
