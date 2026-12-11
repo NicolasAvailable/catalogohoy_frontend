@@ -23,8 +23,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // Reglas: solo de 6 a.m. a 9 p.m. hora de Venezuela; si el lead ya escribió
 // al número no le mandamos más automáticos; máx. 1 aviso por teléfono cada
 // 20 h (la bienvenida responde a una acción del lead y no cuenta). El mensaje
-// queda en la bandeja de soporte (tenant 6) con el Agente IA apagado en ese
-// chat, para que conteste una persona.
+// queda en la bandeja de soporte (tenant 6). Si el lead responde, contesta Otto
+// por este mismo número (inbox-agent), salvo que una persona ya esté atendiendo.
 //
 // Auth: x-webhook-secret = Vault `customer_success_webhook_secret`.
 // Body:
@@ -220,9 +220,8 @@ async function persist(admin: Admin, phone: string, name: string | null, text: s
     p_tenant: CS_TENANT_ID, p_phone: phone, p_uid: null, p_name: name ?? null, p_username: null, p_account: CS_PNID,
   });
   if (error || !chatId) return { chatId: null, error: error?.message ?? "sin chat" };
-  const { count } = await admin.from("chat_messages").select("id", { count: "exact", head: true }).eq("chat_id", chatId);
-  // Chat nuevo: lo atiende una persona, no el Agente IA.
-  if (!count) await admin.from("chats").update({ agent_enabled: false }).eq("id", chatId);
+  // Si el lead responde, contesta Otto (inbox-agent, trigger cs_wa_inbound_agent)
+  // salvo que una persona ya esté escribiendo en el chat (pedido de Nicolas 2026-12-11).
   await admin.from("chat_messages").insert({
     chat_id: chatId, content: text, is_mine: true, message_type: "text", wa_message_id: wamid, delivery_status: "sent",
   });
