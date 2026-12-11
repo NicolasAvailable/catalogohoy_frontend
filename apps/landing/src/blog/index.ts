@@ -51,6 +51,11 @@ import { comoHacerPreventaWhatsappDistribuidoras2026 } from "./articles/como-hac
 import { comoOrganizarRutasVendedoresDistribuidora2026 } from "./articles/como-organizar-las-rutas-de-vendedores-de-una-distribuidora-2026";
 import { comoManejarPedidosRecurrentesMayoristas2026 } from "./articles/como-manejar-pedidos-recurrentes-de-clientes-mayoristas-2026";
 import { comoVenderRopaAlMayorPorWhatsapp2026 } from "./articles/como-vender-ropa-al-mayor-por-whatsapp-2026";
+import { comoVenderEn2027 } from "./articles/como-vender-en-2027";
+import { comoVenderPorWhatsappEn2027 } from "./articles/como-vender-por-whatsapp-en-2027";
+import { comoVenderPorInternetEn2027 } from "./articles/como-vender-por-internet-en-2027";
+import { queVenderEn2027 } from "./articles/que-vender-en-2027";
+import { comoVenderAlPorMayorEn2027 } from "./articles/como-vender-al-por-mayor-en-2027";
 import { comoVenderACreditoClientesMayoristas2026 } from "./articles/como-vender-a-credito-a-clientes-mayoristas-2026";
 import { catalogoParaDistribuidorasDeViveres2026 } from "./articles/catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026";
 import { catalogoParaDistribuidorasDeLimpieza2026 } from "./articles/catalogo-digital-para-distribuidoras-de-productos-de-limpieza-2026";
@@ -102,6 +107,12 @@ export const CATEGORIES: BlogCategory[] = [
 
 /** Registro editorial: a igual fecha manda este orden (el primero es el destacado). */
 const REGISTRY: BlogArticle[] = [
+  // Serie "cómo vender en 2027" (pedido de Nicolas, 2026-12-11)
+  comoVenderEn2027,
+  comoVenderPorWhatsappEn2027,
+  comoVenderPorInternetEn2027,
+  queVenderEn2027,
+  comoVenderAlPorMayorEn2027,
   // Rutina diaria: línea mayoristas/distribuidoras (2026-12)
   comoVenderRopaAlMayorPorWhatsapp2026,
   comoManejarPedidosRecurrentesMayoristas2026,
