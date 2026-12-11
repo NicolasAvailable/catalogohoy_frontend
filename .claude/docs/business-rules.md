@@ -150,6 +150,14 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - **Avisos** (`send-trial-ending-reminders`, cron `send-trial-ending-reminders-daily` 13:00 UTC): a 3 días,
   1 día, el último día y al terminar, por email (SES), WhatsApp (plantillas UTILITY `trial_ending` /
   `trial_ended`) y push a la app. Idempotente por `trial_reminders`. Respeta `notify_plan_expiry`.
+- **Aviso "Te activamos tu prueba gratis"** (etapa `started` de la misma función): email + push, sin
+  WhatsApp, solo a pedido con `{ action: "trial_activated", tenantIds }` (máx. 100 por llamada); el cron no lo usa.
+- **Trial retroactivo (2026-12-09):** las tiendas creadas antes del trial automático (el primero se activó
+  el 2026-12-06) nunca vieron la oferta. A pedido de Nicolas se les dio Avanzado 7 días a las 421 tiendas en
+  Gratis creadas del 27 nov al 5 dic (sin trial ni pagos previos), fila `$0` `is_trial` con nota "Free trial
+  retroactivo…", y se les mandó el aviso `started` (398 emails, 51 push).
+- **Bot de WhatsApp:** si la tienda todavía puede activar la prueba, al chocar con un límite o quedarse sin
+  créditos la ofrece primero con el enlace `{tienda}/bienvenida` (helper `trialAvailable` en `wa-store-bot`).
 
 ## Reportes semanales (email)
 
