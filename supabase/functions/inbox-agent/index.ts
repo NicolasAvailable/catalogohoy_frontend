@@ -644,7 +644,17 @@ async function handleInbound(chatId: number) {
   const allow = csWa ? null : allowlist();
   if (allow && !allow.includes(chatId)) return { skipped: "chat fuera de la lista de prueba" };
   if (chat.agent_enabled === false) return { skipped: "agente apagado en el chat" };
-  if (csWa && await humanActive(chatId)) return { skipped: "una persona del equipo está atendiendo este chat" };
+  if (csWa && await humanActive(chatId)) {
+    // Antes Otto callaba con el interruptor visible en "encendido" y el cliente
+    // quedaba sin respuesta sin que nadie lo notara. Ahora lo apagamos de verdad:
+    // la bandeja muestra "El agente IA está en pausa" + Reanudar IA.
+    await admin.from("wa_support_ai_chats").upsert(
+      { chat_id: chatId, pause_reason: "humano", updated_at: new Date().toISOString() },
+      { onConflict: "chat_id" },
+    );
+    await admin.from("chats").update({ agent_enabled: false }).eq("id", chatId);
+    return { skipped: "una persona del equipo está atendiendo este chat: interruptor apagado" };
+  }
 
   // Debounce: si el cliente manda varios mensajes seguidos, responde solo al último.
   const trigger = await lastCustomerMessageId(chatId);
