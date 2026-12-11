@@ -61,7 +61,7 @@ const PLANS = [
     await page.waitForTimeout(1200);
     const body = await page.locator('body').innerText();
     step(/53[.,]97/.test(body), 'Pro trimestral: $53,97 (3 × 19,99 − 10%)');
-    step(/94[.,]47/.test(body), 'Avanzado trimestral: $94,47 (3 × 34,99 − 10%)');
+    step(/80[.,]97/.test(body) && !/94[.,]47/.test(body), "Avanzado trimestral: $80,97 (precio vivo en Stripe)");
     step(/trimestre/.test(body), 'el período dice "/trimestre"');
     await shot('02-planes-trimestral');
 
@@ -98,7 +98,8 @@ const PLANS = [
     await page.getByRole('button', { name: /Trimestral/ }).first().click();
     await page.waitForTimeout(1500);
     const t2 = (await page.locator('.summary-total__amount').innerText()).trim();
-    step(/94[.,]47/.test(t2), `checkout Avanzado → Trimestral, total ${t2}`);
+    const desc = (await page.locator('.summary-line--discount').first().innerText()).replace(/\s+/g, ' ').trim();
+    step(/80[.,]97/.test(t2) && /23%/.test(desc), `checkout Avanzado → Trimestral, total ${t2} · ${desc}`);
     await shot('05-checkout-avanzado-trimestral', true);
   } catch (e) {
     step(false, `ERROR ${e.message}`);

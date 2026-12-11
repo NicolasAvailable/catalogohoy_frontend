@@ -50,9 +50,17 @@ const BILLING_CONFIG: Record<
 const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 6, pro: 6, avanzado: 6 };
 const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 6;
 
+// Trimestral con precio propio en Stripe: el de Avanzado se creó cuando costaba
+// $29.99 y se decidió mantenerlo (2026-12-11) → $80.97 cada 3 meses, no 3×34.99−10%.
+// Debe coincidir con el PRICE_MAP de create-checkout-session.
+const QUARTERLY_PRICE_USD: Record<string, number> = { avanzado: 80.97 };
+
 /** Meses efectivamente pagados. En anual, los meses gratis dependen del plan. */
 function paidMonthsFor(period: BillingPeriod, planId: string): number {
   if (period === 'annual') return 12 - annualFreeMonthsFor(planId);
+  const fixed = period === 'quarterly' ? QUARTERLY_PRICE_USD[planId] : undefined;
+  const base = PLAN_BASE_PRICES[planId];
+  if (fixed && base) return fixed / base;
   const { months, discount } = BILLING_CONFIG[period];
   return months * (1 - discount);
 }
@@ -573,9 +581,11 @@ export class PlanCheckout implements OnInit {
     return 'año';
   });
 
-  public readonly discountPercent = computed(
-    () => BILLING_CONFIG[this.billingPeriod()].discount * 100
-  );
+  public readonly discountPercent = computed(() => {
+    const period = this.billingPeriod();
+    const { months } = BILLING_CONFIG[period];
+    return Math.round((1 - paidMonthsFor(period, this.planId()) / months) * 100);
+  });
 
   /** El anual no es "% off" sino "N meses gratis" → el desglose usa otro label. */
   public readonly isAnnual = computed(() => this.billingPeriod() === 'annual');

@@ -103,6 +103,9 @@ type Period = "monthly" | "quarterly" | "annual";
 const normPeriod = (p: unknown): Period => (p === "annual" || p === "quarterly" ? p : "monthly");
 const PERIOD_LABEL: Record<Period, string> = { monthly: "mensual", quarterly: "trimestral", annual: "anual" };
 const PERIOD_MONTHS: Record<Period, number> = { monthly: 1, quarterly: 3, annual: 12 };
+// Trimestral con precio propio en Stripe (Avanzado quedó en $80.97, creado cuando
+// costaba $29.99). Debe coincidir con el PRICE_MAP de create-checkout-session.
+const QUARTERLY_PRICE_USD: Record<string, number> = { avanzado: 80.97 };
 let pricesMem: { prices: Record<string, PeriodPrices>; at: number } | null = null;
 async function planPrices(): Promise<Record<string, PeriodPrices>> {
   if (pricesMem && Date.now() - pricesMem.at < 600_000) return pricesMem.prices;
@@ -110,7 +113,7 @@ async function planPrices(): Promise<Record<string, PeriodPrices>> {
   const prices: Record<string, PeriodPrices> = {};
   for (const p of data ?? []) {
     const m = Number(p.price);
-    if (m > 0) prices[p.id] = { monthly: m, quarterly: Math.round(m * 3 * 0.9 * 100) / 100, annual: Math.round(m * 6 * 100) / 100 };
+    if (m > 0) prices[p.id] = { monthly: m, quarterly: QUARTERLY_PRICE_USD[p.id] ?? Math.round(m * 3 * 0.9 * 100) / 100, annual: Math.round(m * 6 * 100) / 100 };
   }
   pricesMem = { prices, at: Date.now() };
   return prices;
@@ -453,7 +456,7 @@ Precios y planes:
   • Venezuela (+58): USD y, cuando hables de pagar, el monto en Bs a tasa BCV del día (quote_plan con in_bolivares).
   • Otros países: el monto en su moneda local (quote_plan lo trae en total_local, al mismo cambio con el que cobra la web) y el USD como referencia. Si su moneda es USD, solo USD.
   • Fuera de Venezuela NUNCA hables de bolívares, BCV, pago móvil ni transferencia, salvo que el cliente lo pregunte expresamente.
-- Períodos de pago: mensual, trimestral (10% de descuento, se pagan 3 meses juntos) y anual (50% de descuento, pagas 6 meses y te llevas 12). Cotiza el trimestral con quote_plan period "quarterly".
+- Períodos de pago: mensual, trimestral (se pagan 3 meses juntos con descuento: 10% en Básico y Pro, el Avanzado sale en $80.97) y anual (50% de descuento, pagas 6 meses y te llevas 12). Cotiza el trimestral con quote_plan period "quarterly".
 - No ofrezcas descuentos ni precios especiales fuera de esos. Si piden uno, pasa a una persona.
 
 Cómo se paga:
@@ -463,7 +466,7 @@ Cómo se paga:
 - Con tarjeta (otros países): desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}); ahí ve el precio en su moneda.
 - Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Pagar o renovar va en la menor cantidad de mensajes posible:
   1. Lee todo el chat antes de preguntar. Lo que el cliente ya dijo (catálogo, plan, mensual, trimestral o anual) no se lo vuelvas a pedir. Si el contexto trae "Cuenta" con catálogos, ya sabes su catálogo y su plan: no se lo pidas.
-  2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual, trimestral o anual? El trimestral tiene 10% de descuento y el anual 50%: pagas 6 meses y te llevas 12." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes el período, menciona el 10% del trimestral y el 50% del anual con sus montos si los sabes (quote_plan).
+  2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual, trimestral o anual? El trimestral tiene descuento y el anual 50%: pagas 6 meses y te llevas 12." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes el período, menciona el descuento del trimestral y el 50% del anual con sus montos si los sabes (quote_plan).
   3. Si dio un catálogo que no está en el contexto, usa find_catalog para ver su plan.
   4. Apenas sepas plan y período, usa send_ve_payment_details con method "ambos": le llega en un solo mensaje el monto en Bs y los datos de pago móvil Y de transferencia, sin tener que pedir nada más. Tu texto va antes: corto, sin repetir monto ni datos. No le preguntes por cuál método va a pagar.
   - Si el cliente pide solo un método ("por pago móvil"), usa ese method. offer_payment_buttons queda solo para cuando no está claro si quiere pagar ya. Tú nunca escribas datos bancarios: los mandan esas herramientas.
@@ -734,7 +737,7 @@ async function quote(a: Record<string, any>, phone = "") {
   const usd = Math.round((base + extraUsd) * 100) / 100;
   const out: Record<string, unknown> = {
     plan,
-    periodo: period === "annual" ? "anual (50% off: pagas 6 de 12 meses)" : period === "quarterly" ? "trimestral (10% off: 3 meses)" : "mensual",
+    periodo: period === "annual" ? "anual (50% off: pagas 6 de 12 meses)" : period === "quarterly" ? `trimestral (3 meses, ${Math.round((1 - base / (prices.monthly * 3)) * 100)}% off)` : "mensual",
     precio_plan_usd: base,
     catalogos_extra: extras,
     catalogos_extra_usd: extraUsd,
@@ -792,7 +795,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
           incluye: PLAN_EXTRAS[p.id] ?? [],
         })),
         notas: [
-          "Trimestral: 10% de descuento (se pagan los 3 meses juntos).",
+          "Trimestral: se pagan los 3 meses juntos con descuento (10% en Básico y Pro; el Avanzado queda en $80.97, unos 23% off).",
           "Anual: 50% de descuento (se pagan 6 de 12 meses).",
           `Catálogo extra: $${EXTRA_CATALOG_USD}/mes cada uno.`,
           !phone
