@@ -96,16 +96,21 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ── Datos de negocio ────────────────────────────────────────────────────────
 // Precios: salen de la tabla `plans` (columna price = mensual en USD, la
-// misma que muestra la app). Anual = 50% off (se pagan 6 de 12 meses), como
-// en create-checkout-session.
-let pricesMem: { prices: Record<string, { monthly: number; annual: number }>; at: number } | null = null;
-async function planPrices(): Promise<Record<string, { monthly: number; annual: number }>> {
+// misma que muestra la app). Trimestral = 10% off (3 meses × 0,9). Anual = 50%
+// off (se pagan 6 de 12 meses), como en create-checkout-session.
+type PeriodPrices = { monthly: number; quarterly: number; annual: number };
+type Period = "monthly" | "quarterly" | "annual";
+const normPeriod = (p: unknown): Period => (p === "annual" || p === "quarterly" ? p : "monthly");
+const PERIOD_LABEL: Record<Period, string> = { monthly: "mensual", quarterly: "trimestral", annual: "anual" };
+const PERIOD_MONTHS: Record<Period, number> = { monthly: 1, quarterly: 3, annual: 12 };
+let pricesMem: { prices: Record<string, PeriodPrices>; at: number } | null = null;
+async function planPrices(): Promise<Record<string, PeriodPrices>> {
   if (pricesMem && Date.now() - pricesMem.at < 600_000) return pricesMem.prices;
   const { data } = await admin.from("plans").select("id, price").in("id", ["basico", "pro", "avanzado"]);
-  const prices: Record<string, { monthly: number; annual: number }> = {};
+  const prices: Record<string, PeriodPrices> = {};
   for (const p of data ?? []) {
     const m = Number(p.price);
-    if (m > 0) prices[p.id] = { monthly: m, annual: Math.round(m * 6 * 100) / 100 };
+    if (m > 0) prices[p.id] = { monthly: m, quarterly: Math.round(m * 3 * 0.9 * 100) / 100, annual: Math.round(m * 6 * 100) / 100 };
   }
   pricesMem = { prices, at: Date.now() };
   return prices;
@@ -448,7 +453,8 @@ Precios y planes:
   • Venezuela (+58): USD y, cuando hables de pagar, el monto en Bs a tasa BCV del día (quote_plan con in_bolivares).
   • Otros países: el monto en su moneda local (quote_plan lo trae en total_local, al mismo cambio con el que cobra la web) y el USD como referencia. Si su moneda es USD, solo USD.
   • Fuera de Venezuela NUNCA hables de bolívares, BCV, pago móvil ni transferencia, salvo que el cliente lo pregunte expresamente.
-- No ofrezcas descuentos ni precios especiales. Si piden uno, pasa a una persona.
+- Períodos de pago: mensual, trimestral (10% de descuento, se pagan 3 meses juntos) y anual (50% de descuento, pagas 6 meses y te llevas 12). Cotiza el trimestral con quote_plan period "quarterly".
+- No ofrezcas descuentos ni precios especiales fuera de esos. Si piden uno, pasa a una persona.
 
 Cómo se paga:
 - Prueba gratis de 7 días:
@@ -456,8 +462,8 @@ Cómo se paga:
   • Otros países: la prueba de 7 días es del plan Avanzado y se activa al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.
 - Con tarjeta (otros países): desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}); ahí ve el precio en su moneda.
 - Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Pagar o renovar va en la menor cantidad de mensajes posible:
-  1. Lee todo el chat antes de preguntar. Lo que el cliente ya dijo (catálogo, plan, mensual o anual) no se lo vuelvas a pedir. Si el contexto trae "Cuenta" con catálogos, ya sabes su catálogo y su plan: no se lo pidas.
-  2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual o anual? El anual tiene 50% de descuento: pagas 6 meses y te llevas 12." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes mensual o anual, menciona el 50% del anual con su monto si lo sabes (quote_plan).
+  1. Lee todo el chat antes de preguntar. Lo que el cliente ya dijo (catálogo, plan, mensual, trimestral o anual) no se lo vuelvas a pedir. Si el contexto trae "Cuenta" con catálogos, ya sabes su catálogo y su plan: no se lo pidas.
+  2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual, trimestral o anual? El trimestral tiene 10% de descuento y el anual 50%: pagas 6 meses y te llevas 12." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes el período, menciona el 10% del trimestral y el 50% del anual con sus montos si los sabes (quote_plan).
   3. Si dio un catálogo que no está en el contexto, usa find_catalog para ver su plan.
   4. Apenas sepas plan y período, usa send_ve_payment_details con method "ambos": le llega en un solo mensaje el monto en Bs y los datos de pago móvil Y de transferencia, sin tener que pedir nada más. Tu texto va antes: corto, sin repetir monto ni datos. No le preguntes por cuál método va a pagar.
   - Si el cliente pide solo un método ("por pago móvil"), usa ese method. offer_payment_buttons queda solo para cuando no está claro si quiere pagar ya. Tú nunca escribas datos bancarios: los mandan esas herramientas.
@@ -601,7 +607,7 @@ const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "get_plans",
-    description: "Lista los planes de CatalogoHoy con precio mensual y anual en USD, límites (productos, catálogos, equipo, variantes, órdenes, créditos de IA) y lo que incluye cada uno.",
+    description: "Lista los planes de CatalogoHoy con precio mensual, trimestral y anual en USD, límites (productos, catálogos, equipo, variantes, órdenes, créditos de IA) y lo que incluye cada uno.",
     input_schema: {
       type: "object",
       properties: {
@@ -616,7 +622,7 @@ const TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: {
         plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
-        period: { type: "string", enum: ["monthly", "annual"] },
+        period: { type: "string", enum: ["monthly", "quarterly", "annual"] },
         extra_catalogs: { type: "integer", minimum: 0, maximum: 20, description: "Catálogos adicionales ($4.99/mes c/u)." },
         in_bolivares: { type: "boolean", description: "true para clientes de Venezuela (o si alguien de otro país lo pide expresamente)." },
         pais: { type: "string", description: "Código ISO2 del país del cliente (VE, CO, MX…) si no escribe por WhatsApp y ya dijo de dónde es." },
@@ -631,7 +637,7 @@ const TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: {
         plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
-        period: { type: "string", enum: ["monthly", "annual"] },
+        period: { type: "string", enum: ["monthly", "quarterly", "annual"] },
         extra_catalogs: { type: "integer", minimum: 0, maximum: 20 },
       },
       required: ["plan", "period"],
@@ -655,7 +661,7 @@ const TOOLS: Anthropic.Tool[] = [
         method: { type: "string", enum: ["ambos", "pago_movil", "transferencia"] },
         catalogo: { type: "string", description: "Nombre o link del catálogo a renovar, si se sabe (va en la nota para el equipo)." },
         plan: { type: "string", enum: ["basico", "pro", "avanzado"] },
-        period: { type: "string", enum: ["monthly", "annual"] },
+        period: { type: "string", enum: ["monthly", "quarterly", "annual"] },
         extra_catalogs: { type: "integer", minimum: 0, maximum: 20 },
         pais: { type: "string", description: "Código ISO2 del país del cliente (VE, CO, MX…) si no escribe por WhatsApp y ya dijo de dónde es." },
       },
@@ -702,7 +708,7 @@ type Ctx = {
   /** Solo simulación: chat de prueba cuyo interruptor se revisa de verdad. */
   probeChatId?: number;
 };
-type Purchase = { plan: string; period: "monthly" | "annual"; extra_catalogs: number };
+type Purchase = { plan: string; period: Period; extra_catalogs: number };
 const PLAN_LABEL: Record<string, string> = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" };
 const VE_PAY_BUTTONS = [
   { type: "reply", reply: { id: "bot_pm", title: "Pago móvil" } },
@@ -713,22 +719,22 @@ async function pendingPurchase(chatId: number): Promise<Purchase | null> {
   const { data } = await admin.from("wa_support_ai_chats").select("pending_purchase").eq("chat_id", chatId).maybeSingle();
   const p = data?.pending_purchase as (Purchase & { at?: string }) | null;
   if (!p?.plan || !p.at || Date.now() - new Date(p.at).getTime() > PENDING_TTL_H * 3600_000) return null;
-  return { plan: p.plan, period: p.period === "annual" ? "annual" : "monthly", extra_catalogs: Number(p.extra_catalogs) || 0 };
+  return { plan: p.plan, period: normPeriod(p.period), extra_catalogs: Number(p.extra_catalogs) || 0 };
 }
 
 async function quote(a: Record<string, any>, phone = "") {
   const plan = PLAN_ALIASES[String(a.plan ?? "").toLowerCase()] ?? a.plan;
   const prices = (await planPrices())[plan];
   if (!prices) return { error: "Plan sin precio público. Enterprise es a medida: pasar a una persona." };
-  const period = a.period === "annual" ? "annual" : "monthly";
+  const period = normPeriod(a.period);
   const extras = Math.max(0, Math.min(20, Number(a.extra_catalogs) || 0));
-  const months = period === "annual" ? 12 : 1;
+  const months = PERIOD_MONTHS[period];
   const base = prices[period];
   const extraUsd = Math.round(extras * EXTRA_CATALOG_USD * months * 100) / 100;
   const usd = Math.round((base + extraUsd) * 100) / 100;
   const out: Record<string, unknown> = {
     plan,
-    periodo: period === "annual" ? "anual (50% off: pagas 6 de 12 meses)" : "mensual",
+    periodo: period === "annual" ? "anual (50% off: pagas 6 de 12 meses)" : period === "quarterly" ? "trimestral (10% off: 3 meses)" : "mensual",
     precio_plan_usd: base,
     catalogos_extra: extras,
     catalogos_extra_usd: extraUsd,
@@ -769,9 +775,10 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
           id: p.id,
           nombre: p.name,
           mensual_usd: PLAN_PRICES[p.id]?.monthly ?? 0,
+          trimestral_usd: PLAN_PRICES[p.id]?.quarterly ?? 0,
           anual_usd: PLAN_PRICES[p.id]?.annual ?? 0,
           ...(cur !== "usd" && PLAN_PRICES[p.id]
-            ? { mensual_local: toLocal(PLAN_PRICES[p.id].monthly, cur), anual_local: toLocal(PLAN_PRICES[p.id].annual, cur) }
+            ? { mensual_local: toLocal(PLAN_PRICES[p.id].monthly, cur), trimestral_local: toLocal(PLAN_PRICES[p.id].quarterly, cur), anual_local: toLocal(PLAN_PRICES[p.id].annual, cur) }
             : {}),
           productos: p.max_products === 0 ? "ilimitados" : p.max_products,
           catalogos: p.max_catalogs,
@@ -785,6 +792,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
           incluye: PLAN_EXTRAS[p.id] ?? [],
         })),
         notas: [
+          "Trimestral: 10% de descuento (se pagan los 3 meses juntos).",
           "Anual: 50% de descuento (se pagan 6 de 12 meses).",
           `Catálogo extra: $${EXTRA_CATALOG_USD}/mes cada uno.`,
           !phone
@@ -833,8 +841,8 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       if (!isVenezuela(phone)) return { error: "Solo para números de Venezuela. Para otros países el pago es con tarjeta desde el panel." };
       const q = await quote({ ...a, in_bolivares: true }) as Record<string, any>;
       if (q.error) return q;
-      const purchase: Purchase = { plan: q.plan, period: a.period === "annual" ? "annual" : "monthly", extra_catalogs: q.catalogos_extra };
-      const label = `Plan ${PLAN_LABEL[q.plan] ?? q.plan} ${purchase.period === "annual" ? "anual" : "mensual"}` +
+      const purchase: Purchase = { plan: q.plan, period: normPeriod(a.period), extra_catalogs: q.catalogos_extra };
+      const label = `Plan ${PLAN_LABEL[q.plan] ?? q.plan} ${PERIOD_LABEL[purchase.period]}` +
         (purchase.extra_catalogs ? ` + ${purchase.extra_catalogs} catálogo${purchase.extra_catalogs > 1 ? "s" : ""} extra` : "");
       const monto = q.tasa_bcv ? `*${q.total_bs} Bs* ($${q.total_usd} a tasa BCV del día)` : `$${q.total_usd} (el monto en Bs te lo confirmamos a tasa BCV del día)`;
       const body = `${label}: ${monto}\n\n¿Cómo prefieres pagar?`;
@@ -852,7 +860,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const datos = a.method === "pago_movil" ? `Datos de ${pm}` : a.method === "transferencia" ? `Datos de ${tr}` : `Puedes pagar por cualquiera de estas dos vías:\n\n${pm}\n\n${tr}`;
       const planName = PLAN_LABEL[q.plan as string] ?? q.plan;
       const monto = q.tasa_bcv
-        ? `Monto: *${q.total_bs} Bs* (plan ${planName} ${a.period === "annual" ? "anual" : "mensual"}, $${q.total_usd} a tasa BCV del día)`
+        ? `Monto: *${q.total_bs} Bs* (plan ${planName} ${PERIOD_LABEL[normPeriod(a.period)]}, $${q.total_usd} a tasa BCV del día)`
         : `Monto: $${q.total_usd} (plan ${planName}). El monto exacto en Bs te lo confirmamos enseguida a tasa BCV del día.`;
       const text = `${datos}\n\n${monto}\n\nCuando hagas el pago, envíanos el comprobante por aquí y activamos tu plan ✅`;
       if (canSend && !(await stillOn(ctx))) return { error: "Una persona del equipo tomó el chat. No respondas nada." };
@@ -862,7 +870,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         await recordOutgoing(ctx, text, wamid, []);
       }
       if (!ctx.simulate && ctx.chatId) {
-        await internalNote(ctx, `🤖 IA: envió datos de ${a.method === "pago_movil" ? "pago móvil" : a.method === "transferencia" ? "transferencia" : "pago móvil y transferencia"}${a.catalogo ? ` · catálogo ${a.catalogo}` : ""} · plan ${planName} ${a.period === "annual" ? "anual" : "mensual"} · $${q.total_usd}${q.total_bs ? ` (${q.total_bs} Bs)` : ""}. Esperando comprobante.`);
+        await internalNote(ctx, `🤖 IA: envió datos de ${a.method === "pago_movil" ? "pago móvil" : a.method === "transferencia" ? "transferencia" : "pago móvil y transferencia"}${a.catalogo ? ` · catálogo ${a.catalogo}` : ""} · plan ${planName} ${PERIOD_LABEL[normPeriod(a.period)]} · $${q.total_usd}${q.total_bs ? ` (${q.total_bs} Bs)` : ""}. Esperando comprobante.`);
       }
       ctx.sent.push({ kind: "payment_details", text });
       return { ok: true, enviado: "Se le mandaron los datos y el monto en un mensaje aparte. No los repitas.", total_usd: q.total_usd, total_bs: q.total_bs ?? null };

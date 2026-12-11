@@ -43,9 +43,11 @@
   `enterprise.model.ts` (admin), `apps/landing/src/lib/enterprise-lead.ts` (landing) y la edge
   function (fuente de verdad de lo persistido). Se asigna manualmente desde el panel interno
   (tier con precio sugerido $99.99 SIEMPRE ajustable al deal).
-- **Billing**: mensual / anual (−50%, "6 meses gratis"). El **trimestral se retiró
-  2026-09** (el plumbing `quarterly` sigue inerte en el type/PRICE_MAP para no romper
-  suscripciones viejas, pero ya no se ofrece). Stripe multi-moneda con FX de display;
+- **Billing**: mensual / **trimestral (−10%)** / anual (−50%, "6 meses gratis"). El
+  trimestral se retiró en 2026-09 y **volvió el 2026-12-11** (landing, app, checkout y Otto).
+  Precios trimestrales vivos en Stripe (cuenta CatalogoHoy): Básico $32.37, Pro $53.97,
+  Avanzado $80.97 (⚠️ creado cuando el Avanzado costaba $29.99; con $34.99 el 10% off
+  sería $94.47, ver PRICE_MAP). Stripe multi-moneda con FX de display;
   los **edge functions de Stripe son la fuente de verdad** del cobro.
 - **Add-on de catálogo**: ~$3.99–$5.99/mes; los slots extra son **a nivel de cuenta** (owner),
   agregados a través de cualquier catálogo, pero se acreditan al owner.

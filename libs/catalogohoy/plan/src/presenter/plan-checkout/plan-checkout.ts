@@ -165,10 +165,11 @@ export class PlanCheckout implements OnInit {
   private readonly metaPixel = inject(MetaPixelService);
   private readonly supabase = SupabaseClientProvider.getInstance();
 
-  // Solo mensual y anual (trimestral retirado 2026-09).
+  // Mensual, trimestral (−10%, vuelve 2026-12) y anual (−50%).
   public readonly billingOptions: { key: BillingPeriod; label: string; savingsLabel?: string }[] = [
-    { key: 'monthly', label: 'Mensual' },
-    { key: 'annual',  label: 'Anual', savingsLabel: '-50%' },
+    { key: 'monthly',   label: 'Mensual' },
+    { key: 'quarterly', label: 'Trimestral', savingsLabel: '-10%' },
+    { key: 'annual',    label: 'Anual', savingsLabel: '-50%' },
   ];
 
   public readonly planId               = signal<string>('');
@@ -584,10 +585,9 @@ export class PlanCheckout implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const planId = this.route.snapshot.paramMap.get('planId') ?? '';
-    // Solo mensual y anual en la web: el trimestral sigue en el código (subs
-    // viejas) pero no se ofrece, aunque venga en la URL.
     const rawPeriod = this.route.snapshot.queryParamMap.get('period');
-    const period: BillingPeriod = rawPeriod === 'annual' ? 'annual' : 'monthly';
+    const period: BillingPeriod =
+      rawPeriod === 'annual' || rawPeriod === 'quarterly' ? rawPeriod : 'monthly';
 
     // Solo los planes con precio tienen checkout self-service (cubre
     // 'gratis' y 'enterprise', que se contrata vía ventas).

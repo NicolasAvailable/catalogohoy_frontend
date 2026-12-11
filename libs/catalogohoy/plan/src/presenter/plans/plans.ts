@@ -167,12 +167,12 @@ export class Plans implements OnInit {
     el.scrollBy({ left: dir * amount, behavior: 'smooth' });
   }
 
-  // Solo mensual y anual (el trimestral se retiró 2026-09; el plumbing de
-  // 'quarterly' sigue en el type/PRICE_MAP para no romper suscripciones viejas,
-  // pero ya no se ofrece).
+  // Mensual, trimestral (−10%) y anual (−50%). El trimestral se retiró en
+  // 2026-09 y volvió a ofrecerse en 2026-12.
   public readonly billingOptions: { key: BillingPeriod; label: string; savingsLabel?: string }[] = [
-    { key: 'monthly', label: 'Mensual' },
-    { key: 'annual',  label: 'Anual', savingsLabel: '-50%' },
+    { key: 'monthly',   label: 'Mensual' },
+    { key: 'quarterly', label: 'Trimestral', savingsLabel: '-10%' },
+    { key: 'annual',    label: 'Anual', savingsLabel: '-50%' },
   ];
 
   // Resolve the currency we'll charge in, driven by the tenant's country.
