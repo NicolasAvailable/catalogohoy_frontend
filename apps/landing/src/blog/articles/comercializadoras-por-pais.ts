@@ -804,6 +804,84 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── Costa Rica ─────────────────────────────
+  {
+    name: "Costa Rica",
+    slug: "costa-rica",
+    demonymF: "costarricenses",
+    metaWord: "distribuidoras",
+    currency: "colones",
+    date: "2026-12-12",
+    coverImage: "/blog/vendedor-mostrador.jpg",
+    bodyImage: "/blog/equipo-computadora.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en Costa Rica: pulperías y minisúper, precios en colones, SINPE Móvil, crédito, encomiendas y factura electrónica.",
+    excerpt:
+      "Pulperías, sodas, CENADA y encomiendas a las provincias: así venden al mayor las distribuidoras en Costa Rica y cómo ordenarlo con un catálogo.",
+    keyPoints: [
+      "Las distribuidoras en Costa Rica abastecen sobre todo a pulperías, minisúper, sodas, hoteles y revendedores, y la reposición entre visitas se pide por WhatsApp.",
+      "Los precios se manejan en colones (con algunos importados cotizados en dólares); conviene publicar la escala por unidad, paquete o caja y aclarar si incluyen el IVA del 13 %.",
+      "SINPE Móvil y la transferencia SINPE dominan los cobros, junto al efectivo contra entrega en la ruta y el crédito a 15 o 30 días con clientes de confianza.",
+      "Desde el Valle Central la mercancía sale a las provincias por reparto propio, encomiendas en bus, Correos de Costa Rica y couriers privados.",
+      "Los negocios piden factura electrónica con su cédula física o jurídica: el catálogo ordena el pedido y tu sistema de facturación emite el comprobante.",
+    ],
+    intro: [
+      "Las <strong>distribuidoras en Costa Rica</strong> mueven su mercancía desde el Valle Central hacia un país lleno de pulperías, minisúper y sodas que piden por WhatsApp cuando se les acaba el arroz, los refrescos o los desechables. Entre el fabricante o el importador y ese pequeño comercio están las comercializadoras y distribuidoras costarricenses que compran por volumen y venden por caja, por paquete o por docena, muchas veces con el mismo agente de ventas visitando la misma ruta cada semana.",
+      "En esta guía vemos a quién le venden las distribuidoras y comercializadoras en Costa Rica, cómo cotizan en colones, cómo cobran con SINPE Móvil y dan crédito, cómo llegan a Guanacaste, la Zona Sur o el Caribe, qué pide la factura electrónica de Hacienda y qué cambia cuando la lista de precios deja de ser una foto reenviada y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "El comercio mayorista costarricense se concentra en el Valle Central: San José, Heredia, Alajuela y Cartago. El CENADA, en Barreal de Heredia, es el gran centro de abastecimiento de frutas, verduras y productos perecederos; el Mercado Borbón y los alrededores del Mercado Central en San José siguen siendo punto de compra para pulperos y sodas; y en zonas industriales como La Uruca, Pavas, Coyol de Alajuela o Cartago están las bodegas de distribuidoras de abarrotes, bebidas, limpieza, desechables, ferretería y cosméticos. Fuera del Valle Central, ciudades como Liberia, Ciudad Quesada, Pérez Zeledón, Puntarenas y Limón funcionan como polos regionales con sus propios distribuidores.",
+      "Un día típico se parece en casi todos los rubros: agentes de ventas que visitan pulperías y minisúper por ruta con la lista en el teléfono, un WhatsApp del negocio que recibe pedidos de reposición desde temprano, alguien en la oficina que consolida, revisa existencias y arma la carga, y un camión que sale a repartir al día siguiente. Los clientes de las provincias costeras piden por chat, pagan por SINPE y reciben por encomienda o en la ruta semanal.",
+      "Un detalle muy tico que afecta la logística: las direcciones se dan por referencias (\"200 metros al norte de la iglesia, casa esquinera\"). Cuando el pedido llega por audio o por mensajes sueltos, esas señas se pierden entre la conversación; cuando llega escrito desde un catálogo, el repartidor tiene la dirección completa en el mismo mensaje que el pedido.",
+    ],
+    buyers: [
+      ["Pulperías y minisúper", "Pedidos semanales de muchas referencias en pocas unidades; compran por paquete o caja, pagan con SINPE Móvil o en efectivo y valoran el crédito corto."],
+      ["Sodas, restaurantes y cafeterías", "Reposición frecuente de insumos, bebidas y desechables, muchas veces con entrega el mismo día o el siguiente."],
+      ["Hoteles y negocios turísticos", "En Guanacaste, el Pacífico Central y el Caribe compran volumen en temporada alta y necesitan saber qué hay disponible antes de que salga el camión."],
+      ["Revendedores por Facebook, Instagram y WhatsApp", "Compran por docena o por paquete y quieren fotos y precios que puedan reenviar a sus propios clientes."],
+    ],
+    pains: [
+      "<strong>La lista en foto o PDF que nadie actualiza:</strong> sube el costo del proveedor o se mueve el tipo de cambio, ajustas precios y la pulpería sigue pidiendo con la lista vieja.",
+      "<strong>El pedido dictado por audio:</strong> el pulpero manda una nota de voz mientras atiende y alguien tiene que transcribirla sin confundir presentaciones ni sabores.",
+      "<strong>Comprobantes de SINPE por cuadrar:</strong> capturas de pantalla que llegan por el chat y hay que revisar una por una contra el estado de cuenta antes de despachar.",
+      "<strong>Las provincias sin agente:</strong> los clientes de la Zona Sur, Upala o Talamanca dependen de fotos sueltas y llamadas para armar su pedido.",
+      "<strong>Stock que no cuadra:</strong> se confirma una caja que ya se vendió a otro cliente esa misma mañana, y el reclamo llega cuando el camión ya salió.",
+    ],
+    currencyNote:
+      "En Costa Rica la lista de precios se maneja en colones (₡), aunque algunos productos importados se cotizan en dólares a nivel de proveedor y hay clientes, sobre todo en turismo, que preguntan en dólares. Para tu cliente lo más claro es un solo precio en colones por presentación, con la escala de mayoreo a la vista: por unidad, por paquete, por docena o por caja. Define si tus precios incluyen el IVA del 13 % y dilo en el catálogo, porque la pulpería que compra para revender y la empresa que pide factura a nombre de su cédula jurídica hacen cuentas distintas. Si le vendes a la vez a minisúper grandes y a pulperías pequeñas, separa los niveles con rangos de cantidad: el que compra diez cajas no debería pagar lo mismo que el que compra una.",
+    payments: [
+      ["SINPE Móvil", "El cobro estrella: pago inmediato al número de teléfono del negocio, usado tanto por pulperías como por clientes de las provincias."],
+      ["Transferencia SINPE (cuenta IBAN)", "Para montos mayores y clientes formales; BAC Credomatic, Banco Nacional, Banco de Costa Rica y Banco Popular concentran la mayoría de cuentas comerciales."],
+      ["Efectivo contra entrega", "El método de confianza en la ruta, en el primer pedido y con pulperías pequeñas."],
+      ["Datáfono", "Presente en mostrador y con algunos repartidores que cobran con tarjeta al entregar."],
+    ],
+    credit:
+      "El crédito de 15 a 30 días es habitual con pulperías y minisúper de confianza, y con hoteles, restaurantes y empresas formales puede estirarse más. El riesgo está en la cartera que vive en la libreta o en la memoria del agente de ventas: saber quién debe, cuánto y desde cuándo, y no volver a despachar a crédito a quien tiene saldos vencidos. Las distribuidoras que mejor cobran dan crédito solo después de varias compras de contado, fijan un límite por cliente y aprovechan la visita de ruta para cobrar lo pendiente, muchas veces por SINPE Móvil en el momento.",
+    logistics:
+      "En el Valle Central se reparte con camión o panel propio por rutas fijas (\"los martes, Heredia y Santo Domingo\"). Hacia las provincias, las distribuidoras costarricenses combinan encomiendas en las empresas de bus que salen de San José, Correos de Costa Rica y couriers privados para cajas y bultos, rutas semanales propias a Guanacaste, Puntarenas o Limón para pedidos grandes, y transportistas de confianza para la Zona Sur y la Zona Norte. Publicar tus días de despacho por provincia y un pedido mínimo para envío evita cotizar cada pedido a mano.",
+    fiscal:
+      "En Costa Rica los contribuyentes emiten comprobantes electrónicos según la normativa del Ministerio de Hacienda, que hoy se gestiona desde la plataforma TRIBU-CR. La versión 4.4 de la factura electrónica pide más detalle, como el medio de pago (incluido SINPE Móvil) y el código de actividad económica, y las empresas, hoteles y negocios formales casi siempre piden la factura a nombre de su cédula jurídica. Si estás en el régimen simplificado, las obligaciones cambian, así que confírmalo con tu contador. El catálogo digital ordena pedidos y cobros, pero <strong>no emite la factura</strong>: el flujo sano es recibir el pedido completo por el catálogo, con cédula y datos del cliente, confirmarlo y facturarlo en tu sistema de facturación electrónica.",
+    tips: [
+      "<strong>Cambia la foto de la lista por un enlace.</strong> El catálogo se actualiza en el mismo link: cuando sube el costo del proveedor, todas tus pulperías ven el precio nuevo sin que reenvíes nada.",
+      "<strong>Separa el precio de pulpería y el de minisúper con rangos de cantidad.</strong> Quien compra por volumen ve su precio sin negociar por chat, y quien compra poco ve cuánto ahorra si completa la caja.",
+      "<strong>Pide la cédula y las señas completas en el pedido.</strong> Así facturas sin volver a escribirle al cliente y el repartidor llega a la primera, aunque la dirección sea \"frente a la plaza\".",
+      "<strong>Publica tus días de despacho por provincia.</strong> El cliente de Liberia o de Pérez Zeledón sabe cuándo sale su encomienda y arma su pedido para ese día.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Costa Rica a las pulperías?",
+        a: "Con agentes de ventas que visitan las pulperías y minisúper por ruta y toman el pedido, más pedidos de reposición por WhatsApp entre visitas. La entrega se hace en camión propio en el Valle Central y por encomienda, courier o ruta semanal en las provincias. Un catálogo digital hace que el pedido de WhatsApp llegue escrito, con cantidades, total y la dirección completa.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en Costa Rica?",
+        a: "SINPE Móvil es el más usado, seguido de la transferencia SINPE para montos grandes, el efectivo contra entrega en la ruta y el datáfono en mostrador. Conviene publicar los métodos aceptados en el catálogo, pedir el comprobante y confirmar cada pago antes de despachar.",
+      },
+      {
+        q: "¿Una distribuidora en Costa Rica tiene que emitir factura electrónica?",
+        a: "En general sí: los contribuyentes emiten comprobantes electrónicos según la normativa del Ministerio de Hacienda, gestionada desde TRIBU-CR, y la versión 4.4 pide detalles como el medio de pago. Las obligaciones cambian si estás en el régimen simplificado, así que confírmalo con tu contador. Un catálogo digital no reemplaza la factura electrónica: ordena el pedido para que lo factures después.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [
