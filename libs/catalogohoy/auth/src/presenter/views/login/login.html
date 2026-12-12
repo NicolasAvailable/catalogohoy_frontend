@@ -245,9 +245,11 @@
       />
     </form>
 
-    <div class="flex justify-center text-base">
-      <a (click)="cancelStoreSetup()" class="font-semibold text-grey-400 cursor-pointer">{{ 'Volver' | transloco }}</a>
-    </div>
+    @if (!isCreatingStore()) {
+      <div class="flex justify-center text-base">
+        <a (click)="cancelStoreSetup()" class="font-semibold text-grey-400 cursor-pointer">{{ 'Volver' | transloco }}</a>
+      </div>
+    }
     } @else {
     <!-- ── Registro in-app (nativo): wizard espejo del web (elegir método →
          credenciales → perfil). Crea la cuenta en el plan GRATIS y entra al

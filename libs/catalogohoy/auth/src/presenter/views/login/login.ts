@@ -208,6 +208,12 @@ export class Login extends BaseComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
+    // La app nativa nos trae acá con ?sesion=cerrada cuando la sesión se cerró
+    // sola en medio del uso (ver NativePlatformService.watchSessionLoss).
+    if (this.route.snapshot.queryParamMap.get('sesion') === 'cerrada') {
+      this.googleError.set('Tu sesión se cerró. Inicia sesión de nuevo para continuar.');
+    }
+
     this.pendingInviteToken =
       this.route.snapshot.queryParamMap.get('invite_token') ??
       sessionStorage.getItem('pending_invite_token');
@@ -406,8 +412,14 @@ export class Login extends BaseComponent implements OnInit, OnDestroy {
     this.isCreatingStore.set(false);
   }
 
-  /** Volver del alta in-app social al login (cierra la sesión social a medias). */
+  /** Volver del alta in-app social al login (cierra la sesión social a medias).
+   *  Mientras el catálogo se está creando NO hace nada: el alta ya está en
+   *  curso y la app va a navegar al onboarding. Cerrar la sesión en ese
+   *  momento dejaba al comerciante en el onboarding SIN sesión (bug 2026-12-08:
+   *  fotos con "Edge Function returned a non-2xx status code" y el producto del
+   *  onboarding perdido). */
   public async cancelStoreSetup(): Promise<void> {
+    if (this.isCreatingStore()) return;
     this.needsStoreSetup.set(false);
     this.showSignup.set(false);
     this.signupStep.set('choose');

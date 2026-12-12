@@ -167,6 +167,16 @@ export async function signedUpload(
     ({ data, error } = await invoke());
   }
   if (error || !data?.uploadUrl) {
+    // Con 4xx/5xx `functions.invoke` trae solo el genérico "Edge Function
+    // returned a non-2xx status code" (data = null). Un 401 tras el refresh
+    // significa que ya no hay sesión: lo decimos en claro en vez del genérico.
+    const status = (error as { context?: { status?: number } } | null)?.context?.status;
+    if (status === 401) {
+      throw new Error('Tu sesión se cerró. Vuelve a iniciar sesión para subir fotos.');
+    }
+    if (status) {
+      throw new Error('No pudimos preparar la subida de la foto. Intenta de nuevo.');
+    }
     throw new Error(
       (data as { error?: string })?.error ||
         error?.message ||

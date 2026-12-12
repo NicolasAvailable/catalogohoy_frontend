@@ -1,9 +1,14 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { clearNativeSlug, SupabaseClientProvider } from '@catalogohoy/core';
+
+/** Rutas donde estar sin sesión es lo esperado (no redirigimos al login). */
+const PUBLIC_NATIVE_ROUTES = ['/login', '/forgot-password'];
 
 /**
  * Inicialización del shell nativo (Capacitor). En web todos los métodos son
@@ -14,6 +19,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
  */
 @Injectable({ providedIn: 'root' })
 export class NativePlatformService {
+  private readonly router = inject(Router);
   /** true dentro de la app iOS/Android; false en el navegador. */
   get isNative(): boolean {
     // Un sub-frame (iframe de vista previa del catálogo) nunca es "la app".
@@ -46,6 +52,8 @@ export class NativePlatformService {
     // Marca el documento como app nativa → habilita reglas CSS que anulan el
     // rebote elástico del WKWebView y fijan la barra superior (ver styles.css).
     document.documentElement.classList.add('native-app');
+
+    this.watchSessionLoss();
     // Clase por plataforma (p.ej. en Android las barras del sistema NO se
     // superponen a la app, así que no hay safe-area que compensar).
     document.documentElement.classList.add(`native-${this.platform}`);
@@ -149,5 +157,30 @@ export class NativePlatformService {
         if (!active?.matches?.(FIELD)) restore();
       }, 120);
     });
+  }
+
+  /**
+   * Si la sesión se cierra mientras el comerciante está adentro de la app
+   * (onboarding, admin…), lo llevamos al login in-app con un aviso. Antes la
+   * pantalla seguía abierta sin sesión: cada foto fallaba con "Edge Function
+   * returned a non-2xx status code" (401 de storage-sign-upload), el producto
+   * del onboarding no se guardaba y el comerciante llegaba al panel con el
+   * catálogo vacío (caso 2026-12-08, tienda 5611).
+   *
+   * El "Cerrar sesión" del menú también dispara SIGNED_OUT, pero ese flujo
+   * recarga a /login por su cuenta, así que esta navegación queda pisada.
+   */
+  private watchSessionLoss(): void {
+    try {
+      SupabaseClientProvider.getInstance().auth.onAuthStateChange((event) => {
+        if (event !== 'SIGNED_OUT') return;
+        const path = this.router.url.split('?')[0];
+        if (PUBLIC_NATIVE_ROUTES.some((r) => path.startsWith(r))) return;
+        clearNativeSlug();
+        void this.router.navigateByUrl('/login?sesion=cerrada');
+      });
+    } catch {
+      /* cliente de Supabase aún no creado: no bloqueamos el arranque */
+    }
   }
 }
