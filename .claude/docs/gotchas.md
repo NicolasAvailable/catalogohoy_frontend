@@ -324,6 +324,19 @@ Toda ganancia debe usar `orderPriceAdjustment()` (`libs/catalogohoy/order/src/do
 `ajuste = (total_usd + comisión − envío) − Σ líneas`. El descuento sale de la ganancia; el
 costo de producción no cambia. El reporte (`build_report_snapshot`) hace lo mismo en SQL.
 
+## Descargas en la app nativa (Android) (2026-12-12)
+
+- El WebView de Capacitor en Android **ignora las descargas de `blob:`** (`jsPDF.save`,
+  `<a download href="blob:...">`, `URL.createObjectURL`): no pasa nada y el toast igual decía
+  "PDF descargado" (caso Grado Cero, Android 15). `MainActivity` es un `BridgeActivity` pelado,
+  sin `DownloadListener`.
+- La factura de la orden (`OrderPdfService.download`) en nativo ahora sube el PDF al CDN
+  (`invoices/{tenant}/`, mismo flujo que "Enviar factura") y lo abre con `@capacitor/browser`.
+- Otras descargas por blob (Excel de órdenes/productos, QR, reportes) siguen con el mismo
+  problema en la app: aplicar el mismo patrón si alguien lo reporta.
+- La app empaqueta el web build (`webDir`), así que cualquier arreglo del front **solo llega a
+  la app con una nueva versión** publicada desde la rama `feat/ios-iap-revenuecat`.
+
 ## App nativa: sesión cerrada en medio del onboarding (2026-12-09)
 
 - Síntoma: el comerciante ve "Edge Function returned a non-2xx status code" al subir fotos
