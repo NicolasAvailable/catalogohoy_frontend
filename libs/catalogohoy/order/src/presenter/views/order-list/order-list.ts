@@ -1566,7 +1566,8 @@ export class OrderListComponent implements OnInit, OnDestroy {
       // listado/detalle). El PDF deriva el rate de totalBs/totalUsd, así que le
       // pasamos el Bs efectivo; el resto de estados usa su snapshot congelado.
       await this.orderPdf.download({ ...order, totalBs: this.orderBs(order) });
-      this.toastService.success('PDF descargado');
+      // En la app el PDF se abre en el navegador del sistema (no hay descarga).
+      this.toastService.success(isNativeApp() ? 'PDF listo' : 'PDF descargado');
     } catch {
       this.toastService.error(new Exception('No se pudo generar el PDF'));
     } finally {
