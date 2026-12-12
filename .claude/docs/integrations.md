@@ -112,6 +112,16 @@ edites a ciegas**; el repo puede estar atrás de prod.
     primer cobro tras trial = `Purchase` (`trialconv-<sub>`). Cambios de plan/renovaciones no se reportan.
     `create-checkout-session` guarda `_fbp/_fbc`/IP/UA en el metadata para el matching.
   - Plan en la app (`revenuecat-webhook`): `StartTrial` / `Purchase` (`rc-<event id>`), action_source `other`.
+
+### RevenueCat: compras anónimas y TRANSFER (2026-12-09)
+- El webhook resuelve la tienda por `app_user_id` → si es `$RCAnonymousID`, prueba `original_app_user_id` y `aliases`.
+  Si no hay dueño, guarda el evento completo (`iap_webhook_events.payload`, `tenant_id` null) como **pendiente** y avisa
+  a Slack (`SLACK_PAYMENTS_WEBHOOK_URL`). Cuando llega el `TRANSFER` (`transferred_from` → `transferred_to`), reaplica
+  las compras pendientes del id de origen (créditos todos; suscripción solo la más reciente vigente).
+- La app (`RevenueCatService`) re-identifica el SDK (`getAppUserID` vs auth UUID → `logIn`) en cada `init()` y **antes de
+  comprar/restaurar**; sin sesión no deja comprar (`not_identified`). Causa del caso may-store 2026-12-08: `Purchases.logOut()`
+  al cerrar sesión dejaba el SDK anónimo y el `configure` cacheado no volvía a identificarlo.
+- Tests: `deno test -A --no-check --import-map=supabase/functions/revenuecat-webhook/test/import_map.json supabase/functions/revenuecat-webhook/test/`.
   - Opcional: `META_PLATFORM_PIXEL_ID`, `META_PLATFORM_TEST_EVENT_CODE` (para probar en "Eventos de prueba").
 - **Píxel de cada tienda** (`tenant_ecommerce_config.meta_pixel_id`): ViewContent/AddToCart/InitiateCheckout/Lead/Purchase
   vía `trackActiveTenant`; `Lead` + `Purchase` también server-side por la edge fn `meta-capi` (trigger de órdenes,

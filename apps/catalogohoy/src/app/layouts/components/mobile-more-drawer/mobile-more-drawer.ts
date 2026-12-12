@@ -177,12 +177,14 @@ export class MobileMoreDrawer {
       .subscribe((result) => {
         if (result.isRight()) {
           this.posthog.reset();
-          this.auth.logout().then(() => {
+          this.auth.logout().then(async () => {
             if (isNativeApp()) {
               // En nativo no hay auth.catalogohoy.com (saldría del shell):
               // limpiamos el slug cacheado y hard-reload al login in-app
               // (re-scopea todos los stores, igual que el post-login nativo).
-              void this.revenueCat.logOut();
+              // Esperar al SDK antes del reload: si no, el logOut nativo puede
+              // terminar después del siguiente login y dejarlo anónimo.
+              await this.revenueCat.logOut();
               clearNativeSlug();
               window.location.href = '/login';
             } else {
