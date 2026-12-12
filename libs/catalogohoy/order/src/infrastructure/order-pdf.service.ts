@@ -1,4 +1,5 @@
 import { inject, Injectable } from '@angular/core';
+import { isNativeApp } from '@catalogohoy/core';
 import {
   EcommerceConfigStore,
   NO_CURRENCY_SYMBOL,
@@ -622,7 +623,43 @@ export class OrderPdfService {
     if (opts?.as === 'blob') {
       return { blob: doc.output('blob') as Blob, filename };
     }
+    // App nativa (Capacitor): el WebView de Android ignora las descargas de
+    // `blob:` que hace jsPDF (`doc.save` → <a download>), así que el PDF
+    // "se descargaba" sin que pasara nada (caso Grado Cero, dic 2026). Ahí lo
+    // subimos al CDN y lo abrimos en el navegador del sistema (Custom Tabs /
+    // Safari View Controller), desde donde se ve, guarda y comparte.
+    if (!context && isNativeApp()) {
+      await this.openInNativeApp(order, doc.output('blob') as Blob, filename);
+      return;
+    }
     doc.save(filename);
+  }
+
+  /** Sube el PDF (mismo bucket que "Enviar factura") y lo abre fuera del
+   *  WebView. Tira error si algo falla, para que la vista muestre "No se pudo
+   *  generar el PDF" en vez de un falso "PDF descargado". */
+  private async openInNativeApp(
+    order: Order,
+    blob: Blob,
+    filename: string
+  ): Promise<void> {
+    const tenantId = await this.tenantStore.getTenantIdAsync();
+    if (!tenantId) throw new Error('no_tenant');
+    const uploaded = await this.orderService.uploadInvoicePdf(
+      tenantId,
+      order.id,
+      blob,
+      filename
+    );
+    if (uploaded.isLeft()) throw uploaded.value;
+    const { url } = uploaded.value as { url: string };
+    try {
+      const { Browser } = await import('@capacitor/browser');
+      await Browser.open({ url, presentationStyle: 'popover' });
+    } catch {
+      // Sin plugin: que lo resuelva el sistema (abre el navegador externo).
+      window.open(url, '_system');
+    }
   }
 
   /** Foto → thumbnail JPEG (~256px de lado, fondo blanco porque JPEG no tiene
