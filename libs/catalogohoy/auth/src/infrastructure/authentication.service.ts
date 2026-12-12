@@ -495,6 +495,27 @@ export class AuthenticationService implements BaseAuthenticationService {
     }
   }
 
+  /**
+   * Solo app iOS: abre "Iniciar sesión con Apple" y devuelve el idToken SIN
+   * abrir sesión en Supabase. Lo usa Perfil → "Cambiar correo" para que quien
+   * se registró con Apple (correo privado que no recibe nuestros correos)
+   * confirme que es el dueño de la cuenta. null si cancela o falla.
+   */
+  public async getAppleIdToken(): Promise<string | null> {
+    if (!isIosApp()) return null;
+    try {
+      await this.initSocialLogin();
+      const { SocialLogin } = await import('@capgo/capacitor-social-login');
+      const res = await SocialLogin.login({ provider: 'apple', options: { scopes: ['email'] } });
+      const idToken = (res.result as { idToken?: string | null })?.idToken ?? null;
+      return idToken || null;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (!/cancel|1001/i.test(msg)) this.reportNativeSocialError('apple', 'sdk', msg);
+      return null;
+    }
+  }
+
   /** Reporta a Sentry los fallos del login social NATIVO. Normalmente estos
    *  errores se tragan como E.left (se muestran como un toast genérico) y NO
    *  llegan a telemetría, así que el error REAL del dispositivo (p. ej. el
