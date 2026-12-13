@@ -85,6 +85,24 @@ productos más vistos = personas distintas con el evento `product_viewed` que ma
 del catálogo (`PosthogService.captureStorefront`) o con `/product/<id>` o `?product=<id>`
 en la URL. Solo planes pagos: el catálogo gratis no manda eventos).
 
+## Herramientas agregadas el 2026-12-13
+
+`get_metrics.by_category` / `category_id` (unidades, monto y órdenes pagadas por categoría, desde
+`orders.products` + `product_categories`; un producto en varias categorías suma en cada una, los
+borrados o sin categoría caen en "Sin categoría") y `from_date`/`to_date` (días en hora de Venezuela;
+las órdenes se leen paginadas hasta 5000) · ofertas en variantes: `bulk_edit_products` acepta
+`discount_amount` / `discount_percent` (oferta = precio normal menos eso) y `price_promotional` ahora
+también va a las variantes (en el JSON de la variante `price` = oferta y `originalPrice` = precio
+tachado, igual que el panel; conserva id, fotos, tallas, SKU y stock). Con precio fijo solo se aplica a
+variantes que cuestan lo mismo que el producto; `price_promotional=0` las quita (`price` vuelve a
+`originalPrice`). `include_variants=false` lo limita al producto. `update_product`/`create_product`
+aceptan `original_price` por variante · `adjust_prices` ahora sube/baja también el precio (y el
+tachado) de las variantes, como el ajuste por categoría del panel.
+
+Solicitudes de ese día: #25 (ventas perfumes vs decants por categoría) y #26 (oferta en variantes)
+implementadas; #27 (catálogo a precio normal y descuento automático por unidad al facturar) quedó en
+`needs_review` porque cambia el checkout y los totales.
+
 ## Cómo está desplegado (desde v42, 2026-12-07; v43 = `b4902d38`, 2026-12-10)
 
 `wa-store-bot` en producción es un `index.ts` de una línea que importa el código del repo
