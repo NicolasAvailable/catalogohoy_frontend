@@ -50,6 +50,7 @@ import { comoCalcularPrecioAlPorMayor2026 } from "./articles/como-calcular-el-pr
 import { comoHacerPreventaWhatsappDistribuidoras2026 } from "./articles/como-hacer-preventa-por-whatsapp-para-distribuidoras-2026";
 import { comoOrganizarRutasVendedoresDistribuidora2026 } from "./articles/como-organizar-las-rutas-de-vendedores-de-una-distribuidora-2026";
 import { comoManejarPedidosRecurrentesMayoristas2026 } from "./articles/como-manejar-pedidos-recurrentes-de-clientes-mayoristas-2026";
+import { comoPonerPedidoMinimoMayoristas2026 } from "./articles/como-poner-un-pedido-minimo-para-clientes-mayoristas-2026";
 import { comoVenderRopaAlMayorPorWhatsapp2026 } from "./articles/como-vender-ropa-al-mayor-por-whatsapp-2026";
 import { comoVenderEn2027 } from "./articles/como-vender-en-2027";
 import { comoVenderPorWhatsappEn2027 } from "./articles/como-vender-por-whatsapp-en-2027";
@@ -116,6 +117,7 @@ const REGISTRY: BlogArticle[] = [
   // Rutina diaria: línea mayoristas/distribuidoras (2026-12)
   comoVenderRopaAlMayorPorWhatsapp2026,
   comoManejarPedidosRecurrentesMayoristas2026,
+  comoPonerPedidoMinimoMayoristas2026,
   catalogoParaDistribuidorasDeLimpieza2026,
   comoOrganizarRutasVendedoresDistribuidora2026,
   comoVenderACreditoClientesMayoristas2026,
