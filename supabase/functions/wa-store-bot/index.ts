@@ -457,7 +457,10 @@ const TOOLS: Anthropic.Tool[] = [
       "en vez de update_product uno por uno. Destino: all=true (toda la tienda), product_ids, o los mismos filtros de list_products. " +
       "Cambios de descripción: find + replace_with (reemplaza ese texto exacto), remove_text, append_text (lo agrega al final; si ya está, no lo repite), " +
       "prepend_text, o description (reemplaza la descripción completa). Otros: is_hidden, is_sold_out, price_promotional (0 quita la oferta), " +
-      "add_category_ids, remove_category_ids. Para precios usa adjust_prices. " +
+      "add_category_ids, remove_category_ids. Ofertas con el precio normal tachado: discount_amount (resta un monto, ej. 1.5) o discount_percent " +
+      "(ej. 15) desde el precio normal de cada producto, o price_promotional (precio fijo). Las ofertas se aplican también a las VARIANTES " +
+      "(su precio baja y el normal queda tachado; conserva fotos, tallas y stock) salvo include_variants=false; price_promotional=0 quita " +
+      "también las de las variantes. Para subir o bajar precios normales usa adjust_prices. " +
       "confirmed=false devuelve una vista previa (cuántos cambian, un ejemplo antes/después y cuáles no contienen el texto); confirmed=true lo aplica. " +
       "Para reemplazar un aviso que ya está en las descripciones, copia el texto EXACTO de una descripción actual (get_product o list_products con include_description) en find.",
     input_schema: {
@@ -483,6 +486,9 @@ const TOOLS: Anthropic.Tool[] = [
         is_hidden: { type: "boolean" },
         is_sold_out: { type: "boolean" },
         price_promotional: { type: "number" },
+        discount_amount: { type: "number", description: "Oferta = precio normal menos este monto (producto y variantes)" },
+        discount_percent: { type: "number", description: "Oferta = precio normal menos este % (producto y variantes)" },
+        include_variants: { type: "boolean", description: "Default true: la oferta también va a las variantes" },
         add_category_ids: { type: "array", items: { type: "number" } },
         remove_category_ids: { type: "array", items: { type: "number" } },
         confirmed: { type: "boolean" },
@@ -521,6 +527,7 @@ const TOOLS: Anthropic.Tool[] = [
             type: "object",
             properties: {
               name: { type: "string" }, price: { type: "number" }, stock: { type: "number", description: "Omitir = ilimitado" },
+              original_price: { type: "number", description: "Precio normal tachado (antes) si la variante está en oferta: price = precio de oferta. 0 lo quita; omitir lo conserva." },
               photo_numbers: { type: "array", items: { type: "number" } },
             },
           },
@@ -566,6 +573,7 @@ const TOOLS: Anthropic.Tool[] = [
             type: "object",
             properties: {
               name: { type: "string" }, price: { type: "number" }, stock: { type: "number", description: "Omitir = ilimitado" },
+              original_price: { type: "number", description: "Precio normal tachado (antes) si la variante está en oferta: price = precio de oferta. 0 lo quita; omitir lo conserva." },
               photo_numbers: { type: "array", items: { type: "number" } },
             },
           },
@@ -784,10 +792,19 @@ const TOOLS: Anthropic.Tool[] = [
     name: "get_metrics",
     description:
       "Métricas de ventas de la tienda en un período: total vendido, cantidad de órdenes por estado, ventas por método de pago " +
-      "y los productos más vendidos. days = días hacia atrás (default 30; 1 = hoy). source: pos | public | manual (opcional).",
+      "y los productos más vendidos. days = días hacia atrás (default 30; 1 = hoy), o from_date/to_date (YYYY-MM-DD, hora de Venezuela) " +
+      "para un mes o rango exacto. source: pos | public | manual (opcional). by_category=true agrega unidades y monto vendidos por " +
+      "categoría (órdenes pagadas). category_id = solo esa categoría, con todos sus productos vendidos.",
     input_schema: {
       type: "object",
-      properties: { days: { type: "number" }, source: { type: "string", enum: ["pos", "public", "manual"] } },
+      properties: {
+        days: { type: "number" },
+        from_date: { type: "string", description: "YYYY-MM-DD" },
+        to_date: { type: "string", description: "YYYY-MM-DD (incluido; default hoy)" },
+        source: { type: "string", enum: ["pos", "public", "manual"] },
+        by_category: { type: "boolean" },
+        category_id: { type: "number" },
+      },
     },
   },
   {
@@ -1591,13 +1608,137 @@ function buildVariants(ctx: Ctx, input: any[], current: any[] = []): Record<stri
       sku: prev?.sku ?? null,
       name,
       price: Number(v.price) || 0,
-      originalPrice: prev?.originalPrice ?? 0,
+      originalPrice: v.original_price === undefined || v.original_price === null
+        ? (prev?.originalPrice ?? 0)
+        : (Number(v.original_price) > (Number(v.price) || 0) ? Number(v.original_price) : 0),
       photos,
       stock: v.stock === undefined || v.stock === null ? (prev?.stock ?? null) : Number(v.stock),
       sizes: prev?.sizes ?? [],
       isHidden: prev?.isHidden ?? false,
     };
   });
+}
+
+/** Ventas pagadas agrupadas por categoría (unidades, monto y órdenes). Un producto en varias categorías suma en cada una. */
+// deno-lint-ignore no-explicit-any
+async function salesByCategory(tenantId: number, orders: any[], onlyCategory: number) {
+  const ids = [...new Set(orders.flatMap((o) => (o.products ?? []).map((it: { productId?: unknown }) => Number(it.productId)).filter(Boolean)))];
+  const cats = new Map<number, { id: number; name: string }[]>();
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data } = await admin.from("product_categories").select("product_id, categories!inner(id, name, tenant_id, is_view_all)")
+      .in("product_id", ids.slice(i, i + 300)).eq("categories.tenant_id", tenantId).eq("categories.is_view_all", false);
+    // deno-lint-ignore no-explicit-any
+    for (const r of (data ?? []) as any[]) {
+      const list = cats.get(r.product_id) ?? [];
+      list.push({ id: r.categories.id, name: r.categories.name });
+      cats.set(r.product_id, list);
+    }
+  }
+  const NONE = { id: 0, name: "Sin categoría (o producto borrado)" };
+  const groups = new Map<number, { category_id: number | null; category: string; units: number; total: number; orders: Set<number>; products: Map<string, { name: string; units: number; total: number }> }>();
+  for (const o of orders) {
+    // deno-lint-ignore no-explicit-any
+    for (const it of (o.products ?? []) as any[]) {
+      const list = cats.get(Number(it.productId)) ?? [NONE];
+      for (const c of list) {
+        if (onlyCategory && c.id !== onlyCategory) continue;
+        const g = groups.get(c.id) ?? { category_id: c.id || null, category: c.name, units: 0, total: 0, orders: new Set<number>(), products: new Map() };
+        const q = Number(it.quantity) || 0;
+        const t = Number(it.total) || 0;
+        g.units += q;
+        g.total += t;
+        g.orders.add(o.id);
+        const key = String(it.productId ?? it.name);
+        const p = g.products.get(key) ?? { name: it.name, units: 0, total: 0 };
+        p.units += q;
+        p.total += t;
+        g.products.set(key, p);
+        groups.set(c.id, g);
+      }
+    }
+  }
+  const out = [...groups.values()].sort((x, y) => y.total - x.total).map((g) => ({
+    category_id: g.category_id, category: g.category, units: g.units, total: Math.round(g.total * 100) / 100, orders: g.orders.size,
+    products: [...g.products.values()].sort((x, y) => y.units - x.units).slice(0, onlyCategory ? 50 : 3)
+      .map((p) => ({ ...p, total: Math.round(p.total * 100) / 100 })),
+  }));
+  return {
+    sales_by_category: out,
+    category_note: "Órdenes pagadas del período. Un producto que está en varias categorías suma en cada una, así que las categorías no se suman entre sí. " +
+      "units = unidades vendidas; orders = órdenes con al menos un producto de la categoría.",
+  };
+}
+
+type OfferOp = { kind: "clear" } | { kind: "fixed"; price: number } | { kind: "percent"; value: number } | { kind: "amount"; value: number };
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Oferta pedida en bulk_edit_products: discount_amount, discount_percent o price_promotional (0 = quitar). */
+// deno-lint-ignore no-explicit-any
+function offerOp(a: Record<string, any>): OfferOp | { error: string } | null {
+  const given = ["discount_amount", "discount_percent", "price_promotional"].filter((k) => a[k] !== undefined && a[k] !== null);
+  if (given.length > 1) return { error: "Usa solo uno: discount_amount, discount_percent o price_promotional" };
+  if (a.discount_percent !== undefined && a.discount_percent !== null) {
+    const v = Number(a.discount_percent);
+    if (!(v > 0 && v < 100)) return { error: "discount_percent debe estar entre 0 y 100" };
+    return { kind: "percent", value: v };
+  }
+  if (a.discount_amount !== undefined && a.discount_amount !== null) {
+    const v = Number(a.discount_amount);
+    if (!(v > 0)) return { error: "discount_amount debe ser mayor que 0" };
+    return { kind: "amount", value: v };
+  }
+  if (a.price_promotional !== undefined && a.price_promotional !== null) {
+    const v = Number(a.price_promotional);
+    return v > 0 ? { kind: "fixed", price: v } : { kind: "clear" };
+  }
+  return null;
+}
+
+/** Precio de oferta desde un precio normal; undefined = no aplica (quedaría en 0 o no baja). null = quitar la oferta. */
+function offerPrice(base: number, op: OfferOp): number | null | undefined {
+  if (op.kind === "clear") return null;
+  const v = op.kind === "fixed" ? op.price : op.kind === "percent" ? round2(base * (1 - op.value / 100)) : round2(base - op.value);
+  return v > 0 && v < base ? v : undefined;
+}
+
+function productOffer(price: number, op: OfferOp): number | null | undefined {
+  return offerPrice(price, op);
+}
+
+/** Aplica la oferta a cada variante: price = oferta y originalPrice = precio normal (tachado). Conserva fotos, tallas y stock.
+ *  Precio fijo: solo a las variantes que cuestan lo mismo que el producto. Quitar: price vuelve a originalPrice. */
+// deno-lint-ignore no-explicit-any
+function offerVariants(variants: any[], op: OfferOp, productPrice: number): { variants: any[]; changed: number; skipped: number } {
+  let changed = 0;
+  let skipped = 0;
+  const out = variants.map((v) => {
+    const orig = Number(v.originalPrice) || 0;
+    const cur = Number(v.price) || 0;
+    const base = orig > cur ? orig : cur;
+    if (op.kind === "clear") {
+      if (orig > 0) { changed++; return { ...v, price: orig > cur ? orig : cur, originalPrice: 0 }; }
+      return v;
+    }
+    if (op.kind === "fixed" && base !== productPrice) { skipped++; return v; }
+    const offer = offerPrice(base, op);
+    if (offer === undefined || offer === null) { skipped++; return v; }
+    if (offer === cur && orig === base) return v;
+    changed++;
+    return { ...v, price: offer, originalPrice: base };
+  });
+  return { variants: out, changed, skipped };
+}
+
+// deno-lint-ignore no-explicit-any
+function offerExample(r: any, patch: Record<string, any>) {
+  // deno-lint-ignore no-explicit-any
+  const fmt = (vs: any[]) => (vs ?? []).slice(0, 4).map((v) => `${v.name}: ${v.price}${Number(v.originalPrice) > Number(v.price) ? ` (antes ${v.originalPrice})` : ""}`);
+  return {
+    name: r.name, price: r.price,
+    offer_before: r.price_promotional ?? null,
+    offer_after: "price_promotional" in patch ? patch.price_promotional : r.price_promotional ?? null,
+    ...(patch.variants ? { variants_before: fmt(r.variants), variants_after: fmt(patch.variants) } : {}),
+  };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -1642,7 +1783,7 @@ function productCaption(p: any, shopUrl: string): string {
   }
   if (p.is_variant && (p.variants ?? []).length) {
     // deno-lint-ignore no-explicit-any
-    lines.push(`🎨 Variantes: ${p.variants.map((v: any) => `${v.name}${v.price ? ` ${money(v.price)}` : ""}`).join(", ")}`);
+    lines.push(`🎨 Variantes: ${p.variants.map((v: any) => `${v.name}${v.price ? ` ${money(v.price)}` : ""}${Number(v.originalPrice) > Number(v.price) ? ` (antes ${money(v.originalPrice)})` : ""}`).join(", ")}`);
   }
   if (p.is_wholesale && (p.wholesale_tiers ?? []).length) {
     // deno-lint-ignore no-explicit-any
@@ -1910,13 +2051,15 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const hasTarget = a.all === true || (Array.isArray(a.product_ids) && a.product_ids.length) ||
         ["search", "category_id", "has_photos", "stock", "hidden", "on_sale", "no_category", "min_price", "max_price"].some((k) => a[k] !== undefined);
       if (!hasTarget) return { error: "Indica a qué productos: all=true, product_ids o filtros" };
-      const found = await findProducts(tenantId, a, "description");
+      const found = await findProducts(tenantId, a, "description, is_variant, variants");
       if ("error" in found) return found;
       let rows = found.rows;
       if (Array.isArray(a.product_ids) && a.product_ids.length) {
         const ids = new Set(a.product_ids.map(Number));
         rows = rows.filter((r) => ids.has(r.id));
       }
+      const offer = offerOp(a);
+      if (offer && "error" in offer) return offer;
       if (rows.length > BULK_MAX) return { error: `Son ${rows.length} productos; máximo ${BULK_MAX} por vez. Usa filtros.` };
       const find = typeof a.find === "string" && a.find.trim() ? a.find.trim() : "";
       const remove = typeof a.remove_text === "string" && a.remove_text.trim() ? a.remove_text.trim() : "";
@@ -1927,17 +2070,32 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const flags = productFields({
         ...(a.is_hidden !== undefined ? { is_hidden: a.is_hidden } : {}),
         ...(a.is_sold_out !== undefined ? { is_sold_out: a.is_sold_out } : {}),
-        ...(a.price_promotional !== undefined ? { price_promotional: a.price_promotional } : {}),
+        ...(a.price_promotional !== undefined && !offer ? { price_promotional: a.price_promotional } : {}),
       });
       const addCats = await ownCategoryIds(tenantId, a.add_category_ids);
       const removeCats = (Array.isArray(a.remove_category_ids) ? a.remove_category_ids : []).map(Number).filter(Boolean);
-      if (!textOps && !Object.keys(flags).length && !addCats.length && !removeCats.length) {
+      if (!textOps && !Object.keys(flags).length && !addCats.length && !removeCats.length && !offer) {
         return { error: "No indicaste ningún cambio" };
       }
       // deno-lint-ignore no-explicit-any
-      const plan: { r: any; desc?: string; note?: string }[] = [];
+      const plan: { r: any; desc?: string; note?: string; offer?: Record<string, unknown>; variantsChanged?: number; variantsSkipped?: number }[] = [];
       for (const r of rows) {
-        if (!textOps) { plan.push({ r }); continue; }
+        // deno-lint-ignore no-explicit-any
+        let offerPatch: Record<string, any> | undefined;
+        let variantsChanged = 0;
+        let variantsSkipped = 0;
+        if (offer) {
+          offerPatch = {};
+          const promo = productOffer(Number(r.price) || 0, offer);
+          if (promo !== undefined) offerPatch.price_promotional = promo;
+          if (a.include_variants !== false && r.is_variant && (r.variants ?? []).length) {
+            const v = offerVariants(r.variants, offer, Number(r.price) || 0);
+            if (v.changed) offerPatch.variants = v.variants;
+            variantsChanged = v.changed;
+            variantsSkipped = v.skipped;
+          }
+        }
+        if (!textOps) { plan.push({ r, offer: offerPatch, variantsChanged, variantsSkipped }); continue; }
         const raw = String(r.description ?? "");
         // Descripciones del editor web vienen en HTML: si el texto no está tal cual, se trabaja sobre la versión en texto.
         const plain = /<[a-z][^>]*>/i.test(raw) ? htmlToWa(raw) : raw;
@@ -1953,23 +2111,30 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         }
         if (append && !d.includes(append)) d = `${d.trimEnd()}${d.trim() ? "\n\n" : ""}${append}`;
         if (prepend && !d.includes(prepend)) d = `${prepend}${d.trim() ? "\n\n" : ""}${d.trimStart()}`;
-        plan.push(d === raw ? { r, note: "ya estaba así" } : { r, desc: d });
+        plan.push(d === raw ? { r, note: "ya estaba así" } : { r, desc: d, offer: offerPatch, variantsChanged, variantsSkipped });
       }
       const toChange = plan.filter((x) => !textOps || x.desc !== undefined);
       const skipped = plan.filter((x) => textOps && x.desc === undefined)
         .map((x) => ({ id: x.r.id, name: x.r.name, reason: x.note }));
       if (a.confirmed !== true) {
         const ex = toChange.find((x) => x.desc !== undefined);
+        const exOffer = offer ? toChange.find((x) => x.variantsChanged) ?? toChange.find((x) => x.offer && Object.keys(x.offer).length) : undefined;
         return {
           preview: true, matched: rows.length, will_change: toChange.length, skipped: skipped.slice(0, 20),
           ...(ex ? { example: { name: ex.r.name, before: htmlToWa(ex.r.description ?? "").slice(-600), after: ex.desc!.slice(-600) } } : {}),
+          ...(offer ? {
+            variants_on_offer: toChange.reduce((n, x) => n + (x.variantsChanged ?? 0), 0),
+            products_with_variants: toChange.filter((x) => x.variantsChanged).length,
+            variants_skipped: toChange.reduce((n, x) => n + (x.variantsSkipped ?? 0), 0) || undefined,
+            ...(exOffer ? { offer_example: offerExample(exOffer.r, exOffer.offer ?? {}) } : {}),
+          } : {}),
           next: "Si el dueño ya lo pidió/confirmó, llama de nuevo igual con confirmed=true.",
         };
       }
       let updated = 0;
       const failed: string[] = [];
       for (const x of toChange) {
-        const payload = { ...flags, ...(x.desc !== undefined ? { description: x.desc } : {}) };
+        const payload = { ...flags, ...(x.offer ?? {}), ...(x.desc !== undefined ? { description: x.desc } : {}) };
         if (Object.keys(payload).length) {
           const { error } = await admin.from("products").update(payload).eq("id", x.r.id).eq("tenant_id", tenantId);
           if (error) { failed.push(`${x.r.name}: ${error.message}`); continue; }
@@ -1987,6 +2152,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       }
       return {
         updated, skipped: skipped.slice(0, 20), failed: failed.slice(0, 10),
+        ...(offer ? { variants_updated: toChange.reduce((n, x) => n + (x.variantsChanged ?? 0), 0) } : {}),
         example_url: toChange[0] ? productLinks(ctx.shopUrl, toChange[0].r.id).public_url : undefined,
       };
     }
@@ -2111,7 +2277,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       } else {
         return { error: "Indica una categoría o productos" };
       }
-      const { data: rows } = await admin.from("products").select("id, name, price, price_promotional")
+      const { data: rows } = await admin.from("products").select("id, name, price, price_promotional, is_variant, variants")
         .eq("tenant_id", tenantId).in("id", ids.length ? ids : [0]);
       const list = rows ?? [];
       const factor = 1 + percent / 100;
@@ -2126,6 +2292,13 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         await admin.from("products").update({
           price: round(Number(r.price)),
           ...(r.price_promotional ? { price_promotional: round(Number(r.price_promotional)) } : {}),
+          // Las variantes tienen su propio precio (y su precio tachado): se ajustan igual, como en el panel.
+          ...(r.is_variant && (r.variants ?? []).length ? {
+            // deno-lint-ignore no-explicit-any
+            variants: r.variants.map((v: any) => ({
+              ...v, price: round(Number(v.price) || 0), originalPrice: Number(v.originalPrice) > 0 ? round(Number(v.originalPrice)) : 0,
+            })),
+          } : {}),
         }).eq("id", r.id).eq("tenant_id", tenantId);
       }
       return { updated: list.length };
@@ -3168,24 +3341,41 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       return { customers, clients_url: ctx.shopUrl ? `${ctx.shopUrl}/admin/clients` : undefined };
     }
     case "get_metrics": {
-      const days = Math.min(Math.max(Number(a.days) || 30, 1), 365);
+      let days = Math.min(Math.max(Number(a.days) || 30, 1), 365);
       // Medianoche de Caracas (UTC-4) como inicio de "hoy".
       const now = new Date();
       const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 4));
       if (todayStart > now) todayStart.setUTCDate(todayStart.getUTCDate() - 1);
-      const start = new Date(todayStart.getTime() - (days - 1) * 86400_000);
+      let start = new Date(todayStart.getTime() - (days - 1) * 86400_000);
+      let end = now;
+      const ymd = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : null;
+      const caracasDay = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd, 4)); };
+      if (ymd(a.from_date)) {
+        start = caracasDay(ymd(a.from_date)!);
+        if (ymd(a.to_date)) end = new Date(Math.min(caracasDay(ymd(a.to_date)!).getTime() + 86400_000, now.getTime()));
+        if (end <= start) return { error: "El rango de fechas está vacío" };
+        if (end.getTime() - start.getTime() > 366 * 86400_000) return { error: "Máximo un año por consulta" };
+        days = Math.ceil((end.getTime() - start.getTime()) / 86400_000);
+      }
       const source = ["pos", "public", "manual"].includes(a.source) ? a.source : null;
       const { data: metrics, error } = await admin.rpc("order_metrics", {
-        p_tenant_id: tenantId, p_start: start.toISOString(), p_end: now.toISOString(),
+        p_tenant_id: tenantId, p_start: start.toISOString(), p_end: end.toISOString(),
         p_today_start: todayStart.toISOString(), p_source: source,
       });
       if (error) return { error: error.message };
-      let q = admin.from("orders").select("products").eq("tenant_id", tenantId).eq("status", "completed")
-        .gte("created_at", start.toISOString()).limit(2000);
-      if (source) q = q.eq("source", source);
-      const { data: rows } = await q;
+      const ORDER_CAP = 5000;
+      // deno-lint-ignore no-explicit-any
+      const rows: any[] = [];
+      for (let from = 0; from < ORDER_CAP; from += 1000) {
+        let q = admin.from("orders").select("id, products").eq("tenant_id", tenantId).eq("status", "completed")
+          .gte("created_at", start.toISOString()).lt("created_at", end.toISOString()).order("id").range(from, from + 999);
+        if (source) q = q.eq("source", source);
+        const { data: page } = await q;
+        rows.push(...(page ?? []));
+        if ((page ?? []).length < 1000) break;
+      }
       const top = new Map<string, { name: string; quantity: number; total: number }>();
-      for (const o of rows ?? []) {
+      for (const o of rows) {
         // deno-lint-ignore no-explicit-any
         for (const it of (o.products ?? []) as any[]) {
           const key = String(it.productId ?? it.name);
@@ -3196,7 +3386,12 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         }
       }
       const topProducts = [...top.values()].sort((x, y) => y.quantity - x.quantity).slice(0, 5);
-      return { days, from: start.toISOString(), metrics, top_products: topProducts };
+      const base = {
+        days, from: start.toISOString(), to: end.toISOString(), metrics, top_products: topProducts,
+        ...(rows.length >= ORDER_CAP ? { truncated: `Solo se contaron las primeras ${ORDER_CAP} órdenes del período.` } : {}),
+      };
+      if (!a.by_category && !a.category_id) return base;
+      return { ...base, ...(await salesByCategory(tenantId, rows, Number(a.category_id) || 0)) };
     }
     case "list_expenses": {
       if (!(await hasPerm(ctx.link.user_id, tenantId, "gastos", "view"))) return { error: "No tienes permiso para ver los gastos." };
@@ -3315,7 +3510,8 @@ Cómo responder:
 
 Reglas:
 - NUNCA digas "listo", "hecho", "ya lo cambié" ni nada parecido si en ESTE turno no llamaste a la herramienta que hace el cambio y te devolvió éxito. Si el dueño confirma ("sí", "dale", "aplícalo"), ejecuta el cambio en ese mismo turno. Si una herramienta falló o algo quedó sin hacer, dilo claro.
-- Cambios a varios productos a la vez (agregar, quitar o reemplazar un texto o aviso en las descripciones, ocultar/mostrar, marcar agotados, quitar ofertas, agregar o quitar una categoría): usa bulk_edit_products en UNA llamada, nunca update_product uno por uno. Para reemplazar un aviso que ya pusiste, copia el texto exacto que hay hoy (míralo con get_product de uno) en find. Revisa el resultado: si skipped trae productos que no tenían el texto, dilo.
+- Cambios a varios productos a la vez (agregar, quitar o reemplazar un texto o aviso en las descripciones, ocultar/mostrar, marcar agotados, poner o quitar ofertas, agregar o quitar una categoría): usa bulk_edit_products en UNA llamada, nunca update_product uno por uno. Para reemplazar un aviso que ya pusiste, copia el texto exacto que hay hoy (míralo con get_product de uno) en find. Revisa el resultado: si skipped trae productos que no tenían el texto, dilo.
+- Ofertas con el precio normal tachado ("rebaja $1.50 a todo", "20% de descuento en la categoría X"): bulk_edit_products con discount_amount o discount_percent (o price_promotional si es un precio fijo). La oferta también se aplica a las variantes y conserva sus fotos, tallas y stock; "quita las ofertas" = price_promotional 0. En un solo producto con variantes, update_product acepta original_price en cada variante.
 - Para ver varios productos usa get_product con ids o list_products con include_description, no muchas llamadas sueltas.
 - Si te dan nombre y precio, crea el producto directo, sin pedir confirmación. Si falta el precio, pregúntalo. Si hay fotos pendientes, úsalas en el producto que crees o edites.
 - Las fotos pendientes vienen numeradas (Foto 1, Foto 2…). Si son de productos distintos, asigna cada una a su producto con photo_numbers en create_product / update_product (puedes hacer varias llamadas en el mismo turno). NUNCA le pidas al dueño que reenvíe las fotos una por una: míralas y repártelas tú. Si de verdad no puedes saber de qué producto es una foto, pregunta solo por esa ("¿la Foto 3 es la crema o la azul?"). Las repetidas o que ya no sirven, descártalas con discard_photos.
@@ -3336,7 +3532,7 @@ Reglas:
 - Cuando el comerciante sugiera una mejora concreta del asistente o pida algo que tus herramientas actuales no cubren, usa suggest_assistant_improvement una vez y agrupa las ideas del turno. Comprueba primero las capacidades disponibles. Las operaciones habituales, errores temporales, falta de permisos, saldo o datos para continuar no son sugerencias. Si el pedido es parcialmente posible, haz la parte disponible y reporta la limitación. Evita repetir sugerencias ya notificadas en esta conversación. Si Slack falla, continúa atendiendo el pedido. No prometas una fecha de implementación.
 - Si pide la factura, recibo o nota de entrega de una orden, usa send_order_invoice (se envía a este chat como PDF; el dueño la reenvía a su cliente). Si da el nombre del cliente, busca la orden con list_orders; si hay varias, pregunta cuál. "En bolívares" o "en Bs" = currency bs (por defecto con la tasa guardada en la orden; usa bs_rate current solo si pide la tasa de hoy). Confirma la tasa usada.
 - Si pide un archivo de ventas o inventario, usa send_report. Si pide agregar o quitar columnas del inventario anterior (por ejemplo variantes y adicionales), regenera el archivo en el mismo formato con fields actualizado. Menciona las columnas entregadas. Si un campo no está disponible, identifícalo sin inventar datos. Excel = xlsx. Si pide un reporte sin formato, usa PDF. Para ventas sin período, pregúntalo. Si Sheets devuelve una URL porque falló el mensaje con el enlace, inclúyela en tu respuesta. Confirma el envío solo si la herramienta tuvo éxito.
-- Métricas ("¿cuánto vendí?", "lo más vendido", "ventas de la semana"): usa get_metrics y resume en 3-5 líneas.
+- Métricas ("¿cuánto vendí?", "lo más vendido", "ventas de la semana"): usa get_metrics y resume en 3-5 líneas. Para "cuánto vendí de X categoría" o comparar categorías usa by_category (o category_id); para un mes exacto, from_date/to_date.
 - Inventario: "¿cuánto vale mi inventario?" → get_inventory_value (da el valor a precio de venta y, si hay costos, a costo). Sus totales son exactos (unidades × precio de cada producto; pocos productos con mucho stock pueden sumar mucho): no los pongas en duda ni digas que pueden estar mal. "¿Cuánto stock tenía al principio?", "¿por qué bajó el stock de X?", "historial de X" → get_stock_history (si el stock inicial es estimado, dilo). Para cargar el stock de muchos productos (una planilla de inventario, una lista) usa update_stock en UNA llamada: primero confirmed=false, muéstrale cuántos coinciden y cuáles no se encontraron, y aplica con confirmed=true cuando confirme. Stock ilimitado o "sin control de stock" en un producto → update_product con unlimited_stock=true.
 - Categorías: renombrar u ocultar → update_category; eliminar → delete_category (solo con confirmación; los productos no se borran). Productos sin categoría → list_products con no_category=true (y bulk_edit_products con no_category + add_category_ids para asignarles una).
 - Orden del catálogo ("ordena de la A a la Z", "pon primero tal categoría", "los más baratos primero", "este producto de primero"): reorder_catalog. Muestra la vista previa en una línea y aplícalo con confirmed=true cuando confirme (si ya lo pidió claro, aplícalo directo).
