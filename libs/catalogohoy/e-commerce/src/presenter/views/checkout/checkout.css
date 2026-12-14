@@ -786,3 +786,66 @@
   font-size: 0.8125rem;
   font-weight: 600;
 }
+
+/* Cupón de descuento */
+.checkout__coupon {
+  margin-bottom: 0.75rem;
+}
+
+.checkout__coupon-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.checkout__coupon-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  background: transparent;
+  color: inherit;
+}
+
+.checkout__coupon-input::placeholder {
+  text-transform: none;
+}
+
+.checkout__coupon-apply {
+  padding: 0.55rem 1rem;
+  border-radius: 0.6rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  background: var(--color-grey-900, #111827);
+  color: #fff;
+}
+
+.checkout__coupon-apply:disabled {
+  opacity: 0.5;
+}
+
+.checkout__coupon-applied {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.6rem;
+  background: #e8f7ef;
+  color: #128a4b;
+  font-size: 0.9rem;
+}
+
+.checkout__coupon-remove {
+  margin-left: auto;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  color: inherit;
+}
+
+.checkout__coupon-error {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: #c0392b;
+}

@@ -13,6 +13,7 @@ import {
   OFFERS_CATEGORY_ID,
   PublicOrderAdjustment,
   PublicSeller,
+  CouponCheck,
 } from '../domain';
 import { EcommerceService } from './ecommerce.service';
 
@@ -45,6 +46,8 @@ type EcommerceState = {
   seller: PublicSeller | null;
   /** Hay productos en oferta → se muestra la pestaña "Ofertas". */
   hasOffers: boolean;
+  /** Slug con el que se cargó el catálogo (lo usa la validación de cupones). */
+  catalogSlug: string | null;
 };
 
 const initialState: EcommerceState = {
@@ -69,6 +72,7 @@ const initialState: EcommerceState = {
   productCap: null,
   seller: null,
   hasOffers: false,
+  catalogSlug: null,
 };
 
 export const EcommerceStore = signalStore(
@@ -196,6 +200,7 @@ export const EcommerceStore = signalStore(
         const hasOffers = wantsOffers ? await offersPromise : false;
 
         patchState(store, () => ({
+          catalogSlug: slug,
           catalogInfo,
           categories,
           viewAllHidden,
@@ -403,6 +408,10 @@ export const EcommerceStore = signalStore(
       payment_adjustment?: PublicOrderAdjustment | null;
       /** Condición elegida por el cliente ('cash' | 'credit'). Opcional. */
       payment_condition?: 'cash' | 'credit';
+      /** Cupón aplicado en el checkout. */
+      discount_code?: string;
+      discount_amount?: number;
+      discount_label?: string;
     }) {
       const catalogInfo = store.catalogInfo();
       if (!catalogInfo) return;
@@ -426,6 +435,9 @@ export const EcommerceStore = signalStore(
         payment_adjustment: order.payment_adjustment,
         payment_condition: order.payment_condition,
         seller_id: store.seller()?.id,
+        discount_code: order.discount_code,
+        discount_amount: order.discount_amount,
+        discount_label: order.discount_label,
       });
 
       patchState(store, () => ({ isLoading: false }));
@@ -442,6 +454,20 @@ export const EcommerceStore = signalStore(
         Number(catalogInfo.id),
         phone
       );
+    },
+
+    /** ¿La tienda tiene cupones activos? (muestra el campo en el checkout). */
+    async hasCoupons(): Promise<boolean> {
+      const catalogInfo = store.catalogInfo();
+      if (!catalogInfo) return false;
+      return ecommerceService.hasCoupons(Number(catalogInfo.id));
+    },
+
+    /** Valida un cupón contra el subtotal de productos del carrito. */
+    async validateCoupon(code: string, subtotal: number): Promise<CouponCheck> {
+      const slug = store.catalogSlug();
+      if (!slug) return { ok: false, reason: 'error' };
+      return ecommerceService.validateCoupon(slug, code, subtotal);
     },
 
     setSeller(seller: PublicSeller | null) {

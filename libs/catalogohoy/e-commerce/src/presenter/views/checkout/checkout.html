@@ -376,6 +376,37 @@
   <!-- ===== Resumen ===== -->
   <section class="checkout__card checkout__summary">
     <h2 class="checkout__card-title">{{ 'Resumen del pedido' | transloco }}</h2>
+    @if (couponsAvailable()) {
+    <div class="checkout__coupon" data-testid="checkout-coupon">
+      @if (appliedCoupon(); as c) {
+      <div class="checkout__coupon-applied" data-testid="coupon-applied">
+        <ui-icon name="ticket-percent" size="16" />
+        <span><strong>{{ c.code }}</strong> {{ 'aplicado' | transloco }}</span>
+        <button type="button" class="checkout__coupon-remove" data-testid="coupon-remove"
+          (click)="removeCoupon()">{{ 'Quitar' | transloco }}</button>
+      </div>
+      @if (couponBelowMin()) {
+      <p class="checkout__coupon-error">
+        {{ 'Este cupón requiere una compra mínima de {amount}.' | transloco: { amount: cs() + (c.minOrder | tenantPrice) } }}
+      </p>
+      }
+      } @else {
+      <form class="checkout__coupon-form" (submit)="$event.preventDefault(); applyCoupon()">
+        <input class="checkout__coupon-input" data-testid="coupon-input" type="text"
+          autocomplete="off" autocapitalize="characters" maxlength="30"
+          [placeholder]="'¿Tienes un cupón?' | transloco"
+          [value]="couponInput()" (input)="couponInput.set($any($event.target).value); couponError.set(null)" />
+        <button type="submit" class="checkout__coupon-apply" data-testid="coupon-apply"
+          [disabled]="!couponInput().trim() || isCheckingCoupon()">
+          {{ (isCheckingCoupon() ? 'Validando…' : 'Aplicar') | transloco }}
+        </button>
+      </form>
+      @if (couponError()) {
+      <p class="checkout__coupon-error" data-testid="coupon-error">{{ couponError() }}</p>
+      }
+      }
+    </div>
+    }
     <div class="checkout__summary-row">
       <span>{{ 'Artículos ({n})' | transloco: { n: cartStore.totalItems() } }}</span>
       <span>

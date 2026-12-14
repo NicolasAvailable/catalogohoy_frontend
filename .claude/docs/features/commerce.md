@@ -121,6 +121,26 @@
   mayor % entre producto y variantes). Link directo: `?category=__offers__` (el deep link de
   categoría que ya existía; `?ofertas=...` se lo come `App.captureQueryParametersToLocalStorage`).
   Test: `scripts/cuba/discounts.e2e.js` (datos reales de la demo, nada se escribe en prod).
+  **Cupones** (pestaña Cupones de la misma pantalla, migración `20261214170000_store_coupons.sql`):
+  reusan la tabla `tenant_discounts` con `type = 'code'` (código en MAYÚSCULAS, único por tienda
+  sin distinguir mayúsculas por el índice `tenant_discounts_tenant_code_uniq`; `value_type`
+  'percent'|'fixed', `min_order`, `usage_limit`, `ends_at`, `is_active`). Front:
+  `StoreCouponService` + `store-coupon.ts` (`couponStatus`, `couponDiscountOf`). El descuento se
+  calcula sobre el subtotal de productos (sin envío) y nunca supera ese subtotal. **Checkout**: el
+  campo "¿Tienes un cupón?" sale solo si `store_has_coupons(tenant)` = true; valida con
+  `validate_discount_code(slug, code, subtotal)` (errores not_found/expired/not_started/
+  usage_limit/min_order), suma el cupón al snapshot `payment_adjustment` (así factura, PDF, admin y
+  mensaje de WhatsApp lo itemizan) y manda `discount_code/amount/label`. **POS**: pestaña "Cupón"
+  del modal de descuento (`PosCartStore.coupon`, aplica el % o monto como descuento global; cambiar
+  el descuento a mano lo quita) y la venta guarda los mismos campos. **Servidor**: trigger
+  `trg_orders_check_coupon` (BEFORE INSERT en orders) rechaza un cupón inválido (`coupon_invalid` /
+  `coupon_min_order`) y recorta `discount_amount` a lo que da el cupón; `trg_increment_discount_usage`
+  (ya existía) suma el uso. Las ofertas masivas y los cupones también están como tools del
+  Asistente de WhatsApp y del MCP (`apply_discount`, `list_offers`, `list_coupons`,
+  `create_coupon`, `update_coupon`, `delete_coupon`). Ojo: `team_members.team_id` apunta a
+  `teams` (que tiene el `tenant_id`), no al tenant: la primera versión de `apply_product_offer` lo
+  comparaba directo y dejaba fuera al equipo (lo corrige `_offer_caller_ok`).
+  Test: `scripts/cuba/coupons.e2e.js` (cupones y órdenes en memoria, nunca crea órdenes reales).
 - **Reponer desoculta (CAT-217, migración `20261202150100_product_restock_unhide.sql`)**: trigger
   `trg_products_unhide_on_restock` — si el stock total (producto + tallas + variantes) pasa de 0 a
   >0, se quitan `is_hidden` e `is_sold_out`, salvo que ese mismo UPDATE los cambie a propósito.

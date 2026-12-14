@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { CategoryStore } from '@catalogohoy/category';
 import { TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
@@ -24,15 +24,51 @@ import {
   MultiSelectComponent,
   ProductMediaComponent,
   SelectComponent,
+  ToggleComponent,
 } from '@ui';
 import {
+  CouponValueType,
+  couponStatus,
+  normalizeCouponCode,
   offerPriceFrom,
   ProductOfferMode,
   ProductOfferRow,
+  StoreCoupon,
 } from '../../../domain';
-import { ProductService } from '../../../infrastructure';
+import { ProductService, StoreCouponService } from '../../../infrastructure';
 
-type Tab = 'bulk' | 'offers';
+type Tab = 'bulk' | 'offers' | 'coupons';
+
+/** Formulario de cupón (texto crudo de los inputs). */
+interface CouponDraft {
+  id: number | null;
+  code: string;
+  valueType: CouponValueType;
+  value: string;
+  minOrder: string;
+  usageLimit: string;
+  endsAt: string;
+  isActive: boolean;
+}
+
+const emptyDraft = (): CouponDraft => ({
+  id: null,
+  code: '',
+  valueType: 'percent',
+  value: '',
+  minOrder: '',
+  usageLimit: '',
+  endsAt: '',
+  isActive: true,
+});
+
+const STATUS_LABEL: Record<ReturnType<typeof couponStatus>, string> = {
+  active: 'Activo',
+  paused: 'Pausado',
+  expired: 'Vencido',
+  scheduled: 'Programado',
+  used_up: 'Agotado',
+};
 type Scope = 'all' | 'categories';
 
 /**
@@ -55,6 +91,7 @@ type Scope = 'all' | 'categories';
     MultiSelectComponent,
     ProductMediaComponent,
     SelectComponent,
+    ToggleComponent,
   ],
   templateUrl: './discounts.html',
   host: {
@@ -63,7 +100,9 @@ type Scope = 'all' | 'categories';
 })
 export default class ProductDiscounts implements OnInit {
   private readonly productService = inject(ProductService);
+  private readonly couponService = inject(StoreCouponService);
   private readonly toast = inject(ToastService);
+  private readonly transloco = inject(TranslocoService);
   private readonly permissions = inject(TeamPermissionsStore);
   private readonly tenantCurrency = inject(TenantCurrencyStore);
   private readonly tenantStore = inject(TenantStore);
@@ -72,6 +111,7 @@ export default class ProductDiscounts implements OnInit {
 
   @ViewChild('applyConfirm') applyConfirm!: ConfirmDialogComponent;
   @ViewChild('clearConfirm') clearConfirm!: ConfirmDialogComponent;
+  @ViewChild('deleteCouponConfirm') deleteCouponConfirm!: ConfirmDialogComponent;
 
   public readonly canEdit = computed(
     () => this.permissions.isOwner() || this.permissions.can()('productos', 'edit')
@@ -136,11 +176,158 @@ export default class ProductDiscounts implements OnInit {
   public readonly isLoadingOffers = signal(true);
   public readonly clearMessage = signal('');
 
+  // ── Cupones ──────────────────────────────────────────────────────────────
+  public readonly coupons = signal<StoreCoupon[]>([]);
+  public readonly isLoadingCoupons = signal(true);
+  public readonly couponDraft = signal<CouponDraft>(emptyDraft());
+  public readonly showCouponForm = signal(false);
+  public readonly isSavingCoupon = signal(false);
+  public readonly deleteCouponMessage = signal('');
+  private couponToDelete: StoreCoupon | null = null;
+  public readonly couponTypeOptions = [
+    { label: 'Porcentaje (%)', value: 'percent' },
+    { label: 'Monto fijo', value: 'fixed' },
+  ];
+  public readonly statusOf = (c: StoreCoupon) => couponStatus(c);
+  public readonly statusLabel = (c: StoreCoupon) => STATUS_LABEL[couponStatus(c)];
+
   async ngOnInit(): Promise<void> {
     this.categoryStore.categoryList$(1, 100);
-    await this.loadOffers();
-    // `?tab=offers` abre directo la lista de productos en oferta.
-    if (this.router.url.includes('tab=offers')) this.tab.set('offers');
+    // `?tab=offers` / `?tab=coupons` abre directo esa pestaña.
+    const m = /[?&]tab=(offers|coupons)/.exec(this.router.url);
+    if (m) this.tab.set(m[1] as Tab);
+    await Promise.all([this.loadOffers(), this.loadCoupons()]);
+  }
+
+  public async loadCoupons(): Promise<void> {
+    this.isLoadingCoupons.set(true);
+    const result = await this.couponService.list();
+    this.isLoadingCoupons.set(false);
+    result
+      .mapRight((rows) => this.coupons.set(rows))
+      .mapLeft((e) => this.toast.error(new Exception(e.message)));
+  }
+
+  public patchDraft(patch: Partial<CouponDraft>): void {
+    this.couponDraft.update((d) => ({ ...d, ...patch }));
+  }
+
+  public newCoupon(): void {
+    this.couponDraft.set(emptyDraft());
+    this.showCouponForm.set(true);
+  }
+
+  public editCoupon(c: StoreCoupon): void {
+    this.couponDraft.set({
+      id: c.id,
+      code: c.code,
+      valueType: c.valueType,
+      value: String(c.value),
+      minOrder: c.minOrder ? String(c.minOrder) : '',
+      usageLimit: c.usageLimit !== null ? String(c.usageLimit) : '',
+      endsAt: c.endsAt ? c.endsAt.slice(0, 10) : '',
+      isActive: c.isActive,
+    });
+    this.showCouponForm.set(true);
+  }
+
+  public cancelCoupon(): void {
+    this.showCouponForm.set(false);
+    this.couponDraft.set(emptyDraft());
+  }
+
+  /** Descripción corta: "20% · mín. $10 · hasta el 31/12". */
+  public couponSummary(c: StoreCoupon): string {
+    const t = (k: string, p: Record<string, unknown>) => this.transloco.translate(k, p);
+    const parts = [
+      t('{amount} de descuento', {
+        amount: c.valueType === 'percent' ? `${c.value}%` : `${this.cs()}${money(c.value)}`,
+      }),
+    ];
+    if (c.minOrder > 0) parts.push(t('compra mínima {amount}', { amount: `${this.cs()}${money(c.minOrder)}` }));
+    if (c.endsAt) {
+      const date = new Date(c.endsAt).toLocaleDateString(this.transloco.getActiveLang(), { day: 'numeric', month: 'short' });
+      parts.push(t('vence el {date}', { date }));
+    }
+    return parts.join(' · ');
+  }
+
+  public async saveCoupon(): Promise<void> {
+    if (this.isSavingCoupon()) return;
+    const d = this.couponDraft();
+    const code = normalizeCouponCode(d.code);
+    const num = (s: string) => Number(String(s ?? '').trim().replace(',', '.'));
+    const value = num(d.value);
+    if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
+      this.toast.error(new Exception('El código debe tener de 3 a 30 letras o números, sin espacios.'));
+      return;
+    }
+    if (!isFinite(value) || value <= 0 || (d.valueType === 'percent' && value > 100)) {
+      this.toast.error(new Exception(d.valueType === 'percent' ? 'El porcentaje debe estar entre 1 y 100.' : 'Escribe un monto mayor a 0.'));
+      return;
+    }
+    const minOrder = d.minOrder.trim() ? num(d.minOrder) : 0;
+    const usageLimit = d.usageLimit.trim() ? Math.floor(num(d.usageLimit)) : null;
+    if (!isFinite(minOrder) || minOrder < 0 || (usageLimit !== null && (!isFinite(usageLimit) || usageLimit < 1))) {
+      this.toast.error(new Exception('Revisa la compra mínima y el límite de usos.'));
+      return;
+    }
+    // Vence al final del día elegido (hora local).
+    const endsAt = d.endsAt ? new Date(`${d.endsAt}T23:59:59`).toISOString() : null;
+    const input = {
+      code,
+      name: `Cupón ${code}`,
+      valueType: d.valueType,
+      value,
+      minOrder,
+      usageLimit,
+      startsAt: null,
+      endsAt,
+      isActive: d.isActive,
+    };
+
+    this.isSavingCoupon.set(true);
+    const result = d.id
+      ? await this.couponService.update(d.id, input)
+      : await this.couponService.create(input);
+    this.isSavingCoupon.set(false);
+    result
+      .mapRight(async () => {
+        this.toast.success(d.id ? 'Cupón actualizado.' : 'Listo: el cupón ya se puede usar.');
+        this.cancelCoupon();
+        await this.loadCoupons();
+      })
+      .mapLeft((e) => this.toast.error(new Exception(e.message)));
+  }
+
+  public async toggleCoupon(c: StoreCoupon, isActive: boolean): Promise<void> {
+    const result = await this.couponService.update(c.id, { isActive });
+    result
+      .mapRight((updated) =>
+        this.coupons.update((list) => list.map((x) => (x.id === c.id ? updated : x)))
+      )
+      .mapLeft((e) => this.toast.error(new Exception(e.message)));
+  }
+
+  public askDeleteCoupon(c: StoreCoupon): void {
+    this.couponToDelete = c;
+    this.deleteCouponMessage.set(
+      `Vas a eliminar el cupón <strong>${escapeHtml(c.code)}</strong>. Las órdenes que ya lo usaron no cambian.`
+    );
+    this.deleteCouponConfirm.warning();
+  }
+
+  public async onConfirmDeleteCoupon(): Promise<void> {
+    const c = this.couponToDelete;
+    this.couponToDelete = null;
+    if (!c) return;
+    const result = await this.couponService.remove(c.id);
+    result
+      .mapRight(() => {
+        this.toast.success('Cupón eliminado.');
+        this.coupons.update((list) => list.filter((x) => x.id !== c.id));
+      })
+      .mapLeft((e) => this.toast.error(new Exception(e.message)));
   }
 
   public async loadOffers(): Promise<void> {

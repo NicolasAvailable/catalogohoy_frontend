@@ -107,6 +107,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 
 Productos: \`list_products\`, \`get_product\`, \`create_product\`, \`update_product\`, \`bulk_edit_products\`,
 \`delete_product\`, \`adjust_prices\`, \`list_categories\`, \`create_category\`.
+Descuentos y cupones: \`apply_discount\` (oferta masiva con precio tachado), \`list_offers\`, \`list_coupons\`,
+\`create_coupon\`, \`update_coupon\`, \`delete_coupon\`.
 Órdenes: \`list_orders\`, \`get_order\`, \`create_order\`, \`update_order\`, \`set_order_status\`,
 \`list_order_statuses\`, \`manage_order_status\`, \`delete_order\`, \`get_metrics\`.
 Clientes: \`list_customers\`.

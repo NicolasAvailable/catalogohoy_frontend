@@ -34,6 +34,7 @@ import {
   PublicOrderAdjustment,
   PublicSeller,
   OFFERS_CATEGORY_ID,
+  CouponCheck,
 } from '../domain';
 
 /** "Ocultar agotados" en el servidor: stock sin control, con unidades, o
@@ -807,6 +808,11 @@ export class EcommerceService implements BaseEcommerceService {
     /** Vendedor atribuido por su link /v/<slug> (CAT-87). La DB valida que
      *  sea de esta tienda y copia su % de comisión. */
     seller_id?: string;
+    /** Cupón aplicado (Productos → Descuentos → Cupones). La DB lo vuelve a
+     *  validar y recorta el monto al que da el cupón (trg_orders_check_coupon). */
+    discount_code?: string;
+    discount_amount?: number;
+    discount_label?: string;
   }): Promise<E.Either<Error, { id: number }>> {
     const exchangeRate = await this.getExchangeRate(order.tenant_id);
     const totalBs = order.total_usd * exchangeRate;
@@ -840,6 +846,13 @@ export class EcommerceService implements BaseEcommerceService {
             ? { payment_condition: order.payment_condition }
             : {}),
           ...(order.seller_id ? { seller_id: order.seller_id } : {}),
+          ...(order.discount_code
+            ? {
+                discount_code: order.discount_code,
+                discount_amount: order.discount_amount ?? null,
+                discount_label: order.discount_label ?? null,
+              }
+            : {}),
           status: 'pending',
           // Orden del catálogo público: sí dispara notificaciones (WhatsApp/email).
           source: 'public',
@@ -858,6 +871,50 @@ export class EcommerceService implements BaseEcommerceService {
     // inventario y evitamos restaurar stock por cada cancelación.
 
     return E.right({ id: data.id as number });
+  }
+
+  /** ¿La tienda tiene cupones activos? Decide si el checkout muestra el
+   *  campo "¿Tienes un cupón?". Falla cerrado (sin campo). */
+  public async hasCoupons(tenantId: number): Promise<boolean> {
+    const { data, error } = await this.client.rpc('store_has_coupons', {
+      p_tenant_id: tenantId,
+    });
+    return !error && data === true;
+  }
+
+  /** Valida un cupón para el subtotal de productos del carrito. */
+  public async validateCoupon(
+    slug: string,
+    code: string,
+    subtotal: number
+  ): Promise<CouponCheck> {
+    const { data, error } = await this.client.rpc('validate_discount_code', {
+      p_slug: slug,
+      p_code: code,
+      p_subtotal: subtotal,
+    });
+    if (error || !data) return { ok: false, reason: 'error' };
+    const d = data as Record<string, unknown>;
+    if (!d['valid']) {
+      const reason = String(d['error'] ?? 'not_found');
+      return {
+        ok: false,
+        reason: (['not_found', 'expired', 'not_started', 'usage_limit', 'min_order'].includes(reason)
+          ? reason
+          : 'not_found') as 'not_found',
+        minOrder: d['min_order'] != null ? Number(d['min_order']) : undefined,
+      };
+    }
+    return {
+      ok: true,
+      coupon: {
+        code: String(d['code'] ?? code).toUpperCase(),
+        label: String(d['name'] ?? `Cupón ${code}`),
+        valueType: d['value_type'] === 'fixed' ? 'fixed' : 'percent',
+        value: Number(d['value']) || 0,
+        minOrder: Number(d['min_order']) || 0,
+      },
+    };
   }
 
   /** Vendedor activo de la tienda por el slug de su link (/v/<slug>).

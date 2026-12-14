@@ -109,6 +109,11 @@ export interface CreateOrderInput {
   /** Caja (sesión) abierta a la que se imputa esta venta del POS. Null/omitido
    *  cuando no hay caja abierta. */
   posCashSessionId?: number | null;
+  /** Cupón de la tienda aplicado (POS). La DB lo valida y recorta el monto
+   *  (trigger trg_orders_check_coupon) y suma su uso. */
+  discountCode?: string | null;
+  discountAmount?: number | null;
+  discountLabel?: string | null;
   /** Plan de cuotas de la orden a crédito ([{dueDate, amount?, paid?}]).
    *  Solo lo manda el editor cuando status='credit'; null = sin cuotas. */
   creditInstallments?: CreditInstallment[] | null;
@@ -512,6 +517,11 @@ export class OrderService {
     // Venta del POS imputada a una caja abierta (opcional).
     if (input.posCashSessionId != null)
       payload['pos_cash_session_id'] = input.posCashSessionId;
+    if (input.discountCode) {
+      payload['discount_code'] = input.discountCode;
+      payload['discount_amount'] = input.discountAmount ?? null;
+      payload['discount_label'] = input.discountLabel ?? null;
+    }
     // Venta offline del POS: uuid de idempotencia para el sync (CAT-85).
     if (input.posClientId) payload['pos_client_id'] = input.posClientId;
     // Datos de factura del cliente (POS): cédula/RIF y dirección.

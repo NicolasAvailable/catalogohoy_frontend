@@ -43,6 +43,9 @@ interface PosCartState {
   discountFixed: number;
   /** Tipo de descuento global activo. */
   discountMode: 'percent' | 'amount';
+  /** Cupón de la tienda aplicado (Productos → Descuentos → Cupones). Fija el
+   *  descuento global con su valor; null = descuento manual o ninguno. */
+  coupon: PosCoupon | null;
   /** Medio de pago elegido en el modal de cobro. */
   paymentMethod: string;
 }
@@ -57,8 +60,17 @@ const initialState: PosCartState = {
   discountPercent: 0,
   discountFixed: 0,
   discountMode: 'percent',
+  coupon: null,
   paymentMethod: '',
 };
+
+/** Cupón aplicado en el POS (snapshot para la orden). */
+export interface PosCoupon {
+  code: string;
+  label: string;
+  /** Compra mínima del cupón (subtotal). 0 = sin mínimo. */
+  minOrder: number;
+}
 
 /** Firma de los adicionales elegidos (id×cantidad, ordenada) para que combos
  *  distintos del mismo producto no se fusionen en la misma línea. */
@@ -238,6 +250,7 @@ export const PosCartStore = signalStore(
         discountMode: 'percent',
         discountPercent: clampPct(discountPercent),
         discountFixed: 0,
+        coupon: null,
       });
     },
     /** Descuento global como monto fijo (en la moneda de la venta). */
@@ -246,6 +259,21 @@ export const PosCartStore = signalStore(
         discountMode: 'amount',
         discountFixed: Math.max(0, amount || 0),
         discountPercent: 0,
+        coupon: null,
+      });
+    },
+    /** Aplica un cupón: % o monto fijo según el cupón, y guarda el código
+     *  para la orden. Cambiar el descuento a mano lo quita. */
+    setCoupon(
+      coupon: PosCoupon,
+      valueType: 'percent' | 'fixed',
+      value: number
+    ): void {
+      patchState(store, {
+        discountMode: valueType === 'percent' ? 'percent' : 'amount',
+        discountPercent: valueType === 'percent' ? clampPct(value) : 0,
+        discountFixed: valueType === 'percent' ? 0 : Math.max(0, value || 0),
+        coupon,
       });
     },
     /** Quita cualquier descuento global. */
@@ -254,6 +282,7 @@ export const PosCartStore = signalStore(
         discountMode: 'percent',
         discountPercent: 0,
         discountFixed: 0,
+        coupon: null,
       });
     },
     setPaymentMethod(paymentMethod: string): void {

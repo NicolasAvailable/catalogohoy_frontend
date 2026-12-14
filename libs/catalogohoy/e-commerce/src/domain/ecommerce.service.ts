@@ -96,6 +96,20 @@ export interface CatalogInfo {
  *  shape the admin editor persists in `orders.payment_adjustment` (see
  *  OrderAdjustment in @catalogohoy/order — kept structurally identical here
  *  to avoid a cross-lib dependency). */
+/** Cupón validado en el checkout (RPC `validate_discount_code`). */
+export interface PublicCoupon {
+  code: string;
+  label: string;
+  valueType: 'percent' | 'fixed';
+  value: number;
+  minOrder: number;
+}
+
+/** Resultado de validar un cupón: el cupón o el motivo del rechazo. */
+export type CouponCheck =
+  | { ok: true; coupon: PublicCoupon }
+  | { ok: false; reason: 'not_found' | 'expired' | 'not_started' | 'usage_limit' | 'min_order' | 'error'; minOrder?: number };
+
 export interface PublicOrderAdjustment {
   label: string;
   /** Signed: negative = discount, positive = surcharge. */

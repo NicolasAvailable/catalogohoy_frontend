@@ -257,6 +257,10 @@ export const OrderStore = signalStore(
         nit?: string | null;
         /** Dirección del cliente para la factura (shipping_address). */
         shippingAddress?: string | null;
+        /** Cupón de la tienda aplicado (POS). */
+        discountCode?: string | null;
+        discountAmount?: number | null;
+        discountLabel?: string | null;
       }): Promise<E.Either<string, Order>> {
         patchState(store, { isLoading: true, error: null });
 
