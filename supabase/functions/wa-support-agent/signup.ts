@@ -6,9 +6,9 @@
 // quieren, les crea la cuenta ahí mismo con su correo y el nombre de la tienda.
 //
 // La contraseña NUNCA pasa por el chat:
-//   1. auth.admin.createUser (sin contraseña). El hook `handle_new_user` crea el
-//      usuario, el catálogo y deja su WhatsApp como número de avisos de órdenes
-//      (store_whatsapp), igual que el registro web.
+//   1. auth.admin.createUser (sin contraseña) + `handle_new_user` (el hook del
+//      registro web, que con la API admin no corre solo): crea el usuario, el
+//      catálogo y deja su WhatsApp como número de avisos de órdenes.
 //   2. auth.admin.generateLink({ type: "recovery" }) → token_hash. Otto manda
 //      auth.catalogohoy.com/reset-password?th=<token_hash>&nueva=1: el lead crea
 //      su contraseña y entra al wizard de onboarding (ahí se ofrece la prueba
@@ -198,8 +198,17 @@ export async function createAccountFromChat(admin: SupabaseClient, a: SignupInpu
   }
   const authId = created.user.id;
 
-  // El hook handle_new_user ya creó usuario + catálogo.
-  const { data: u } = await admin.from("users").select("id").eq("auth_user_id", authId).maybeSingle();
+  // El hook handle_new_user (before-user-created) solo corre en los registros
+  // públicos, no en auth.admin.createUser: se llama a mano con el mismo evento,
+  // así usuario + catálogo + WhatsApp de avisos quedan igual que en la web.
+  let { data: u } = await admin.from("users").select("id").eq("auth_user_id", authId).maybeSingle();
+  if (!u) {
+    const { error: hookErr } = await admin.rpc("handle_new_user", {
+      event: { user: { id: authId, email, user_metadata: created.user.user_metadata } },
+    });
+    if (hookErr) console.error("[wa-support-agent] handle_new_user", hookErr.message);
+    ({ data: u } = await admin.from("users").select("id").eq("auth_user_id", authId).maybeSingle());
+  }
   const { data: link } = u
     ? await admin.from("users_tenants").select("tenant_id, tenants(id, slug)").eq("user_id", u.id).eq("role", "owner").limit(1).maybeSingle()
     : { data: null };
