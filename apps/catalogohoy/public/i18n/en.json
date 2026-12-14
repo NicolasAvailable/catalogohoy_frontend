@@ -3555,5 +3555,9 @@
   "Responsable": "Assignee",
   "Responsable:": "Assignee:",
   "Todos los responsables": "All assignees",
-  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choose who on your team handles this order. You can then filter orders by assignee."
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choose who on your team handles this order. You can then filter orders by assignee.",
+  "Calculadora de divisas": "Currency calculator",
+  "Tasa fijada por tu tienda": "Rate set by your store",
+  "Monto copiado": "Amount copied",
+  "No se pudo copiar": "Couldn't copy"
 }
