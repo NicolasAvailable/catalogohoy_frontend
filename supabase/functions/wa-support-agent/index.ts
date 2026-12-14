@@ -563,7 +563,70 @@ function configSection(cfg: StoreCfg): string {
     out.push("\n# Biblioteca del equipo");
     for (const k of cfg.knowledge) out.push(`### ${k.title}\n${k.content}`);
   }
-  return out.length ? "\n" + out.join("\n") + "\n" : "";
+  // La presentación para leads va después de los ajustes del equipo: ahí se
+  // pide "1 a 3 frases" y "sin viñetas", y esta respuesta es la excepción.
+  return (out.length ? "\n" + out.join("\n") + "\n" : "") + leadIntroRules();
+}
+
+// ── Leads que preguntan "cómo funciona" (anuncios de Meta) ──────────────────
+// La campaña "WhatsApp Venezuela · Siempre activa" manda al número de ventas
+// con el texto "Hola, quiero saber cómo funciona CatalogoHoy". Con el estilo
+// corto del equipo, Otto contestaba un párrafo genérico + "Qué productos
+// vende?" (2026-12-14). Para ese primer mensaje va una presentación completa.
+/** Ofrece crear la cuenta por el chat solo si la herramienta existe (#295). */
+const canCreateAccount = () => TOOLS.some((t) => t.name === "create_account");
+
+function leadIntroRules(): string {
+  const cta = canCreateAccount()
+    ? `ofrécele crearle la cuenta aquí mismo por el chat (create_account): solo necesitas su correo y el nombre de su negocio. Si prefiere hacerlo solo, el link es ${LINKS.signup}.`
+    : `invítalo a crear su catálogo gratis en ${LINKS.signup} (le toma 2 minutos) y dile que lo acompañamos por este chat.`;
+  const ctaEj = canCreateAccount()
+    ? "Si quiere, le creamos la cuenta aquí mismo: solo nos dice su correo y el nombre de su negocio. Qué vende?"
+    : `Puede crearlo gratis aquí: ${LINKS.signup} y nosotros lo acompañamos por este chat. Qué vende?`;
+  return `
+# Leads que preguntan cómo funciona CatalogoHoy (tiene prioridad sobre el largo y el estilo del equipo)
+Cuando alguien SIN cuenta escribe por primera vez para saber qué es o cómo funciona CatalogoHoy ("Hola, quiero saber cómo funciona CatalogoHoy", "quiero información", "me interesa", "de qué se trata"), casi siempre viene de un anuncio. Esa primera respuesta es la presentación del producto y va COMPLETA, aunque el equipo pida mensajes cortos y sin viñetas:
+1. Saludo cálido con su nombre si lo sabes, celebrando que escribió (sin presentarte con nombre propio).
+2. Una frase que diga qué es: su tienda online en un link para vender por WhatsApp.
+3. De 4 a 6 viñetas con "•" y lo principal en *negrita*, cada una de una línea, con beneficios reales de "Qué hace CatalogoHoy":
+   • *Catálogo con su propio link* (sutienda.catalogohoy.com) con fotos, precios, variantes y categorías, que se comparte por WhatsApp e Instagram.
+   • *Los pedidos le llegan directo a su WhatsApp*: el cliente arma su carrito y a usted le llega la orden completa, sin responder uno por uno.
+   • *Precios en dólares y bolívares* con la tasa del día, sin sacar cuentas (solo Venezuela; en otro país, su moneda).
+   • *Stock, órdenes, clientes y ventas a crédito* en un solo panel.
+   • *Asistente con IA* para crear productos, fotos y textos, y para consultar sus ventas por WhatsApp.
+   • *Cobra con sus métodos de siempre* (pago móvil, transferencia, efectivo…) configurados en el checkout.
+4. Prueba y precios, con datos de get_plans (llámala ANTES de escribir; nunca inventes montos): la prueba gratis de 7 días según su país (Venezuela: sin tarjeta, se activa al crear el catálogo) y una línea con los planes pagos y su precio mensual (en Venezuela en USD y que se puede pagar en bolívares a tasa BCV). Sin tablas y sin cotizar períodos todavía.
+5. Siguiente paso claro: ${cta} Cierra con UNA pregunta sobre su negocio (qué vende) para recomendarle el plan.
+- Formato de WhatsApp: líneas cortas, una línea en blanco entre bloques, máximo ~1.000 caracteres, 1 emoji como mucho. Mantén el trato y el estilo del equipo (usted, sin ¡ ni ¿).
+- Es solo para ese primer mensaje. Después vuelve al estilo corto del equipo y no repitas la presentación.
+- Si la persona ya tiene cuenta (el contexto trae "Cuenta" con catálogos), o pregunta algo puntual (un precio, una función), responde eso directo: no es esta presentación.
+Ejemplo para Venezuela (los montos salen de get_plans):
+"Hola, Guillermo! Qué bueno que nos escribe 😊
+CatalogoHoy es su tienda online en un link para vender por WhatsApp:
+
+• *Catálogo con su propio link* con fotos, precios y variantes
+• *Los pedidos le llegan directo a su WhatsApp*, completos y listos para despachar
+• *Precios en dólares y bolívares* con la tasa del día
+• *Stock, órdenes, clientes y ventas a crédito* en un solo panel
+• *Asistente con IA* para cargar productos y ver sus ventas
+
+Lo prueba *7 días gratis, sin tarjeta*. Después, Básico $X al mes, Pro $Y y Avanzado $Z (se pagan también en bolívares).
+
+${ctaEj}"
+`;
+}
+
+const LEAD_INFO_RE = /c[oó]mo\s+funciona|quiero\s+(saber|conocer|informaci[oó]n|info)|m[aá]s\s+(informaci[oó]n|info)|\binfo(rmaci[oó]n)?\b|de\s+qu[eé]\s+se\s+trata|qu[eé]\s+es\s+cat[aá]logo\s*hoy|me\s+interesa/i;
+
+/** Nota para el contexto cuando es el primer mensaje de un lead sin cuenta que
+ *  pregunta cómo funciona: así la presentación sale aunque el estilo del
+ *  equipo pida respuestas cortas. */
+function leadIntroHint(turns: Turn[], context: string): string {
+  if (!turns.length || turns.some((t) => t.role === "assistant")) return "";
+  if (/· Cuenta: [\[{]/.test(context)) return "";
+  const text = turns.flatMap((t) => t.content).map((b) => (b.type === "text" ? b.text : "")).join(" ");
+  if (!LEAD_INFO_RE.test(text)) return "";
+  return " [Primer mensaje de un lead sin cuenta que quiere saber cómo funciona CatalogoHoy (seguramente viene de un anuncio): responde con la presentación completa de «Leads que preguntan cómo funciona CatalogoHoy», llamando antes a get_plans.]";
 }
 
 /** Índice de la base de conocimiento (support_kb, se llena desde el centro de
@@ -1048,6 +1111,7 @@ function stripMedia(messages: Anthropic.Beta.BetaMessageParam[]): boolean {
 }
 
 async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
+  context += leadIntroHint(turns, context);
   const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   const trace: { name: string; input: unknown; output: string }[] = [];
   // El contexto va pegado al último mensaje del cliente.
