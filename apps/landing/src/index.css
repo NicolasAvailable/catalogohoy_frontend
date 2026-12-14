@@ -254,4 +254,22 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 }
 .tod-scene img { width: 10rem; height: 10rem; object-fit: contain; mix-blend-mode: multiply; }
 
-
+/* ─── Marco del tour del home (ProductTour / TourPlaceholder) ────────────────
+   Va en el CSS global (no en product-tour.css, que llega con el chunk lazy del
+   tour) para que el HTML prerenderizado y el fallback de Suspense dibujen el
+   mismo teléfono, del mismo tamaño, con el primer cuadro (poster) desde el
+   primer paint: nada de hueco vacío ni salto cuando monta la animación. */
+.tour-section { padding: 1rem 1.5rem 2.5rem; display: grid; justify-items: center; background: white; }
+.tour-stage { position: relative; display: grid; place-items: center; padding-top: 1rem; }
+.tour-stage::before { content: ""; position: absolute; inset: 10% -35%; background: radial-gradient(closest-side, #9a5b2524, transparent); z-index: 0; }
+.tour-tabs { margin-inline: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.75rem; max-width: 44rem; }
+.tour-tab { border: 1px solid hsl(var(--border)); border-radius: 999px; padding: .5rem 1.1rem; font-size: .92rem; color: #4b4f63; background: white; transition: background-color .25s, color .25s, border-color .25s; }
+.tour-tab:hover { background: hsl(var(--muted)); }
+.tour-tab[aria-selected="true"], .tour-tab.is-active { color: hsl(var(--primary)); border-color: hsl(var(--primary) / .45); background: hsl(var(--primary) / .07); }
+.tour-phone { --tour-dur: 16s; position: relative; z-index: 1; width: 300px; height: 620px; padding: 10px; border-radius: 48px; background: #15171c; box-shadow: 0 40px 70px -30px #0f172a73, inset 0 0 0 2px #3a3d45; }
+.tour-notch { position: absolute; z-index: 30; top: 19px; left: 50%; width: 80px; height: 22px; margin-left: -40px; border-radius: 999px; background: #15171c; }
+.tour-screen { position: relative; height: 100%; overflow: hidden; border-radius: 39px; background: #f7f1e8; font-size: 10px; color: #3a2a1a; }
+/* Fondo: el mismo poster en miniatura (35×75, ~1 kB, va dentro del CSS) para que
+   el teléfono nunca se vea vacío mientras baja el poster real (~65 kB). */
+.tour-poster { position: absolute; inset: 0; z-index: 40; width: 100%; height: 100%; object-fit: cover; background: #f7f1e8 url("data:image/webp;base64,UklGRowDAABXRUJQVlA4IIADAADQDwCdASojAEsAPs1Sn0unpKKhsRgNsPAZiUAZKJJQGU3Vk4VoDwj8iYRa7HfHLl4H6Smaf5IfrIMyEFvCi9dw8tL/D3828dQr+PXDwWO+/0asRhfbX55NAqKsnYZcd9bsmiZgGQz1mEQE15fM447ilYodnUPl7BE6h78UyhXRU5+mTTmrigAA/vK+LpUa6+pGvBihQKX57288IrstFo1Mr3bQBdxQk5sQhwiQs4vf9EFYOgQxlwIJvCQbHAZ0PTOJDvA+t267p/uprkhYE37+aMqYkQtdNdEZZ5CHP246WNw2uuKH9TgffBHaIIatXmshXckoQ4Xug/jpk4qy5yEgVmkovcSa98eN9v7UWWGw77yKbcyfbv5+rFOdEfbQUCMW5HWv7JXuAHFp1l8QtxqeaHTx8F+jj6e6BKlchC/FGG3zIL+3cGbZA0eEsmXm7DPqrz7Ixtb9p/dw4+eaWpv6NDtCnfqFFIRbnBofoG65TLswjcjeNuDHCyCAt3bbRePDk6GVkhBcy8ZK8Tm3v4POj1SUF8Sc1XlvBldCzSswl9rCAHJsa1X1BYMIy9B9Tf+/w5rwFwwnb8D0Y+glUR3QG+Tgud4Vidrdi4xYHtroHYfxlQYyNlTBTx7KjTXmlxpck5IUoW4akSOmqNwvHIre3q6pn8vrHpHCty1xWlDvKbD8UOcTSXsBpcz8TR+iMgIghfb2EvhD6q5nTFTfYuaLNEaWIZys6EVhaH/qSYkEiG+QGa6dO0y6sAtXV61h+pBUF97Atvhn9Ayl2mf5PDUgxilmXSwWP48ks5LsniPlW1eFYQzGVBtLk/5IcImTG8a8bpA+rKQPRnE23GjsBUYI0DfhNIQiu66PfPfwHY/6349U7ILRrRf+E3W04COBQMFRMBfVKqotvc2eGKVS7wz0RvxVKSB734fvA3dopw/gpiaHLvpq2jbi2ghAf0IYc5TDR7DhsvUnvDxGssFC3q1jraJNiPJT8OD2GDkeoV6tSLlofDh+9vM0MFzKbhug7yiMnxs8XaZm6xjnLONPKNGV7aMg/HXG+wYfN+3QK/ObmeTfhOxZlfYuUYySPerbskUXcC7azzsPeD7YakBBUDOAGD81cgz3TJ3TkPuMT1aDApLPjSwStlYGEhBRKazUMmIiAoo+Q+UNspXIgxgUK1cUB9H3vIUeza3SpwLpNGWgAA==") center / cover no-repeat; }
+.tour-tab-static { pointer-events: none; }

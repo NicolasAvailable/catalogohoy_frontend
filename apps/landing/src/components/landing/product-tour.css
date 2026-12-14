@@ -10,18 +10,9 @@
      72,5-100  WhatsApp ........ mensaje 77 %, leído 84 %, respuesta 89 %
    Si cambias un tiempo, ajusta también `steps` en ProductTour.tsx. */
 
-.tour-section { padding: 1rem 1.5rem 2.5rem; display: grid; justify-items: center; background: white; }
-.tour-stage { position: relative; display: grid; place-items: center; padding-top: 1rem; }
-.tour-stage::before { content: ""; position: absolute; inset: 10% -35%; background: radial-gradient(closest-side, #9a5b2524, transparent); z-index: 0; }
-.tour-tabs { margin-inline: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.75rem; max-width: 44rem; }
-.tour-tab { border: 1px solid hsl(var(--border)); border-radius: 999px; padding: .5rem 1.1rem; font-size: .92rem; color: #4b4f63; background: white; transition: background-color .25s, color .25s, border-color .25s; }
-.tour-tab:hover { background: hsl(var(--muted)); }
-.tour-tab[aria-selected="true"] { color: hsl(var(--primary)); border-color: hsl(var(--primary) / .45); background: hsl(var(--primary) / .07); }
 
-/* Teléfono */
-.tour-phone { --tour-dur: 16s; position: relative; z-index: 1; width: 300px; height: 620px; padding: 10px; border-radius: 48px; background: #15171c; box-shadow: 0 40px 70px -30px #0f172a73, inset 0 0 0 2px #3a3d45; }
-.tour-notch { position: absolute; z-index: 30; top: 19px; left: 50%; width: 80px; height: 22px; margin-left: -40px; border-radius: 999px; background: #15171c; }
-.tour-screen { position: relative; height: 100%; overflow: hidden; border-radius: 39px; background: #f7f1e8; font-size: 10px; color: #3a2a1a; }
+/* Teléfono (el marco, la sección y los chips viven en index.css: el poster
+   los usa antes de que cargue este chunk) */
 .tour-status { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px 6px; font: 600 11px/1 Inter, sans-serif; color: #111; }
 .tour-status.is-dark { color: white; }
 .tour-status-icons { display: flex; gap: 3px; align-items: flex-end; }
@@ -234,3 +225,7 @@
   .tour-l-catalog, .tour-l-product, .tour-l-cart, .tour-l-checkout, .tour-cursor, .tour-ripple { display: none; }
   .tour-l-chat { opacity: 1; }
 }
+
+/* Mientras cargan fotos y tipografías, la escena queda congelada bajo el poster
+   (ver ProductTour.tsx): al soltarla arranca justo en el cuadro del poster. */
+.tour-stage.is-loading .tour-screen *, .tour-stage.is-loading .tour-layer { animation-play-state: paused !important; }
