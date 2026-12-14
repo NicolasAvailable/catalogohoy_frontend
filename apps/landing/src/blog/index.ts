@@ -60,6 +60,7 @@ import { comoVenderAlPorMayorEn2027 } from "./articles/como-vender-al-por-mayor-
 import { comoVenderACreditoClientesMayoristas2026 } from "./articles/como-vender-a-credito-a-clientes-mayoristas-2026";
 import { catalogoParaDistribuidorasDeViveres2026 } from "./articles/catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026";
 import { catalogoParaDistribuidorasDeLimpieza2026 } from "./articles/catalogo-digital-para-distribuidoras-de-productos-de-limpieza-2026";
+import { catalogoParaDistribuidorasDeBebidas2026 } from "./articles/catalogo-digital-para-distribuidoras-de-bebidas-2026";
 
 export const CATEGORIES: BlogCategory[] = [
   {
@@ -115,6 +116,7 @@ const REGISTRY: BlogArticle[] = [
   queVenderEn2027,
   comoVenderAlPorMayorEn2027,
   // Rutina diaria: línea mayoristas/distribuidoras (2026-12)
+  catalogoParaDistribuidorasDeBebidas2026,
   comoVenderRopaAlMayorPorWhatsapp2026,
   comoManejarPedidosRecurrentesMayoristas2026,
   comoPonerPedidoMinimoMayoristas2026,
