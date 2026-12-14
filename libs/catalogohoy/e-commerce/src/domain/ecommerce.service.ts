@@ -103,12 +103,51 @@ export interface PublicCoupon {
   valueType: 'percent' | 'fixed';
   value: number;
   minOrder: number;
+  /** Cotización del servidor (quote_discount_code): monto que descuenta para
+   *  el carrito con el que se cotizó (ya aplica productos / categorías y el
+   *  tope total). undefined = cotización vieja (validate_discount_code). */
+  discount?: number;
+  appliesTo?: 'order' | 'all' | 'products' | 'categories';
 }
 
 /** Resultado de validar un cupón: el cupón o el motivo del rechazo. */
 export type CouponCheck =
   | { ok: true; coupon: PublicCoupon }
-  | { ok: false; reason: 'not_found' | 'expired' | 'not_started' | 'usage_limit' | 'min_order' | 'error'; minOrder?: number };
+  | {
+      ok: false;
+      reason:
+        | 'not_found'
+        | 'expired'
+        | 'not_started'
+        | 'usage_limit'
+        | 'min_order'
+        | 'min_items'
+        | 'not_applicable'
+        | 'customer_limit'
+        | 'error';
+      minOrder?: number;
+      minItems?: number;
+    };
+
+/** Ítem del carrito para cotizar un cupón. */
+export interface CouponQuoteItem {
+  productId: string | number | null;
+  quantity: number;
+  total: number;
+}
+
+/** Descuento automático del checkout (get_public_catalog → discounts):
+ *  por valor del pedido o entrega gratuita. */
+export interface PublicAutoDiscount {
+  id: number;
+  name: string;
+  type: string;
+  valueType: 'percent' | 'fixed';
+  value: number;
+  minOrder: number;
+  minItems: number;
+  freeShipping: boolean;
+}
 
 export interface PublicOrderAdjustment {
   label: string;
@@ -186,6 +225,8 @@ export interface PublicCatalogData {
   exchangeRate: number;
   planExpired: boolean;
   isFreePlan: boolean;
+  /** Descuentos activos que no son cupón (valor del pedido, envío gratis…). */
+  discounts: PublicAutoDiscount[];
 }
 
 /** Por categoría: productos visibles y cuántos tienen stock (CAT-103). */

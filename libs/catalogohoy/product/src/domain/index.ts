@@ -14,3 +14,4 @@ export * from './product-bulk-edit';
 export * from './product-excel-format';
 export * from './product-offer';
 export * from './store-coupon';
+export * from './store-discount';

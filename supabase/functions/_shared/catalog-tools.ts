@@ -749,7 +749,9 @@ export const TOOLS: Anthropic.Tool[] = [
     description:
       "Crea un cupón que el comprador escribe en el checkout del catálogo (o el vendedor en el POS). " +
       "code: 3 a 30 letras, números, - o _ (se guarda en mayúsculas). value_type: percent (value = %, 1 a 100) o fixed (value = monto). " +
-      "Opcionales: min_order (compra mínima), usage_limit (máximo de usos), ends_at (fecha de vencimiento YYYY-MM-DD, vence al final de ese día), name.",
+      "Opcionales: min_order (compra mínima), min_items (mínimo de artículos), usage_limit (máximo de usos en total), usage_limit_per_customer (usos por cliente, según su teléfono), " +
+      "max_discount_total (tope del monto total descontado), applies_to (order = todo el pedido; products + product_ids o categories + category_ids = solo esos productos), " +
+      "ends_at (fecha de vencimiento YYYY-MM-DD, vence al final de ese día), name (título que ve el cliente).",
     input_schema: {
       type: "object",
       properties: {
@@ -759,6 +761,12 @@ export const TOOLS: Anthropic.Tool[] = [
         min_order: { type: "number" },
         usage_limit: { type: "number" },
         ends_at: { type: "string" },
+        min_items: { type: "number" },
+        applies_to: { type: "string", enum: ["order", "products", "categories"] },
+        product_ids: { type: "array", items: { type: "number" } },
+        category_ids: { type: "array", items: { type: "number" } },
+        usage_limit_per_customer: { type: "number" },
+        max_discount_total: { type: "number" },
         name: { type: "string" },
       },
       required: ["code", "value_type", "value"],
@@ -767,7 +775,8 @@ export const TOOLS: Anthropic.Tool[] = [
   {
     name: "update_coupon",
     description:
-      "Edita un cupón por su código: is_active (pausar/activar), value_type, value, min_order, usage_limit (0 = ilimitado), ends_at (YYYY-MM-DD o \"\" para quitar el vencimiento), new_code, name.",
+      "Edita un cupón por su código: is_active (pausar/activar), value_type, value, min_order, min_items, usage_limit (0 = ilimitado), usage_limit_per_customer (0 = sin límite), " +
+      "max_discount_total (0 = sin tope), applies_to (+ product_ids / category_ids), ends_at (YYYY-MM-DD o \"\" para quitar el vencimiento), new_code, name.",
     input_schema: {
       type: "object",
       properties: {
@@ -779,6 +788,12 @@ export const TOOLS: Anthropic.Tool[] = [
         usage_limit: { type: "number" },
         ends_at: { type: "string" },
         new_code: { type: "string" },
+        min_items: { type: "number" },
+        applies_to: { type: "string", enum: ["order", "products", "categories"] },
+        product_ids: { type: "array", items: { type: "number" } },
+        category_ids: { type: "array", items: { type: "number" } },
+        usage_limit_per_customer: { type: "number" },
+        max_discount_total: { type: "number" },
         name: { type: "string" },
       },
       required: ["code"],
@@ -791,6 +806,74 @@ export const TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: { code: { type: "string" }, confirmed: { type: "boolean" } },
       required: ["code", "confirmed"],
+    },
+  },
+  {
+    name: "list_discounts",
+    description:
+      "Lista TODOS los descuentos de la tienda (Productos → Descuentos): cupones (code), descuento por valor del pedido (order_value), " +
+      "descuento automático (automatic: pone en oferta los productos mientras está vigente) y entrega gratuita (free_shipping), con su estado, " +
+      "a qué aplican, requisitos, usos y fechas.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "create_discount",
+    description:
+      "Crea un descuento que no es cupón (para cupones usa create_coupon). type: " +
+      "order_value = se descuenta solo en el checkout cuando el pedido llega a min_order y/o min_items (pide al menos uno); " +
+      "automatic = pone en oferta (precio normal tachado) todos los productos (applies_to=all) o product_ids / category_ids mientras esté vigente, y los devuelve a su precio al terminar o pausarse; " +
+      "free_shipping = el envío sale gratis si el pedido llega a min_order / min_items (sin value). " +
+      "value_type percent (value 1-100; automatic 1-99) o fixed (monto). name es el título que ve el cliente. " +
+      "Opcionales: starts_at / ends_at (YYYY-MM-DD; empieza al inicio y vence al final de ese día en la zona de la tienda).",
+    input_schema: {
+      type: "object",
+      properties: {
+        type: { type: "string", enum: ["order_value", "automatic", "free_shipping"] },
+        name: { type: "string" },
+        value_type: { type: "string", enum: ["percent", "fixed"] },
+        value: { type: "number" },
+        min_order: { type: "number" },
+        min_items: { type: "number" },
+        applies_to: { type: "string", enum: ["all", "products", "categories"] },
+        product_ids: { type: "array", items: { type: "number" } },
+        category_ids: { type: "array", items: { type: "number" } },
+        starts_at: { type: "string" },
+        ends_at: { type: "string" },
+      },
+      required: ["type", "name"],
+    },
+  },
+  {
+    name: "update_discount",
+    description:
+      "Edita un descuento por su id (de list_discounts): is_active (pausar/activar), name, value_type, value, min_order, min_items, applies_to, product_ids, category_ids, starts_at, ends_at (\"\" quita el vencimiento). " +
+      "Un descuento automático actualiza sus ofertas al guardar. Para cupones también sirve update_coupon.",
+    input_schema: {
+      type: "object",
+      properties: {
+        id: { type: "number" },
+        is_active: { type: "boolean" },
+        name: { type: "string" },
+        value_type: { type: "string", enum: ["percent", "fixed"] },
+        value: { type: "number" },
+        min_order: { type: "number" },
+        min_items: { type: "number" },
+        applies_to: { type: "string", enum: ["order", "all", "products", "categories"] },
+        product_ids: { type: "array", items: { type: "number" } },
+        category_ids: { type: "array", items: { type: "number" } },
+        starts_at: { type: "string" },
+        ends_at: { type: "string" },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "delete_discount",
+    description: "Elimina un descuento por su id. Irreversible: SOLO con confirmed=true después de que el dueño lo confirmó (para dejar de usarlo basta pausarlo con update_discount is_active=false). Un automático devuelve sus productos al precio normal.",
+    input_schema: {
+      type: "object",
+      properties: { id: { type: "number" }, confirmed: { type: "boolean" } },
+      required: ["id", "confirmed"],
     },
   },
 ];
@@ -1247,6 +1330,50 @@ function couponFields(a: Record<string, any>, partial = false, tz = "UTC"): Reco
   }
   return out;
 }
+
+/** Inicio del día YYYY-MM-DD en la zona de la tienda (ISO). */
+function startOfDayIso(day: string, tz: string): string {
+  const end = new Date(endOfDayIso(day, tz)).getTime();
+  return new Date(end - (24 * 60 * 60 * 1000 - 1000)).toISOString();
+}
+
+/** Alcance y límites nuevos (a qué aplica, mínimos, por cliente, tope total). */
+// deno-lint-ignore no-explicit-any
+function discountScopeFields(a: Record<string, any>, allowed: string[]): Record<string, unknown> | { error: string } {
+  const out: Record<string, unknown> = {};
+  if (a.min_items !== undefined) {
+    const m = Math.floor(Number(a.min_items));
+    if (!(m >= 0)) return { error: "Mínimo de artículos inválido" };
+    out.min_items = m;
+  }
+  const ids = (v: unknown) => (Array.isArray(v) ? v.map(Number).filter((n) => Number.isFinite(n) && n > 0) : []);
+  if (a.applies_to !== undefined || a.product_ids !== undefined || a.category_ids !== undefined) {
+    const to = a.applies_to ?? (a.product_ids !== undefined ? "products" : a.category_ids !== undefined ? "categories" : undefined);
+    if (to !== undefined) {
+      if (!allowed.includes(to)) return { error: `applies_to debe ser ${allowed.join(", ")}` };
+      out.applies_to = to;
+      if (to === "products" || to === "categories") {
+        const list = ids(to === "products" ? a.product_ids : a.category_ids);
+        if (!list.length) return { error: to === "products" ? "Faltan product_ids" : "Faltan category_ids" };
+        out.target_ids = list;
+      } else out.target_ids = [];
+    }
+  }
+  if (a.usage_limit_per_customer !== undefined) {
+    const u = Math.floor(Number(a.usage_limit_per_customer));
+    if (!(u >= 0)) return { error: "Límite por cliente inválido" };
+    out.usage_limit_per_customer = u > 0 ? u : null;
+  }
+  if (a.max_discount_total !== undefined) {
+    const m = Number(a.max_discount_total);
+    if (!(m >= 0)) return { error: "Tope de descuento inválido" };
+    out.max_discount_total = m > 0 ? m : null;
+  }
+  return out;
+}
+
+const DISCOUNT_COLS =
+  "id, type, name, code, value_type, value, applies_to, target_ids, min_order, min_items, free_shipping, usage_limit, usage_limit_per_customer, max_discount_total, usage_count, starts_at, ends_at, is_active, applied_product_ids";
 
 /** Fin del día (23:59:59) de una fecha YYYY-MM-DD en la zona horaria de la tienda, en ISO UTC. */
 function endOfDayIso(date: string, tz: string): string {
@@ -1710,7 +1837,7 @@ export async function runTool(name: string, a: Record<string, any>, ctx: Ctx): P
     }
     case "list_coupons": {
       const { data, error } = await admin.from("tenant_discounts")
-        .select("code, name, value_type, value, min_order, usage_limit, usage_count, starts_at, ends_at, is_active")
+        .select("code, name, value_type, value, applies_to, target_ids, min_order, min_items, usage_limit, usage_limit_per_customer, max_discount_total, usage_count, starts_at, ends_at, is_active")
         .eq("tenant_id", tenantId).eq("type", "code").order("created_at", { ascending: false });
       if (error) return { error: error.message };
       const now = Date.now();
@@ -1721,11 +1848,14 @@ export async function runTool(name: string, a: Record<string, any>, ctx: Ctx): P
       if (!(await hasPerm(ctx.link.user_id, tenantId, "productos", "edit"))) return { error: "No tienes permiso para crear cupones." };
       const code = couponCode(a.code);
       if (!code) return { error: "El código debe tener de 3 a 30 letras o números, sin espacios" };
-      const fields = couponFields(a, false, (await ecommerceConfig(tenantId))?.timezone || "UTC");
-      if ("error" in fields) return fields;
+      const fields0 = couponFields(a, false, (await ecommerceConfig(tenantId))?.timezone || "UTC");
+      if ("error" in fields0) return fields0;
+      const scope = discountScopeFields(a, ["order", "products", "categories"]);
+      if ("error" in scope) return scope;
+      const fields = { ...fields0, ...scope };
       const { data, error } = await admin.from("tenant_discounts").insert({
         tenant_id: tenantId, type: "code", code, name: String(a.name ?? "").trim() || `Cupón ${code}`, is_active: true, ...fields,
-      }).select("code, name, value_type, value, min_order, usage_limit, ends_at, is_active").single();
+      }).select("code, name, value_type, value, applies_to, target_ids, min_order, min_items, usage_limit, usage_limit_per_customer, max_discount_total, ends_at, is_active").single();
       if (error) return { error: /duplicate|unique/i.test(error.message) ? `Ya existe un cupón ${code}` : error.message };
       return { created: true, coupon: data };
     }
@@ -1735,7 +1865,9 @@ export async function runTool(name: string, a: Record<string, any>, ctx: Ctx): P
       if (!code) return { error: "Falta el código del cupón" };
       const fields = couponFields(a, true, a.ends_at ? (await ecommerceConfig(tenantId))?.timezone || "UTC" : "UTC");
       if ("error" in fields) return fields;
-      const patch: Record<string, unknown> = { ...fields, updated_at: new Date().toISOString() };
+      const scope = discountScopeFields(a, ["order", "products", "categories"]);
+      if ("error" in scope) return scope;
+      const patch: Record<string, unknown> = { ...fields, ...scope, updated_at: new Date().toISOString() };
       if (typeof a.is_active === "boolean") patch.is_active = a.is_active;
       if (a.name !== undefined) patch.name = String(a.name).trim() || `Cupón ${code}`;
       if (a.new_code !== undefined) {
@@ -1745,7 +1877,7 @@ export async function runTool(name: string, a: Record<string, any>, ctx: Ctx): P
       }
       const { data, error } = await admin.from("tenant_discounts").update(patch)
         .eq("tenant_id", tenantId).eq("type", "code").ilike("code", code.replace(/[_%\\]/g, "\\$&"))
-        .select("code, name, value_type, value, min_order, usage_limit, ends_at, is_active");
+        .select("code, name, value_type, value, applies_to, target_ids, min_order, min_items, usage_limit, usage_limit_per_customer, max_discount_total, ends_at, is_active");
       if (error) return { error: /duplicate|unique/i.test(error.message) ? "Ya existe un cupón con ese código" : error.message };
       if (!data?.length) return { error: `No hay un cupón ${code}` };
       return { updated: true, coupon: data[0] };
@@ -1759,6 +1891,94 @@ export async function runTool(name: string, a: Record<string, any>, ctx: Ctx): P
         .eq("tenant_id", tenantId).eq("type", "code").ilike("code", code.replace(/[_%\\]/g, "\\$&"));
       if (error) return { error: error.message };
       return count ? { deleted: true } : { error: `No hay un cupón ${code}` };
+    }
+    case "list_discounts": {
+      const { data, error } = await admin.from("tenant_discounts").select(DISCOUNT_COLS)
+        .eq("tenant_id", tenantId).in("type", ["code", "order_value", "automatic", "free_shipping", "package", "bogo"])
+        .order("created_at", { ascending: false });
+      if (error) return { error: error.message };
+      const now = Date.now();
+      return {
+        // deno-lint-ignore no-explicit-any
+        discounts: (data ?? []).map(({ applied_product_ids, ...d }: any) => ({
+          ...d,
+          status: couponState(d, now),
+          products_on_offer: d.type === "automatic" ? (applied_product_ids?.length ?? 0) : undefined,
+        })),
+      };
+    }
+    case "create_discount":
+    case "update_discount": {
+      if (!(await hasPerm(ctx.link.user_id, tenantId, "productos", "edit"))) return { error: "No tienes permiso para editar descuentos." };
+      const isNew = name === "create_discount";
+      let type = String(a.type ?? "");
+      if (isNew) {
+        if (!["order_value", "automatic", "free_shipping"].includes(type)) return { error: "type debe ser order_value, automatic o free_shipping (para cupones usa create_coupon)" };
+        if (!String(a.name ?? "").trim()) return { error: "Falta el título (name) del descuento" };
+      } else {
+        const { data: cur } = await admin.from("tenant_discounts").select("type").eq("tenant_id", tenantId).eq("id", Number(a.id)).maybeSingle();
+        if (!cur) return { error: `No hay un descuento con id ${a.id}` };
+        type = cur.type;
+      }
+      const tz = (await ecommerceConfig(tenantId))?.timezone || "UTC";
+      const row: Record<string, unknown> = {};
+      if (type !== "free_shipping" && (isNew || a.value !== undefined || a.value_type !== undefined)) {
+        const f = couponFields({ value_type: a.value_type, value: a.value }, !isNew, tz);
+        if ("error" in f) return f;
+        if (type === "automatic" && (f.value_type ?? "percent") === "percent" && Number(f.value) >= 100) return { error: "El porcentaje debe ser menor a 100" };
+        Object.assign(row, f);
+      }
+      if (a.min_order !== undefined) {
+        const m = Number(a.min_order);
+        if (!(m >= 0)) return { error: "Compra mínima inválida" };
+        row.min_order = m;
+      }
+      const scope = discountScopeFields(a, type === "automatic" ? ["all", "products", "categories"] : type === "code" ? ["order", "products", "categories"] : ["order"]);
+      if ("error" in scope) return scope;
+      Object.assign(row, scope);
+      for (const k of ["starts_at", "ends_at"] as const) {
+        if (a[k] === undefined) continue;
+        const s = String(a[k] ?? "").trim();
+        if (!s) row[k] = null;
+        else if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return { error: `${k} debe ser YYYY-MM-DD` };
+        else row[k] = k === "ends_at" ? endOfDayIso(s, tz) : startOfDayIso(s, tz);
+      }
+      if (a.name !== undefined) row.name = String(a.name).trim();
+      if (typeof a.is_active === "boolean") row.is_active = a.is_active;
+      if (isNew && type === "order_value" && !(Number(row.min_order) > 0) && !(Number(row.min_items) > 0)) {
+        return { error: "El descuento por valor del pedido necesita min_order o min_items" };
+      }
+      let saved;
+      if (isNew) {
+        const { data, error } = await admin.from("tenant_discounts").insert({
+          tenant_id: tenantId, type, is_active: true,
+          applies_to: type === "automatic" ? "all" : "order",
+          ...(type === "free_shipping" ? { value_type: "percent", value: 0, free_shipping: true } : {}),
+          ...row,
+        }).select(DISCOUNT_COLS).single();
+        if (error) return { error: error.message };
+        saved = data;
+      } else {
+        const { data, error } = await admin.from("tenant_discounts").update({ ...row, updated_at: new Date().toISOString() })
+          .eq("tenant_id", tenantId).eq("id", Number(a.id)).select(DISCOUNT_COLS).single();
+        if (error) return { error: error.message };
+        saved = data;
+      }
+      let offers: unknown;
+      if (type === "automatic") {
+        const { data: sync, error } = await admin.rpc("sync_automatic_discount", { p_id: saved.id });
+        if (error) return { error: error.message };
+        offers = sync;
+      }
+      return { [isNew ? "created" : "updated"]: true, discount: { ...saved, applied_product_ids: undefined }, offers };
+    }
+    case "delete_discount": {
+      if (a.confirmed !== true) return { error: "Pide confirmación al dueño antes de eliminar el descuento." };
+      if (!(await hasPerm(ctx.link.user_id, tenantId, "productos", "edit"))) return { error: "No tienes permiso para eliminar descuentos." };
+      const { error, count } = await admin.from("tenant_discounts").delete({ count: "exact" })
+        .eq("tenant_id", tenantId).eq("id", Number(a.id));
+      if (error) return { error: error.message };
+      return count ? { deleted: true } : { error: `No hay un descuento con id ${a.id}` };
     }
     case "list_categories": {
       const { data } = await admin.from("categories").select("id, name").eq("tenant_id", tenantId)

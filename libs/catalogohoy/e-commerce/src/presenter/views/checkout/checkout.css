@@ -849,3 +849,25 @@
   font-size: 0.8rem;
   color: #c0392b;
 }
+
+/* Descuentos automáticos: envío gratis y "te faltan X para…" */
+.checkout__price-old {
+  color: var(--p-surface-400, #9ca3af);
+  margin-right: 0.35rem;
+  font-weight: 400;
+}
+.checkout__discount-note,
+.checkout__discount-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.1rem 0 0.4rem;
+  font-size: 0.8rem;
+  color: #15803d;
+}
+.checkout__discount-hint {
+  color: #b45309;
+  background: #fffbeb;
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.6rem;
+}

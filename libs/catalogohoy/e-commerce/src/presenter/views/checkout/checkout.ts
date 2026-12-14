@@ -13,7 +13,13 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { MetaPixelService } from '@catalogohoy/core';
-import { couponDiscountOf, normalizeCouponCode } from '@catalogohoy/product';
+import {
+  bestOrderValueDiscount,
+  couponDiscountOf,
+  freeShippingDiscount,
+  nextDiscountHint,
+  normalizeCouponCode,
+} from '@catalogohoy/product';
 import {
   flagEmoji,
   paymentMethodFields,
@@ -197,13 +203,63 @@ export default class Checkout {
       null
   );
 
-  public readonly shippingFee = computed(() => {
+  /** Costo del envío elegido, sin descuentos. */
+  private readonly baseShippingFee = computed(() => {
     const s = this.selectedShipping();
     // "A consultar": no suma nada al total (el vendedor cotiza el envío luego).
     return s && !s.priceOnRequest ? s.fee ?? 0 : 0;
   });
 
+  /** Envío que se cobra: 0 si aplica un descuento de entrega gratuita. */
+  public readonly shippingFee = computed(() =>
+    this.freeShipping() ? 0 : this.baseShippingFee()
+  );
+
   public readonly subtotal = computed(() => this.cartStore.totalPrice());
+
+  // --- Descuentos automáticos (Productos → Descuentos) ---
+  /** Subtotal y cantidad de artículos comprables (para compras mínimas). */
+  private readonly cartTotals = computed(() => ({
+    subtotal: this.subtotal(),
+    items: this.cartStore
+      .availableItems()
+      .reduce((n, i) => n + (Number(i.quantity) || 0), 0),
+  }));
+  private readonly autoDiscounts = computed(() => this.ecommerceStore.autoDiscounts());
+
+  /** Entrega gratuita: el descuento que cumple el carrito (si hay). */
+  public readonly freeShipping = computed(() =>
+    freeShippingDiscount(this.autoDiscounts(), this.cartTotals())
+  );
+  /** Lo que se ahorra el cliente en el envío (para mostrarlo tachado). */
+  public readonly freeShippingSavings = computed(() =>
+    this.freeShipping() ? this.baseShippingFee() : 0
+  );
+
+  /** Descuento por valor del pedido: el que más descuenta entre los que
+   *  cumple el carrito. No se suma a un cupón: si hay cupón, gana el cupón. */
+  public readonly orderValueDiscount = computed(() => {
+    if (this.appliedCoupon() && this.couponDiscount() > 0) return null;
+    return bestOrderValueDiscount(this.autoDiscounts(), this.cartTotals());
+  });
+
+  private readonly orderValueAdjustment = computed<PublicOrderAdjustment | null>(() => {
+    const d = this.orderValueDiscount();
+    if (!d) return null;
+    const amount = Math.round(d.amount * 100) / 100;
+    return {
+      label: d.discount.name || 'Descuento',
+      amount: -amount,
+      magnitude: amount,
+      kind: 'discount',
+      visible: true,
+    };
+  });
+
+  /** "Te faltan $5 para …": el descuento más cercano que todavía no cumple. */
+  public readonly discountHint = computed(() =>
+    nextDiscountHint(this.autoDiscounts(), this.cartTotals())
+  );
 
   // --- Contado y crédito (condición de pago elegida por el cliente) ---
   /** Config del catálogo: aplicar los ajustes (__adjust*) del método elegido. */
@@ -329,8 +385,26 @@ export default class Checkout {
     if (!c) return 0;
     const base = this.subtotal();
     if (base < c.minOrder) return 0;
+    // Cotizado por el servidor (productos / categorías / tope): ese monto.
+    if (c.discount !== undefined) return Math.min(c.discount, base);
     return couponDiscountOf(c.valueType, c.value, base);
   });
+
+  /** Ítems con los que se cotiza el cupón (y firma para re-cotizar). */
+  private readonly couponItems = computed(() =>
+    this.cartStore.availableItems().map((i) => ({
+      productId: i.productId ?? null,
+      quantity: Number(i.quantity) || 0,
+      total: Number(i.total) || 0,
+    }))
+  );
+  private quotedSignature = '';
+  private requoteTimer?: ReturnType<typeof setTimeout>;
+
+  private customerPhoneDigits(): string | null {
+    const digits = `${this.countryCode()}${this.phone()}`.replace(/\D/g, '');
+    return digits.length >= 7 ? digits : null;
+  }
 
   /** El carrito ya no llega al mínimo del cupón aplicado. */
   public readonly couponBelowMin = computed(() => {
@@ -356,14 +430,48 @@ export default class Checkout {
     if (!code || this.isCheckingCoupon()) return;
     this.isCheckingCoupon.set(true);
     this.couponError.set(null);
-    const res = await this.ecommerceStore.validateCoupon(code, this.subtotal());
+    const items = this.couponItems();
+    const res = await this.ecommerceStore.validateCoupon(
+      code,
+      this.subtotal(),
+      items,
+      this.customerPhoneDigits()
+    );
     this.isCheckingCoupon.set(false);
     if (res.ok) {
+      this.quotedSignature = JSON.stringify(items);
       this.appliedCoupon.set(res.coupon);
       this.couponInput.set('');
       return;
     }
     this.appliedCoupon.set(null);
+    this.couponError.set(this.couponErrorText(res));
+  }
+
+  /** El carrito cambió con un cupón cotizado: se vuelve a cotizar. Si ya no
+   *  aplica, se quita y se avisa (y el campo queda con el código). */
+  private async requoteCoupon() {
+    const c = this.appliedCoupon();
+    if (!c || c.discount === undefined || this.isCheckingCoupon()) return;
+    const items = this.couponItems();
+    const signature = JSON.stringify(items);
+    if (signature === this.quotedSignature) return;
+    this.isCheckingCoupon.set(true);
+    const res = await this.ecommerceStore.validateCoupon(
+      c.code,
+      this.subtotal(),
+      items,
+      this.customerPhoneDigits()
+    );
+    this.isCheckingCoupon.set(false);
+    this.quotedSignature = signature;
+    if (res.ok) {
+      this.appliedCoupon.set(res.coupon);
+      return;
+    }
+    if (res.reason === 'error') return;
+    this.appliedCoupon.set(null);
+    this.couponInput.set(c.code);
     this.couponError.set(this.couponErrorText(res));
   }
 
@@ -385,6 +493,14 @@ export default class Checkout {
         return t('Este cupón requiere una compra mínima de {amount}.', {
           amount: this.priceForMessage(res.minOrder ?? 0),
         });
+      case 'min_items':
+        return t('Este cupón requiere al menos {n} artículos en el pedido.', {
+          n: res.minItems ?? 0,
+        });
+      case 'not_applicable':
+        return t('Este cupón no aplica a los productos de tu carrito.');
+      case 'customer_limit':
+        return t('Ya usaste este cupón el máximo de veces permitido.');
       case 'error':
         return t('No pudimos validar el cupón. Intenta de nuevo.');
       default:
@@ -399,6 +515,7 @@ export default class Checkout {
     const parts = [
       this.divisasAdjustment(),
       this.couponAdjustment(),
+      this.orderValueAdjustment(),
       this.methodAdjustment(),
     ].filter((a): a is PublicOrderAdjustment => !!a);
     if (parts.length === 0) return null;
@@ -575,6 +692,15 @@ export default class Checkout {
       void untracked(() => this.ecommerceStore.hasCoupons()).then((v) =>
         this.couponsAvailable.set(v)
       );
+    });
+
+    // Cupón cotizado + el carrito cambia → re-cotizar (con debounce).
+    effect(() => {
+      const items = this.couponItems();
+      const c = this.appliedCoupon();
+      clearTimeout(this.requoteTimer);
+      if (!c || c.discount === undefined || !items.length) return;
+      this.requoteTimer = setTimeout(() => void this.requoteCoupon(), 400);
     });
 
     // Gate de crédito: al escribir el teléfono se consulta (con debounce) el
@@ -862,7 +988,8 @@ export default class Checkout {
         ? {
             name: sel.name,
             type: sel.type,
-            fee: sel.priceOnRequest ? 0 : sel.fee,
+            // Entrega gratuita: el envío queda en 0 (es lo que se cobra).
+            fee: sel.priceOnRequest ? 0 : this.shippingFee(),
             priceOnRequest: !!sel.priceOnRequest,
           }
         : null,
@@ -895,14 +1022,16 @@ export default class Checkout {
       // (venció, se agotó o el vendedor lo pausó): se quita y se avisa.
       const isCouponInvalid =
         orderResult?.isLeft() &&
-        /coupon_(invalid|min_order)/.test(orderResult.value.message);
+        /coupon_(invalid|min_order|customer_limit|not_applicable)/.test(orderResult.value.message);
       if (isCouponInvalid) {
         const code = this.appliedCoupon()?.code ?? '';
         this.appliedCoupon.set(null);
         this.couponInput.set(code);
         this.couponError.set(
           this.transloco.translate(
-            'El cupón ya no es válido. Lo quitamos de tu pedido, revisa el total y envía de nuevo.'
+            /coupon_customer_limit/.test(orderResult.value.message)
+              ? 'Ya usaste este cupón el máximo de veces permitido. Lo quitamos de tu pedido, revisa el total y envía de nuevo.'
+              : 'El cupón ya no es válido. Lo quitamos de tu pedido, revisa el total y envía de nuevo.'
           )
         );
         return;

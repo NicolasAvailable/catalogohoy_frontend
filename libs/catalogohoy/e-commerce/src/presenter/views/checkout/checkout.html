@@ -431,9 +431,21 @@
         } @else if (showBs()) {
         Bs. {{ shippingFee() * ecommerceStore.exchangeRate() | number:'1.2-2' }}
         }
-        } @else { {{ 'Gratis' | transloco }} }
+        } @else {
+        @if (freeShippingSavings() > 0 && showReferencePrice()) {
+        <s class="checkout__price-old">{{ cs() }}{{ freeShippingSavings() | tenantPrice }}</s>
+        }
+        <span data-testid="shipping-free">{{ 'Gratis' | transloco }}</span>
+        }
       </span>
     </div>
+    @if (freeShipping(); as fs) {
+    @if (freeShippingSavings() > 0) {
+    <p class="checkout__discount-note" data-testid="free-shipping-note">
+      <ui-icon name="truck" size="14" /> {{ fs.name || ('Entrega gratuita' | transloco) }}
+    </p>
+    }
+    }
     }
     @if (paymentAdjustment(); as adj) {
     <div class="checkout__summary-row checkout__summary-adj"
@@ -449,6 +461,12 @@
         }
       </span>
     </div>
+    }
+    @if (discountHint(); as h) {
+    <p class="checkout__discount-hint" data-testid="discount-hint">
+      <ui-icon name="gift" size="14" />
+      {{ 'Te faltan {amount} para: {name}' | transloco: { amount: cs() + (h.missing | tenantPrice), name: h.discount.name } }}
+    </p>
     }
     @if (isCredit()) {
     <div class="checkout__summary-row checkout__summary-credit">

@@ -30,6 +30,7 @@ import {
   ProductStore,
   ProductVariant,
   StoreCouponService,
+  StoreDiscountService,
 } from '@catalogohoy/product';
 import { ExchangeRate, RateStore } from '@catalogohoy/rate';
 import { TenantStore } from '@catalogohoy/tenant';
@@ -124,6 +125,7 @@ export default class PosVenta implements OnInit {
   private readonly settings = inject(PosSettingsStore);
   private readonly orderStore = inject(OrderStore);
   private readonly couponService = inject(StoreCouponService);
+  private readonly discountService = inject(StoreDiscountService);
   private readonly rateStore = inject(RateStore);
   private readonly tenantStore = inject(TenantStore);
   private readonly tenantCurrency = inject(TenantCurrencyStore);
@@ -852,14 +854,74 @@ export default class PosVenta implements OnInit {
     this.discountFixedDraft.set(null);
   }
 
-  /** Pestaña Cupón: valida el código contra los cupones de la tienda
-   *  (Productos → Descuentos → Cupones) y lo aplica como descuento global. */
+  /** Pestaña Cupón: cotiza el código para el carrito con las mismas reglas
+   *  que la orden (productos / categorías, mínimos, límite por cliente, tope)
+   *  y lo aplica como descuento global. */
   async applyCoupon(): Promise<void> {
     const code = this.couponDraft().trim();
     if (!code || this.isCheckingCoupon()) return;
     const t = (k: string, p?: Record<string, unknown>) => this.transloco.translate(k, p);
     this.isCheckingCoupon.set(true);
     this.couponError.set(null);
+    const items = this.toOrderItems().map((i) => ({
+      productId: i.productId ?? null,
+      quantity: Number(i.quantity) || 0,
+      total: Number(i.total) || 0,
+    }));
+    const phone = (this.cart.customerPhone() || '').replace(/\D/g, '') || null;
+    const res = await this.discountService.quoteAdmin(code, items, phone);
+    this.isCheckingCoupon.set(false);
+    if (res.isLeft()) {
+      if (/Could not find the function|PGRST202/i.test(res.value.message)) {
+        return this.applyCouponLegacy(code);
+      }
+      this.couponError.set(t('No pudimos validar el cupón. Intenta de nuevo.'));
+      return;
+    }
+    const q = res.value;
+    if (!q.valid) {
+      const messages: Record<string, string> = {
+        expired: 'Este cupón ya venció.',
+        not_started: 'Este cupón todavía no está activo.',
+        usage_limit: 'Este cupón ya alcanzó su límite de usos.',
+        not_applicable: 'Este cupón no aplica a los productos de tu carrito.',
+        customer_limit: 'Este cliente ya usó este cupón el máximo de veces permitido.',
+      };
+      if (q.error === 'min_order') {
+        this.couponError.set(
+          t('Este cupón requiere una compra mínima de {amount}.', {
+            amount: `${this.cs()}${Number(q.minOrder ?? 0).toFixed(2)}`,
+          })
+        );
+      } else if (q.error === 'min_items') {
+        this.couponError.set(t('Este cupón requiere al menos {n} artículos en el pedido.', { n: q.minItems ?? 0 }));
+      } else {
+        this.couponError.set(t(messages[q.error ?? ''] ?? 'Cupón no válido.'));
+      }
+      return;
+    }
+    const discount = q.discount ?? 0;
+    const sub = this.cart.subtotal();
+    // Cupón a todo el pedido sin tope: queda como % / monto (se recalcula si
+    // cambia el carrito). Si aplica a algunos productos o lo recortó el tope,
+    // queda el monto cotizado.
+    const whole =
+      q.appliesTo === 'order' &&
+      Math.abs(couponDiscountOf(q.valueType ?? 'percent', q.value ?? 0, sub) - discount) < 0.01;
+    this.cart.setCoupon(
+      { code: q.code ?? code, label: q.name || `Cupón ${q.code ?? code}`, minOrder: q.minOrder ?? 0 },
+      whole ? q.valueType ?? 'percent' : 'fixed',
+      whole ? q.value ?? 0 : discount
+    );
+    this.showDiscount.set(false);
+    this.toast.success(`${t('Cupón')} ${q.code ?? code}: -${this.cs()}${discount.toFixed(2)}`);
+  }
+
+  /** Validación vieja (sin quote_discount_code_admin en la base): solo
+   *  estado y compra mínima, descuento sobre todo el subtotal. */
+  private async applyCouponLegacy(code: string): Promise<void> {
+    const t = (k: string, p?: Record<string, unknown>) => this.transloco.translate(k, p);
+    this.isCheckingCoupon.set(true);
     const res = await this.couponService.findByCode(code);
     this.isCheckingCoupon.set(false);
     if (res.isLeft()) {

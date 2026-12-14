@@ -14,6 +14,8 @@ import {
   PublicOrderAdjustment,
   PublicSeller,
   CouponCheck,
+  CouponQuoteItem,
+  PublicAutoDiscount,
 } from '../domain';
 import { EcommerceService } from './ecommerce.service';
 
@@ -48,6 +50,8 @@ type EcommerceState = {
   hasOffers: boolean;
   /** Slug con el que se cargó el catálogo (lo usa la validación de cupones). */
   catalogSlug: string | null;
+  /** Descuentos automáticos del checkout (valor del pedido, envío gratis). */
+  autoDiscounts: PublicAutoDiscount[];
 };
 
 const initialState: EcommerceState = {
@@ -73,6 +77,7 @@ const initialState: EcommerceState = {
   seller: null,
   hasOffers: false,
   catalogSlug: null,
+  autoDiscounts: [],
 };
 
 export const EcommerceStore = signalStore(
@@ -178,7 +183,7 @@ export const EcommerceStore = signalStore(
           return catalogResult;
         }
 
-        const { catalogInfo, categories, viewAllHidden, exchangeRate, planExpired, isFreePlan } =
+        const { catalogInfo, categories, viewAllHidden, exchangeRate, planExpired, isFreePlan, discounts } =
           catalogResult.value;
 
         // Free (incl. auto-downgraded) tenants only expose their first N products
@@ -201,6 +206,7 @@ export const EcommerceStore = signalStore(
 
         patchState(store, () => ({
           catalogSlug: slug,
+          autoDiscounts: discounts ?? [],
           catalogInfo,
           categories,
           viewAllHidden,
@@ -256,8 +262,9 @@ export const EcommerceStore = signalStore(
       try {
         const result = await ecommerceService.getPublicCatalog(slug);
         result.mapRight(
-          ({ catalogInfo, categories, viewAllHidden, exchangeRate }) =>
+          ({ catalogInfo, categories, viewAllHidden, exchangeRate, discounts }) =>
             patchState(store, () => ({
+              autoDiscounts: discounts ?? [],
               catalogInfo,
               categories,
               viewAllHidden,
@@ -463,11 +470,16 @@ export const EcommerceStore = signalStore(
       return ecommerceService.hasCoupons(Number(catalogInfo.id));
     },
 
-    /** Valida un cupón contra el subtotal de productos del carrito. */
-    async validateCoupon(code: string, subtotal: number): Promise<CouponCheck> {
+    /** Cotiza un cupón para el carrito (ítems y teléfono del cliente). */
+    async validateCoupon(
+      code: string,
+      subtotal: number,
+      items: CouponQuoteItem[] = [],
+      phone: string | null = null
+    ): Promise<CouponCheck> {
       const slug = store.catalogSlug();
       if (!slug) return { ok: false, reason: 'error' };
-      return ecommerceService.validateCoupon(slug, code, subtotal);
+      return ecommerceService.validateCoupon(slug, code, subtotal, items, phone);
     },
 
     setSeller(seller: PublicSeller | null) {

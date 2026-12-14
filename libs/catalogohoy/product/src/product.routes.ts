@@ -29,6 +29,18 @@ export const productRoutes: Route[] = [
         loadComponent: () => import('./presenter/views/discounts/discounts'),
       },
       {
+        // Formulario de un descuento (estilo TakeApp): `new?type=code` crea,
+        // `:id` edita.
+        path: 'discounts/new',
+        title: 'Crear descuento',
+        loadComponent: () => import('./presenter/views/discounts/discount-form'),
+      },
+      {
+        path: 'discounts/:id',
+        title: 'Editar descuento',
+        loadComponent: () => import('./presenter/views/discounts/discount-form'),
+      },
+      {
         path: 'edit/:id',
         loadComponent: () => import('./presenter/views/save/save'),
       },

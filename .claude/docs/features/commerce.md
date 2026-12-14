@@ -140,7 +140,27 @@
   `create_coupon`, `update_coupon`, `delete_coupon`). Ojo: `team_members.team_id` apunta a
   `teams` (que tiene el `tenant_id`), no al tenant: la primera versión de `apply_product_offer` lo
   comparaba directo y dejaba fuera al equipo (lo corrige `_offer_caller_ok`).
-  Test: `scripts/cuba/coupons.e2e.js` (cupones y órdenes en memoria, nunca crea órdenes reales).
+  (La pestaña Cupones de esta primera versión ya no existe: los cupones son un tipo más de la lista; su test es `discount-types.e2e.js`.)
+  **Descuentos estilo TakeApp (fase 1, migración `20261214190000_discount_types.sql`)**: la pestaña
+  "Descuentos" es una lista de todos los `tenant_discounts` con "Crear descuento" → modal de tipos
+  (`DISCOUNT_TYPES` en `store-discount.ts`; paquete y Compra X lleva Y salen "Próximamente") →
+  formulario `discounts/new?type=…` / `discounts/:id` (`discount-form.ts`, `StoreDiscountService`).
+  Tipos: `code` (cupón), `order_value` (automático en el checkout desde una compra mínima, gana el
+  mayor y no se suma a un cupón), `automatic` (pone en oferta todo o unos productos/categorías:
+  `sync_automatic_discount(id)` al guardar + cron `sync-automatic-discounts-10min` →
+  `sync_due_automatic_discounts()` para empezar/terminar por fecha; guarda `applied_product_ids`
+  para quitar justo esas ofertas, y borrar el descuento las quita con
+  `trg_tenant_discounts_before_delete`) y `free_shipping` (envío en 0 si se cumple el mínimo).
+  Columnas nuevas: `applies_to` (order|all|products|categories) + `target_ids`,
+  `usage_limit_per_customer` (cuenta órdenes no canceladas con los últimos 8 dígitos del teléfono),
+  `max_discount_total`. Cupones: `quote_discount_code(slug, code, items, phone)` (anon) y
+  `quote_discount_code_admin(tenant, …)` (POS) cotizan con el carrito; `orders_check_coupon` usa la
+  misma cotización (`_coupon_quote`) y además rechaza `coupon_customer_limit` /
+  `coupon_not_applicable`. El checkout lee `get_public_catalog → discounts` (ya existía),
+  re-cotiza el cupón al cambiar el carrito y muestra "Te faltan $X para …". Tools del asistente /
+  MCP: `list_discounts`, `create_discount`, `update_discount`, `delete_discount`, y los cupones
+  aceptan `applies_to` + `product_ids`/`category_ids`, `min_items`, `usage_limit_per_customer`,
+  `max_discount_total`. Test: `scripts/cuba/discount-types.e2e.js`.
 - **Reponer desoculta (CAT-217, migración `20261202150100_product_restock_unhide.sql`)**: trigger
   `trg_products_unhide_on_restock` — si el stock total (producto + tallas + variantes) pasa de 0 a
   >0, se quitan `is_hidden` e `is_sold_out`, salvo que ese mismo UPDATE los cambie a propósito.

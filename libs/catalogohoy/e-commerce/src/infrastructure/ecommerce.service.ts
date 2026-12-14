@@ -30,11 +30,14 @@ import {
   CategoryStats,
   PaginatedProductList,
   PublicCatalogData,
+  PublicAutoDiscount,
+  CouponQuoteItem,
   PublicOrder,
   PublicOrderAdjustment,
   PublicSeller,
   OFFERS_CATEGORY_ID,
   CouponCheck,
+  PublicCoupon,
 } from '../domain';
 
 /** "Ocultar agotados" en el servidor: stock sin control, con unidades, o
@@ -343,6 +346,18 @@ export class EcommerceService implements BaseEcommerceService {
       exchangeRate,
       planExpired: data.plan?.plan_expired ?? false,
       isFreePlan: data.plan?.is_free ?? true,
+      discounts: (Array.isArray(data.discounts) ? data.discounts : []).map(
+        (r: Record<string, unknown>): PublicAutoDiscount => ({
+          id: Number(r['id']),
+          name: String(r['name'] ?? ''),
+          type: String(r['type'] ?? ''),
+          valueType: r['value_type'] === 'fixed' ? 'fixed' : 'percent',
+          value: Number(r['value']) || 0,
+          minOrder: Number(r['min_order']) || 0,
+          minItems: Number(r['min_items']) || 0,
+          freeShipping: !!r['free_shipping'] || r['type'] === 'free_shipping',
+        })
+      ),
     });
   }
 
@@ -882,27 +897,43 @@ export class EcommerceService implements BaseEcommerceService {
     return !error && data === true;
   }
 
-  /** Valida un cupón para el subtotal de productos del carrito. */
+  /** Cotiza un cupón para el carrito (`quote_discount_code`: productos,
+   *  categorías, mínimos, límite por cliente y tope total — las mismas reglas
+   *  que valida la orden). Si la base todavía no tiene esa función cae a
+   *  `validate_discount_code` (solo subtotal). */
   public async validateCoupon(
     slug: string,
     code: string,
-    subtotal: number
+    subtotal: number,
+    items: CouponQuoteItem[] = [],
+    phone: string | null = null
   ): Promise<CouponCheck> {
-    const { data, error } = await this.client.rpc('validate_discount_code', {
+    let res = await this.client.rpc('quote_discount_code', {
       p_slug: slug,
       p_code: code,
-      p_subtotal: subtotal,
+      p_items: items,
+      p_phone: phone,
     });
+    let quoted = true;
+    if (res.error && /PGRST202|Could not find the function|does not exist/i.test(`${res.error.code} ${res.error.message}`)) {
+      quoted = false;
+      res = await this.client.rpc('validate_discount_code', {
+        p_slug: slug,
+        p_code: code,
+        p_subtotal: subtotal,
+      });
+    }
+    const { data, error } = res;
     if (error || !data) return { ok: false, reason: 'error' };
     const d = data as Record<string, unknown>;
     if (!d['valid']) {
       const reason = String(d['error'] ?? 'not_found');
+      const known = ['not_found', 'expired', 'not_started', 'usage_limit', 'min_order', 'min_items', 'not_applicable', 'customer_limit'];
       return {
         ok: false,
-        reason: (['not_found', 'expired', 'not_started', 'usage_limit', 'min_order'].includes(reason)
-          ? reason
-          : 'not_found') as 'not_found',
+        reason: (known.includes(reason) ? reason : 'not_found') as 'not_found',
         minOrder: d['min_order'] != null ? Number(d['min_order']) : undefined,
+        minItems: d['min_items'] != null ? Number(d['min_items']) : undefined,
       };
     }
     return {
@@ -913,6 +944,12 @@ export class EcommerceService implements BaseEcommerceService {
         valueType: d['value_type'] === 'fixed' ? 'fixed' : 'percent',
         value: Number(d['value']) || 0,
         minOrder: Number(d['min_order']) || 0,
+        ...(quoted
+          ? {
+              discount: Number(d['discount']) || 0,
+              appliesTo: (d['applies_to'] as PublicCoupon['appliesTo']) ?? 'order',
+            }
+          : {}),
       },
     };
   }
