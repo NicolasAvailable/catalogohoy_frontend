@@ -43,6 +43,7 @@ function registerWordsFilter(filters: FilterService) {
       [placeholder]="placeholder()"
       [optionLabel]="optionLabel()"
       [optionValue]="optionValue()"
+      [optionDisabled]="optionDisabled()"
       [disabled]="disabled()"
       [filter]="filter()"
       [autofocusFilter]="autofocusFilter"
@@ -119,6 +120,9 @@ export class SelectComponent<T>
   public readonly placeholder = _.input('');
   public readonly optionLabel = _.input<string | undefined>(undefined);
   public readonly optionValue = _.input<string | undefined>(undefined);
+  /** Campo booleano de la opción que la deshabilita (se ve pero no se puede
+   *  elegir). Ej: "outOfStock" para productos agotados. */
+  public readonly optionDisabled = _.input<string | undefined>(undefined);
   public readonly height = _.input<string>('12rem');
   public readonly clearable = _.input(false);
   public readonly filter = _.input(false);

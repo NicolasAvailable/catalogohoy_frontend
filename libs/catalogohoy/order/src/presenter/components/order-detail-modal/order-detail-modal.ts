@@ -34,6 +34,7 @@ import {
 import { OrderStore } from '../../../infrastructure/order.store';
 import { OrderStageStore } from '../../../infrastructure/order-stage.store';
 import { OrderSellerNamesService } from '../../../infrastructure/order-seller-names.service';
+import { OrderAssigneesService } from '../../../infrastructure/order-assignees.service';
 import { TenantStore } from '@catalogohoy/tenant';
 import { TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
 import {
@@ -95,6 +96,7 @@ export class OrderDetailModal {
 
   private readonly stageStore = inject(OrderStageStore);
   public readonly sellerNames = inject(OrderSellerNamesService);
+  public readonly assignees = inject(OrderAssigneesService);
   private readonly tenantStore = inject(TenantStore);
   /** En Venezuela el dato de `orders.nit` es la cédula/RIF del cliente. */
   private readonly tenantCurrency = inject(TenantCurrencyStore);
@@ -157,7 +159,10 @@ export class OrderDetailModal {
     this.stageStore.load();
     // Vendedor de la orden (CAT-87), si vino por el link de un vendedor.
     this.tenantStore.getTenantIdAsync().then((tid) => {
-      if (tid) this.sellerNames.load(tid);
+      if (tid) {
+        this.sellerNames.load(tid);
+        this.assignees.load(tid);
+      }
     });
 
     if (typeof window !== 'undefined') {
