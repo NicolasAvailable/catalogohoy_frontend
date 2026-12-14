@@ -15,3 +15,12 @@ export interface RateHistory {
   value: number;
   created_at: string;
 }
+
+/** Snapshot del histórico BCV para la calculadora: la tasa más reciente
+ *  y la del día anterior (para mostrar la variación diaria). */
+export interface BcvDailyChange {
+  /** Fecha (ISO) en que se tomó la tasa más reciente. */
+  fetchedAt: string;
+  /** Tasas del día anterior; null si no hay histórico suficiente. */
+  previous: { usd: number; eur: number } | null;
+}

@@ -19,6 +19,8 @@ export interface PayingClient {
   stripeSubscriptionStatus: string | null;
   /** Solo en el tab Free trials: de dónde viene la prueba. */
   trialSource?: 'manual' | 'stripe';
+  /** Solo en el tab Vencidos: WhatsApp del dueño (dígitos) para el botón Escribir. */
+  ownerPhone?: string | null;
 }
 
 export type PayingClientStatus = 'active' | 'expiring' | 'expired' | 'grace';
