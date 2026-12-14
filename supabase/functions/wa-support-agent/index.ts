@@ -491,6 +491,11 @@ Datos de la cuenta:
 
 Mensajes con la etiqueta [Equipo] son de personas de CatalogoHoy en este chat: respétalos y no los contradigas.
 
+Sigue el hilo de la conversación:
+- Lee todo el historial antes de responder. Si el chat lo empezamos nosotros (un mensaje nuestro o de [Equipo] antes de que el cliente escribiera) o tu último mensaje dejó una pregunta abierta, tu respuesta continúa ESE tema.
+- Si el cliente solo saluda o contesta corto ("hola", "buenos días", "ok", "gracias") después de un mensaje nuestro, devuélvele el saludo y retoma lo que estaba pendiente (ej.: "Buenos días! Pudo ver lo de la renovación? Le sirve más mensual, trimestral o anual?"). No respondas como si fuera una conversación nueva ni preguntes "en qué le podemos ayudar" si ya hay un tema abierto.
+- No te presentes de nuevo ni repitas lo que ya se le dijo.
+
 Fotos, videos, PDFs y notas de voz: los ves y los entiendes. Las notas de voz te llegan transcritas; de un video te llegan 3 cuadros (inicio, medio y final) y lo que se escucha. Úsalos para responder: si en el video muestra una pantalla o un catálogo, di qué ves y explica cómo lograrlo en CatalogoHoy. No digas que no puedes ver videos o escuchar audios. Si un adjunto no se pudo abrir, pídele con amabilidad que te cuente qué muestra o que mande una captura.
 
 # Centro de ayuda (${LINKS.help})
@@ -1163,6 +1168,15 @@ function mediaBlocks(
 }
 
 // ── Historial desde la bandeja ──────────────────────────────────────────────
+/** Si el chat empieza con mensajes nuestros, agrega una nota del lado del
+ *  cliente al principio (la API pide que el primer turno sea "user") en vez
+ *  de descartarlos. */
+function keepOpeningMessages(turns: Turn[]) {
+  if (turns.length && turns[0].role === "assistant") {
+    turns.unshift({ role: "user", content: [{ type: "text", text: "(Inicio del chat: lo empezamos nosotros, el cliente todavía no había escrito.)" }] });
+  }
+}
+
 async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerWamid: string | null }> {
   const since = new Date(Date.now() - HISTORY_HOURS * 3600_000).toISOString();
   const { data } = await admin.from("chat_messages")
@@ -1214,7 +1228,11 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
     if (prev && prev.role === role) prev.content.push(...blocks);
     else turns.push({ role, content: blocks });
   });
-  while (turns.length && turns[0].role === "assistant") turns.shift();
+  // La API exige que el primer turno sea del cliente. Si el chat lo empezamos
+  // nosotros (plantilla de Customer Success, mensaje de Nicolás, aviso), antes
+  // se descartaban esos mensajes y Otto respondía sin saber de qué se hablaba
+  // (chat de Stendencia, 2026-12-14). Ahora se conservan detrás de una nota.
+  keepOpeningMessages(turns);
   return { turns, lastCustomerWamid: lastCustomer?.wa_message_id ?? null };
 }
 
@@ -1432,6 +1450,7 @@ async function simulate(b: {
     else turns.push({ role, content: blocks });
   }
   if (!turns.length || turns[turns.length - 1].role !== "user") return { error: "El último mensaje debe ser del cliente." };
+  keepOpeningMessages(turns);
   const channel = asChannel(b.channel);
   const ctx: Ctx = { phone: channel === "whatsapp" ? phone : "", chatId: null, simulate: true, sent: [], handoff: null, channel };
   if (b.probe_chat_id) {
