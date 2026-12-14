@@ -1,0 +1,95 @@
+@let opt = current();
+@if (opt) {
+<section class="calc" data-testid="rate-calculator">
+  <h2 class="calc-title">{{ 'Calculadora de divisas' | transloco }}</h2>
+
+  <div class="calc-picker">
+    <button
+      type="button"
+      class="calc-select"
+      data-testid="calc-currency"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="toggleMenu($event)"
+    >
+      <span>{{ opt.label | transloco }}</span>
+      <ui-icon name="chevron-down" size="16" [styleClass]="menuOpen() ? 'calc-chevron open' : 'calc-chevron'" />
+    </button>
+
+    @if (menuOpen()) {
+    <ul class="calc-menu" role="listbox" data-testid="calc-menu">
+      @for (o of options(); track o.type) {
+      <li>
+        <button
+          type="button"
+          role="option"
+          class="calc-option"
+          [class.selected]="o.type === opt.type"
+          [attr.aria-selected]="o.type === opt.type"
+          [attr.data-testid]="'calc-option-' + o.type"
+          (click)="pick(o.type)"
+        >
+          <span>{{ o.label | transloco }}</span>
+          <span class="calc-option-rate">{{ formatAmount(o.value) }}</span>
+        </button>
+      </li>
+      }
+    </ul>
+    }
+  </div>
+
+  <label class="calc-field">
+    <span class="calc-symbol">{{ opt.symbol }}</span>
+    <input
+      class="calc-input"
+      data-testid="calc-foreign"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder="0,00"
+      [attr.aria-label]="opt.label | transloco"
+      [value]="foreignText()"
+      (input)="onInput('foreign', $any($event.target).value)"
+      (blur)="onBlur('foreign')"
+      (focus)="$any($event.target).select()"
+    />
+    <button type="button" class="calc-copy" data-testid="calc-copy-foreign" [attr.aria-label]="'Copiar' | transloco" (click)="copy('foreign')">
+      <ui-icon name="copy" size="15" />
+    </button>
+  </label>
+
+  <label class="calc-field">
+    <span class="calc-symbol">Bs</span>
+    <input
+      class="calc-input"
+      data-testid="calc-bs"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder="0,00"
+      aria-label="Bolívares"
+      [value]="bsText()"
+      (input)="onInput('bs', $any($event.target).value)"
+      (blur)="onBlur('bs')"
+      (focus)="$any($event.target).select()"
+    />
+    <button type="button" class="calc-copy" data-testid="calc-copy-bs" [attr.aria-label]="'Copiar' | transloco" (click)="copy('bs')">
+      <ui-icon name="copy" size="15" />
+    </button>
+  </label>
+
+  <div class="calc-foot">
+    @if (change(); as c) {
+    <span [class]="'calc-change ' + c.direction" data-testid="calc-change">
+      {{ c.direction === 'down' ? '↓' : c.direction === 'up' ? '↑' : '=' }}
+      {{ c.diff >= 0 ? '+' : '-' }}{{ formatAmount(abs(c.diff)) }} Bs ({{ c.diff >= 0 ? '+' : '-' }}{{ formatAmount(abs(c.pct)) }}%)
+    </span>
+    } @else if (opt.type === 'custom') {
+    <span class="calc-change flat">{{ 'Tasa fijada por tu tienda' | transloco }}</span>
+    } @else {
+    <span></span>
+    }
+    @if (updatedAt() && opt.type !== 'custom') {
+    <span class="calc-date" data-testid="calc-date">{{ updatedAt() }}</span>
+    }
+  </div>
+</section>
+}

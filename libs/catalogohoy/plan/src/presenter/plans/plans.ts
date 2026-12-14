@@ -43,6 +43,11 @@ const BILLING_CONFIG: Record<BillingPeriod, { label: string; months: number; dis
 const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 6, pro: 6, avanzado: 6 };
 const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 6;
 
+// Trimestral con precio propio en Stripe: el de Avanzado se creó cuando costaba
+// $29.99 y se decidió mantenerlo (2026-12-11) → $80.97 cada 3 meses, no 3×34.99−10%.
+// Debe coincidir con el PRICE_MAP de create-checkout-session.
+const QUARTERLY_PRICE_USD: Record<string, number> = { avanzado: 80.97 };
+
 type PlanUIConfig = {
   period: string;
   features: PlanFeature[];
@@ -167,12 +172,12 @@ export class Plans implements OnInit {
     el.scrollBy({ left: dir * amount, behavior: 'smooth' });
   }
 
-  // Solo mensual y anual (el trimestral se retiró 2026-09; el plumbing de
-  // 'quarterly' sigue en el type/PRICE_MAP para no romper suscripciones viejas,
-  // pero ya no se ofrece).
+  // Mensual, trimestral (−10%) y anual (−50%). El trimestral se retiró en
+  // 2026-09 y volvió a ofrecerse en 2026-12.
   public readonly billingOptions: { key: BillingPeriod; label: string; savingsLabel?: string }[] = [
-    { key: 'monthly', label: 'Mensual' },
-    { key: 'annual',  label: 'Anual', savingsLabel: '-50%' },
+    { key: 'monthly',   label: 'Mensual' },
+    { key: 'quarterly', label: 'Trimestral', savingsLabel: '-10%' },
+    { key: 'annual',    label: 'Anual', savingsLabel: '-50%' },
   ];
 
   // Resolve the currency we'll charge in, driven by the tenant's country.
@@ -348,6 +353,9 @@ export class Plans implements OnInit {
   private paidMonths(planId: string): number {
     const period = this.billingPeriod();
     if (period === 'annual') return 12 - annualFreeMonthsFor(planId);
+    const fixed = period === 'quarterly' ? QUARTERLY_PRICE_USD[planId] : undefined;
+    const base = PLAN_BASE_PRICES[planId];
+    if (fixed && base) return fixed / base;
     const { months, discount } = BILLING_CONFIG[period];
     return months * (1 - discount);
   }

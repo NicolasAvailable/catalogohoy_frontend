@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { SupabaseClientProvider } from '@catalogohoy/core';
 import { E } from '@shared/domain';
-import { ExchangeRate, RateType } from '../domain/rate';
+import { BcvDailyChange, ExchangeRate, RateType } from '../domain/rate';
 
 @Injectable({
   providedIn: 'root',
@@ -109,5 +109,37 @@ export class RateService {
     }
 
     return E.right(undefined);
+  }
+
+  /**
+   * Lee el histórico de `bcv_rates` y devuelve la fecha de la tasa más
+   * reciente y las tasas del día anterior (en hora de Caracas, UTC-4),
+   * para que la calculadora muestre la variación diaria.
+   */
+  async getBcvDailyChange(): Promise<E.Either<Error, BcvDailyChange | null>> {
+    const { data, error } = await this.client
+      .from('bcv_rates')
+      .select('usd, eur, fetched_at')
+      .order('fetched_at', { ascending: false })
+      .limit(40);
+
+    if (error) {
+      return E.left(new Error(error.message));
+    }
+
+    const rows = (data ?? []) as { usd: number; eur: number; fetched_at: string }[];
+    if (!rows.length) return E.right(null);
+
+    const caracasDay = (iso: string) =>
+      new Date(new Date(iso).getTime() - 4 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    const latest = rows[0];
+    const latestDay = caracasDay(latest.fetched_at);
+    const prev = rows.find((r) => caracasDay(r.fetched_at) < latestDay);
+
+    return E.right({
+      fetchedAt: latest.fetched_at,
+      previous: prev ? { usd: Number(prev.usd), eur: Number(prev.eur) } : null,
+    });
   }
 }
