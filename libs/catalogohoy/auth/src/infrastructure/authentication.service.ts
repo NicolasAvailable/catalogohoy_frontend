@@ -341,6 +341,35 @@ export class AuthenticationService implements BaseAuthenticationService {
     return E.right(await this._authRedirectUrl(tenant.slug, tenant.customDomain, '/admin'));
   }
 
+  /** Cuenta creada por Otto desde WhatsApp: el lead abre
+   *  auth.catalogohoy.com/reset-password?th=<token_hash>&nueva=1, escribe su
+   *  contraseña y entra directo. El token (recovery, un solo uso) recién se
+   *  canjea acá, al confirmar: así la vista previa de un link en WhatsApp o un
+   *  antivirus que abra la URL no lo gasta. Nueva cuenta → wizard de
+   *  onboarding (ahí se ofrece la prueba gratis); si no, login normal. */
+  public async activateAccount(input: {
+    tokenHash: string;
+    password: string;
+    isNew: boolean;
+  }): Promise<E.Either<Error, string>> {
+    const { error: otpError } = await this.client.auth.verifyOtp({
+      token_hash: input.tokenHash,
+      type: 'recovery',
+    });
+    if (otpError) return E.left(errorMapper(otpError as AuthApiError));
+    const { error } = await this.client.auth.updateUser({
+      password: input.password,
+    });
+    if (error) return E.left(errorMapper(error as AuthApiError));
+    if (!input.isNew) return this.getLoginRedirectUrl();
+    const tenantResult = await this._getMyTenant();
+    if (tenantResult.isLeft()) return E.left(tenantResult.value);
+    const tenant = tenantResult.value;
+    return E.right(
+      await this._authRedirectUrl(tenant.slug, tenant.customDomain, '/onboarding')
+    );
+  }
+
   public async resetPassword(
     input: ResetPasswordCredentials
   ): Promise<E.Either<Error, void>> {

@@ -96,3 +96,29 @@ correo `@privaterelay.appleid.com` (no recibe nuestros correos, ver gotchas.md).
 - La plantilla se crea/consulta con `{ action: "template_setup" | "template_status" }` y
   `x-webhook-secret` = Vault `plan_expiry_webhook_secret` (se puede llamar desde SQL con `net.http_post`).
 - Deploy de la edge con `verify_jwt: false` (hace su propia auth, como `delete-account`).
+
+## Cuentas creadas por Otto desde WhatsApp (2026-12-14)
+
+Los anuncios mandan leads directo al WhatsApp (Nicolás Ventas +58 414-4893123 y Soporte
++58 422-0240947). Otto (`wa-support-agent`, herramienta `create_account`, código en
+`wa-support-agent/signup.ts`) les crea la cuenta con **correo + nombre de la tienda**:
+
+1. `auth.admin.createUser` (sin contraseña, `email_confirm: true`, metadata igual al registro web:
+   `store_name`, `store_country_code` por el prefijo del teléfono, `store_whatsapp` = el número que
+   escribe). El hook `handle_new_user` crea usuario + catálogo como siempre.
+2. `auth.admin.generateLink({ type: "recovery" })` → `hashed_token`. Otto manda en un mensaje
+   aparte `https://auth.catalogohoy.com/reset-password?th=<token_hash>&nueva=1`.
+3. La página `reset-password` con `?th=` muestra **"Crea tu contraseña"** y recién al confirmar
+   canjea el token (`verifyOtp({ token_hash, type: 'recovery' })` + `updateUser({ password })`),
+   así la vista previa de WhatsApp o un antivirus no lo gastan. Con `nueva=1` va al wizard de
+   onboarding (ahí se ofrece la prueba gratis); sin `nueva`, al login normal. Link de un solo uso.
+- **La contraseña nunca pasa por el chat.** Si el correo ya tiene cuenta, Otto no crea nada ni manda
+  accesos (salvo reenviar el link de una cuenta que él creó desde ese mismo chat/número y que nunca
+  entró; máx. 5 links). Máx. 3 cuentas por número en 30 días.
+- **Origen**: `tenants.signup_source` (`whatsapp_ventas` | `whatsapp_soporte` | `instagram` |
+  `tiktok`; null = web/app) y `tenants.signup_campaign` (por el mensaje prellenado del anuncio, ver
+  `CAMPAIGNS` en `signup.ts`: "Hola, quiero saber cómo funciona CatalogoHoy" →
+  `meta_wa_ve_siempre_activa`). Detalle en `whatsapp_signups` (chat, número, primer mensaje,
+  links enviados y `activated_at` = primera vez que entró, por trigger en `auth.users`).
+- El link del auth app se cambia con el secret `WA_SIGNUP_AUTH_URL`. La página nueva deploya desde
+  la rama `authentication` (hay que llevar el cambio ahí, ver deployment.md).
