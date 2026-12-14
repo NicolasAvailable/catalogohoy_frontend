@@ -4,19 +4,19 @@ export const referidos: Category = {
   slug: "referidos",
   title: "Referidos",
   description:
-    "Invita a otros emprendedores con tu link, gana crédito en USD cuando hacen su primer pago y úsalo para tu suscripción de Catálogo Hoy.",
+    "Recomienda Catálogo Hoy con tu link y gana el 20% del primer pago de cada cliente que traigas, en efectivo.",
   icon: "Gift",
   articles: [
     {
       slug: "como-funciona-el-programa",
       title: "Cómo funciona el programa de referidos",
       description:
-        "Comparte tu link, tu invitado recibe un descuento y tú ganas crédito cuando se convierte en cliente que paga.",
+        "Comparte tu link, tu invitado recibe un descuento y tú ganas dinero en efectivo cuando paga su plan.",
       related: ["donde-esta-mi-link", "como-y-cuando-gano-credito", "en-que-uso-mi-credito"],
       blocks: [
         {
           type: "paragraph",
-          text: "El programa de referidos te deja invitar a otros emprendedores a Catálogo Hoy y ser recompensado por cada uno que se vuelve cliente que paga. Es una manera de hacer crecer la comunidad y, de paso, ahorrar en tu propia suscripción.",
+          text: "El programa de referidos está abierto a todos los que tienen una cuenta en Catálogo Hoy, incluso en el plan gratis. Por cada emprendedor que traigas y que pague su plan, ganas dinero que puedes retirar.",
         },
         {
           type: "heading",
@@ -26,40 +26,44 @@ export const referidos: Category = {
           type: "list",
           items: [
             "Cada negocio tiene un **código de referido** único y un link compartible.",
-            "Tu invitado se registra usando tu link (o pegando tu código en el registro) y recibe un **descuento en su primer pago**.",
-            "Cuando ese negocio hace su primer pago y queda **calificado**, tú ganas **crédito en USD**.",
-            "Ese crédito se descuenta automáticamente de tu próxima renovación.",
+            "Tu invitado se registra con tu link (o pega tu código en el registro) y recibe **20% de descuento en su primer pago**.",
+            "Cuando hace su primer pago, tú ganas el **20% de ese pago**, con un mínimo de `$5`.",
+            "A los **30 días** ese dinero queda disponible y lo retiras por **Pago Móvil, Binance (USDT) o Zelle**.",
           ],
         },
         {
           type: "heading",
-          text: "Los montos",
+          text: "Cuánto puedes ganar",
+        },
+        {
+          type: "list",
+          items: [
+            "Plan **Pro mensual** ($20, tu invitado paga $16 con el descuento): ganas `$5`.",
+            "Plan **Avanzado mensual** ($35, paga $28): ganas `$5.60`.",
+            "Plan **Pro trimestral** ($53.97, paga $43.18): ganas `$8.64`.",
+          ],
         },
         {
           type: "paragraph",
-          text: "Por defecto ganas `$5 USD` de crédito por cada referido calificado, y tu invitado recibe un `20%` de descuento en su primer pago. Estos valores son configurables, así que pueden ajustarse con el tiempo. El monto que ganaste por cada referido se muestra en tu panel.",
+          text: "Ganas una sola vez por cada cliente, sobre su primer pago. No hay límite de cuántos clientes puedes traer en el año (sí un tope de `10` por mes para evitar abusos).",
         },
         {
           type: "heading",
           text: "Los estados de un referido",
         },
         {
-          type: "paragraph",
-          text: "Cada persona que invitas pasa por distintos estados, que verás en la columna **Status** de tu lista de referidos:",
-        },
-        {
           type: "list",
           items: [
-            "**Pendiente**: se registró con tu link pero todavía no hizo su primer pago.",
-            "**Calificado**: hizo su primer pago y cumple las condiciones del programa.",
-            "**Acreditado**: el crédito ya se sumó a tu balance.",
-            "**Expirado**: no completó el pago a tiempo o no pasó las reglas anti-fraude.",
+            "**Esperando su primer pago**: se registró con tu link pero todavía no pagó.",
+            "**Retenida**: ya pagó. Tu comisión está en espera 30 días por si hay un reembolso.",
+            "**Disponible**: pasaron los 30 días y el dinero suma a tu saldo para retirar.",
+            "**No calificó**: no pagó dentro de 60 días o no pasó las reglas anti-fraude.",
           ],
         },
         {
           type: "note",
           variant: "info",
-          text: "Por privacidad no mostramos el email ni el nombre de tus referidos. Solo verás la fecha de registro, el estado y el crédito ganado.",
+          text: "Por privacidad no mostramos el correo ni el nombre de tus referidos. Solo verás la fecha de registro, el estado y lo que ganaste.",
         },
       ],
     },
@@ -83,7 +87,7 @@ export const referidos: Category = {
               imageAlt: "Menú lateral con la opción Referidos",
             },
             {
-              text: "Arriba verás la tarjeta **Tu link de referido** con tu enlace listo para compartir.",
+              text: "Arriba verás tu enlace listo para compartir.",
               image: "/screenshots/referidos/panel-referidos.png",
               imageAlt: "Panel de referidos con el link compartible",
             },
@@ -108,34 +112,26 @@ export const referidos: Category = {
     },
     {
       slug: "como-y-cuando-gano-credito",
-      title: "Cómo y cuándo ganas crédito",
+      title: "Cómo y cuándo ganas tu comisión",
       description:
-        "Ganas crédito cuando tu referido hace su primer pago y queda calificado. Aquí te explicamos las condiciones.",
+        "Ganas cuando tu referido hace su primer pago real. La comisión queda disponible 30 días después.",
       related: ["como-funciona-el-programa", "en-que-uso-mi-credito"],
       blocks: [
         {
           type: "paragraph",
-          text: "No ganas crédito solo porque alguien se registre con tu link. El crédito se acredita cuando ese negocio **hace su primer pago** de la suscripción y pasa las reglas del programa.",
+          text: "No ganas solo porque alguien se registre con tu link. La comisión se genera cuando ese negocio **paga su plan por primera vez**. Si empieza con la prueba gratis, cuenta cuando se le cobra al terminar la prueba.",
         },
         {
           type: "heading",
-          text: "El recorrido del crédito",
+          text: "El recorrido de tu comisión",
         },
         {
           type: "list",
           items: [
-            "Tu invitado se registra con tu link: queda como **Pendiente**.",
-            "Tu invitado hace su primer pago: pasa a **Calificado**.",
-            "Si todo está en orden, se suma el crédito a tu balance y pasa a **Acreditado**.",
+            "Tu invitado se registra con tu link: queda **Esperando su primer pago**.",
+            "Tu invitado paga: se calcula tu comisión (20% del pago, mínimo $5) y queda **Retenida**.",
+            "A los 30 días pasa a **Disponible** y suma a tu saldo para retirar.",
           ],
-        },
-        {
-          type: "heading",
-          text: "El tope mensual",
-        },
-        {
-          type: "paragraph",
-          text: "Hay un límite de referidos que pueden calificar por mes (por defecto `10`). Una vez alcanzado el tope, los referidos adicionales de ese mes no acreditan crédito. Es una medida para mantener el programa sano y es configurable según la temporada.",
         },
         {
           type: "heading",
@@ -143,72 +139,56 @@ export const referidos: Category = {
         },
         {
           type: "paragraph",
-          text: "Para que el programa sea justo, validamos cada referido antes de acreditar. Un referido puede quedar **Expirado** si:",
+          text: "Para que el programa sea justo, revisamos cada referido antes de pagar. Un referido **no califica** si:",
         },
         {
           type: "list",
           items: [
-            "Te refieres a ti mismo (por ejemplo, el correo del invitado coincide con el tuyo).",
-            "Se superó el tope mensual de referidos calificados.",
-            "El primer pago no se completa dentro de la ventana de calificación.",
+            "Te refieres a ti mismo (el correo o el teléfono del invitado coincide con el tuyo).",
+            "Se registra con un correo desechable.",
+            "Superaste el tope de 10 referidos que pagan en el mes.",
+            "No hace su primer pago dentro de 60 días desde que se registró.",
           ],
         },
         {
           type: "note",
           variant: "warning",
-          text: "Los referidos auto-referidos o que no pasan las validaciones quedan en estado **Expirado** y no generan crédito.",
-        },
-        {
-          type: "paragraph",
-          text: "Cuando un referido queda acreditado, el monto ganado aparece en la columna **Crédito** de tu lista, y tu **Crédito disponible** se actualiza en el resumen del panel.",
+          text: "Si un cliente pide reembolso o detectamos fraude después, podemos anular esa comisión. Por eso queda retenida 30 días antes de poder retirarla.",
         },
       ],
     },
     {
       slug: "en-que-uso-mi-credito",
-      title: "En qué puedes usar tu crédito",
+      title: "Cómo retirar tu dinero",
       description:
-        "El crédito de referidos solo se usa para pagar tu suscripción de Catálogo Hoy: no es retirable ni transferible.",
+        "Retira tu saldo por Pago Móvil, Binance o Zelle desde $10, o úsalo para pagar tu plan.",
       related: ["como-y-cuando-gano-credito", "como-funciona-el-programa"],
       blocks: [
         {
           type: "paragraph",
-          text: "El crédito que ganas con referidos es un saldo interno en USD. Sirve para una sola cosa: **pagar tu suscripción de Catálogo Hoy**.",
+          text: "En el panel **Referidos** ves cuánto tienes **Disponible para retirar**, cuánto está retenido y cuándo se libera.",
         },
         {
-          type: "heading",
-          text: "Para qué sirve",
-        },
-        {
-          type: "list",
+          type: "steps",
           items: [
-            "Se descuenta automáticamente de tu próxima **renovación**.",
-            "También puede aplicarse a **catálogos o planes adicionales** dentro de Catálogo Hoy.",
-            "No necesitas hacer nada: el sistema lo aplica solo cuando hay saldo disponible.",
+            { text: "Entra a **Referidos** y pulsa **Retirar dinero**." },
+            { text: "Elige cómo quieres recibirlo: **Pago Móvil** (en bolívares a tasa BCV del día), **Binance** (USDT) o **Zelle**." },
+            { text: "Escribe el monto (mínimo `$10`) y los datos para enviarte el pago." },
+            { text: "Pulsa **Solicitar retiro**. Te pagamos en un máximo de 3 días hábiles y verás la referencia en **Tus retiros**." },
           ],
         },
         {
           type: "heading",
-          text: "Lo que el crédito NO es",
-        },
-        {
-          type: "note",
-          variant: "warning",
-          text: "El crédito **no es dinero retirable** en efectivo ni transferible a otra cuenta. Solo puede usarse para pagar planes dentro de Catálogo Hoy.",
-        },
-        {
-          type: "heading",
-          text: "Dónde ves tu saldo",
+          text: "Usarlo para pagar tu plan",
         },
         {
           type: "paragraph",
-          text: "En el panel **Referidos** encuentras un resumen con cuatro indicadores: **Crédito disponible**, **Crédito usado**, referidos **Acreditados** y referidos **Pendientes**. Así sabes en todo momento cuánto has ganado y cuánto te queda por aplicar.",
+          text: "Si prefieres, pulsa **O úsalo para pagar tu plan**: tu saldo pasa a crédito y se descuenta de tu próximo pago. Esta opción no tiene monto mínimo.",
         },
         {
-          type: "image",
-          src: "/screenshots/referidos/resumen-credito.png",
-          alt: "Resumen del crédito con disponible, usado, acreditados y pendientes",
-          caption: "Resumen de tu crédito y referidos en el panel Referidos.",
+          type: "note",
+          variant: "info",
+          text: "Si ganaste crédito con el programa anterior ($5 por referido), ese crédito se mantiene para pagar tu plan, pero no se puede retirar en efectivo.",
         },
       ],
     },

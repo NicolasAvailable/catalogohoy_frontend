@@ -154,6 +154,35 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   1 día, el último día y al terminar, por email (SES), WhatsApp (plantillas UTILITY `trial_ending` /
   `trial_ended`) y push a la app. Idempotente por `trial_reminders`. Respeta `notify_plan_expiry`.
 
+## Programa de referidos con retiro en efectivo (2026-12-14)
+
+- **Abierto a todos** los dueños de tienda (incluso plan gratis): sección **Referidos** del admin
+  (`/admin/referrals`, `ReferralPanel` + `ReferralService` en `libs/catalogohoy/profile`). Link
+  `catalogohoy.com/?ref=CODIGO` (cookie en la landing → `register_referral` al crear la tienda).
+- **Regla (Nicolas):** el referente gana **20% del PRIMER pago real** del referido, **mínimo $5**,
+  una sola vez por cliente (no recurrente: "20% de todos los pagos es rudo"). El invitado tiene
+  20% off en su primer pago. Todo vive en `referral_config` (`commission_pct`, `commission_min_usd`,
+  `commission_hold_days`=30, `payout_min_usd`=10, `monthly_qualified_cap`=10,
+  `referred_qualification_window_days`=60): cambiar montos = UPDATE, sin deploy.
+- **Califica solo con pago > $0**: el checkout de una prueba gratis de Stripe llega en $0 y se ignora;
+  el referido califica en el primer cobro (`invoice.payment_succeeded` `subscription_cycle`). Pagos
+  manuales: `assign_tenant_plan_admin` llama `apply_referral_reward` en el primer pago no-trial.
+  Si Stripe cobró en otra moneda, el webhook pasa un monto simbólico → comisión = mínimo (nunca de más).
+- **Comisión** en `referrals.commission_usd` + `commission_available_at` (pago + 30 días, por
+  reembolsos). `admin_cancel_referral_commission` la anula. Ya **no** se suma $5 a
+  `tenants.referral_credit_usd` ni se crea balance en Stripe. Los referidos viejos ($5 de crédito,
+  `commission_usd` NULL) conservan su crédito para planes; no se convierten a efectivo.
+- **Antifraude** (`apply_referral_reward`): mismo correo o **mismo teléfono** (últimos 10 dígitos de
+  `users.phone`) entre dueños, correo desechable, tope mensual. Fallar → `expired` + `fraud_flag`.
+- **Saldo** = `_referral_balance(tenant)`: comisiones liberadas − retiros (`requested` + `paid`).
+- **Retiros** (`referral_payouts`): `request_referral_payout` (owner) por `pago_movil` (Bs a tasa BCV;
+  banco, cédula, teléfono), `binance` (USDT; Pay ID), `zelle` (cuenta + titular), mínimo $10, una
+  solicitud abierta a la vez; o `credit` (sin mínimo, se paga al instante sumando a
+  `referral_credit_usd`). El equipo los paga a mano en **panel interno → Referidos y retiros**
+  (`/referidos`, `admin_list_referral_payouts` / `admin_process_referral_payout` con referencia
+  obligatoria al marcar pagado; rechazar devuelve el saldo). `admin_list_referrers` = quién trae clientes.
+- Origen: tarea [CAT-202](https://linear.app/catalogohoy/issue/CAT-202) (programa de partners).
+
 ## Reportes semanales (email)
 
 - Se envían **solo a planes pagos** (`plan_id IS DISTINCT FROM 'gratis'`) con el toggle
