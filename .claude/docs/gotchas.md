@@ -333,3 +333,11 @@ apertura (solo el signo de cierre), sin emojis, tono un poco más informal.
 - `wa-support-agent` (`loadTurns`) descartaba los mensajes nuestros del inicio del chat (la API
   pide que el primer turno sea del cliente), así que Otto no veía con qué lo abrimos. Ahora se
   conservan detrás de una nota "(Inicio del chat: lo empezamos nosotros…)".
+- **Otto y los leads de anuncios ("cómo funciona CatalogoHoy")** (2026-12-14): el estilo del
+  equipo en `inbox_agents` (tenant 6) pide "1 a 3 frases, sin viñetas" y `response_length=corto`,
+  y como va con prioridad, al lead del anuncio de Meta ("Hola, quiero saber cómo funciona
+  CatalogoHoy") Otto le contestaba un párrafo genérico. `wa-support-agent` agrega, DESPUÉS de los
+  ajustes del equipo, la sección «Leads que preguntan cómo funciona CatalogoHoy» (presentación
+  completa con viñetas, prueba y precios de `get_plans`, siguiente paso) y una nota en el contexto
+  (`leadIntroHint`) cuando es el primer mensaje de un número sin cuenta. Si existe la tool
+  `create_account` (#295), el siguiente paso es ofrecer crear la cuenta por el chat.
