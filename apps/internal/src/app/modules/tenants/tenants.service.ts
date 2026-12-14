@@ -407,6 +407,39 @@ export class TenantsService {
     return E.right(String(data));
   }
 
+  /** Precio real mensual para las métricas internas (`tenants.internal_mrr_usd`).
+   *  null = se usa el último pago registrado o el precio de lista; 0 = el catálogo
+   *  comparte el plan de otro del mismo dueño y no suma. */
+  async getInternalPrice(
+    tenantId: number
+  ): Promise<Either<Error, { amount: number | null; note: string | null }>> {
+    const { data, error } = await this.client
+      .from('tenants')
+      .select('internal_mrr_usd, internal_mrr_note')
+      .eq('id', tenantId)
+      .maybeSingle();
+    if (error) return E.left(new Error(error.message));
+    const row = (data ?? {}) as { internal_mrr_usd?: number | string | null; internal_mrr_note?: string | null };
+    return E.right({
+      amount: row.internal_mrr_usd != null ? Number(row.internal_mrr_usd) : null,
+      note: row.internal_mrr_note ?? null,
+    });
+  }
+
+  async setInternalPrice(
+    tenantId: number,
+    amount: number | null,
+    note: string | null
+  ): Promise<Either<Error, void>> {
+    const { error } = await this.client.rpc('set_tenant_internal_mrr_admin', {
+      p_tenant_id: tenantId,
+      p_amount: amount,
+      p_note: note,
+    });
+    if (error) return E.left(new Error(error.message));
+    return E.right(undefined);
+  }
+
   async setDemo(tenantId: number, isDemo: boolean): Promise<Either<Error, void>> {
     const { error } = await this.client.rpc('set_tenant_demo_admin', {
       p_tenant_id: tenantId,
