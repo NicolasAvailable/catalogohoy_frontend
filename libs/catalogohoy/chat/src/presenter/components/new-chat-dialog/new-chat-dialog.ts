@@ -14,6 +14,8 @@ import {
 } from '@ui';
 import { ChatService, SavedCustomer } from '../../../infrastructure/chat.service';
 import { ChatStore } from '../../../infrastructure/chat.store';
+import { InboxAccountsStore } from '../../../infrastructure/inbox-accounts.store';
+import { AccountChipComponent } from '../account-chip/account-chip';
 import { PhonePlusPipe } from '../phone-plus.pipe';
 
 /** Diálogo "Nuevo chat": inicia una conversación de WhatsApp con un cliente
@@ -32,6 +34,7 @@ import { PhonePlusPipe } from '../phone-plus.pipe';
     InputTextComponent,
     PhonePlusPipe,
     TranslocoPipe,
+    AccountChipComponent,
   ],
   templateUrl: './new-chat-dialog.html',
 })
@@ -40,6 +43,12 @@ export class NewChatDialogComponent {
   private readonly chatService = inject(ChatService);
   private readonly tenantStore = inject(TenantStore);
   private readonly toast = inject(ToastService);
+  protected readonly accountsStore = inject(InboxAccountsStore);
+
+  /** Números de WhatsApp de la tienda que pueden enviar. */
+  protected readonly waAccounts = computed(() => this.accountsStore.sendableFor('whatsapp'));
+  /** Número elegido en "Enviar desde" (solo se muestra con 2 o más). */
+  protected readonly fromAccount = signal<string | null>(null);
 
   @ViewChild(DialogComponent) private dialog!: DialogComponent;
 
@@ -72,6 +81,10 @@ export class NewChatDialogComponent {
     this.newPhone.set('');
     this.newName.set('');
     this.startingPhone.set(null);
+    // Por defecto: el número del filtro de la bandeja, si hay; si no, el principal.
+    const filtered = this.chatStore.accountFilter();
+    const fromFilter = this.waAccounts().find((a) => a.id === filtered);
+    this.fromAccount.set((fromFilter ?? this.waAccounts()[0])?.accountKey ?? null);
     this.dialog.show();
 
     this.loadingCustomers.set(true);
@@ -87,7 +100,7 @@ export class NewChatDialogComponent {
     if (this.startingPhone()) return;
     this.startingPhone.set(phone);
 
-    const chatId = await this.chatStore.startChat(name, phone);
+    const chatId = await this.chatStore.startChat(name, phone, this.fromAccount());
     this.startingPhone.set(null);
 
     if (chatId === null) {

@@ -20,7 +20,11 @@ export class Profile extends Entity {
     public notifyCreditReminders = true,
     public creditReminderDays = 7,
     // Avisos de facturas de proveedores por vencer / vencidas (Gastos).
-    public notifyExpenseReminders = true
+    public notifyExpenseReminders = true,
+    // Teléfono/WhatsApp de la persona en E.164 (+58412…). Es el mismo número
+    // obligatorio del registro; se usa p. ej. para mandar el código al cambiar
+    // el correo.
+    public phone: string = ''
   ) {
     super();
   }
@@ -43,7 +47,8 @@ export class Profile extends Entity {
       primitives.lowStockThreshold ?? 5,
       primitives.notifyCreditReminders ?? true,
       primitives.creditReminderDays ?? 7,
-      primitives.notifyExpenseReminders ?? true
+      primitives.notifyExpenseReminders ?? true,
+      primitives.phone ?? ''
     ).withId(primitives.id);
   }
 }
@@ -63,4 +68,5 @@ export interface ProfilePrimitive {
   notifyCreditReminders?: boolean;
   creditReminderDays?: number;
   notifyExpenseReminders?: boolean;
+  phone?: string;
 }

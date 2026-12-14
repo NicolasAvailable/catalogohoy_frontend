@@ -14,7 +14,8 @@ import { NgClass } from '@angular/common';
 import { Exception } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
 import { ConfirmDialogService, IconComponent } from '@ui';
-import { canConnectChannels } from '../../../domain';
+import { ChatChannel, canConnectChannels, isMultiAccountBetaSlug } from '../../../domain';
+import { InboxAccountsStore, InboxAccountView } from '../../../infrastructure/inbox-accounts.store';
 
 /** Instagram YA está aprobado por Meta (instagram_business_basic +
  *  instagram_business_manage_messages, App Review 2026-09-14) y la app está en
@@ -54,6 +55,95 @@ export class ConnectChannelsComponent implements OnInit {
   private readonly planStore = inject(PlanStore);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly toast = inject(ToastService);
+  protected readonly accountsStore = inject(InboxAccountsStore);
+
+  /** Cuentas activas de la tienda, ordenadas por canal. */
+  /** Beta de varias cuentas por red (solo tiendas de prueba). */
+  protected readonly multiAccountBeta = computed(() =>
+    isMultiAccountBetaSlug(getTenantSlugFromUrl() || this.tenantStore.tenantSlug() || '')
+  );
+
+  protected readonly connectedAccounts = computed(() => {
+    const order: ChatChannel[] = ['whatsapp', 'instagram', 'tiktok', 'messenger'];
+    return [...this.accountsStore.activeAccounts()].sort(
+      (a, b) => order.indexOf(a.channel) - order.indexOf(b.channel)
+    );
+  });
+
+  /** Cuentas activas de un canal, para listarlas dentro de su card. */
+  protected accountsOf(key: ChatChannel): InboxAccountView[] {
+    return this.connectedAccounts().filter((a) => a.channel === key);
+  }
+
+  /** Cómo se nombra la cuenta en la card: el nombre que le puso la tienda;
+   *  si no, el nombre del número (WhatsApp) o el @usuario (redes). */
+  protected accountTitle(acc: InboxAccountView): string {
+    const label = acc.label?.trim();
+    if (label) return label;
+    if (acc.channel === 'whatsapp') return acc.name?.trim() || acc.handle?.trim() || acc.displayName;
+    const handle = acc.handle?.trim();
+    if (handle) return handle.startsWith('@') ? handle : `@${handle}`;
+    return acc.name?.trim() || acc.displayName;
+  }
+
+  /** Cuántas cuentas que envían tiene el canal (para "2 de 3"). */
+  protected countFor(key: ChatChannel): number {
+    return this.accountsStore.sendableFor(key).length;
+  }
+
+  /** "+ Agregar otra cuenta" en la card: ya conectado y con cupo en el plan. */
+  protected canAddAnother(channel: ConnectableChannel): boolean {
+    return (
+      this.canConnect() &&
+      !channel.comingSoon &&
+      this.isConnected(channel) &&
+      this.accountsStore.limit() > 1 &&
+      this.accountsStore.canAddMore(channel.key)
+    );
+  }
+
+  /** Desvincular UNA cuenta (varias por canal). */
+  protected confirmDisconnectAccount(account: InboxAccountView): void {
+    this.confirmDialog
+      .warning({
+        headerLabel: translate('¿Desvincular {name}?', { name: account.displayName }),
+        target: account.handle ?? account.displayName,
+        contentLabel:
+          'Se desconectará la cuenta de tu bandeja. Tus chats y datos se conservan, y puedes volver a conectarla cuando quieras.',
+        acceptLabel: 'Desvincular',
+        rejectLabel: 'Cancelar',
+      })
+      .subscribe((result) => {
+        result.mapRight(() => this.disconnectAccount(account));
+      });
+  }
+
+  private async disconnectAccount(account: InboxAccountView): Promise<void> {
+    if (this.disconnectingKey()) return;
+    this.disconnectingKey.set(account.id);
+    this.toast.wait('Desvinculando...');
+    let ok = false;
+    if (account.channel === 'whatsapp') {
+      const wa = this.whatsAppStore.accounts().find((a) => a.phoneNumberId === account.accountKey);
+      if (wa) ok = (await this.whatsAppService.updateAccount(wa.id, { status: 'inactive' })).isRight();
+    } else {
+      const tenantId = await this.tenantStore.getTenantIdAsync();
+      if (tenantId) {
+        ok = (
+          await this.whatsAppService.disconnectSocialAccount(tenantId, account.channel, account.accountKey)
+        ).isRight();
+      }
+    }
+    this.disconnectingKey.set(null);
+    if (!ok) {
+      this.toast.error(new Exception('No se pudo desvincular la cuenta'));
+      return;
+    }
+    this.toast.success('Cuenta desvinculada. Tus chats quedan guardados.');
+    this.whatsAppStore.loadAccounts();
+    this.loadSocialAccounts();
+    this.accountsStore.load();
+  }
 
   /** Conectar canales es una función de los planes avanzados. Los catálogos
    *  internos (allowlist) pueden conectar igual para demo / App Review. */
@@ -129,6 +219,21 @@ export class ConnectChannelsComponent implements OnInit {
     this.planStore.loadTenantPlanUsage();
     this.whatsAppStore.loadAccounts();
     this.loadSocialAccounts();
+    this.accountsStore.load().then(() => this.fillTikTokUsernames());
+  }
+
+  /** TikTok conectado sin @usuario (el token no lo trae): se pide una vez al
+   *  perfil y se recargan las cuentas para mostrarlo en la card. */
+  private async fillTikTokUsernames(): Promise<void> {
+    const missing = this.accountsOf('tiktok').some((a) => !a.handle?.trim());
+    if (!missing) return;
+    const tenantId = await this.tenantStore.getTenantIdAsync();
+    if (!tenantId) return;
+    const result = await this.whatsAppService.refreshTikTokProfiles(tenantId);
+    if (result.isRight() && result.value > 0) {
+      this.accountsStore.load();
+      this.loadSocialAccounts();
+    }
   }
 
   /** Click en una card: las "Próximamente" y las bloqueadas por plan no

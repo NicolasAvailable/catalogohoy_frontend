@@ -88,7 +88,9 @@ export class ChatService {
    *  existe — para reabrirlo en vez de duplicarlo al "iniciar" una conversación. */
   async findWhatsAppChatByPhone(
     tenantId: number,
-    phone: string
+    phone: string,
+    /** Varias cuentas: solo chats de ese número de la tienda (un chat por número). */
+    accountKey: string | null = null
   ): Promise<E.Either<Error, Chat | null>> {
     const { data, error } = await this.client
       .from('chats')
@@ -100,6 +102,9 @@ export class ChatService {
     const row = (data ?? []).find(
       (r: { channel: string | null; customer_phone: string | null }) =>
         (r.channel ?? 'whatsapp') === 'whatsapp' &&
+        (!accountKey ||
+          !(r as { channel_account_id?: string | null }).channel_account_id ||
+          (r as { channel_account_id?: string | null }).channel_account_id === accountKey) &&
         sameDigits(r.customer_phone, phone)
     );
     return E.right(row ? ChatMapper.toDomain(row) : null);
@@ -110,7 +115,8 @@ export class ChatService {
   async createChat(
     tenantId: number,
     name: string,
-    phone: string
+    phone: string,
+    accountKey: string | null = null
   ): Promise<E.Either<Error, Chat>> {
     // Mismo formato que los chats creados por el webhook: wa_id = dígitos sin '+'.
     const waPhone = phone.replace(/\D/g, '');
@@ -121,6 +127,7 @@ export class ChatService {
         customer_name: name.trim() || `+${waPhone}`,
         customer_phone: waPhone,
         channel: 'whatsapp',
+        channel_account_id: accountKey,
       })
       .select()
       .single();

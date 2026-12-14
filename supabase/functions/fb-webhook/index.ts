@@ -87,14 +87,23 @@ async function findOrCreateFbChat(
   tenantId: number,
   psid: string,
   token: string | null,
+  accountKey: string,
 ): Promise<{ id: number; hasName: boolean } | null> {
-  const { data: existing } = await admin
+  // Un chat por página (varias páginas por tienda). Un chat viejo sin cuenta
+  // se adopta y queda marcado con esta.
+  const { data: rows } = await admin
     .from("chats")
-    .select("id, customer_name")
+    .select("id, customer_name, channel_account_id")
     .eq("tenant_id", tenantId)
     .eq("channel", "messenger")
     .eq("external_user_id", psid)
-    .maybeSingle();
+    .or(`channel_account_id.eq.${accountKey},channel_account_id.is.null`);
+  const existing = (rows ?? []).sort(
+    (a, b) => Number(b.channel_account_id === accountKey) - Number(a.channel_account_id === accountKey),
+  )[0];
+  if (existing && !existing.channel_account_id) {
+    await admin.from("chats").update({ channel_account_id: accountKey }).eq("id", existing.id);
+  }
   if (existing) {
     return {
       id: existing.id,
@@ -124,6 +133,7 @@ async function findOrCreateFbChat(
     .insert({
       tenant_id: tenantId,
       channel: "messenger",
+      channel_account_id: accountKey,
       external_user_id: psid,
       customer_name: name ?? "Messenger",
     })
@@ -202,6 +212,7 @@ async function processMessaging(
       .eq("tenant_id", account.tenantId)
       .eq("channel", "messenger")
       .eq("external_user_id", customerPsid)
+      .eq("channel_account_id", pageId)
       .maybeSingle();
     if (!chat) return;
     await admin
@@ -245,6 +256,7 @@ async function processMessaging(
     account.tenantId,
     customerPsid,
     account.token,
+    pageId,
   );
   if (!chat) return;
 
@@ -325,6 +337,7 @@ async function processFbComment(
     {
       tenant_id: account.tenantId,
       channel: "facebook",
+      channel_account_id: pageId,
       external_comment_id: commentId,
       parent_comment_id: parent,
       post_id: value.post_id ?? null,

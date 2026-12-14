@@ -19,6 +19,12 @@ export const internalRoutes: Route[] = [
     loadComponent: () => import('./business-metrics/business-metrics').then(m => m.BusinessMetrics),
   },
   {
+    // CAT-214: tiendas recién creadas + botón "Escribir" (wa.me con mensaje editable).
+    path: 'nuevos-registros',
+    loadChildren: () =>
+      import('./new-signups/new-signups.routes').then((m) => m.newSignupsRoutes),
+  },
+  {
     path: 'editor-usage',
     loadChildren: () =>
       import('./editor-usage/editor-usage.routes').then(

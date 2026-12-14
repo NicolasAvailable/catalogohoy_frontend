@@ -23,6 +23,11 @@ export const INTERNAL_NAV: InternalNavItem[] = [
     routerLink: '/registros-por-origen',
   },
   {
+    label: 'Nuevos registros',
+    icon: 'message-circle',
+    routerLink: '/nuevos-registros',
+  },
+  {
     label: 'Uso del editor',
     icon: 'palette',
     routerLink: '/editor-usage',

@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { checkAccountLimit } from "../_shared/inbox-accounts.ts";
 
 // =============================================================================
 // fb-oauth — conexión de la Página de Facebook del comerciante (Facebook Login
@@ -203,6 +204,10 @@ async function handleCallback(req: Request): Promise<Response> {
       return back("?fb=error");
     }
 
+    // 3b) Tope de páginas por plan. Con tope 1 la nueva reemplaza a la anterior.
+    const limitCheck = await checkAccountLimit(admin, state.tenantId, "messenger", String(page.id));
+    if (typeof limitCheck === "object") return back("?fb=limit");
+
     // 4) Guardar la Página del tenant.
     await admin.from("social_accounts").upsert(
       {
@@ -221,12 +226,14 @@ async function handleCallback(req: Request): Promise<Response> {
     // 4b) Una sola Página ACTIVA por tenant: desactivar cualquier otra (p. ej.
     //     la DEMO del catálogo de demostración). Con 2 activas, fb-send hace
     //     .maybeSingle() y falla.
-    await admin
-      .from("social_accounts")
-      .update({ status: "inactive" })
-      .eq("tenant_id", state.tenantId)
-      .eq("channel", "messenger")
-      .neq("external_account_id", String(page.id));
+    if (limitCheck === "replace") {
+      await admin
+        .from("social_accounts")
+        .update({ status: "inactive" })
+        .eq("tenant_id", state.tenantId)
+        .eq("channel", "messenger")
+        .neq("external_account_id", String(page.id));
+    }
 
     // 5) Suscribir la Página a los webhooks de mensajes + comentarios (feed).
     await fetch(

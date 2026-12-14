@@ -1,5 +1,27 @@
 <ui-dialog [headerTitle]="'Nuevo chat'" styleClass="w-[26rem] max-w-[95vw]">
   <div class="flex flex-col gap-4">
+    <!-- Varias cuentas: desde qué número de la tienda se escribe. -->
+    @if (waAccounts().length > 1) {
+    <div class="flex flex-col gap-2" data-testid="send-from">
+      <span class="text-xs font-semibold uppercase tracking-wide text-grey-400">
+        {{ 'Enviar desde' | transloco }}
+      </span>
+      <div class="flex flex-wrap gap-2">
+        @for (acc of waAccounts(); track acc.id) {
+        <button
+          type="button"
+          (click)="fromAccount.set(acc.accountKey)"
+          class="rounded-full border px-1 py-1 cursor-pointer transition-colors"
+          [class.border-primary-400]="fromAccount() === acc.accountKey"
+          [class.border-transparent]="fromAccount() !== acc.accountKey"
+          [attr.aria-pressed]="fromAccount() === acc.accountKey"
+        >
+          <lib-account-chip [name]="acc.displayName" [color]="acc.displayColor" [title]="acc.handle" size="md" />
+        </button>
+        }
+      </div>
+    </div>
+    }
     <!-- Número nuevo -->
     <div class="flex flex-col gap-2">
       <span class="text-xs font-semibold uppercase tracking-wide text-grey-400">

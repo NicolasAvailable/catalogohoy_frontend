@@ -83,6 +83,8 @@ export default class List implements OnInit, OnDestroy {
   private readonly toastService = inject(ToastService);
   protected readonly canCreateProduct = computed(() => this.permissions.isOwner() || this.permissions.can()('productos', 'create'));
   protected readonly canEditProduct = computed(() => this.permissions.isOwner() || this.permissions.can()('productos', 'edit'));
+  /** La bitácora vive en Equipo → Bitácora (permiso equipo:view). */
+  protected readonly canViewHistory = computed(() => this.permissions.isOwner() || this.permissions.can()('equipo', 'view'));
   protected readonly canDeleteProduct = computed(() => this.permissions.isOwner() || this.permissions.can()('productos', 'delete'));
   public readonly productStore = inject(ProductStore);
   public readonly productFacade = inject(ProductFacade);
@@ -536,11 +538,22 @@ export default class List implements OnInit, OnDestroy {
       ...(this.canCreateProduct()
         ? [{ label: 'Duplicar', icon: 'copy', command: () => this.onDuplicate(item) }]
         : []),
+      ...(this.canViewHistory()
+        ? [{ label: 'Ver historial', icon: 'history', command: () => this.onViewHistory(item) }]
+        : []),
       ...(this.canDeleteProduct()
         ? [{ label: 'Eliminar', icon: 'trash', styleClass: 'danger', command: () => this.onDelete(item) }]
         : []),
     ]);
     menu.toggle(event);
+  }
+
+  /** Abre la bitácora (Equipo → Bitácora) filtrada por este producto: quién
+   *  lo cambió y qué órdenes le movieron el stock. */
+  public onViewHistory(item: Product): void {
+    this.router.navigate(['/admin/teams'], {
+      queryParams: { tab: 'bitacora', tipo: 'products', id: item.id, nombre: item.name },
+    });
   }
 
   /** Ejecuta la acción elegida del menú ⋯ y lo cierra (autoClose off). */
