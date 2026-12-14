@@ -22,6 +22,13 @@ export const productRoutes: Route[] = [
         canDeactivate: [(c: { canLeave?: () => boolean }) => c.canLeave?.() ?? true],
       },
       {
+        // Descuentos (pedido de Gaby, 2026-12-14): descuento masivo a todo el
+        // catálogo o por categorías + lista de productos en oferta.
+        path: 'discounts',
+        title: 'Descuentos',
+        loadComponent: () => import('./presenter/views/discounts/discounts'),
+      },
+      {
         path: 'edit/:id',
         loadComponent: () => import('./presenter/views/save/save'),
       },

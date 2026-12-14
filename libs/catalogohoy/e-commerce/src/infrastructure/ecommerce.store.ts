@@ -8,7 +8,12 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { CatalogInfo, PublicOrderAdjustment, PublicSeller } from '../domain';
+import {
+  CatalogInfo,
+  OFFERS_CATEGORY_ID,
+  PublicOrderAdjustment,
+  PublicSeller,
+} from '../domain';
 import { EcommerceService } from './ecommerce.service';
 
 const PAGE_SIZE = 20;
@@ -38,6 +43,8 @@ type EcommerceState = {
   /** Vendedor atribuido (CAT-87): el visitante entró por /v/<slug>. Las
    *  órdenes quedan a su nombre y el pedido por WhatsApp le llega a él. */
   seller: PublicSeller | null;
+  /** Hay productos en oferta → se muestra la pestaña "Ofertas". */
+  hasOffers: boolean;
 };
 
 const initialState: EcommerceState = {
@@ -61,6 +68,7 @@ const initialState: EcommerceState = {
   isInfoModalOpen: false,
   productCap: null,
   seller: null,
+  hasOffers: false,
 };
 
 export const EcommerceStore = signalStore(
@@ -153,7 +161,8 @@ export const EcommerceStore = signalStore(
     store.orderBy() ?? (isAlphabetical() ? 'name' : undefined);
 
   return {
-    async loadCatalog(slug: string) {
+    /** `opts.offers`: abrir en la pestaña "Ofertas" (link `?category=__offers__`). */
+    async loadCatalog(slug: string, opts: { offers?: boolean } = {}) {
       patchState(store, () => ({ isLoading: true }));
 
       try {
@@ -175,19 +184,38 @@ export const EcommerceStore = signalStore(
           ? await ecommerceService.getFreePlanMaxProducts()
           : null;
 
+        // Pestaña "Ofertas": `?category=__offers__` (link de Productos →
+        // Descuentos) abre el catálogo directo en ella; si ya no hay ofertas,
+        // cae a "Ver todos". Sin pestaña en plan gratis con
+        // tope de productos (el tope se calcula por posición, no por ofertas).
+        const offersPromise = productCap
+          ? Promise.resolve(false)
+          : ecommerceService.hasOffers(String(catalogInfo.id), catalogInfo.hideSoldOut);
+        const wantsOffers =
+          !!opts.offers || store.selectedCategoryId() === OFFERS_CATEGORY_ID;
+        const hasOffers = wantsOffers ? await offersPromise : false;
+
         patchState(store, () => ({
           catalogInfo,
           categories,
           viewAllHidden,
           exchangeRate,
           productCap,
+          ...(wantsOffers
+            ? hasOffers
+              ? { hasOffers: true, selectedCategoryId: OFFERS_CATEGORY_ID }
+              : { hasOffers: false, selectedCategoryId: null }
+            : {}),
         }));
+        if (!wantsOffers) {
+          void offersPromise.then((v) => patchState(store, { hasOffers: v }));
+        }
 
         // 2. Products query using tenant_id from RPC (no extra tenant lookup)
         const productsResult = await ecommerceService.getProducts(
           slug,
           undefined,
-          undefined,
+          store.selectedCategoryId() === OFFERS_CATEGORY_ID ? OFFERS_CATEGORY_ID : undefined,
           resolveOrderBy(),
           1,
           PAGE_SIZE,

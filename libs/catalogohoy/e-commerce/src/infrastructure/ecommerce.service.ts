@@ -33,6 +33,7 @@ import {
   PublicOrder,
   PublicOrderAdjustment,
   PublicSeller,
+  OFFERS_CATEGORY_ID,
 } from '../domain';
 
 /** "Ocultar agotados" en el servidor: stock sin control, con unidades, o
@@ -351,6 +352,22 @@ export class EcommerceService implements BaseEcommerceService {
     return result.mapRight((d) => d.catalogInfo);
   }
 
+  /** ¿El catálogo tiene algún producto visible en oferta? Decide si se
+   *  muestra la pestaña "Ofertas". Falla cerrado (sin pestaña). */
+  public async hasOffers(tenantId: string, hideSoldOut = false): Promise<boolean> {
+    let query = this.client
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId)
+      .eq('is_hidden', false)
+      .eq('has_offer', true);
+    if (hideSoldOut) {
+      query = query.eq('is_sold_out', false).or(HIDE_SOLD_OUT_FILTER);
+    }
+    const { count, error } = await query.limit(1);
+    return !error && (count ?? 0) > 0;
+  }
+
   public async getProducts(
     slug: string,
     search?: string,
@@ -368,6 +385,11 @@ export class EcommerceService implements BaseEcommerceService {
     // don't reach the storefront (inventory untouched).
     hideSoldOut = false
   ): Promise<E.Either<Error, PaginatedProductList>> {
+    // Pestaña "Ofertas": categoría sintética → todos los productos en oferta
+    // (campo calculado `has_offer`), con el orden normal del catálogo.
+    const offersOnly = categoryId === OFFERS_CATEGORY_ID;
+    if (offersOnly) categoryId = undefined;
+
     // Use provided tenantId or look it up by slug
     let resolvedTenantId = tenantId;
     if (!resolvedTenantId) {
@@ -422,6 +444,8 @@ export class EcommerceService implements BaseEcommerceService {
       .select(selectQuery, { count: 'exact' })
       .eq('tenant_id', resolvedTenantId)
       .eq('is_hidden', false);
+
+    if (offersOnly) query = query.eq('has_offer', true);
 
     if (hideSoldOut) {
       // Filtro en el servidor para que el conteo y el "cargar más" cuadren.

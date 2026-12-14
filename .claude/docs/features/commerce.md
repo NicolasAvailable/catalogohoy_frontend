@@ -103,6 +103,24 @@
   mientras se editaba); los productos que fallan quedan marcados con su motivo y conservan el
   cambio. Dibuja solo las filas visibles (catálogos de 1000+ productos). Test:
   `scripts/cuba/bulk-edit.e2e.js`.
+- **Descuentos** (pedido de Gaby, 2026-12-14): `/admin/products/discounts` (menú Productos →
+  Descuentos y botón en el listado). Descuento masivo en % o monto a todo el catálogo o a unas
+  categorías + lista "Productos en oferta" (quitar uno / todos). NO es un modelo nuevo: escribe
+  las ofertas que ya existían (`price_promotional`; en variantes `price` = oferta y
+  `originalPrice` = precio normal), así checkout, POS, factura, revalidación del carrito y el
+  Asistente las entienden sin cambios. RPC `apply_product_offer(tenant, category_ids, mode
+  'percent'|'amount'|'clear', value, dry_run, product_ids)` (SECURITY DEFINER, dueño/admin o
+  permiso productos:edit), mismas reglas que `bulk_edit_products` del wa-store-bot: el % se
+  calcula SIEMPRE desde el precio normal (20% sobre uno que tenía 10% queda en 20%) y si la
+  oferta quedaría en 0 o no baja, ese producto se saltea. Campo calculado de PostgREST
+  `has_offer(products)` (oferta del producto o de alguna variante visible) → se filtra con
+  `.eq('has_offer', true)`. Migración `20261214160000_product_offers.sql`.
+  **Catálogo público**: pestaña sintética "Ofertas" (`OFFERS_CATEGORY_ID = '__offers__'`,
+  `withOffersTab`) justo después de "Ver todos", solo si hay productos visibles en oferta (y no
+  en plan gratis con tope de productos); etiqueta roja "-20%" en la tarjeta (`offerPercentOf`,
+  mayor % entre producto y variantes). Link directo: `?category=__offers__` (el deep link de
+  categoría que ya existía; `?ofertas=...` se lo come `App.captureQueryParametersToLocalStorage`).
+  Test: `scripts/cuba/discounts.e2e.js` (datos reales de la demo, nada se escribe en prod).
 - **Reponer desoculta (CAT-217, migración `20261202150100_product_restock_unhide.sql`)**: trigger
   `trg_products_unhide_on_restock` — si el stock total (producto + tallas + variantes) pasa de 0 a
   >0, se quitan `is_hidden` e `is_sold_out`, salvo que ese mismo UPDATE los cambie a propósito.
