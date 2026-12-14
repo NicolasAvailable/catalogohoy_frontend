@@ -200,7 +200,9 @@ begin
   if nullif(trim(coalesce(new.discount_code, '')), '') is null then
     new.discount_code := null;
     if coalesce(new.source, 'public') = 'public' then
-      new.discount_amount := null;
+      -- orders.discount_amount es NOT NULL default 0: null rompía todos los
+      -- pedidos públicos sin cupón (incidente 2026-12-14 18:24–18:53 UTC).
+      new.discount_amount := 0;
     end if;
     return new;
   end if;
@@ -217,7 +219,7 @@ begin
       using errcode = 'P0001';
   end if;
 
-  v_max := (v_q->>'discount')::numeric;
+  v_max := coalesce((v_q->>'discount')::numeric, 0);
   new.discount_code := v_q->>'code';
   new.discount_amount := least(coalesce(new.discount_amount, v_max), v_max);
   new.discount_label := coalesce(nullif(trim(new.discount_label), ''), v_q->>'name');

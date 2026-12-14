@@ -70,7 +70,7 @@ function quote(code, items, phone) {
 
 // Espejo del trigger orders_check_coupon + trg_increment_discount_usage.
 function checkOrder(o) {
-  if (!o.discount_code) { o.discount_code = null; if ((o.source ?? 'public') === 'public') o.discount_amount = null; return { ok: true, o }; }
+  if (!o.discount_code) { o.discount_code = null; if ((o.source ?? 'public') === 'public') o.discount_amount = 0; return { ok: true, o }; }
   const q = quote(o.discount_code, o.products || [], o.phone);
   if (!q.valid) {
     const map = { min_order: 'coupon_min_order', min_items: 'coupon_min_order', customer_limit: 'coupon_customer_limit', not_applicable: 'coupon_not_applicable' };
