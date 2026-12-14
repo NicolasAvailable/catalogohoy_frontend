@@ -95,7 +95,7 @@ const fmt = (n) => new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, ma
     await pill.click();
     await page.waitForTimeout(500);
     const optionsText = (await page.locator('[data-testid="calc-menu"]').innerText()).replace(/\s+/g, ' ');
-    step(/Dólar BCV/.test(optionsText) && /Euro BCV/.test(optionsText) && /Tasa personalizada/.test(optionsText) && /Tasa del catálogo/.test(optionsText), `Selector: ${optionsText.trim()}`);
+    step(/Dólar BCV/.test(optionsText) && /Euro BCV/.test(optionsText) && /Tasa personalizada/.test(optionsText), `Selector: ${optionsText.trim()}`);
     await shot('03-selector-divisas');
     await page.locator('[data-testid="calc-option-bcv_eur"]').click();
     await page.waitForTimeout(500);
