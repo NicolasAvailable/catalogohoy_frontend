@@ -1,0 +1,124 @@
+@let opt = current();
+<section class="calc" data-testid="rate-calculator">
+  <div class="calc-head">
+    <div class="calc-head-icon">
+      <ui-icon name="calculator" size="18" />
+    </div>
+    <div>
+      <h2 class="calc-title">{{ 'Calculadora de divisas' | transloco }}</h2>
+      <p class="calc-subtitle">{{ 'Convierte cualquier monto a bolívares con las tasas de hoy.' | transloco }}</p>
+    </div>
+  </div>
+
+  @if (opt) {
+  <div [class]="'calc-card ' + opt.type">
+    <!-- Selector de divisa -->
+    <div class="calc-picker">
+      <button
+        type="button"
+        class="calc-pill"
+        data-testid="calc-currency"
+        aria-haspopup="listbox"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="toggleMenu($event)"
+      >
+        <span>{{ opt.label | transloco }}</span>
+        <ui-icon name="chevron-down" size="18" [styleClass]="menuOpen() ? 'calc-chevron open' : 'calc-chevron'" />
+      </button>
+
+      @if (menuOpen()) {
+      <ul class="calc-menu" role="listbox" data-testid="calc-menu">
+        @for (o of options(); track o.type) {
+        <li>
+          <button
+            type="button"
+            role="option"
+            class="calc-option"
+            [class.selected]="o.type === opt.type"
+            [attr.aria-selected]="o.type === opt.type"
+            [attr.data-testid]="'calc-option-' + o.type"
+            (click)="pick(o.type)"
+          >
+            <span class="calc-option-name">
+              {{ o.label | transloco }}
+              @if (o.type === catalogRate()) {
+              <span class="calc-tag">{{ 'Tasa del catálogo' | transloco }}</span>
+              }
+            </span>
+            <span class="calc-option-rate">{{ formatAmount(o.value) }} Bs.</span>
+            @if (o.type === opt.type) {
+            <ui-icon name="check" size="16" styleClass="calc-option-check" />
+            }
+          </button>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+
+    <!-- Montos -->
+    <label class="calc-field">
+      <span class="calc-symbol">{{ opt.symbol }}</span>
+      <input
+        class="calc-input"
+        data-testid="calc-foreign"
+        inputmode="decimal"
+        autocomplete="off"
+        placeholder="0,00"
+        [attr.aria-label]="opt.label | transloco"
+        [value]="foreignText()"
+        (input)="onInput('foreign', $any($event.target).value)"
+        (blur)="onBlur('foreign')"
+        (focus)="$any($event.target).select()"
+      />
+      <button type="button" class="calc-copy" data-testid="calc-copy-foreign" [attr.aria-label]="'Copiar' | transloco" (click)="copy('foreign')">
+        <ui-icon name="copy" size="16" />
+      </button>
+    </label>
+
+    <label class="calc-field">
+      <span class="calc-symbol">Bs</span>
+      <input
+        class="calc-input"
+        data-testid="calc-bs"
+        inputmode="decimal"
+        autocomplete="off"
+        placeholder="0,00"
+        aria-label="Bolívares"
+        [value]="bsText()"
+        (input)="onInput('bs', $any($event.target).value)"
+        (blur)="onBlur('bs')"
+        (focus)="$any($event.target).select()"
+      />
+      <button type="button" class="calc-copy" data-testid="calc-copy-bs" [attr.aria-label]="'Copiar' | transloco" (click)="copy('bs')">
+        <ui-icon name="copy" size="16" />
+      </button>
+    </label>
+
+    <!-- Variación diaria y fecha -->
+    <div class="calc-meta">
+      @if (change(); as c) {
+      <div [class]="'calc-change ' + c.direction" data-testid="calc-change">
+        <ui-icon [name]="c.direction === 'down' ? 'arrow-down' : c.direction === 'up' ? 'arrow-up' : 'minus'" size="15" />
+        <span>
+          {{ c.diff >= 0 ? '+' : '-' }}{{ formatAmount(abs(c.diff)) }} Bs
+          ({{ c.diff >= 0 ? '+' : '-' }}{{ formatAmount(abs(c.pct)) }}%)
+        </span>
+        <span class="calc-change-hint">{{ 'vs. día anterior' | transloco }}</span>
+      </div>
+      } @else if (opt.type === 'custom') {
+      <div class="calc-change flat">
+        <ui-icon name="pencil-line" size="15" />
+        <span>{{ 'Tasa fijada por tu tienda' | transloco }}</span>
+      </div>
+      }
+      @if (updatedAt()) {
+      <div class="calc-date" data-testid="calc-date">
+        <ui-icon name="calendar" size="15" />
+        <span>{{ updatedAt() }}</span>
+      </div>
+      }
+    </div>
+  </div>
+  }
+</section>

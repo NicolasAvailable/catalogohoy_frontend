@@ -3555,5 +3555,12 @@
   "Responsable": "Responsable",
   "Responsable:": "Responsable :",
   "Todos los responsables": "Tous les responsables",
-  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choisissez qui dans l'équipe s'occupe de cette commande. Vous pourrez ensuite filtrer les commandes par responsable."
+  "Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.": "Choisissez qui dans l'équipe s'occupe de cette commande. Vous pourrez ensuite filtrer les commandes par responsable.",
+  "Calculadora de divisas": "Calculatrice de devises",
+  "Convierte cualquier monto a bolívares con las tasas de hoy.": "Convertissez n'importe quel montant en bolivars avec les taux du jour.",
+  "Tasa del catálogo": "Taux du catalogue",
+  "vs. día anterior": "vs. veille",
+  "Tasa fijada por tu tienda": "Taux fixé par votre boutique",
+  "Monto copiado": "Montant copié",
+  "No se pudo copiar": "Impossible de copier"
 }
