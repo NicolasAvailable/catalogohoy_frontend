@@ -17,7 +17,8 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { TOUR_POSTER } from "./TourPlaceholder";
 import { useSceneSteps, type SceneStep } from "./tour/useSceneSteps";
 import "./product-tour.css";
 
@@ -58,10 +59,13 @@ const products = [
 ];
 const item = products[0];
 
-const Phone = ({ children }: { children: ReactNode }) => (
+const Phone = ({ children, poster }: { children: ReactNode; poster?: string }) => (
   <div className="tour-phone" aria-hidden="true">
     <div className="tour-notch" />
-    <div className="tour-screen">{children}</div>
+    <div className="tour-screen">
+      {children}
+      {poster && <img className="tour-poster" src={poster} width={280} height={600} alt="" />}
+    </div>
   </div>
 );
 
@@ -75,8 +79,8 @@ const StatusBar = ({ dark = false }: { dark?: boolean }) => (
 const Radio = ({ className = "" }: { className?: string }) => <span className={`tour-radio ${className}`} />;
 
 /** El recorrido completo de una compra, de catálogo a WhatsApp. */
-const OrderScene = () => (
-  <Phone>
+const OrderScene = ({ poster }: { poster?: string }) => (
+  <Phone poster={poster}>
     {/* 1 · Catálogo */}
     <div className="tour-layer tour-store tour-l-catalog">
       <div className="tour-store-banner">
@@ -232,15 +236,56 @@ const useTourFonts = () => useEffect(() => {
   document.head.appendChild(link);
 }, []);
 
+// Cuadro de la línea de tiempo que muestra el poster (catálogo ya visible, antes
+// del primer toque). La escena arranca ahí para que el cambio sea invisible.
+const POSTER_AT_MS = 480;
+// Lo que se ve en el primer cuadro: si arranca sin esto, el teléfono se ve
+// vacío (fotos en blanco, texto en otra tipografía) hasta que todo llega.
+const FIRST_FRAME_IMAGES = [store.banner, store.logo, ...products.map((p) => p.photo)];
+const FIRST_FRAME_FONTS = ['500 16px "Playfair Display"', '400 16px "Playfair Display"'];
+// Con red muy lenta no se espera para siempre: el poster ya es el cuadro real.
+const READY_TIMEOUT_MS = 6000;
+
+const loadImage = (src: string) =>
+  new Promise<void>((resolve) => {
+    const img = new Image();
+    img.onload = img.onerror = () => resolve();
+    img.src = src;
+  });
+
+/**
+ * true cuando las fotos y tipografías del primer cuadro ya están: hasta
+ * entonces la escena sigue congelada bajo el poster.
+ */
+const useFirstFrameReady = () => {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; setReady(true); } };
+    const fonts = document.fonts ? FIRST_FRAME_FONTS.map((f) => document.fonts.load(f).catch(() => undefined)) : [];
+    Promise.all([...FIRST_FRAME_IMAGES.map(loadImage), ...fonts]).then(finish);
+    const t = window.setTimeout(finish, READY_TIMEOUT_MS);
+    return () => { done = true; window.clearTimeout(t); };
+  }, []);
+  return ready;
+};
+
 const ProductTour = () => {
   useTourFonts();
   const { stageRef, active, jumpTo } = useSceneSteps(steps, TOUR_MS);
+  const ready = useFirstFrameReady();
+
+  // Congelada en el cuadro del poster hasta que todo está; luego sigue desde ahí.
+  useEffect(() => {
+    const anims = stageRef.current?.getAnimations({ subtree: true }) ?? [];
+    anims.forEach((a) => { a.currentTime = POSTER_AT_MS; });
+  }, [stageRef, ready]);
 
   return (
     <section className="tour-section" aria-labelledby="tour-title">
       <h2 id="tour-title" className="sr-only">Mira cómo se compra en un catálogo de CatalogoHoy</h2>
-      <div className="tour-stage" ref={stageRef}>
-        <OrderScene />
+      <div className={`tour-stage${ready ? "" : " is-loading"}`} ref={stageRef}>
+        <OrderScene poster={ready ? undefined : TOUR_POSTER} />
       </div>
       <StepChips steps={steps} active={active} onSelect={jumpTo} label="Pasos de la compra" />
     </section>

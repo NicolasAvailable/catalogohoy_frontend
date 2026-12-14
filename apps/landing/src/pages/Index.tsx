@@ -10,10 +10,12 @@ import FAQ from "@/components/landing/FAQ";
 import Contact from "@/components/landing/Contact";
 import Footer from "@/components/landing/Footer";
 import { usePageMeta } from "@/hooks/use-page-meta";
+import TourPlaceholder from "@/components/landing/TourPlaceholder";
 import { lazy, Suspense } from "react";
 
 // El tour (escenas animadas + capturas) es el bloque más pesado del home: va en
-// su propio chunk para no frenar el primer render. El hueco reserva su alto.
+// su propio chunk para no frenar el primer render. Mientras llega se muestra el
+// poster (mismo marco y tamaño, primer cuadro del recorrido): sin hueco ni salto.
 const ProductTour = lazy(() => import("@/components/landing/ProductTour"));
 
 const JSON_LD = {
@@ -38,7 +40,7 @@ const Index = () => {
       <Navbar />
       <main>
         <Hero />
-        <Suspense fallback={<div aria-hidden="true" className="min-h-[808px] md:min-h-[760px]" />}>
+        <Suspense fallback={<TourPlaceholder />}>
           <ProductTour />
         </Suspense>
         <CatalogExamples />

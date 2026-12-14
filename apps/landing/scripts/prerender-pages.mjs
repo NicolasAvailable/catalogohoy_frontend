@@ -842,23 +842,33 @@ const HOME_LINKS = [
   ["/blog", "Blog"],
   ["/faq", "Preguntas frecuentes"],
 ];
+const TOUR_STEP_LABELS = ["Catálogo", "Producto", "Carrito", "Checkout", "Pedido por WhatsApp"];
+const tourPlaceholder =
+  `<section class="tour-section" aria-hidden="true"><div class="tour-stage"><div class="tour-phone">` +
+  `<div class="tour-notch"></div><div class="tour-screen">` +
+  `<img class="tour-poster" src="/tour/poster.webp" width="280" height="600" alt="" fetchpriority="high" />` +
+  `</div></div></div><div class="tour-tabs">` +
+  TOUR_STEP_LABELS.map((l, i) => `<span class="tour-tab tour-tab-static${i === 0 ? " is-active" : ""}">${esc(l)}</span>`).join("") +
+  `</div></section>`;
 const homeBody =
   `<section class="catalog-hero" aria-labelledby="hero-title"><div class="catalog-spread"><div class="catalog-intro">` +
   `<h1 id="hero-title" class="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl md:text-6xl xl:text-[4.2rem]">Crea tu catálogo <br />digital en <span class="text-primary">minutos</span></h1>` +
   `<p>Reúne tus productos en un enlace. Tus clientes eligen lo que quieren y tú recibes su pedido por WhatsApp.</p>` +
   `<div class="hero-actions"><a class="catalog-primary" href="${SIGNUP}">Comenzar gratis</a><a class="catalog-secondary" href="#how-it-works">Ver cómo funciona</a></div>` +
   `</div><div class="business-proof"><p>Más de <strong>5.000 negocios</strong> ya usan CatalogoHoy</p></div></div></section>` +
-  // Hueco con el alto del recorrido (igual que el fallback de Index.tsx): lo que
-  // sigue queda fuera de la primera pantalla y nada salta al montar React.
-  `<div aria-hidden="true" class="min-h-[808px] md:min-h-[760px]"></div>` +
+  // Poster del recorrido: el mismo marcado que TourPlaceholder.tsx (fallback de
+  // Index.tsx), con el primer cuadro como imagen. Desde el primer paint se ve el
+  // teléfono con el catálogo completo, del mismo tamaño que el tour animado.
+  tourPlaceholder +
   `<nav aria-label="Secciones" class="container mx-auto px-4 max-w-3xl py-8"><ul class="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground">` +
   HOME_LINKS.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join("") +
   `</ul></nav>` +
   faqSection(HOME_FAQS);
 const homeHtml = template
   .replace("</head>", `<link rel="canonical" href="${BASE_URL}/" />
-    <!-- Solo en el home: fondo del hero (LCP) y primeras imágenes del recorrido. -->
+    <!-- Solo en el home: fondo del hero (LCP), poster y primeras imágenes del recorrido. -->
     <link rel="preload" as="image" href="/hero-glow.webp" type="image/webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/tour/poster.webp" type="image/webp" fetchpriority="high" />
     <link rel="preload" as="image" href="/tour/cds/banner.webp" type="image/webp" />
     <link rel="preload" as="image" href="/tour/cds/p1.webp" type="image/webp" />
   </head>`)
