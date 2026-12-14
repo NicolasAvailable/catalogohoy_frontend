@@ -18,7 +18,7 @@ import {
   publicStockOf,
 } from '@catalogohoy/product';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { MetaPixelService } from '@catalogohoy/core';
+import { MetaPixelService, PosthogService } from '@catalogohoy/core';
 import { isVideoUrl } from '@shared/domain';
 import { SafeDescriptionHtmlPipe } from '@shared/presenter';
 import {
@@ -59,6 +59,7 @@ export class ProductDetailModal {
   /** Texto del botón de agregar definido en el diseño del catálogo. */
   public readonly lookState = inject(CatalogLookState);
   private readonly metaPixel = inject(MetaPixelService);
+  private readonly posthog = inject(PosthogService);
   public readonly ecommerceStore = inject(EcommerceStore);
   public readonly cs = this.ecommerceStore.currencySymbol;
   public readonly showReferencePrice = this.ecommerceStore.showReferencePrice;
@@ -98,6 +99,12 @@ export class ProductDetailModal {
       content_type: 'product',
       value,
       currency: 'USD',
+    });
+    // Vista de ficha para "productos más vistos" (asistente de WhatsApp).
+    // No-op si el catálogo no tiene tracking público (plan gratis/vencido).
+    this.posthog.captureStorefront('product_viewed', {
+      product_id: this.product.id,
+      product_name: this.product.name,
     });
   }
 
