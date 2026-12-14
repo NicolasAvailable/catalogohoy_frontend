@@ -47,8 +47,9 @@ Pasos (plantilla en `scripts/wa-bot-staging/`):
 2. Generar un secreto nuevo (`openssl rand -hex 24`), reemplazar `__STAGING_SECRET__` y
    `__COMMIT_SHA__` en `index.template.ts` y desplegar `patch.ts` + `index.ts` con
    `deploy_edge_function` (verify_jwt false). **No commitear el secreto.**
-3. Crear el vínculo de prueba:
-   `insert into wa_bot_links (tenant_id, user_id, auth_user_id, phone) select 1997, u.id, u.auth_user_id, '999000001997' from users_tenants ut join users u on u.id = ut.user_id where ut.tenant_id = 1997 and ut.role = 'owner';`
+3. Crear el vínculo de prueba (la tienda 1997 tiene varios dueños desde dic 2026: usar el de
+   demo@catalogohoy.com, si no el insert choca con el teléfono único):
+   `insert into wa_bot_links (tenant_id, user_id, auth_user_id, phone) select 1997, u.id, u.auth_user_id, '999000001997' from users_tenants ut join users u on u.id = ut.user_id where ut.tenant_id = 1997 and ut.role = 'owner' and u.email = 'demo@catalogohoy.com';`
 4. Respaldar lo que la prueba vaya a cambiar en la tienda 1997 (posiciones, stock, diseño…).
 5. `WA_STAGING_SECRET=… scripts/wa-bot-staging/say.sh "mensaje" out.json` (multi-turno: la
    sesión queda en `wa_bot_sessions` del teléfono falso). Planillas: `doc.sh archivo.xlsx "texto" out.json`.
@@ -103,7 +104,21 @@ Solicitudes de ese día: #25 (ventas perfumes vs decants por categoría) y #26 (
 implementadas; #27 (catálogo a precio normal y descuento automático por unidad al facturar) quedó en
 `needs_review` porque cambia el checkout y los totales.
 
-## Cómo está desplegado (desde v42, 2026-12-07; v43 = `b4902d38`, 2026-12-10)
+## Herramientas agregadas el 2026-12-14
+
+Descuento a la orden completa (solicitud #28, "5% sobre toda la factura sin cambiar el precio de cada
+producto"): `create_order` y `update_order` aceptan `discount_percent` o `discount_amount` (0 lo quita).
+Se guarda en `orders.payment_adjustment`, el mismo snapshot que el panel usa para el descuento del
+método de pago (`{label: "Descuento (5%)", kind: "discount", amount: -x, magnitude: x, visible: true}`),
+más `percent` y `order_discount: true`. Así sale como línea en el panel, en la factura (`invoice.ts` y
+`order-pdf.service.ts`) y el reporte de ganancia lo cuenta como descuento (lo deduce de `total_usd`
+contra las líneas). Un descuento en % del asistente se recalcula si cambian los productos; si la orden
+ya tiene el ajuste de su método de pago el bot no lo pisa y pregunta. `update_order` ahora recalcula el
+total con el ajuste y la comisión del vendedor (antes los ignoraba). En el panel (`order-save.ts`) una
+orden sin método de pago ya no pierde su ajuste guardado al editarla. `orders.discount_amount` /
+`discount_code` son de cupones (sin uso hoy) y no se tocan.
+
+## Cómo está desplegado (desde v42, 2026-12-07; v43 = `b4902d38`, 2026-12-10; v44 = `e401e01c`, 2026-12-14)
 
 `wa-store-bot` en producción es un `index.ts` de una línea que importa el código del repo
 desde jsDelivr **fijado a un commit** (v42 = `07d340ba`, PR #248). Supabase lo empaqueta al
