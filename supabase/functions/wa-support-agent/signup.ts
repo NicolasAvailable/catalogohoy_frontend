@@ -82,11 +82,12 @@ const linkFor = (ctx: SignupCtx, hashed: string) =>
   `${ctx.simulate && ctx.authUrl ? ctx.authUrl : AUTH_URL}/reset-password?th=${encodeURIComponent(hashed)}&nueva=1`;
 
 export function linkMessage(store: string, email: string, link: string, resent = false): string {
+  // Sin tú ni usted: Otto le habla a cada cliente como lo configuró el equipo.
   return (resent
-    ? `Aquí tienes un link nuevo para crear tu contraseña de *${store}*:`
-    : `Listo, tu catálogo *${store}* ya está creado.\n\nCrea tu contraseña aquí para entrar:`) +
-    `\n${link}\n\nTu correo para entrar es ${email}. El link es personal y sirve una sola vez; no lo compartas.` +
-    (resent ? "" : " También puedes entrar con Google usando ese mismo correo.");
+    ? `Link nuevo para crear la contraseña de *${store}*:`
+    : `Listo, el catálogo *${store}* ya está creado.\n\nLink para crear la contraseña y entrar:`) +
+    `\n${link}\n\nCorreo para entrar: ${email}\nEl link es personal y sirve una sola vez, no lo compartas.` +
+    (resent ? "" : " También se puede entrar con Google usando ese mismo correo.");
 }
 
 /** Origen del chat: número / canal + campaña por el primer mensaje del lead. */

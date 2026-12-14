@@ -105,7 +105,9 @@ Los anuncios mandan leads directo al WhatsApp (Nicolás Ventas +58 414-4893123 y
 
 1. `auth.admin.createUser` (sin contraseña, `email_confirm: true`, metadata igual al registro web:
    `store_name`, `store_country_code` por el prefijo del teléfono, `store_whatsapp` = el número que
-   escribe). El hook `handle_new_user` crea usuario + catálogo como siempre.
+   escribe). **Ojo:** el hook `handle_new_user` (before-user-created) NO corre con la API admin;
+   `signup.ts` lo llama a mano con `rpc('handle_new_user', { event })` y queda igual que el registro web.
+   Al crear el usuario sale el correo de bienvenida (trigger `on_auth_user_created_send_welcome`).
 2. `auth.admin.generateLink({ type: "recovery" })` → `hashed_token`. Otto manda en un mensaje
    aparte `https://auth.catalogohoy.com/reset-password?th=<token_hash>&nueva=1`.
 3. La página `reset-password` con `?th=` muestra **"Crea tu contraseña"** y recién al confirmar
@@ -122,3 +124,5 @@ Los anuncios mandan leads directo al WhatsApp (Nicolás Ventas +58 414-4893123 y
   links enviados y `activated_at` = primera vez que entró, por trigger en `auth.users`).
 - El link del auth app se cambia con el secret `WA_SIGNUP_AUTH_URL`. La página nueva deploya desde
   la rama `authentication` (hay que llevar el cambio ahí, ver deployment.md).
+- Gotcha (2026-12-14): `delete-account` deja el catálogo huérfano porque el trigger
+  `_block_view_all_category_delete` no deja borrar la categoría "Ver todos" al borrar el tenant.
