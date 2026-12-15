@@ -3560,5 +3560,8 @@
   "Tasa fijada por tu tienda": "Taux fixé par votre boutique",
   "Monto copiado": "Montant copié",
   "No se pudo copiar": "Impossible de copier",
-  "La dirección es obligatoria": "L'adresse est obligatoire"
+  "La dirección es obligatoria": "L'adresse est obligatoire",
+  "Devolver al inventario al editar o cancelar órdenes": "Remettre en stock lors de la modification ou de l'annulation des commandes",
+  "Si quitas productos, bajas cantidades, cancelas o borras una orden que ya descontó stock, esas unidades vuelven al inventario.": "Si vous retirez des produits, réduisez des quantités, annulez ou supprimez une commande qui a déjà déduit du stock, ces unités reviennent en stock.",
+  "Las órdenes solo descuentan: quitar productos, bajar cantidades, cancelar o borrar no devuelve nada. Lo que regrese físicamente lo sumas tú en el producto.": "Les commandes ne font que déduire : retirer des produits, réduire des quantités, annuler ou supprimer ne remet rien en stock. Ajoutez vous-même sur le produit ce qui revient physiquement."
 }
