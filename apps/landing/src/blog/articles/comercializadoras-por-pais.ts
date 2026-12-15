@@ -882,6 +882,84 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── Honduras ─────────────────────────────
+  {
+    name: "Honduras",
+    slug: "honduras",
+    demonymF: "hondureñas",
+    metaWord: "distribuidoras",
+    currency: "lempiras",
+    date: "2026-12-15",
+    coverImage: "/blog/cliente-compras.jpg",
+    bodyImage: "/blog/catalogo-movil.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en Honduras: pulperías y mercados, precios en lempiras, transferencias, Tigo Money, crédito, encomiendas y factura con CAI.",
+    excerpt:
+      "Pulperías, mercados de Comayagüela y San Pedro Sula, encomiendas a los departamentos: así venden al mayor las distribuidoras en Honduras y cómo ordenarlo.",
+    keyPoints: [
+      "Las distribuidoras en Honduras abastecen sobre todo a pulperías, mercaditos, minisúper, comedores y revendedores, y la reposición entre visitas del vendedor se pide por WhatsApp.",
+      "Los precios se manejan en lempiras (L), por unidad, paquete, fardo o caja; conviene publicar la escala de mayoreo y aclarar si el precio incluye el ISV del 15 %.",
+      "La transferencia bancaria y el efectivo contra entrega dominan los cobros, con Tigo Money, el pago con QR bancario y el datáfono cada vez más presentes.",
+      "Desde Tegucigalpa y San Pedro Sula la mercancía sale a los departamentos por camión propio, encomiendas en buses interurbanos y couriers nacionales.",
+      "Los negocios formales piden factura con su RTN y el CAI vigente del SAR: el catálogo ordena el pedido y tu sistema de facturación emite el documento fiscal.",
+    ],
+    intro: [
+      "Las <strong>distribuidoras en Honduras</strong> trabajan entre dos polos: Tegucigalpa y Comayagüela por un lado, y San Pedro Sula, la capital industrial, por el otro. Desde ahí abastecen a miles de pulperías, mercaditos, comedores y minisúper que piden por WhatsApp cuando se les acaban el aceite, las bebidas, los desechables o los productos de limpieza. Entre el fabricante o el importador y ese pequeño comercio están las comercializadoras y distribuidoras hondureñas que compran por volumen y venden por fardo, por caja o por docena, casi siempre con un vendedor que recorre la misma ruta cada semana.",
+      "En esta guía vemos a quién le venden las distribuidoras y comercializadoras en Honduras, cómo cotizan en lempiras, cómo cobran y dan crédito, cómo llegan a La Ceiba, Choluteca, Copán u Olancho, qué piden los documentos fiscales del SAR y qué cambia cuando la lista de precios deja de ser una foto reenviada y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "El comercio mayorista hondureño se reparte entre la capital y el valle de Sula. En Comayagüela, los mercados de la zona del Zonal Belén, San Isidro y Las Américas concentran a mayoristas de abarrotes, granos, plásticos y ropa que abastecen a pulperos de todo el centro del país. En San Pedro Sula, los alrededores del Mercado Medina-Concepción, el Dandy y el Guamilito, junto con las bodegas de los bulevares y de Choloma y Villanueva, son el punto de compra del norte. Fuera de esos dos polos, ciudades como La Ceiba, Choluteca, Comayagua, Santa Rosa de Copán, Juticalpa, Danlí y El Progreso funcionan como centros regionales con sus propios distribuidores.",
+      "Un día típico se repite en casi todos los rubros: vendedores que visitan pulperías y mercaditos por ruta con la lista en el teléfono, un WhatsApp del negocio que recibe pedidos de reposición desde temprano, alguien en la bodega que consolida, revisa existencias y arma la carga, y un camión que sale a repartir. Los clientes de los departamentos más lejanos piden por chat, pagan por transferencia y reciben por encomienda en el bus o en la ruta de la semana.",
+      "Un detalle muy hondureño que afecta la logística: las direcciones se dan por referencias (\"de la pulpería La Bendición, una cuadra arriba, portón verde\"). Cuando el pedido llega por audio o en mensajes sueltos, esas señas se pierden en la conversación; cuando llega escrito desde un catálogo, el repartidor tiene la dirección completa en el mismo mensaje que el pedido.",
+    ],
+    buyers: [
+      ["Pulperías y mercaditos", "Pedidos semanales de muchas referencias en pocas unidades; compran por paquete o fardo, pagan en efectivo o por transferencia y valoran el crédito corto."],
+      ["Comedores, baleaderas y restaurantes", "Reposición frecuente de granos, aceite, bebidas y desechables, muchas veces con entrega el mismo día o el siguiente."],
+      ["Minisúper y supermercados independientes", "Pedidos más grandes, piden factura con su RTN y suelen negociar crédito a 15 o 30 días."],
+      ["Revendedores por Facebook, Instagram y WhatsApp", "Compran por docena o por paquete y quieren fotos y precios que puedan reenviar a sus propios clientes."],
+    ],
+    pains: [
+      "<strong>La lista en foto o PDF que nadie actualiza:</strong> sube el costo del proveedor, ajustas precios y la pulpería sigue pidiendo con la lista de hace tres semanas.",
+      "<strong>El pedido dictado por audio:</strong> el pulpero manda una nota de voz mientras atiende y alguien tiene que transcribirla sin confundir presentaciones, marcas ni sabores.",
+      "<strong>Comprobantes de transferencia por cuadrar:</strong> capturas de pantalla de distintos bancos que llegan por el chat y hay que verificar una por una antes de despachar.",
+      "<strong>Los departamentos sin vendedor:</strong> los clientes de Olancho, Gracias a Dios o las Islas de la Bahía dependen de fotos sueltas y llamadas para armar su pedido.",
+      "<strong>Stock que no cuadra:</strong> se confirma un fardo que ya se vendió a otro cliente esa misma mañana, y el reclamo llega cuando el camión ya salió.",
+    ],
+    currencyNote:
+      "En Honduras la lista de precios se maneja en lempiras (L), aunque algunos importadores cotizan en dólares a nivel de proveedor. Para tu cliente lo más claro es un solo precio en lempiras por presentación, con la escala de mayoreo a la vista: por unidad, por paquete, por fardo o por caja. Define si tus precios incluyen el ISV del 15 % y dilo en el catálogo, porque la pulpería que compra para revender y la empresa que pide factura con su RTN hacen cuentas distintas. Si le vendes a la vez a minisúper y a pulperías pequeñas, separa los niveles con rangos de cantidad: el que compra diez fardos no debería pagar lo mismo que el que compra uno.",
+    payments: [
+      ["Transferencia bancaria", "El cobro más común en pedidos por WhatsApp; BAC Credomatic, Banco Atlántida, Ficohsa, Banpaís y Banco de Occidente concentran la mayoría de cuentas comerciales."],
+      ["Efectivo contra entrega", "El método de confianza en la ruta, en el primer pedido y con pulperías pequeñas."],
+      ["Tigo Money y QR bancario", "Billetera móvil y pagos con código QR que crecen en mercados y pulperías para montos pequeños y medianos."],
+      ["Datáfono", "Presente en mostrador y con algunos repartidores que cobran con tarjeta al entregar."],
+    ],
+    credit:
+      "El crédito de 8 a 30 días es habitual con pulperías y minisúper de confianza, y con supermercados, hoteles y empresas formales puede estirarse más. El riesgo está en la cartera que vive en la libreta o en la memoria del vendedor: saber quién debe, cuánto y desde cuándo, y no volver a despachar a crédito a quien tiene saldos vencidos. Las distribuidoras que mejor cobran dan crédito solo después de varias compras de contado, fijan un límite por cliente y aprovechan la visita de ruta para cobrar lo pendiente, en efectivo o con una transferencia en el momento.",
+    logistics:
+      "En Tegucigalpa, Comayagüela y el valle de Sula se reparte con camión o pick-up propio por rutas fijas (\"los miércoles, Choloma y Villanueva\"). Hacia los departamentos, las distribuidoras hondureñas combinan encomiendas en las empresas de buses interurbanos, couriers nacionales para cajas y bultos, rutas semanales propias hacia la costa norte, el sur o el occidente para pedidos grandes, y transportistas de confianza para Olancho y La Mosquitia. Las Islas de la Bahía se abastecen por ferry o carga marítima desde La Ceiba. Publicar tus días de despacho por departamento y un pedido mínimo para envío evita cotizar cada pedido a mano.",
+    fiscal:
+      "En Honduras la facturación se rige por el Régimen de Facturación del Servicio de Administración de Rentas (SAR): los documentos fiscales llevan el RTN del emisor y un CAI (Código de Autorización de Impresión) vigente con su rango autorizado, y las empresas, supermercados y negocios formales casi siempre piden la factura con su propio RTN. El SAR viene incorporando la factura electrónica de forma gradual, así que confirma con tu contador qué modalidad te corresponde. El catálogo digital ordena pedidos y cobros, pero <strong>no emite la factura</strong>: el flujo sano es recibir el pedido completo por el catálogo, con RTN y datos del cliente, confirmarlo y facturarlo en tu sistema o talonario autorizado.",
+    tips: [
+      "<strong>Cambia la foto de la lista por un enlace.</strong> El catálogo se actualiza en el mismo link: cuando sube el costo del proveedor, todas tus pulperías ven el precio nuevo sin que reenvíes nada.",
+      "<strong>Separa el precio de pulpería y el de minisúper con rangos de cantidad.</strong> Quien compra por fardo o caja ve su precio sin negociar por chat, y quien compra poco ve cuánto ahorra si completa el fardo.",
+      "<strong>Pide el RTN y las señas completas en el pedido.</strong> Así facturas sin volver a escribirle al cliente y el repartidor llega a la primera, aunque la dirección sea \"frente a la cancha\".",
+      "<strong>Publica tus días de despacho por departamento.</strong> El cliente de Juticalpa o de Santa Rosa de Copán sabe cuándo sale su encomienda y arma su pedido para ese día.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Honduras a las pulperías?",
+        a: "Con vendedores que visitan las pulperías y mercaditos por ruta y toman el pedido, más pedidos de reposición por WhatsApp entre visitas. La entrega se hace en camión propio en Tegucigalpa y San Pedro Sula, y por encomienda, courier o ruta semanal en los departamentos. Un catálogo digital hace que el pedido de WhatsApp llegue escrito, con cantidades, total y la dirección completa.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en Honduras?",
+        a: "La transferencia bancaria y el efectivo contra entrega son los más usados, seguidos de Tigo Money, el pago con QR bancario y el datáfono en mostrador. Conviene publicar los métodos aceptados en el catálogo, pedir el comprobante y verificar cada pago en la banca en línea antes de despachar.",
+      },
+      {
+        q: "¿Qué necesita la factura de una distribuidora en Honduras?",
+        a: "Los documentos fiscales se emiten según el Régimen de Facturación del SAR: llevan el RTN del emisor, un CAI vigente con su rango autorizado y, cuando el cliente lo pide, su RTN. El SAR avanza de forma gradual hacia la factura electrónica, así que confirma con tu contador qué modalidad te aplica. Un catálogo digital no reemplaza la factura: ordena el pedido para que lo factures después.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [
