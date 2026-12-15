@@ -39,6 +39,7 @@ import {
   TextareaComponent,
   UploaderComponent,
   DialogService,
+  ConfirmDialogService,
 } from '@ui';
 import {
   CreditInstallment,
@@ -273,6 +274,7 @@ export default class OrderSave implements OnInit {
   });
 
   private readonly dialogService = inject(DialogService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly customerService = inject(OrderCustomerService);
 
   // --- Buscador de clientes guardados ---------------------------------------
@@ -502,6 +504,8 @@ export default class OrderSave implements OnInit {
    *  stock (producto|variante|talla). Se suman a lo disponible porque al
    *  guardar la base primero las repone y después descuenta lo nuevo. */
   private readonly heldStock = signal<Map<string, number>>(new Map());
+  /** Nombre legible de cada unidad de stock que la orden tiene descontada. */
+  private readonly heldLabels = signal<Map<string, string>>(new Map());
   /** Al editar: cantidades con las que se abrió la orden si su estado ya
    *  descontaba stock (si no, 0). Solo se bloquea lo que se AGREGA por encima
    *  de esto, para no trabar órdenes viejas que ya venían descuadradas. */
@@ -784,13 +788,22 @@ export default class OrderSave implements OnInit {
 
     const loadedDeducts = behaviorOf(order.status).deductsStock;
     const held = new Map<string, number>();
+    const labels = new Map<string, string>();
     const applied =
       order.stockApplied ?? (loadedDeducts ? order.products : []);
     for (const l of applied) {
       const k = OrderSave.stockKey(l.productId, l.variantId, l.size);
       held.set(k, (held.get(k) ?? 0) + (Number(l.quantity) || 0));
     }
+    // stock_applied no trae nombres: se toman de las filas de la orden.
+    for (const l of order.products) {
+      const k = OrderSave.stockKey(l.productId, l.variantId, l.size);
+      if (held.has(k) && !labels.has(k)) {
+        labels.set(k, [l.name, l.variantName, l.size].filter(Boolean).join(' · '));
+      }
+    }
     this.heldStock.set(held);
+    this.heldLabels.set(labels);
     const baseline = new Map<string, number>();
     if (loadedDeducts) {
       for (const l of order.products) {
@@ -1493,6 +1506,64 @@ export default class OrderSave implements OnInit {
     return { note: note || undefined, images };
   }
 
+  /** Lo que la base devolvería al inventario si se guarda así: lo que la
+   *  orden tiene descontado y ya no estaría en ella (fila quitada, cantidad
+   *  menor o un estado que no descuenta). Vacío al crear. */
+  private stockToReturn(status: OrderStatus): { label: string; qty: number }[] {
+    if (this.isCreate()) return [];
+    const after = new Map<string, number>();
+    if (behaviorOf(status).deductsStock) {
+      for (const row of this.products()) {
+        if (!row.productId || row.isCustom) continue;
+        const k = OrderSave.stockKey(row.productId, row.variantId, row.size);
+        after.set(k, (after.get(k) ?? 0) + (Number(row.quantity) || 0));
+      }
+    }
+    const labels = this.heldLabels();
+    const out: { label: string; qty: number }[] = [];
+    for (const [k, qty] of this.heldStock()) {
+      const back = qty - (after.get(k) ?? 0);
+      if (back > 0) out.push({ label: labels.get(k) || 'Producto', qty: back });
+    }
+    return out;
+  }
+
+  /** Modal "¿Devolver al inventario estos productos?". Solo si el catálogo
+   *  devuelve stock (switch en Estados); con el switch apagado nunca se
+   *  devuelve y no se pregunta. true = devolver, false = no devolver,
+   *  null = cerró el modal (no se guarda), undefined = no hacía falta. */
+  private async askReturnStock(status: OrderStatus): Promise<boolean | null | undefined> {
+    if (!this.stageStore.returnsStock()) return undefined;
+    const items = this.stockToReturn(status);
+    if (!items.length) return undefined;
+    const esc = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const list = items
+      .map((i) => `<li><b>${i.qty}</b> × ${esc(i.label)}</li>`)
+      .join('');
+    return new Promise((resolve) => {
+      let answered = false;
+      this.confirmDialog
+        .info({
+          headerLabel: '¿Devolver al inventario estos productos?',
+          contentLabel:
+            `Al guardar, estos productos salen de la orden:<ul class="list-disc pl-6 my-3">${list}</ul>` +
+            '¿Los sumamos de nuevo al stock? Si no volvieron físicamente, elige "No devolver".',
+          acceptLabel: 'Sí, devolver',
+          rejectLabel: 'No devolver',
+        })
+        .subscribe({
+          next: (r) => {
+            answered = true;
+            resolve(r.isRight());
+          },
+          complete: () => {
+            if (!answered) resolve(null);
+          },
+        });
+    });
+  }
+
   /** Orden completada (CAT-220): solo se guarda el cambio de estado, sin
    *  tocar ítems, montos ni datos del cliente. */
   private async saveStatusOnly() {
@@ -1502,12 +1573,15 @@ export default class OrderSave implements OnInit {
       this.router.navigate(['/admin/orders']);
       return;
     }
+    const returnStock = await this.askReturnStock(newStatus);
+    if (returnStock === null) return;
     this.isSubmitting.set(true);
     const result = await this.orderStore.updateOrderStatus(
       Number(this.id()),
       'completed',
       newStatus,
-      stageId
+      stageId,
+      returnStock
     );
     result.fold(
       (error) => {
@@ -1552,6 +1626,11 @@ export default class OrderSave implements OnInit {
         return;
       }
     }
+
+    const returnStock = await this.askReturnStock(
+      this.form.controls.status.value as OrderStatus
+    );
+    if (returnStock === null) return;
 
     this.isSubmitting.set(true);
 
@@ -1604,6 +1683,7 @@ export default class OrderSave implements OnInit {
         const result = await this.orderStore.updateOrder({
           id: Number(this.id()),
           ...orderData,
+          returnStock,
         });
         result.fold(
           (error) => {
