@@ -1,7 +1,6 @@
 {
   "_doc": "Backlog de temas del blog para la rutina diaria de contenido. La rutina toma SIEMPRE el primer tema de 'queue', escribe el artículo siguiendo src/blog/PLAYBOOK.md, lo registra y lo mueve a 'published' con la fecha. Orden = prioridad (intención de lead primero).",
   "queue": [
-    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-honduras-2026", "category": "por-pais", "keyword": "distribuidoras en Honduras" },
     { "slug": "como-pasar-de-vender-al-detal-a-vender-al-mayor-2026", "category": "emprender", "keyword": "pasar de vender al detal al mayor" },
     { "slug": "catalogo-digital-para-distribuidoras-de-desechables-y-plasticos-2026", "category": "por-rubro", "keyword": "catálogo para distribuidoras de desechables" },
     { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-bolivia-2026", "category": "por-pais", "keyword": "distribuidoras en Bolivia" },
@@ -65,6 +64,7 @@
     { "slug": "como-vender-al-por-mayor-en-2027", "date": "2026-12-11" },
     { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-costa-rica-2026", "date": "2026-12-12" },
     { "slug": "como-poner-un-pedido-minimo-para-clientes-mayoristas-2026", "date": "2026-12-13" },
-    { "slug": "catalogo-digital-para-distribuidoras-de-bebidas-2026", "date": "2026-12-14" }
+    { "slug": "catalogo-digital-para-distribuidoras-de-bebidas-2026", "date": "2026-12-14" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-honduras-2026", "date": "2026-12-15" }
   ]
 }
