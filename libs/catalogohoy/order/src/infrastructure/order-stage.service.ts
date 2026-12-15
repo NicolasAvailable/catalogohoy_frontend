@@ -66,6 +66,30 @@ export class OrderStageService {
     return E.right(undefined);
   }
 
+  /** `tenants.order_edit_returns_stock`: si editar/cancelar/borrar una orden
+   *  que ya descontó stock lo devuelve al inventario (default true). */
+  async getReturnsStock(tenantId: number): Promise<boolean> {
+    const { data, error } = await this.client
+      .from('tenants')
+      .select('order_edit_returns_stock')
+      .eq('id', tenantId)
+      .maybeSingle();
+    if (error || !data) return true;
+    return data.order_edit_returns_stock !== false;
+  }
+
+  async setReturnsStock(
+    tenantId: number,
+    value: boolean
+  ): Promise<E.Either<Error, void>> {
+    const { error } = await this.client
+      .from('tenants')
+      .update({ order_edit_returns_stock: value })
+      .eq('id', tenantId);
+    if (error) return E.left(new Error(error.message));
+    return E.right(undefined);
+  }
+
   /** Cuántas órdenes hay hoy en un estado propio. */
   async countOrders(tenantId: number, stageId: string): Promise<number> {
     const { count } = await this.client
