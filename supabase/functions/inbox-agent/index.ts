@@ -435,7 +435,14 @@ const SUPPORT_WA_PNID = Deno.env.get("SUPPORT_WA_PNID") ?? "1011157635415699";
 const CS_WA_ON = (Deno.env.get("INBOX_AGENT_CS_WA") ?? "on") !== "off";
 const WA_GRAPH = `https://graph.facebook.com/${Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0"}`;
 // Plantillas automáticas de cs-followups: no cuentan como "una persona escribió".
-const CS_TEMPLATE_RE = /^Hola, [^\n]{0,60}! (Soy|Por aquí) Nicolás(, de Customer Success)? de CatalogoHoy/;
+// Solo el comienzo EXACTO de esas plantillas (⚠️ mantener igual a TEMPLATES en
+// cs-followups). Antes bastaba "Hola, X! Soy Nicolás de CatalogoHoy", y los
+// mensajes que Nicolás manda a mano (ej. "Invitar a volver" de la app interna,
+// que también empiezan así) se tomaban como automáticos: Otto le contestaba al
+// cliente encima de Nicolás (chat de Stendencia, 2026-12-14).
+// La de vencidos (cs_winback_invitar_v1) firma "Soy Nicolás, de Customer Success
+// de CatalogoHoy" (con coma), distinto del mensaje manual "Invitar a volver".
+const CS_TEMPLATE_RE = /^Hola, [^\n]{0,60}! (Soy Nicolás de CatalogoHoy y voy a ser tu asesor|Por aquí Nicolás de CatalogoHoy otra vez|Soy Nicolás, de Customer Success de CatalogoHoy\.\n\nVi que el plan de)/;
 const DEBOUNCE_MS = Number(Deno.env.get("INBOX_AGENT_DEBOUNCE_MS") ?? 7000);
 const HOLD_MAX_WAIT_MS = 90_000;
 const MAX_LEN: Record<string, number> = { instagram: 1000, tiktok: 1000, whatsapp: 1500 };
