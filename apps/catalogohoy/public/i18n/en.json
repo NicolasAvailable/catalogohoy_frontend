@@ -3560,6 +3560,7 @@
   "Tasa fijada por tu tienda": "Rate set by your store",
   "Monto copiado": "Amount copied",
   "No se pudo copiar": "Couldn't copy",
+  "La dirección es obligatoria": "Address is required",
   "Cobros con tarjeta (Stripe)": "Card payments (Stripe)",
   "Tus clientes pagan con tarjeta en tu catálogo y el dinero llega a tu propia cuenta de Stripe.": "Your customers pay by card in your catalog and the money goes to your own Stripe account.",
   "Stripe todavía no permite abrir cuentas para cobrar en el país de tu catálogo. Por ahora está disponible en Estados Unidos, México y Brasil.": "Stripe doesn't yet allow accounts that accept payments in your catalog's country. For now it's available in the United States, Mexico and Brazil.",
