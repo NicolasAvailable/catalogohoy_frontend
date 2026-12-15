@@ -236,8 +236,11 @@ async function sendTemplate(token: string, phone: string, name: string, vars: st
 // deno-lint-ignore no-explicit-any
 type Admin = any;
 
-/** Deja el mensaje en la bandeja (tenant 6, cuenta de Customer Success). */
-async function persist(admin: Admin, phone: string, name: string | null, text: string, wamid: string | null) {
+/** Deja el mensaje en la bandeja (tenant 6, cuenta de Customer Success). Con
+ *  `asAgent`, además lo registra en inbox_agent_log: así inbox-agent no lo toma
+ *  como "una persona escribió" y Otto contesta (usado por la de vencidos, cuyo
+ *  texto no está en CS_TEMPLATE_RE de inbox-agent). */
+async function persist(admin: Admin, phone: string, name: string | null, text: string, wamid: string | null, asAgent?: string) {
   const { data: chatId, error } = await admin.rpc("wa_resolve_chat", {
     p_tenant: CS_TENANT_ID, p_phone: phone, p_uid: null, p_name: name ?? null, p_username: null, p_account: CS_PNID,
   });
@@ -250,6 +253,12 @@ async function persist(admin: Admin, phone: string, name: string | null, text: s
   await admin.from("chats").update({
     last_message: text, last_message_at: new Date().toISOString(), last_message_is_mine: true,
   }).eq("id", chatId);
+  if (asAgent && wamid) {
+    await admin.from("inbox_agent_log").insert({
+      tenant_id: CS_TENANT_ID, chat_id: chatId, simulate: false, wa_message_id: wamid, reply: text,
+      tools: [{ name: "cs_template", input: { template: asAgent }, output: "enviada por cs-followups" }], credits: 0, cost_usd: 0,
+    });
+  }
   return { chatId, error: null };
 }
 
@@ -307,7 +316,7 @@ async function runWinback(admin: Admin, token: string, approved: Set<string>, op
       await admin.from("customer_success_sends").insert({
         tenant_id: c.tenant_id, event_key: `cs_wa_winback:${c.tenant_id}`, channel: "whatsapp", recipient: c.phone,
       });
-      await persist(admin, c.phone, c.owner_name, renderWinback(vars), wamid);
+      await persist(admin, c.phone, c.owner_name, renderWinback(vars), wamid, WINBACK.name);
     }
     summary.push({ tenant_id: c.tenant_id, ok: r.ok, error: r.ok ? undefined : r.body?.error?.message });
   }
@@ -375,7 +384,7 @@ Deno.serve(async (req) => {
     const vars = [firstName(opts.name ?? "Nicolas") || "qué tal", opts.catalog ?? "Tienda de prueba"];
     const r = await sendTemplate(token, phone, WINBACK.name, vars);
     const wamid = r.body?.messages?.[0]?.id ?? null;
-    const p = r.ok ? await persist(admin, phone, opts.name ?? null, renderWinback(vars), wamid) : null;
+    const p = r.ok ? await persist(admin, phone, opts.name ?? null, renderWinback(vars), wamid, WINBACK.name) : null;
     return json({ ok: r.ok, status: r.status, template: WINBACK.name, wamid, meta: r.ok ? undefined : r.body, chatId: p?.chatId });
   }
   if (opts.action === "test") {
