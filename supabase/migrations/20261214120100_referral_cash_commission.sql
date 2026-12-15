@@ -328,7 +328,8 @@ REVOKE EXECUTE ON FUNCTION public.apply_referral_reward(BIGINT, NUMERIC, TEXT, T
 GRANT EXECUTE ON FUNCTION public.apply_referral_reward(BIGINT, NUMERIC, TEXT, TEXT) TO service_role;
 
 -- Firma vieja (3 args) por compatibilidad: sin referencia de pago.
-CREATE OR REPLACE FUNCTION public.apply_referral_reward(p_referred_tenant_id bigint, p_paid_amount_usd numeric, p_payment_method text)
+DROP FUNCTION IF EXISTS public.apply_referral_reward(BIGINT, NUMERIC, TEXT);
+CREATE FUNCTION public.apply_referral_reward(p_referred_tenant_id bigint, p_paid_amount_usd numeric, p_payment_method text)
  RETURNS jsonb
  LANGUAGE sql
  SECURITY DEFINER
