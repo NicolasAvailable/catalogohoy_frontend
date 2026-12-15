@@ -4,7 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Exception } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
-import { ButtonComponent, DialogService, dialogConfig, IconComponent } from '@ui';
+import {
+  ButtonComponent,
+  DialogService,
+  dialogConfig,
+  IconComponent,
+  ToggleComponent,
+} from '@ui';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import {
   BASE_STATUS_META,
@@ -46,7 +52,14 @@ export function openOrderStagesEditor(
 @Component({
   selector: 'lib-order-stages-modal',
   standalone: true,
-  imports: [FormsModule, DragDropModule, TranslocoPipe, IconComponent, ButtonComponent],
+  imports: [
+    FormsModule,
+    DragDropModule,
+    TranslocoPipe,
+    IconComponent,
+    ButtonComponent,
+    ToggleComponent,
+  ],
   templateUrl: './order-stages-modal.html',
 })
 export class OrderStagesModal {
@@ -78,6 +91,8 @@ export class OrderStagesModal {
   public readonly selectedUid = signal<string | null>(null);
   public readonly deletedIds = signal<string[]>([]);
   public readonly isSaving = signal(false);
+  /** Borrador de "Devolver al inventario al editar o cancelar". */
+  public readonly returnsStock = signal(true);
   public readonly confirmingDelete = signal(false);
   /** Órdenes que hay hoy en el estado propio seleccionado. */
   public readonly ordersInSelected = signal(0);
@@ -103,6 +118,7 @@ export class OrderStagesModal {
 
   private async init() {
     await this.stageStore.load(true);
+    this.returnsStock.set(this.stageStore.returnsStock());
     this.items.set(this.stageStore.defs().map((d) => ({ ...d, uid: d.key })));
     if (this.quickCreate) {
       this.addStatus();
@@ -209,7 +225,10 @@ export class OrderStagesModal {
     }
 
     this.isSaving.set(true);
-    const result = await this.stageStore.saveAll(items, this.deletedIds());
+    let result = await this.stageStore.saveAll(items, this.deletedIds());
+    if (result.isRight() && this.returnsStock() !== this.stageStore.returnsStock()) {
+      result = await this.stageStore.setReturnsStock(this.returnsStock());
+    }
     this.isSaving.set(false);
     result.fold(
       (error) => this.toast.error(new Exception(error)),
