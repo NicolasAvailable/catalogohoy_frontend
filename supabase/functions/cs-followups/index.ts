@@ -34,6 +34,11 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 //   { live: true, limit? }                             → envío real (cron)
 //   { backlog: true, since?, dryRun|live, limit? }     → envío único a registros
 //                                                        incompletos desde `since`
+//   { winback: true, dryRun|live, limit?, onlyTenantIds? } → plantilla cs_winback_invitar_v1 a
+//                                                        catálogos con el plan pagado vencido (RPC
+//                                                        cs_winback_candidates, tab "Vencidos"); una vez
+//                                                        por tienda/teléfono. Pedido de Nicolas 2026-12-15.
+//   { action: "test", step: "winback", phone }          → prueba de la de vencidos
 //   { welcomeBacklog: true, from?, to?, dryRun|live, limit? } → envío único de la bienvenida a
 //                                                        (con from/to: registros de ese rango, RPC
 //                                                        cs_welcome_range_candidates; si no,
@@ -125,6 +130,21 @@ const FALLBACK_BODIES: Record<string, string> = {
   cs_registro_incompleto_v3: TEMPLATES.onboarding_pending.body.replace("tu asesor.\n", "tu asesor 🙌\n"),
   cs_primer_producto_v3: TEMPLATES.first_product.body.replace("otra vez.\n", "otra vez 👋\n"),
 };
+
+// Clientes con el plan pagado vencido (tab "Vencidos" de Catálogos activos).
+// Mismo texto que "Invitar a volver" del botón Escribir, firmado como Customer Success.
+const WINBACK: Tpl = {
+  name: "cs_winback_invitar_v1",
+  category: "MARKETING",
+  body:
+    "Hola, {{1}}! Soy Nicolás, de Customer Success de CatalogoHoy.\n\n" +
+    "Vi que el plan de *{{2}}* terminó y quería escribirte para invitarte a seguir usando la plataforma.\n\n" +
+    "Si te quedó alguna duda o hay algo en lo que te pueda ayudar para reactivarlo, cuéntame por aquí.",
+  example: ["María", "Tienda María"],
+  buttons: ["Quiero reactivarlo", "Tengo una duda"],
+};
+const ALL_TEMPLATES: Tpl[] = [...Object.values(TEMPLATES), WINBACK];
+const renderWinback = (vars: string[]) => WINBACK.body.replace(/\{\{(\d+)\}\}/g, (_, n) => vars[Number(n) - 1] ?? "");
 
 /** Nombre de plantilla a usar por paso: la preferida si está aprobada, si no la
  *  primera versión anterior aprobada; null si ninguna lo está. */
@@ -239,6 +259,61 @@ async function approvedNames(token: string, wabaId: string): Promise<Set<string>
   return new Set((r.body?.data ?? []).filter((x: any) => x.status === "APPROVED").map((x: any) => x.name as string));
 }
 
+type WinCand = {
+  tenant_id: number; slug: string; catalog_name: string | null; owner_name: string | null; phone: string;
+  country_code: string | null; tier: string | null; expires_at: string | null; lead_recent: boolean;
+};
+// deno-lint-ignore no-explicit-any
+async function runWinback(admin: Admin, token: string, approved: Set<string>, opts: any, now: number, dryRun: boolean) {
+  if (!approved.has(WINBACK.name) && !dryRun) return { error: `${WINBACK.name} no está aprobada todavía` };
+  const { data: rows, error } = await admin.rpc("cs_winback_candidates", { p_cs_account: CS_PNID });
+  if (error) return { error: error.message };
+  const { data: sent } = await admin.from("customer_success_sends")
+    .select("tenant_id, event_key, recipient, created_at").like("event_key", "cs_wa_%");
+  const winbackTenants = new Set((sent ?? []).filter((s: { event_key: string }) => s.event_key.startsWith("cs_wa_winback:")).map((s: { tenant_id: number }) => s.tenant_id));
+  const winbackPhones = new Set((sent ?? []).filter((s: { event_key: string }) => s.event_key.startsWith("cs_wa_winback:")).map((s: { recipient: string }) => s.recipient));
+  const recentPhones = new Set((sent ?? []).filter((s: { created_at: string }) => now - Date.parse(s.created_at) < 20 * H).map((s: { recipient: string }) => s.recipient));
+  const only: number[] | null = Array.isArray(opts.onlyTenantIds) ? opts.onlyTenantIds.map(Number) : null;
+  const all = (rows ?? []) as WinCand[];
+  const seen = new Set<string>();
+  const skipped = { yaEnviado: 0, conversacionReciente: 0, mismoTelefono: 0 };
+  let cands = all
+    .filter((c) => !only || only.includes(c.tenant_id))
+    .sort((a, b) => Date.parse(b.expires_at ?? "1970-01-01") - Date.parse(a.expires_at ?? "1970-01-01"))
+    .filter((c) => {
+      if (winbackTenants.has(c.tenant_id) || winbackPhones.has(c.phone)) { skipped.yaEnviado++; return false; }
+      if (c.lead_recent || recentPhones.has(c.phone)) { skipped.conversacionReciente++; return false; }
+      if (seen.has(c.phone)) { skipped.mismoTelefono++; return false; }
+      seen.add(c.phone);
+      return true;
+    });
+  const total = cands.length;
+  cands = cands.slice(0, Math.min(Number(opts.limit ?? 40), 300));
+  const varsOf = (c: WinCand) => [firstName(c.owner_name) || "qué tal", (c.catalog_name ?? "").trim() || "tu catálogo"];
+  if (dryRun) {
+    const byCountry: Record<string, number> = {};
+    for (const c of all) byCountry[c.country_code ?? "?"] = (byCountry[c.country_code ?? "?"] ?? 0) + 1;
+    return {
+      dryRun: true, approved: approved.has(WINBACK.name), expiredWithPhone: all.length, eligible: total, count: cands.length, skipped, byCountry,
+      sample: cands.slice(0, 20).map((c) => ({ tenant_id: c.tenant_id, slug: c.slug, tier: c.tier, expires_at: c.expires_at, phone: c.phone.slice(0, 4) + "…" + c.phone.slice(-2), text: renderWinback(varsOf(c)) })),
+    };
+  }
+  const summary = [];
+  for (const c of cands) {
+    const vars = varsOf(c);
+    const r = await sendTemplate(token, c.phone, WINBACK.name, vars);
+    const wamid = r.body?.messages?.[0]?.id ?? null;
+    if (r.ok) {
+      await admin.from("customer_success_sends").insert({
+        tenant_id: c.tenant_id, event_key: `cs_wa_winback:${c.tenant_id}`, channel: "whatsapp", recipient: c.phone,
+      });
+      await persist(admin, c.phone, c.owner_name, renderWinback(vars), wamid);
+    }
+    summary.push({ tenant_id: c.tenant_id, ok: r.ok, error: r.ok ? undefined : r.body?.error?.message });
+  }
+  return { sent: summary.filter((s) => s.ok).length, failed: summary.filter((s) => !s.ok).length, remaining: total - summary.filter((s) => s.ok).length, summary };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -263,7 +338,7 @@ Deno.serve(async (req) => {
   if (opts.action === "template_setup") {
     const out = [];
     const only: string[] | null = Array.isArray(opts.only) ? opts.only : null;
-    for (const t of Object.values(TEMPLATES)) {
+    for (const t of ALL_TEMPLATES) {
       if (only && !only.includes(t.name)) continue;
       const buttons = [
         ...(t.urlButton ? [{ type: "URL", text: t.urlButton.text, url: t.urlButton.url }] : []),
@@ -285,7 +360,7 @@ Deno.serve(async (req) => {
     return json({ results: out });
   }
   if (opts.action === "template_status") {
-    const names = Object.values(TEMPLATES).flatMap((t) => [t.name, ...(t.fallbacks ?? [])]);
+    const names = ALL_TEMPLATES.flatMap((t) => [t.name, ...(t.fallbacks ?? [])]);
     const r = await graph(token, `${acct.waba_id}/message_templates?fields=name,status,category,language,rejected_reason&limit=100`);
     // deno-lint-ignore no-explicit-any
     const rows = (r.body?.data ?? []).filter((x: any) => names.includes(x.name));
@@ -293,6 +368,16 @@ Deno.serve(async (req) => {
   }
 
   // --- Prueba a un número propio ---------------------------------------------------
+  if (opts.action === "test" && opts.step === "winback") {
+    const phone = String(opts.phone ?? "").replace(/\D/g, "");
+    if (!TEST_PHONES.has(phone)) return json({ error: "Solo se puede probar con números propios (CS_TEST_PHONES)" }, 403);
+    if (!(await approvedNames(token, acct.waba_id)).has(WINBACK.name)) return json({ error: `${WINBACK.name} no está aprobada todavía` }, 409);
+    const vars = [firstName(opts.name ?? "Nicolas") || "qué tal", opts.catalog ?? "Tienda de prueba"];
+    const r = await sendTemplate(token, phone, WINBACK.name, vars);
+    const wamid = r.body?.messages?.[0]?.id ?? null;
+    const p = r.ok ? await persist(admin, phone, opts.name ?? null, renderWinback(vars), wamid) : null;
+    return json({ ok: r.ok, status: r.status, template: WINBACK.name, wamid, meta: r.ok ? undefined : r.body, chatId: p?.chatId });
+  }
   if (opts.action === "test") {
     const step = opts.step as Step;
     const phone = String(opts.phone ?? "").replace(/\D/g, "");
@@ -312,7 +397,10 @@ Deno.serve(async (req) => {
   if (!dryRun && opts.live !== true) return json({ error: "Pasa dryRun:true o live:true" }, 400);
   const now = Date.now();
   if (!dryRun && !inSendingHours(now) && !opts.ignoreHours) return json({ skipped: "fuera de horario (6 a.m.–9 p.m. VE)" });
-  const picked = pickTemplates(await approvedNames(token, acct.waba_id));
+  const approved = await approvedNames(token, acct.waba_id);
+  const picked = pickTemplates(approved);
+
+  if (opts.winback === true) return json(await runWinback(admin, token, approved, opts, now, dryRun));
 
   // backlog: tiendas registradas desde `since` que nunca terminaron el
   // onboarding (envío único de `onboarding_pending`, mismo ledger que el cron).
