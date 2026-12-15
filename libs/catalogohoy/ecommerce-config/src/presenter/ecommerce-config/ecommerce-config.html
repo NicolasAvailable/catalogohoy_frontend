@@ -2217,6 +2217,20 @@
                 ></ui-toggle>
               </div>
             }
+            <!-- Dirección: independiente del método de envío. Los envíos que
+                 ya piden dirección la siguen pidiendo como obligatoria. -->
+            <div class="customer-field-row">
+              <span class="customer-field-label">{{ 'Dirección' | transloco }}</span>
+              <ui-toggle
+                [ngModel]="draftCustomerFields().address?.visible ?? false"
+                (ngModelChange)="updateCustomerField('address', 'visible', $event)"
+              ></ui-toggle>
+              <ui-toggle
+                [ngModel]="draftCustomerFields().address?.required ?? false"
+                (ngModelChange)="updateCustomerField('address', 'required', $event)"
+                [disabled]="!draftCustomerFields().address?.visible"
+              ></ui-toggle>
+            </div>
           </div>
         </div>
       </ui-card>
