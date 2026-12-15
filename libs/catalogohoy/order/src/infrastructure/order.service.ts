@@ -24,6 +24,11 @@ import {
  *  cliente movió el stock por su cuenta (bundles viejos) y solo lo anota. */
 const STOCK_SYNC_HEADER = 'x-stock-sync';
 
+/** Decisión del comerciante en el modal "¿Devolver al inventario estos
+ *  productos?" (`yes`/`no`). Manda sobre `tenants.order_edit_returns_stock`;
+ *  sin header la base usa ese switch. */
+const STOCK_RETURN_HEADER = 'x-stock-return';
+
 export interface WeekDayData {
   label: string;
   salesBs: number;
@@ -125,6 +130,9 @@ export interface OrderAssignee {
 
 export interface UpdateOrderInput extends CreateOrderInput {
   id: number;
+  /** true/false = lo que eligió el comerciante en el modal de devolver al
+   *  inventario; undefined = manda el switch del catálogo. */
+  returnStock?: boolean;
 }
 
 /** Resumen liviano del filtro "A crédito": lo que el listado necesita para la
@@ -647,7 +655,7 @@ export class OrderService {
     // estado que descuenta descuenta, salir repone, y si una orden que ya
     // descontó cambia sus ítems se mueve solo la diferencia. Repetir el
     // guardado no mueve nada.
-    const { data, error } = await this.client
+    let query = this.client
       .from('orders')
       .update(patch)
       .eq('id', input.id)
@@ -655,6 +663,10 @@ export class OrderService {
       .select()
       .single()
       .setHeader(STOCK_SYNC_HEADER, 'db');
+    if (input.returnStock !== undefined) {
+      query = query.setHeader(STOCK_RETURN_HEADER, input.returnStock ? 'yes' : 'no');
+    }
+    const { data, error } = await query;
 
     if (error) {
       return E.left(new Error(error.message));
@@ -685,7 +697,9 @@ export class OrderService {
     oldStatus: OrderStatus,
     newStatus: OrderStatus,
     /** Estado propio destino (base = `newStatus`); null = columna base. */
-    stageId: string | null = null
+    stageId: string | null = null,
+    /** Ver UpdateOrderInput.returnStock. */
+    returnStock?: boolean
   ): Promise<E.Either<Error, Order>> {
     const { data: order, error: fetchError } = await this.client
       .from('orders')
@@ -728,7 +742,7 @@ export class OrderService {
     //   - de un estado que descontaba a uno que no: reponer
     //   - entre dos que descuentan (Revisión → Empacado, credit → completed)
     //     o el mismo cambio dos veces (doble clic, dos pestañas): nada
-    const { data, error } = await this.client
+    let query = this.client
       .from('orders')
       .update(patch)
       .eq('id', id)
@@ -736,6 +750,10 @@ export class OrderService {
       .select()
       .single()
       .setHeader(STOCK_SYNC_HEADER, 'db');
+    if (returnStock !== undefined) {
+      query = query.setHeader(STOCK_RETURN_HEADER, returnStock ? 'yes' : 'no');
+    }
+    const { data, error } = await query;
 
     if (error) {
       return E.left(new Error(error.message));
