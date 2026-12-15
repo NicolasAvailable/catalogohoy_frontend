@@ -105,7 +105,7 @@ export class ReferralService {
       requestedUsd: num(w.requested_usd),
       withdrawnUsd: num(w.withdrawn_usd),
       movedToCreditUsd: num(w.moved_to_credit_usd),
-      commissionPct: num(w.commission_pct ?? 20),
+      commissionPct: num(w.commission_pct ?? 15),
       commissionMinUsd: num(w.commission_min_usd ?? 5),
       commissionHoldDays: num(w.commission_hold_days ?? 30),
       payoutMinUsd: num(w.payout_min_usd ?? 10),

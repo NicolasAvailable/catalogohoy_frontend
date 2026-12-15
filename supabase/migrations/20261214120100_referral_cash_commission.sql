@@ -1,5 +1,7 @@
 -- Programa de referidos con retiro en efectivo (parte 2: la comisión).
 --
+-- 2026-12-15: Nicolas baja la comisión a 15% del primer pago (antes 20%).
+--
 -- apply_referral_reward ya no suma $5 de crédito al referente. Ahora:
 --   · Solo califica con un pago REAL (> $0). El arranque de una prueba gratis
 --     en Stripe llega con $0 y antes calificaba el referido sin que pagara;
@@ -13,6 +15,9 @@
 --
 -- Los referidos que ya se acreditaron con el esquema viejo conservan su
 -- crédito en tenants.referral_credit_usd (no se convierten a efectivo).
+
+UPDATE public.referral_config SET commission_pct = 15, updated_at = now() WHERE id = 1;
+ALTER TABLE public.referral_config ALTER COLUMN commission_pct SET DEFAULT 15;
 
 CREATE OR REPLACE FUNCTION public._normalize_phone(p TEXT)
 RETURNS TEXT

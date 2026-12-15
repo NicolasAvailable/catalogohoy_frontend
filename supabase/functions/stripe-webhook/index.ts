@@ -607,7 +607,7 @@ async function applyPlanUpdate(admin: ReturnType<typeof createClient>, primaryTe
 // ─── Referral reward ─────────────────────────────────────────────────
 // Llamado tras el primer pago REAL (> $0) de un tenant que vino por programa
 // de referidos. La RPC apply_referral_reward califica el referido, corre el
-// antifraude y registra la comisión en efectivo del referente (20% del primer
+// antifraude y registra la comisión en efectivo del referente (15% del primer
 // pago, mínimo $5, retenida 30 días; ver referral_config). Ya no se crea
 // balance en Stripe: la comisión se retira desde la app (referral_payouts).
 // Con $0 (arranque de prueba gratis) o sin referido pendiente es un no-op.

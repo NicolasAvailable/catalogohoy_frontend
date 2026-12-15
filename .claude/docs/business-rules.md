@@ -159,7 +159,7 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - **Abierto a todos** los dueños de tienda (incluso plan gratis): sección **Referidos** del admin
   (`/admin/referrals`, `ReferralPanel` + `ReferralService` en `libs/catalogohoy/profile`). Link
   `catalogohoy.com/?ref=CODIGO` (cookie en la landing → `register_referral` al crear la tienda).
-- **Regla (Nicolas):** el referente gana **20% del PRIMER pago real** del referido, **mínimo $5**,
+- **Regla (Nicolas):** el referente gana **15% del PRIMER pago real** (bajó de 20% el 2026-12-15) del referido, **mínimo $5**,
   una sola vez por cliente (no recurrente: "20% de todos los pagos es rudo"). El invitado tiene
   20% off en su primer pago. Todo vive en `referral_config` (`commission_pct`, `commission_min_usd`,
   `commission_hold_days`=30, `payout_min_usd`=10, `monthly_qualified_cap`=10,

@@ -4,7 +4,7 @@ export const referidos: Category = {
   slug: "referidos",
   title: "Referidos",
   description:
-    "Recomienda Catálogo Hoy con tu link y gana el 20% del primer pago de cada cliente que traigas, en efectivo.",
+    "Recomienda Catálogo Hoy con tu link y gana el 15% del primer pago de cada cliente que traigas, en efectivo.",
   icon: "Gift",
   articles: [
     {
@@ -27,7 +27,7 @@ export const referidos: Category = {
           items: [
             "Cada negocio tiene un **código de referido** único y un link compartible.",
             "Tu invitado se registra con tu link (o pega tu código en el registro) y recibe **20% de descuento en su primer pago**.",
-            "Cuando hace su primer pago, tú ganas el **20% de ese pago**, con un mínimo de `$5`.",
+            "Cuando hace su primer pago, tú ganas el **15% de ese pago**, con un mínimo de `$5`.",
             "A los **30 días** ese dinero queda disponible y lo retiras por **Pago Móvil, Binance (USDT) o Zelle**.",
           ],
         },
@@ -38,9 +38,9 @@ export const referidos: Category = {
         {
           type: "list",
           items: [
-            "Plan **Pro mensual** ($20, tu invitado paga $16 con el descuento): ganas `$5`.",
-            "Plan **Avanzado mensual** ($35, paga $28): ganas `$5.60`.",
-            "Plan **Pro trimestral** ($53.97, paga $43.18): ganas `$8.64`.",
+            "Plan **Pro mensual** ($20, tu invitado paga $16 con el descuento): ganas `$5` (el mínimo).",
+            "Plan **Avanzado mensual** ($35, paga $28): ganas `$5` (el mínimo).",
+            "Plan **Pro trimestral** ($53.97, paga $43.18): ganas `$6.48`.",
           ],
         },
         {
@@ -129,7 +129,7 @@ export const referidos: Category = {
           type: "list",
           items: [
             "Tu invitado se registra con tu link: queda **Esperando su primer pago**.",
-            "Tu invitado paga: se calcula tu comisión (20% del pago, mínimo $5) y queda **Retenida**.",
+            "Tu invitado paga: se calcula tu comisión (15% del pago, mínimo $5) y queda **Retenida**.",
             "A los 30 días pasa a **Disponible** y suma a tu saldo para retirar.",
           ],
         },
