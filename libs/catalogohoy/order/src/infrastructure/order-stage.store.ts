@@ -24,12 +24,16 @@ type OrderStageState = {
   /** Tenant de los estados cargados (evita recargar en cada pantalla). */
   loadedTenantId: number | null;
   isLoading: boolean;
+  /** false = editar, cancelar o borrar una orden que ya descontó stock NO lo
+   *  devuelve al inventario (solo descuenta). `tenants.order_edit_returns_stock`. */
+  returnsStock: boolean;
 };
 
 const initialState: OrderStageState = {
   rows: [],
   loadedTenantId: null,
   isLoading: false,
+  returnsStock: true,
 };
 
 /** Estados de orden de la tienda (base personalizados + propios) y las
@@ -68,7 +72,11 @@ export const OrderStageStore = signalStore(
           if (!tenantId) return;
           if (!force && store.loadedTenantId() === tenantId) return;
           patchState(store, { isLoading: true });
-          const result = await service.list(tenantId);
+          const [result, returnsStock] = await Promise.all([
+            service.list(tenantId),
+            service.getReturnsStock(tenantId),
+          ]);
+          patchState(store, { returnsStock });
           result.fold(
             // Si falla, se sigue con los estados base (no bloquear el tablero).
             () => patchState(store, { loadedTenantId: tenantId, isLoading: false }),
@@ -107,6 +115,14 @@ export const OrderStageStore = signalStore(
           // Recargar siempre: aunque falle a mitad, la UI queda como la BD.
           const rows = await service.list(tenantId);
           rows.mapRight((r) => patchState(store, { rows: r, loadedTenantId: tenantId }));
+          return result.mapLeft((error) => error.message);
+        },
+
+        async setReturnsStock(value: boolean): Promise<E.Either<string, void>> {
+          const tenantId = await tenantStore.getTenantIdAsync();
+          if (!tenantId) return E.left('Tenant no encontrado');
+          const result = await service.setReturnsStock(tenantId, value);
+          result.mapRight(() => patchState(store, { returnsStock: value }));
           return result.mapLeft((error) => error.message);
         },
 
