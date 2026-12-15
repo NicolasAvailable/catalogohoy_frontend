@@ -189,6 +189,14 @@
   aplica también al EDITAR: disponible = stock actual + lo que la orden ya tiene descontado;
   solo se bloquea lo que se agrega por encima de lo que la orden traía. Cada línea muestra
   "Disponible: N".
+  **"Devolver al inventario al editar o cancelar órdenes" (Motofox, 2026-12-15, migración
+  `20261215160000_order_edit_returns_stock.sql`)**: switch de tienda en Órdenes → Estados
+  (`tenants.order_edit_returns_stock`, default true = comportamiento de arriba). En false el
+  trigger SOLO descuenta: `_order_stock_no_return_diff` compara por línea
+  (producto|variante|talla) lo aplicado antes vs lo pedido ahora; descuenta lo que subió
+  (con el mismo clamp) y no devuelve lo que bajó, ni al cancelar / pasar a pendiente / borrar.
+  `stock_applied` queda = mín(antes, ahora) + lo descontado, así una subida posterior solo
+  descuenta la diferencia. E2E UI: `scripts/cuba/order-returns-stock.e2e.js`.
 - **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
   bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
 - **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de
