@@ -3559,5 +3559,6 @@
   "Calculadora de divisas": "Currency calculator",
   "Tasa fijada por tu tienda": "Rate set by your store",
   "Monto copiado": "Amount copied",
-  "No se pudo copiar": "Couldn't copy"
+  "No se pudo copiar": "Couldn't copy",
+  "La dirección es obligatoria": "Address is required"
 }
