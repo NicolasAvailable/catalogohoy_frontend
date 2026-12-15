@@ -3560,6 +3560,7 @@
   "Tasa fijada por tu tienda": "Rate set by your store",
   "Monto copiado": "Amount copied",
   "No se pudo copiar": "Couldn't copy",
+  "La dirección es obligatoria": "Address is required",
   "Subir comprobante de pago": "Upload proof of payment",
   "Tu pedido quedó registrado. Para confirmarlo, sube el comprobante de tu pago.": "Your order was placed. To confirm it, upload your proof of payment.",
   "Tu pedido quedó registrado. Si ya pagaste, sube el comprobante para que la tienda lo confirme más rápido.": "Your order was placed. If you already paid, upload the proof so the store can confirm it faster.",

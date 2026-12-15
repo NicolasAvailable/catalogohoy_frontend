@@ -188,6 +188,31 @@ export default class Checkout {
     return null;
   });
 
+  /** Dirección del cliente. La piden dos fuentes:
+   *  - el método de envío elegido (`requestCustomerAddress`): obligatoria y se
+   *    muestra dentro de la sección Envío, como siempre;
+   *  - "Datos del cliente → Dirección" en Editar catálogo: se muestra con los
+   *    datos del cliente, obligatoria solo si la tienda lo marcó.
+   *  Si el envío ya la pide, no se duplica el campo. `null` = no se pide. */
+  public readonly addressField = computed<{
+    inShipping: boolean;
+    required: boolean;
+  } | null>(() => {
+    if (this.selectedShipping()?.requestCustomerAddress)
+      return { inShipping: true, required: true };
+    const a = this.customerFields().address;
+    if (a?.visible) return { inShipping: false, required: !!a.required };
+    return null;
+  });
+
+  readonly addressTouched = signal(false);
+  readonly addressError = computed(() => {
+    const a = this.addressField();
+    return a?.required && this.addressTouched() && !this.customerAddress().trim()
+      ? 'La dirección es obligatoria'
+      : null;
+  });
+
   /** Active shipping options, ordered, only when the section is enabled. */
   public readonly shippingMethods = computed<ShippingMethod[]>(() => {
     const i = this.info();
@@ -670,9 +695,9 @@ export default class Checkout {
     const doc = this.docField();
     if (doc?.required && !this.nit().trim()) missing.push(doc.label);
     if (this.hasShipping() && !this.selectedShippingId()) missing.push('Envío');
-    const sel = this.selectedShipping();
-    if (sel?.requestCustomerAddress && !this.customerAddress().trim())
-      missing.push('Dirección de entrega');
+    const addr = this.addressField();
+    if (addr?.required && !this.customerAddress().trim())
+      missing.push(addr.inShipping ? 'Dirección de entrega' : 'Dirección');
     if (this.deliveryDateEnabled()) {
       const date = this.deliveryDate();
       if (
@@ -704,8 +729,7 @@ export default class Checkout {
       return false;
 
     if (this.hasShipping() && !this.selectedShippingId()) return false;
-    const sel = this.selectedShipping();
-    if (sel?.requestCustomerAddress && !this.customerAddress().trim()) return false;
+    if (this.addressField()?.required && !this.customerAddress().trim()) return false;
 
     // Delivery date: required when the feature is on, must not be in the past
     // and must not land on a blocked weekday (the picker enforces both, this
@@ -820,7 +844,7 @@ export default class Checkout {
             priceOnRequest: !!sel.priceOnRequest,
           }
         : null,
-      shipping_address: sel?.requestCustomerAddress
+      shipping_address: this.addressField()
         ? this.customerAddress().trim() || null
         : null,
       shipping_fee: fee,
@@ -956,7 +980,7 @@ export default class Checkout {
         }\n`
       : '';
     const direccionStr =
-      shipping?.requestCustomerAddress && this.customerAddress().trim()
+      this.addressField() && this.customerAddress().trim()
         ? `*Dirección:* ${this.customerAddress().trim()}\n`
         : '';
     const commentsStr = this.comments() ? `*Comentarios:* ${this.comments()}` : '';
