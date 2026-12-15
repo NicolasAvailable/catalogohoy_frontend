@@ -159,22 +159,27 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - **Abierto a todos** los dueños de tienda (incluso plan gratis): sección **Referidos** del admin
   (`/admin/referrals`, `ReferralPanel` + `ReferralService` en `libs/catalogohoy/profile`). Link
   `catalogohoy.com/?ref=CODIGO` (cookie en la landing → `register_referral` al crear la tienda).
-- **Regla (Nicolas):** el referente gana **15% del PRIMER pago real** (bajó de 20% el 2026-12-15) del referido, **mínimo $5**,
-  una sola vez por cliente (no recurrente: "20% de todos los pagos es rudo"). El invitado tiene
-  20% off en su primer pago. Todo vive en `referral_config` (`commission_pct`, `commission_min_usd`,
-  `commission_hold_days`=30, `payout_min_usd`=10, `monthly_qualified_cap`=10,
-  `referred_qualification_window_days`=60): cambiar montos = UPDATE, sin deploy.
-- **Califica solo con pago > $0**: el checkout de una prueba gratis de Stripe llega en $0 y se ignora;
-  el referido califica en el primer cobro (`invoice.payment_succeeded` `subscription_cycle`). Pagos
-  manuales: `assign_tenant_plan_admin` llama `apply_referral_reward` en el primer pago no-trial.
-  Si Stripe cobró en otra moneda, el webhook pasa un monto simbólico → comisión = mínimo (nunca de más).
-- **Comisión** en `referrals.commission_usd` + `commission_available_at` (pago + 30 días, por
-  reembolsos). `admin_cancel_referral_commission` la anula. Ya **no** se suma $5 a
-  `tenants.referral_credit_usd` ni se crea balance en Stripe. Los referidos viejos ($5 de crédito,
-  `commission_usd` NULL) conservan su crédito para planes; no se convierten a efectivo.
+- **Regla (Nicolas, 2026-12-15):** el referente gana **15% de CADA pago real** del referido
+  **mientras siga pagando** (renovaciones, upgrades, pagos manuales), sin mínimo. Historia: el
+  14-dic se acordó 20% solo del primer pago; el 15-dic cambió a 15% recurrente. El invitado tiene
+  20% off en su primer pago. Todo vive en `referral_config` (`commission_pct`=15,
+  `commission_min_usd`=0, `commission_hold_days`=30, `payout_min_usd`=10,
+  `monthly_qualified_cap`=10, `referred_qualification_window_days`=60): cambiar montos = UPDATE.
+- **Una comisión por pago** en `referral_commissions` (idempotente por `source_ref`: id del checkout
+  o de la factura de Stripe, `manual:<tenant_subscriptions.id>`), retenida hasta `available_at`
+  (pago + 30 días, por reembolsos). `referrals.commission_usd` = total acumulado.
+  `admin_cancel_referral_commission(commission_id)` anula una. `apply_referral_reward(…, source_ref)`
+  califica en el primer pago y registra comisión en todos; solo con pago > $0 (el checkout de una
+  prueba gratis llega en $0 y se ignora; califica en el primer cobro). Stripe: `checkout.session.completed`
+  + `invoice.payment_succeeded` (`subscription_cycle` y `subscription_update`); otras monedas se
+  pasan a USD con las tasas fijas de `CHECKOUT_FX_RATES` (copiadas en el webhook). Manual:
+  `assign_tenant_plan_admin` en cada pago, sobre efectivo (monto − crédito consumido). Pagos por la
+  app móvil (RevenueCat) todavía **no** generan comisión.
+- Ya **no** se suma $5 a `tenants.referral_credit_usd` ni se crea balance en Stripe. Los referidos
+  viejos conservan su crédito para planes y sus pagos futuros también generan el 15%.
 - **Antifraude** (`apply_referral_reward`): mismo correo o **mismo teléfono** (últimos 10 dígitos de
   `users.phone`) entre dueños, correo desechable, tope mensual. Fallar → `expired` + `fraud_flag`.
-- **Saldo** = `_referral_balance(tenant)`: comisiones liberadas − retiros (`requested` + `paid`).
+- **Saldo** = `_referral_balance(tenant)`: comisiones liberadas (`referral_commissions`) − retiros (`requested` + `paid`).
 - **Retiros** (`referral_payouts`): `request_referral_payout` (owner) por `pago_movil` (Bs a tasa BCV;
   banco, cédula, teléfono), `binance` (USDT; Pay ID), `zelle` (cuenta + titular), mínimo $10, una
   solicitud abierta a la vez; o `credit` (sin mínimo, se paga al instante sumando a

@@ -12,7 +12,7 @@
 
       @if (wallet(); as w) {
       <p class="text-sm text-grey-500">
-        {{ 'Comparte tu link. Cuando alguien se registra con él y paga su plan, ganas el {pct}% de su primer pago (mínimo ${min}) en efectivo. Tu invitado recibe {off}% de descuento en ese primer pago.' | transloco: { pct: w.commissionPct, min: w.commissionMinUsd, off: w.referredDiscountPct } }}
+        {{ 'Comparte tu link. Cuando alguien se registra con él y paga su plan, ganas el {pct}% de cada pago que haga mientras siga con su plan, en efectivo. Tu invitado recibe {off}% de descuento en su primer pago.' | transloco: { pct: w.commissionPct, off: w.referredDiscountPct } }}
       </p>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -22,11 +22,11 @@
         </div>
         <div class="flex gap-2 p-3 rounded-lg bg-grey-25 border border-grey-50">
           <span class="flex items-center justify-center size-6 rounded-full bg-primary-50 text-primary-600 text-xs font-bold shrink-0">2</span>
-          <p class="text-xs text-grey-600">{{ 'Se registran y pagan su plan. Ejemplo: Pro mensual te deja ${amount}.' | transloco: { amount: (exampleCommission() | number: '1.2-2') } }}</p>
+          <p class="text-xs text-grey-600">{{ 'Se registran y pagan su plan. Ejemplo: un Pro de $20 al mes te deja ${amount} cada mes.' | transloco: { amount: (exampleCommission() | number: '1.2-2') } }}</p>
         </div>
         <div class="flex gap-2 p-3 rounded-lg bg-grey-25 border border-grey-50">
           <span class="flex items-center justify-center size-6 rounded-full bg-primary-50 text-primary-600 text-xs font-bold shrink-0">3</span>
-          <p class="text-xs text-grey-600">{{ 'A los {days} días lo retiras por Pago Móvil, Binance o Zelle (desde ${min}).' | transloco: { days: w.commissionHoldDays, min: w.payoutMinUsd } }}</p>
+          <p class="text-xs text-grey-600">{{ 'Cada comisión se libera a los {days} días y la retiras por Pago Móvil, Binance o Zelle (desde ${min}).' | transloco: { days: w.commissionHoldDays, min: w.payoutMinUsd } }}</p>
         </div>
       </div>
       }
@@ -198,13 +198,13 @@
                     <span [class]="'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ' + referralClass(r)">
                       {{ referralLabel(r) | transloco }}
                     </span>
-                    @if (isOnHold(r)) {
-                      <span class="block text-[11px] text-grey-400 mt-0.5">{{ 'Disponible el {date}' | transloco: { date: (r.commissionAvailableAt | date: 'd MMM') } }}</span>
+                    @if (r.payments > 0) {
+                      <span class="block text-[11px] text-grey-400 mt-0.5">{{ '{n} pagos' | transloco: { n: r.payments } }}@if (r.onHoldUsd > 0) { · {{ '${amount} se libera el {date}' | transloco: { amount: (r.onHoldUsd | number: '1.2-2'), date: (r.nextReleaseAt | date: 'd MMM') } }}}</span>
                     }
                   </td>
                   <td class="py-2.5 text-right font-semibold text-grey-700">
-                    @if (r.status === 'rewarded' && r.commissionUsd != null && !r.commissionCancelled) {
-                      ${{ r.commissionUsd | number: '1.2-2' }}
+                    @if (r.earnedUsd > 0) {
+                      ${{ r.earnedUsd | number: '1.2-2' }}
                     } @else if (r.status === 'rewarded' && r.legacyCreditUsd) {
                       <span class="text-grey-500">${{ r.legacyCreditUsd | number: '1.2-2' }} {{ 'crédito' | transloco }}</span>
                     } @else {

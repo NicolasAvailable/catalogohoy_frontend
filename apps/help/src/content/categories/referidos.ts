@@ -4,7 +4,7 @@ export const referidos: Category = {
   slug: "referidos",
   title: "Referidos",
   description:
-    "Recomienda Catálogo Hoy con tu link y gana el 15% del primer pago de cada cliente que traigas, en efectivo.",
+    "Recomienda Catálogo Hoy con tu link y gana el 15% de cada pago de los clientes que traigas, mientras sigan pagando, en efectivo.",
   icon: "Gift",
   articles: [
     {
@@ -27,8 +27,8 @@ export const referidos: Category = {
           items: [
             "Cada negocio tiene un **código de referido** único y un link compartible.",
             "Tu invitado se registra con tu link (o pega tu código en el registro) y recibe **20% de descuento en su primer pago**.",
-            "Cuando hace su primer pago, tú ganas el **15% de ese pago**, con un mínimo de `$5`.",
-            "A los **30 días** ese dinero queda disponible y lo retiras por **Pago Móvil, Binance (USDT) o Zelle**.",
+            "Cada vez que paga su plan, tú ganas el **15% de ese pago**, mientras siga siendo cliente.",
+            "Cada comisión queda disponible a los **30 días** y la retiras por **Pago Móvil, Binance (USDT) o Zelle**.",
           ],
         },
         {
@@ -38,14 +38,14 @@ export const referidos: Category = {
         {
           type: "list",
           items: [
-            "Plan **Pro mensual** ($20, tu invitado paga $16 con el descuento): ganas `$5` (el mínimo).",
-            "Plan **Avanzado mensual** ($35, paga $28): ganas `$5` (el mínimo).",
-            "Plan **Pro trimestral** ($53.97, paga $43.18): ganas `$6.48`.",
+            "Plan **Pro mensual** ($20): ganas `$3` cada mes (el primer mes `$2.40`, porque tu invitado paga $16 con el descuento).",
+            "Plan **Avanzado mensual** ($35): ganas `$5.25` cada mes.",
+            "Si traes 10 clientes en Pro que siguen pagando, son unos `$30` al mes.",
           ],
         },
         {
           type: "paragraph",
-          text: "Ganas una sola vez por cada cliente, sobre su primer pago. No hay límite de cuántos clientes puedes traer en el año (sí un tope de `10` por mes para evitar abusos).",
+          text: "Ganas en cada pago del cliente, no solo el primero: renovaciones mensuales, trimestrales o anuales y cambios a un plan mayor. Si deja de pagar, dejas de ganar con él. Hay un tope de `10` clientes nuevos que califican por mes, para evitar abusos.",
         },
         {
           type: "heading",
@@ -55,8 +55,7 @@ export const referidos: Category = {
           type: "list",
           items: [
             "**Esperando su primer pago**: se registró con tu link pero todavía no pagó.",
-            "**Retenida**: ya pagó. Tu comisión está en espera 30 días por si hay un reembolso.",
-            "**Disponible**: pasaron los 30 días y el dinero suma a tu saldo para retirar.",
+            "**Cliente activo**: ya pagó. Debajo ves cuántos pagos lleva y cuánto tienes retenido de esos pagos.",
             "**No calificó**: no pagó dentro de 60 días o no pasó las reglas anti-fraude.",
           ],
         },
@@ -114,12 +113,12 @@ export const referidos: Category = {
       slug: "como-y-cuando-gano-credito",
       title: "Cómo y cuándo ganas tu comisión",
       description:
-        "Ganas cuando tu referido hace su primer pago real. La comisión queda disponible 30 días después.",
+        "Ganas el 15% de cada pago de tu referido. Cada comisión queda disponible 30 días después de ese pago.",
       related: ["como-funciona-el-programa", "en-que-uso-mi-credito"],
       blocks: [
         {
           type: "paragraph",
-          text: "No ganas solo porque alguien se registre con tu link. La comisión se genera cuando ese negocio **paga su plan por primera vez**. Si empieza con la prueba gratis, cuenta cuando se le cobra al terminar la prueba.",
+          text: "No ganas solo porque alguien se registre con tu link. La comisión se genera **cada vez que ese negocio paga su plan**. Si empieza con la prueba gratis, cuenta desde que se le cobra al terminar la prueba.",
         },
         {
           type: "heading",
@@ -129,8 +128,9 @@ export const referidos: Category = {
           type: "list",
           items: [
             "Tu invitado se registra con tu link: queda **Esperando su primer pago**.",
-            "Tu invitado paga: se calcula tu comisión (15% del pago, mínimo $5) y queda **Retenida**.",
-            "A los 30 días pasa a **Disponible** y suma a tu saldo para retirar.",
+            "Tu invitado paga: se calcula tu comisión (15% de lo que pagó) y queda retenida.",
+            "A los 30 días esa comisión suma a tu saldo **Disponible para retirar**.",
+            "En cada renovación se repite: otro 15%, otra comisión.",
           ],
         },
         {
@@ -153,7 +153,7 @@ export const referidos: Category = {
         {
           type: "note",
           variant: "warning",
-          text: "Si un cliente pide reembolso o detectamos fraude después, podemos anular esa comisión. Por eso queda retenida 30 días antes de poder retirarla.",
+          text: "Si un cliente pide reembolso o detectamos fraude después, podemos anular la comisión de ese pago. Por eso cada comisión queda retenida 30 días antes de poder retirarla.",
         },
       ],
     },

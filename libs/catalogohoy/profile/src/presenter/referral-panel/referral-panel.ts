@@ -106,12 +106,10 @@ export class ReferralPanel implements OnInit {
     };
   });
 
-  /** Ejemplo concreto para el texto: plan Pro mensual ($20) con el descuento del invitado. */
+  /** Ejemplo concreto para el texto: lo que deja un plan Pro mensual ($20) cada mes. */
   public readonly exampleCommission = computed(() => {
     const w = this.wallet();
-    if (!w) return 5;
-    const firstPayment = 20 * (1 - w.referredDiscountPct / 100);
-    return Math.max((firstPayment * w.commissionPct) / 100, w.commissionMinUsd);
+    return w ? (20 * w.commissionPct) / 100 : 3;
   });
 
   public readonly canWithdraw = computed(() => {
@@ -217,21 +215,12 @@ export class ReferralPanel implements OnInit {
   public referralLabel(r: ReferralItem): string {
     if (r.status === 'pending') return 'Esperando su primer pago';
     if (r.status === 'expired') return 'No calificó';
-    if (r.commissionCancelled) return 'Comisión anulada';
-    if (r.commissionUsd == null) return 'Acreditado como crédito';
-    if (r.commissionAvailableAt && new Date(r.commissionAvailableAt) > new Date()) return 'Retenida';
-    return 'Disponible';
+    return 'Cliente activo';
   }
 
   public referralClass(r: ReferralItem): string {
-    const label = this.referralLabel(r);
-    if (label === 'Disponible' || label === 'Acreditado como crédito') return 'bg-emerald-100 text-emerald-700';
-    if (label === 'Retenida') return 'bg-blue-100 text-blue-700';
-    if (label === 'Esperando su primer pago') return 'bg-amber-100 text-amber-700';
+    if (r.status === 'rewarded') return 'bg-emerald-100 text-emerald-700';
+    if (r.status === 'pending') return 'bg-amber-100 text-amber-700';
     return 'bg-grey-100 text-grey-500';
-  }
-
-  public isOnHold(r: ReferralItem): boolean {
-    return this.referralLabel(r) === 'Retenida';
   }
 }

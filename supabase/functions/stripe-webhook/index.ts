@@ -605,25 +605,29 @@ async function applyPlanUpdate(admin: ReturnType<typeof createClient>, primaryTe
 }
 
 // ─── Referral reward ─────────────────────────────────────────────────
-// Llamado tras el primer pago REAL (> $0) de un tenant que vino por programa
-// de referidos. La RPC apply_referral_reward califica el referido, corre el
-// antifraude y registra la comisión en efectivo del referente (15% del primer
-// pago, mínimo $5, retenida 30 días; ver referral_config). Ya no se crea
-// balance en Stripe: la comisión se retira desde la app (referral_payouts).
-// Con $0 (arranque de prueba gratis) o sin referido pendiente es un no-op.
-interface ReferralRewardResult { status: string; fraud_flag?: string | null; referral_id?: number; referrer_tenant_id?: number; referrer_slug?: string; referrer_name?: string; referrer_email?: string; commission_usd?: number; referred_tenant_id?: number; referred_slug?: string; referred_name?: string; referred_email?: string; }
+// Llamado en CADA pago real (> $0) de un tenant. Si vino por programa de
+// referidos, la RPC apply_referral_reward lo califica en su primer pago
+// (antifraude + tope mensual) y en todos registra la comisión en efectivo del
+// referente: 15% de cada pago mientras siga pagando, retenida 30 días (ver
+// referral_config / referral_commissions). Idempotente por `sourceRef` (id de
+// la factura o del checkout). Ya no se crea balance en Stripe: la comisión se
+// retira desde la app (referral_payouts). Con $0 (arranque de prueba gratis) o
+// si no es referido es un no-op.
+interface ReferralRewardResult { status: string; is_first_payment?: boolean; fraud_flag?: string | null; referral_id?: number; referrer_tenant_id?: number; referrer_slug?: string; referrer_name?: string; referrer_email?: string; commission_usd?: number; referred_tenant_id?: number; referred_slug?: string; referred_name?: string; referred_email?: string; }
 
 async function maybeApplyReferralReward(
   admin: ReturnType<typeof createClient>,
   referredTenantId: number,
   paidAmountUsd: number,
-  paymentMethod: "stripe" | "pago_movil"
+  paymentMethod: "stripe" | "pago_movil",
+  sourceRef: string,
 ): Promise<ReferralRewardResult | null> {
   if (!(paidAmountUsd > 0)) return null;
   const { data, error } = await admin.rpc("apply_referral_reward", {
     p_referred_tenant_id: referredTenantId,
     p_paid_amount_usd: paidAmountUsd,
     p_payment_method: paymentMethod,
+    p_source_ref: sourceRef,
   });
   if (error) {
     await logDebug(admin, `apply_referral_reward error: ${error.message}`);
@@ -632,21 +636,33 @@ async function maybeApplyReferralReward(
   return (data as ReferralRewardResult) ?? null;
 }
 
+/** Tasas fijas con las que se armaron los currency_options de los precios de
+ *  Stripe (copia de CHECKOUT_FX_RATES en libs/catalogohoy/plan checkout.model.ts):
+ *  unidades de moneda local por 1 USD. */
+const REFERRAL_FX_PER_USD: Record<string, number> = {
+  usd: 1, eur: 0.88, ars: 1550, bob: 12.5, brl: 6.0, cad: 1.4,
+  clp: 990, cop: 4200, crc: 520, dop: 60, gtq: 7.8, gyd: 210,
+  htg: 130, hnl: 25, jmd: 158, mxn: 20.5, nio: 37, pen: 3.75,
+  pyg: 7800, uyu: 43, bsd: 1, bbd: 2, bzd: 2, srd: 38, ttd: 6.8,
+};
+
 /** Monto en USD para la comisión de referidos. Si Stripe cobró en otra moneda
- *  (precios multi-moneda) no convertimos: se pasa un monto simbólico y la
- *  comisión cae en el mínimo (referral_config.commission_min_usd), así nunca
- *  se paga de más por un monto en COP/MXN leído como si fueran dólares. */
+ *  (precios multi-moneda) se convierte con la misma tasa fija del precio. Una
+ *  moneda desconocida devuelve 0 (no genera comisión; queda en el log para
+ *  revisarla a mano) para nunca leer COP/MXN como si fueran dólares. */
 function referralPaidUsd(amount: number | null | undefined, currency: string | null | undefined): number {
   const value = stripeAmountToNumber(amount, currency);
   if (!(value > 0)) return 0;
-  return (currency ?? "").toLowerCase() === "usd" ? value : 0.01;
+  const rate = REFERRAL_FX_PER_USD[(currency ?? "").toLowerCase()];
+  if (!rate) return 0;
+  return Math.round((value / rate) * 100) / 100;
 }
 
 function referralDiscordFields(referral: ReferralRewardResult | null): { name: string; value: string; inline?: boolean }[] {
-  if (referral?.status === "rewarded") {
+  if (referral?.status === "rewarded" && Number(referral.commission_usd ?? 0) > 0) {
     return [
       { name: "🎁 Referido por", value: `${referral.referrer_name ?? referral.referrer_slug} (${referral.referrer_email ?? "-"})`, inline: false },
-      { name: "Comisión al referente", value: `$${Number(referral.commission_usd ?? 0).toFixed(2)} (retirable en 30 días)`, inline: true },
+      { name: "Comisión al referente (15%)", value: `$${Number(referral.commission_usd ?? 0).toFixed(2)} (retirable en 30 días)`, inline: true },
     ];
   }
   if (referral?.status === "expired") {
@@ -857,13 +873,10 @@ Deno.serve(async (req: Request) => {
         const tenantName = owner?.tenantName ?? `Tenant #${tenantId}`;
         const slug = owner?.slug ?? String(tenantId);
 
-        // Solo en el primer pago (no upgrades). Con prueba gratis el checkout
-        // llega en $0 y no califica: el referido califica en el primer cobro
-        // real (invoice.payment_succeeded, subscription_cycle).
-        let referral: ReferralRewardResult | null = null;
-        if (!isPlanChange) {
-          referral = await maybeApplyReferralReward(admin, Number(tenantId), referralPaidUsd(session.amount_total, session.currency), "stripe");
-        }
+        // Referidos: 15% de este pago al referente. Con prueba gratis el
+        // checkout llega en $0 y no cuenta: el referido califica en el primer
+        // cobro real (invoice.payment_succeeded, subscription_cycle).
+        const referral = await maybeApplyReferralReward(admin, Number(tenantId), referralPaidUsd(session.amount_total, session.currency), "stripe", session.id);
 
         const fields: { name: string; value: string; inline?: boolean }[] = [
           { name: "Plan",         value: planLbl,    inline: true },
@@ -1061,12 +1074,10 @@ Deno.serve(async (req: Request) => {
       const planLbl = planLabel(sub.metadata?.plan_id ?? owner?.planId);
       const amountStr = formatStripeAmount(invoice.amount_paid, invoice.currency);
       const periodEndStr = expiresAtIso ? new Date(expiresAtIso).toLocaleDateString("es-ES") : "—";
-      // Referidos: si este es su primer cobro real (p. ej. al terminar la prueba
-      // gratis) y vino con código, se califica y se registra la comisión del
-      // referente. Si ya calificó antes o no es referido, la RPC no hace nada.
-      const referral = isUpgrade
-        ? null
-        : await maybeApplyReferralReward(admin, Number(tenantId), referralPaidUsd(invoice.amount_paid, invoice.currency), "stripe");
+      // Referidos: 15% de cada cobro (renovación o diferencia de un upgrade)
+      // al referente. Si es su primer cobro real (p. ej. al terminar la prueba
+      // gratis) el referido además califica. Si no es referido, no hace nada.
+      const referral = await maybeApplyReferralReward(admin, Number(tenantId), referralPaidUsd(invoice.amount_paid, invoice.currency), "stripe", invoice.id);
       await notifyDiscord({
         title: isUpgrade ? "⬆️ Upgrade de plan cobrado" : "♻️ Renovación cobrada",
         description: isUpgrade

@@ -11,10 +11,14 @@ export interface ReferralItem {
   id: number;
   status: ReferralStatus;
   signupAt: string;
-  /** Comisión en efectivo (esquema nuevo). */
-  commissionUsd: number | null;
-  commissionAvailableAt: string | null;
-  commissionCancelled: boolean;
+  /** Total ganado en efectivo con este referido (15% de cada pago). */
+  earnedUsd: number;
+  /** Parte de lo ganado que sigue retenida (30 días por pago). */
+  onHoldUsd: number;
+  /** Próxima fecha en que se libera una comisión retenida. */
+  nextReleaseAt: string | null;
+  /** Cantidad de pagos del referido que generaron comisión. */
+  payments: number;
   /** Crédito del esquema viejo ($5 por referido, solo para planes). */
   legacyCreditUsd: number | null;
 }
@@ -72,7 +76,7 @@ export class ReferralService {
   private readonly client = SupabaseClientProvider.getInstance();
 
   async getOverview(tenantId: number): Promise<Either<Error, ReferralOverview>> {
-    const [codeRes, walletRes, tenantRes, referralsRes, payoutsRes] = await Promise.all([
+    const [codeRes, walletRes, tenantRes, referralsRes, commissionsRes, payoutsRes] = await Promise.all([
       this.client.rpc('get_or_create_referral_code', { p_tenant_id: tenantId }),
       this.client.rpc('get_referral_wallet', { p_tenant_id: tenantId }),
       this.client
@@ -82,9 +86,14 @@ export class ReferralService {
         .maybeSingle(),
       this.client
         .from('referrals')
-        .select('id, status, signup_at, referrer_credit_usd, commission_usd, commission_available_at, commission_cancelled_at')
+        .select('id, status, signup_at, referrer_credit_usd')
         .eq('referrer_tenant_id', tenantId)
         .order('signup_at', { ascending: false }),
+      this.client
+        .from('referral_commissions')
+        .select('referral_id, commission_usd, available_at')
+        .eq('referrer_tenant_id', tenantId)
+        .is('cancelled_at', null),
       this.client
         .from('referral_payouts')
         .select('id, amount_usd, method, status, requested_at, processed_at, reference, admin_notes')
@@ -92,7 +101,7 @@ export class ReferralService {
         .order('requested_at', { ascending: false }),
     ]);
 
-    const error = walletRes.error ?? referralsRes.error ?? payoutsRes.error;
+    const error = walletRes.error ?? referralsRes.error ?? commissionsRes.error ?? payoutsRes.error;
     if (error) return E.left(new Error(error.message));
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,22 +115,43 @@ export class ReferralService {
       withdrawnUsd: num(w.withdrawn_usd),
       movedToCreditUsd: num(w.moved_to_credit_usd),
       commissionPct: num(w.commission_pct ?? 15),
-      commissionMinUsd: num(w.commission_min_usd ?? 5),
+      commissionMinUsd: num(w.commission_min_usd ?? 0),
       commissionHoldDays: num(w.commission_hold_days ?? 30),
       payoutMinUsd: num(w.payout_min_usd ?? 10),
       referredDiscountPct: num(w.referred_discount_pct ?? 20),
     };
 
+    // Agrega las comisiones (una por pago) por referido.
+    const now = Date.now();
+    const byReferral = new Map<number, { earned: number; onHold: number; next: string | null; payments: number }>();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const referrals: ReferralItem[] = ((referralsRes.data ?? []) as any[]).map((r) => ({
-      id: r.id,
-      status: r.status,
-      signupAt: r.signup_at,
-      commissionUsd: r.commission_usd != null ? num(r.commission_usd) : null,
-      commissionAvailableAt: r.commission_available_at ?? null,
-      commissionCancelled: !!r.commission_cancelled_at,
-      legacyCreditUsd: r.commission_usd == null && r.referrer_credit_usd != null ? num(r.referrer_credit_usd) : null,
-    }));
+    for (const c of (commissionsRes.data ?? []) as any[]) {
+      const acc = byReferral.get(c.referral_id) ?? { earned: 0, onHold: 0, next: null, payments: 0 };
+      const amount = num(c.commission_usd);
+      acc.earned += amount;
+      acc.payments += 1;
+      if (new Date(c.available_at).getTime() > now) {
+        acc.onHold += amount;
+        if (!acc.next || c.available_at < acc.next) acc.next = c.available_at;
+      }
+      byReferral.set(c.referral_id, acc);
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const referrals: ReferralItem[] = ((referralsRes.data ?? []) as any[]).map((r) => {
+      const acc = byReferral.get(r.id);
+      return {
+        id: r.id,
+        status: r.status,
+        signupAt: r.signup_at,
+        earnedUsd: Math.round((acc?.earned ?? 0) * 100) / 100,
+        onHoldUsd: Math.round((acc?.onHold ?? 0) * 100) / 100,
+        nextReleaseAt: acc?.next ?? null,
+        payments: acc?.payments ?? 0,
+        // Referidos del esquema viejo: $5 de crédito para planes.
+        legacyCreditUsd: r.status === 'rewarded' && r.referrer_credit_usd != null ? num(r.referrer_credit_usd) : null,
+      };
+    });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const payouts: ReferralPayout[] = ((payoutsRes.data ?? []) as any[]).map((p) => ({

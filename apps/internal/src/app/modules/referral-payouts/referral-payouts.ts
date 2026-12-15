@@ -35,7 +35,7 @@ const DETAIL_LABEL: Record<string, string> = {
       <header class="flex flex-col gap-1 shrink-0">
         <h1 class="text-2xl font-bold text-grey-700">Referidos y retiros</h1>
         <p class="text-sm text-grey-400">
-          Comisión: 15% del primer pago del referido (mínimo $5), retenida 30 días. Paga el retiro por
+          Comisión: 15% de cada pago del referido mientras siga pagando, cada una retenida 30 días. Paga el retiro por
           el método que eligió y márcalo como pagado con la referencia.
         </p>
       </header>
