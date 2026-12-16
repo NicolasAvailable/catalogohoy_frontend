@@ -259,14 +259,14 @@
     @if (teamStore.members().length === 0) {
       @if (planStore.isFreePlan()) {
         <ui-premium-upgrade-prompt
-          pose="wave"
+          pose="team"
           [title]="'Invita a tu equipo a gestionar el catálogo' | transloco"
           [description]="'Mejora tu plan para invitar miembros, asignarles permisos por módulo y controlar qué puede hacer cada uno.' | transloco"
         />
       } @else {
         <div class="teams-view__empty" data-testid="teams-empty">
           <ui-module-empty
-            pose="wave"
+            pose="team"
             title="Equipo"
             headline="Construye tu equipo"
             description="Invita personas para que gestionen tu catálogo junto a ti. Asígnales permisos por módulo y controla exactamente qué pueden hacer."

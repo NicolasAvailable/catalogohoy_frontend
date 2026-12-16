@@ -17,7 +17,7 @@ import { ToddComponent, ToddPose } from '../todd/todd';
     <div
       class="flex flex-col items-center justify-center gap-6 py-20 px-6 text-center"
     >
-      <ui-todd [pose]="pose()" [size]="160" />
+      <ui-todd [pose]="pose()" [size]="200" />
       <div class="flex flex-col gap-2 max-w-md">
         <h2 class="text-2xl font-bold text-grey-800">{{ title() | transloco }}</h2>
         <p class="text-base text-grey-400">{{ description() | transloco }}</p>

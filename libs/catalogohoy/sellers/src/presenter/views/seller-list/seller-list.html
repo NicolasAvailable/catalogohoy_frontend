@@ -26,7 +26,7 @@
 
   @if (planLoaded() && limit() === 0 && !store.isLoading() && store.sellers().length === 0) {
     <ui-premium-upgrade-prompt
-      pose="phone"
+      pose="sellers"
       [title]="'Vende con tu equipo de vendedores' | transloco"
       [description]="'Con el plan Pro (3 vendedores) o Avanzado (10) cada vendedor tiene su link del catálogo, los pedidos le llegan a su WhatsApp y tú ves cuánto comisión le toca.' | transloco"
     />
@@ -123,7 +123,7 @@
     } @else if (!store.report().length) {
       <div class="bg-white border border-grey-100 rounded-xl shadow-sm" data-testid="seller-empty">
         <ui-module-empty
-          pose="phone"
+          pose="sellers"
           title="Vendedores"
           headline="Agrega tu primer vendedor"
           description="Le damos un link como tienda.catalogohoy.com/v/juan. Todo lo que se venda por ese link queda a su nombre y el pedido le llega a su WhatsApp."

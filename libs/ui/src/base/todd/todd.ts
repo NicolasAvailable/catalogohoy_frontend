@@ -13,7 +13,12 @@ export type ToddPose =
   | 'excel-pdf'
   | 'phone'
   | 'thinking'
-  | 'apps-idea';
+  | 'apps-idea'
+  | 'team'
+  | 'referral'
+  | 'sellers'
+  | 'reports'
+  | 'analytics';
 
 @Component({
   selector: 'ui-todd',

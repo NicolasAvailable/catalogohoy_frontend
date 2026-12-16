@@ -76,7 +76,7 @@
         <p class="text-sm text-grey-400 py-2">{{ 'Cargando...' | transloco }}</p>
       } @else if (referrals().length === 0) {
         <ui-module-empty
-          pose="celebrate"
+          pose="referral"
           title="Todavía no tenés referidos"
           description="Cuando alguien se registre con tu link, va a aparecer acá. Por cada uno que haga su primer pago ganás $5 USD de crédito."
           [cta]="code() ? (justCopied() ? 'Copiado ✓' : 'Copiar mi link') : ''"

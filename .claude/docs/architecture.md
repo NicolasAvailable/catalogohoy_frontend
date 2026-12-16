@@ -90,7 +90,7 @@ dependencias. Es **no destructivo**: recibe el `file` original + `initialState` 
 `done({ file, state })`; guardá ambos para reabrirlo sin perder calidad. Si no hubo cambios
 devuelve el mismo `File` (sin recomprimir). Exporta PNG si el original era PNG (≤5 MB), si no JPEG.
 Hoy se usa en la vista previa de adjuntos del chat; sirve también para la foto de producto.
-**Todd (mascota) y vistas vacías:** `ui-todd pose="…"` muestra a Todd (poses: thumbs-up, wave,
+**Todd (mascota) y vistas vacías:** `ui-todd pose="…"` muestra a Todd (poses: thumbs-up, wave, team, referral, sellers, reports, analytics,
 running, celebrate, pointing, excel-pdf, phone, thinking, apps-idea; archivos en
 `apps/catalogohoy/public/images/todd/todd-<pose>.webp`). Para el estado vacío de un módulo usa
 `ui-module-empty` (todo centrado: Todd + título + frase + descripción + botones; Nicolas no quiere

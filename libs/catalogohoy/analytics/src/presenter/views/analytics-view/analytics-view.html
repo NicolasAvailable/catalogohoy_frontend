@@ -16,7 +16,7 @@
 
     @if (planStore.isFreePlan()) {
     <ui-premium-upgrade-prompt
-      pose="apps-idea"
+      pose="analytics"
       [title]="'Entiende el comportamiento de tus clientes' | transloco"
       [description]="'Mejora tu plan para acceder a métricas de visitas, horarios pico, productos más vistos y analíticas en tiempo real.' | transloco"
     />
@@ -370,7 +370,7 @@
     <!-- ─── Empty / error state ──────────────────────────────── -->
     <div class="bg-white border border-grey-100 rounded-xl shadow-sm" data-testid="analytics-empty">
       <ui-module-empty
-        pose="apps-idea"
+        pose="analytics"
         title="Analíticas"
         headline="Aún no hay datos"
         description="Las analíticas aparecerán cuando los clientes comiencen a visitar tu catálogo público. Comparte el enlace de tu tienda para empezar a recibir visitas."
