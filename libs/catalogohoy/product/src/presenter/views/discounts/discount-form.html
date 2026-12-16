@@ -1,157 +1,144 @@
-<section class="flex flex-col gap-4 pt-2" data-testid="discount-form">
-  <header class="flex items-center gap-3">
+<section class="dc-form" data-testid="discount-form">
+  <header class="flex items-center gap-2">
     <ui-button
       icon="arrow-left"
       variant="text"
-      severity="contrast"
+      severity="secondary"
       [fluid]="false"
       (click)="back()"
       [attr.aria-label]="'Volver' | transloco"
       data-testid="discount-back"
     />
-    <h1 class="flex-1 text-2xl sm:text-3xl font-bold">
+    <h1 class="text-2xl font-bold">
       {{ (id() ? 'Editar descuento' : 'Crear descuento') | transloco }}
     </h1>
-    <label class="flex items-center gap-2 text-sm font-semibold text-grey-500" for="discountActive">
-      {{ 'Activo' | transloco }}
-      <ui-toggle
-        toggleId="discountActive"
-        [ngModel]="draft().isActive"
-        (ngModelChange)="patch({ isActive: $event })"
-        data-testid="discount-active"
-      />
-    </label>
   </header>
 
+  <label class="flex w-fit cursor-pointer items-center gap-3 text-sm font-medium" for="discountActive">
+    <ui-toggle
+      toggleId="discountActive"
+      [ngModel]="draft().isActive"
+      (ngModelChange)="patch({ isActive: $event })"
+      data-testid="discount-active"
+    />
+    {{ 'Activo' | transloco }}
+  </label>
+
   @if (isLoading()) {
-  <p class="text-sm text-grey-400">{{ 'Cargando…' | transloco }}</p>
+  <p class="dc-muted">{{ 'Cargando…' | transloco }}</p>
   } @else {
   <!-- Tipo, título y código -->
-  <ui-card>
-    <div class="flex flex-col gap-4">
-      <div class="flex flex-col gap-1">
-        <span class="text-sm text-grey-400 font-semibold">{{ 'Tipo' | transloco }}</span>
-        <div class="flex items-center gap-2 rounded-lg border border-grey-100 bg-grey-50 px-3 py-2 text-sm text-grey-600" data-testid="discount-type">
-          <ui-icon [name]="info().icon" styleClass="size-4 text-primary-600" />
-          {{ info().title | transloco }}
-        </div>
+  <div class="dc-card dc-fields">
+    <div class="dc-field">
+      <span class="dc-label">{{ 'Tipo' | transloco }}</span>
+      <div class="dc-readonly" data-testid="discount-type">
+        <span>{{ info().emoji }}</span>
+        {{ info().title | transloco }}
       </div>
-      <div class="flex flex-col gap-1">
-        <label class="text-sm text-grey-400 font-semibold" for="discountName">{{ 'Título' | transloco }}</label>
-        <ui-input-text
-          inputId="discountName"
-          [ngModel]="draft().name"
-          (ngModelChange)="patch({ name: $event })"
-          [placeholder]="'Ej: Black Friday' | transloco"
-          styleClass="w-full"
-          data-testid="discount-name"
-        />
-        <span class="text-xs text-grey-400">{{ 'Tus clientes lo ven en el carrito y en la orden.' | transloco }}</span>
-      </div>
-      @if (showCode()) {
-      <div class="flex flex-col gap-1">
-        <label class="text-sm text-grey-400 font-semibold" for="discountCode">{{ 'Código' | transloco }}</label>
-        <div class="flex gap-2">
-          <ui-input-text
-            inputId="discountCode"
-            class="flex-1"
-            [ngModel]="draft().code"
-            (ngModelChange)="patch({ code: $event.toUpperCase() })"
-            placeholder="VERANO20"
-            styleClass="w-full font-mono uppercase"
-            data-testid="discount-code"
-          />
-          <ui-button
-            [label]="'Generar' | transloco"
-            icon="refresh-cw"
-            variant="outlined"
-            severity="contrast"
-            [fluid]="false"
-            (click)="generateCode()"
-            data-testid="discount-generate"
-          />
-        </div>
-        <span class="text-xs text-grey-400">{{ 'El cliente lo escribe en el checkout. Sin espacios.' | transloco }}</span>
-      </div>
-      }
     </div>
-  </ui-card>
+    <div class="dc-field">
+      <label class="dc-label" for="discountName">{{ 'Título' | transloco }} <span class="dc-req">*</span></label>
+      <ui-input-text
+        inputId="discountName"
+        [ngModel]="draft().name"
+        (ngModelChange)="patch({ name: $event })"
+        [placeholder]="'Ej: Black Friday' | transloco"
+        styleClass="w-full"
+        data-testid="discount-name"
+      />
+      <span class="dc-hint">{{ 'Tus clientes lo ven en el carrito y en la orden.' | transloco }}</span>
+    </div>
+    @if (showCode()) {
+    <div class="dc-field">
+      <label class="dc-label" for="discountCode">{{ 'Código' | transloco }} <span class="dc-req">*</span></label>
+      <div class="flex gap-2">
+        <input
+          pInputText
+          id="discountCode"
+          class="flex-1 font-mono uppercase"
+          [ngModel]="draft().code"
+          (ngModelChange)="patch({ code: $event.toUpperCase() })"
+          placeholder="VERANO20"
+          data-testid="discount-code"
+        />
+        <ui-button
+          [label]="'Generar' | transloco"
+          severity="secondary"
+          [fluid]="false"
+          (click)="generateCode()"
+          data-testid="discount-generate"
+        />
+      </div>
+      <span class="dc-hint">{{ 'El cliente lo escribe en el checkout. Sin espacios.' | transloco }}</span>
+    </div>
+    }
+  </div>
 
   <!-- Valor -->
   @if (showValue()) {
-  <ui-card>
-    <div class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">{{ 'Valor' | transloco }}</h2>
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="inline-flex rounded-lg border border-grey-100 p-1" role="radiogroup">
-          @for (opt of [{ v: 'percent', l: 'Porcentaje' }, { v: 'fixed', l: 'Cantidad fija' }]; track opt.v) {
-          <button
-            type="button"
-            role="radio"
-            class="rounded-md px-3 py-1.5 text-sm font-semibold transition-colors"
-            [class.bg-primary-500]="draft().valueType === opt.v"
-            [class.text-white]="draft().valueType === opt.v"
-            [class.text-grey-500]="draft().valueType !== opt.v"
-            [attr.aria-checked]="draft().valueType === opt.v"
-            (click)="patch({ valueType: $any(opt.v) })"
-            [attr.data-testid]="'value-type-' + opt.v"
-          >
-            {{ opt.l | transloco }}
-          </button>
-          }
-        </div>
-        <div class="relative w-40">
-          @if (draft().valueType === 'fixed') {
-          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-grey-400">{{ cs() }}</span>
-          }
-          <input
-            type="text"
-            inputmode="decimal"
-            class="w-full rounded-lg border border-grey-100 py-2 text-sm"
-            [class.pl-8]="draft().valueType === 'fixed'"
-            [class.pl-3]="draft().valueType !== 'fixed'"
-            [class.pr-8]="draft().valueType === 'percent'"
-            [ngModel]="draft().value"
-            (ngModelChange)="patch({ value: $event })"
-            placeholder="0"
-            data-testid="discount-value"
-          />
-          @if (draft().valueType === 'percent') {
-          <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-grey-400">%</span>
-          }
-        </div>
+  <div class="dc-card dc-fields">
+    <h2 class="dc-card__title">{{ 'Valor' | transloco }}</h2>
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="dc-seg" role="radiogroup">
+        @for (opt of [{ v: 'percent', l: 'Porcentaje' }, { v: 'fixed', l: 'Cantidad fija' }]; track opt.v) {
+        <button
+          type="button"
+          role="radio"
+          class="dc-seg__btn"
+          [class.dc-seg__btn--on]="draft().valueType === opt.v"
+          [attr.aria-checked]="draft().valueType === opt.v"
+          (click)="patch({ valueType: $any(opt.v) })"
+          [attr.data-testid]="'value-type-' + opt.v"
+        >
+          {{ opt.l | transloco }}
+        </button>
+        }
       </div>
-      @if (type() === 'automatic') {
-      <p class="text-xs text-grey-400">
-        {{ 'Mientras esté activo, los productos se ven en oferta con el precio normal tachado. Al terminar vuelven a su precio.' | transloco }}
-      </p>
-      }
+      <div class="dc-affix w-44">
+        @if (draft().valueType === 'fixed') {
+        <span class="dc-affix__pre">{{ cs() }}</span>
+        } @else {
+        <span class="dc-affix__pre">%</span>
+        }
+        <input
+          pInputText
+          type="text"
+          inputmode="decimal"
+          class="w-full dc-input--prefix"
+          [ngModel]="draft().value"
+          (ngModelChange)="patch({ value: $event })"
+          placeholder="0"
+          data-testid="discount-value"
+        />
+      </div>
     </div>
-  </ui-card>
-  }
+    @if (type() === 'automatic') {
+    <p class="dc-hint">
+      {{ 'Mientras esté activo, los productos se ven en oferta con el precio normal tachado. Al terminar vuelven a su precio.' | transloco }}
+    </p>
+    }
 
-  <!-- Se aplica a -->
-  @if (showAppliesTo()) {
-  <ui-card>
-    <div class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">{{ 'Se aplica a' | transloco }}</h2>
-      <div class="flex flex-col gap-2" role="radiogroup">
+    <!-- Se aplica a -->
+    @if (showAppliesTo()) {
+    <div class="dc-field pt-1">
+      <span class="dc-label">{{ 'Se aplica a' | transloco }} <span class="dc-req">*</span></span>
+      <div class="flex flex-col gap-2.5" role="radiogroup">
         @for (opt of appliesOptions(); track opt.value) {
-        <label class="flex cursor-pointer items-center gap-2 text-sm">
-          <input
-            type="radio"
+        <label class="dc-option" [attr.data-testid]="'applies-' + opt.value">
+          <ui-radio-button
             name="appliesTo"
-            class="size-4 accent-primary-500"
-            [checked]="draft().appliesTo === opt.value"
-            (change)="patch({ appliesTo: opt.value })"
-            [attr.data-testid]="'applies-' + opt.value"
+            [inputId]="'applies-' + opt.value + '-rb'"
+            [optionValue]="opt.value"
+            [ngModel]="draft().appliesTo"
+            (ngModelChange)="patch({ appliesTo: $event })"
           />
-          {{ opt.label | transloco }}
+          <span>{{ opt.label | transloco }}</span>
         </label>
         }
       </div>
       @if (draft().appliesTo === 'products') {
       <ui-multi-select
+        class="mt-1"
         [options]="products()"
         [ngModel]="draft().productIds"
         (ngModelChange)="patch({ productIds: $event ?? [] })"
@@ -164,6 +151,7 @@
       />
       } @else if (draft().appliesTo === 'categories') {
       <ui-multi-select
+        class="mt-1"
         [options]="categories()"
         [ngModel]="draft().categoryIds"
         (ngModelChange)="patch({ categoryIds: $event ?? [] })"
@@ -176,147 +164,128 @@
       />
       }
     </div>
-  </ui-card>
+    }
+  </div>
   }
 
   <!-- Requisitos de compra mínima -->
   @if (showRequirements()) {
-  <ui-card>
-    <div class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">{{ 'Requisitos de compra mínima' | transloco }}</h2>
-      <div class="flex flex-col gap-2" role="radiogroup">
-        @for (opt of requirementOptions; track opt.value) {
-        @if (!(type() === 'order_value' && opt.value === 'none')) {
-        <label class="flex cursor-pointer items-center gap-2 text-sm">
-          <input
-            type="radio"
-            name="requirement"
-            class="size-4 accent-primary-500"
-            [checked]="draft().requirement === opt.value"
-            (change)="patch({ requirement: opt.value })"
-            [attr.data-testid]="'req-' + opt.value"
-          />
-          {{ opt.label | transloco }}
-        </label>
-        @if (draft().requirement === opt.value && opt.value === 'amount') {
-        <div class="relative ml-6 w-40">
-          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-grey-400">{{ cs() }}</span>
-          <input
-            type="text"
-            inputmode="decimal"
-            class="w-full rounded-lg border border-grey-100 py-2 pl-8 pr-3 text-sm"
-            [ngModel]="draft().minOrder"
-            (ngModelChange)="patch({ minOrder: $event })"
-            placeholder="0"
-            data-testid="discount-min-order"
-          />
-        </div>
-        }
-        @if (draft().requirement === opt.value && opt.value === 'items') {
-        <input
-          type="text"
-          inputmode="numeric"
-          class="ml-6 w-40 rounded-lg border border-grey-100 px-3 py-2 text-sm"
-          [ngModel]="draft().minItems"
-          (ngModelChange)="patch({ minItems: $event })"
-          placeholder="2"
-          data-testid="discount-min-items"
+  <div class="dc-card dc-fields">
+    <h2 class="dc-card__title">{{ 'Requisitos de compra mínima' | transloco }}</h2>
+    <div class="flex flex-col gap-2.5" role="radiogroup">
+      @for (opt of requirementOptions; track opt.value) {
+      @if (!(type() === 'order_value' && opt.value === 'none')) {
+      <label class="dc-option" [attr.data-testid]="'req-' + opt.value">
+        <ui-radio-button
+          name="requirement"
+          [inputId]="'req-' + opt.value + '-rb'"
+          [optionValue]="opt.value"
+          [ngModel]="draft().requirement"
+          (ngModelChange)="patch({ requirement: $event })"
         />
-        }
-        }
-        }
+        <span>{{ opt.label | transloco }}</span>
+      </label>
+      @if (draft().requirement === opt.value && opt.value === 'amount') {
+      <div class="dc-sub">
+        <div class="dc-affix w-44">
+            <span class="dc-affix__pre">{{ cs() }}</span>
+            <input pInputText type="text" inputmode="decimal" class="w-full dc-input--prefix" [ngModel]="draft().minOrder" (ngModelChange)="patch({ minOrder: $event })" placeholder="0" data-testid="discount-min-order" />
+          </div>
       </div>
+      }
+      @if (draft().requirement === opt.value && opt.value === 'items') {
+      <div class="dc-sub">
+        <div class="dc-affix w-44">
+            <input pInputText type="text" inputmode="numeric" class="w-full" [ngModel]="draft().minItems" (ngModelChange)="patch({ minItems: $event })" placeholder="2" data-testid="discount-min-items" />
+          </div>
+      </div>
+      }
+      }
+      }
     </div>
-  </ui-card>
+  </div>
   }
 
   <!-- Usos máximos -->
   @if (showLimits()) {
-  <ui-card>
-    <div class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">{{ 'Usos máximos' | transloco }}</h2>
-      <label class="flex cursor-pointer items-center gap-2 text-sm">
-        <input type="checkbox" class="size-4 accent-primary-500" [checked]="draft().limitTotal" (change)="patch({ limitTotal: $any($event.target).checked })" data-testid="limit-total" />
-        {{ 'Limitar el número de veces que se puede usar en total' | transloco }}
-      </label>
+  <div class="dc-card dc-fields">
+    <h2 class="dc-card__title">{{ 'Usos máximos' | transloco }}</h2>
+    <div class="flex flex-col gap-2.5">
+      <label class="dc-option" data-testid="limit-total">
+          <ui-checkbox checkboxId="limit-total-cb" [ngModel]="draft().limitTotal" (ngModelChange)="patch({ limitTotal: $event })" />
+          <span>{{ 'Limitar el número de veces que se puede usar en total' | transloco }}</span>
+        </label>
       @if (draft().limitTotal) {
-      <input type="text" inputmode="numeric" class="ml-6 w-40 rounded-lg border border-grey-100 px-3 py-2 text-sm" [ngModel]="draft().usageLimit" (ngModelChange)="patch({ usageLimit: $event })" placeholder="100" data-testid="limit-total-value" />
-      }
-      <label class="flex cursor-pointer items-center gap-2 text-sm">
-        <input type="checkbox" class="size-4 accent-primary-500" [checked]="draft().limitPerCustomer" (change)="patch({ limitPerCustomer: $any($event.target).checked })" data-testid="limit-customer" />
-        {{ 'Limitar los usos por cliente' | transloco }}
-      </label>
-      @if (draft().limitPerCustomer) {
-      <div class="ml-6 flex items-center gap-2">
-        <input type="text" inputmode="numeric" class="w-24 rounded-lg border border-grey-100 px-3 py-2 text-sm" [ngModel]="draft().usageLimitPerCustomer" (ngModelChange)="patch({ usageLimitPerCustomer: $event })" data-testid="limit-customer-value" />
-        <span class="text-xs text-grey-400">{{ 'por cliente (según su teléfono)' | transloco }}</span>
+      <div class="dc-sub">
+        <div class="dc-affix w-44">
+            <input pInputText type="text" inputmode="numeric" class="w-full" [ngModel]="draft().usageLimit" (ngModelChange)="patch({ usageLimit: $event })" placeholder="100" data-testid="limit-total-value" />
+          </div>
       </div>
       }
-      <label class="flex cursor-pointer items-center gap-2 text-sm">
-        <input type="checkbox" class="size-4 accent-primary-500" [checked]="draft().limitAmount" (change)="patch({ limitAmount: $any($event.target).checked })" data-testid="limit-amount" />
-        {{ 'Limitar el monto total de descuento' | transloco }}
-      </label>
+      <label class="dc-option" data-testid="limit-customer">
+          <ui-checkbox checkboxId="limit-customer-cb" [ngModel]="draft().limitPerCustomer" (ngModelChange)="patch({ limitPerCustomer: $event })" />
+          <span>{{ 'Limitar los usos por cliente' | transloco }}</span>
+        </label>
+      @if (draft().limitPerCustomer) {
+      <div class="dc-sub flex items-center gap-2">
+        <div class="dc-affix w-28">
+            <input pInputText type="text" inputmode="numeric" class="w-full" [ngModel]="draft().usageLimitPerCustomer" (ngModelChange)="patch({ usageLimitPerCustomer: $event })" placeholder="1" data-testid="limit-customer-value" />
+          </div>
+        <span class="dc-hint">{{ 'por cliente (según su teléfono)' | transloco }}</span>
+      </div>
+      }
+      <label class="dc-option" data-testid="limit-amount">
+          <ui-checkbox checkboxId="limit-amount-cb" [ngModel]="draft().limitAmount" (ngModelChange)="patch({ limitAmount: $event })" />
+          <span>{{ 'Limitar el monto total de descuento' | transloco }}</span>
+        </label>
       @if (draft().limitAmount) {
-      <div class="relative ml-6 w-40">
-        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-grey-400">{{ cs() }}</span>
-        <input type="text" inputmode="decimal" class="w-full rounded-lg border border-grey-100 py-2 pl-8 pr-3 text-sm" [ngModel]="draft().maxDiscountTotal" (ngModelChange)="patch({ maxDiscountTotal: $event })" placeholder="500" data-testid="limit-amount-value" />
+      <div class="dc-sub">
+        <div class="dc-affix w-44">
+            <span class="dc-affix__pre">{{ cs() }}</span>
+            <input pInputText type="text" inputmode="decimal" class="w-full dc-input--prefix" [ngModel]="draft().maxDiscountTotal" (ngModelChange)="patch({ maxDiscountTotal: $event })" placeholder="500" data-testid="limit-amount-value" />
+          </div>
       </div>
       }
     </div>
-  </ui-card>
+  </div>
   }
 
   <!-- Fechas activas -->
-  <ui-card>
-    <div class="flex flex-col gap-3">
-      <h2 class="text-lg font-bold">{{ 'Fechas activas' | transloco }}</h2>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div class="flex flex-col gap-1">
-          <label class="text-sm text-grey-400 font-semibold" for="discountStart">{{ 'Fecha de inicio' | transloco }}</label>
-          <input
-            id="discountStart"
-            type="datetime-local"
-            class="w-full rounded-lg border border-grey-100 px-3 py-2 text-sm"
-            [ngModel]="draft().startsAt"
-            (ngModelChange)="patch({ startsAt: $event })"
-            data-testid="discount-start"
-          />
-        </div>
-        @if (draft().hasEnd) {
-        <div class="flex flex-col gap-1">
-          <label class="text-sm text-grey-400 font-semibold" for="discountEnd">{{ 'Fecha de finalización' | transloco }}</label>
-          <input
-            id="discountEnd"
-            type="datetime-local"
-            class="w-full rounded-lg border border-grey-100 px-3 py-2 text-sm"
-            [ngModel]="draft().endsAt"
-            (ngModelChange)="patch({ endsAt: $event })"
-            data-testid="discount-end"
-          />
-        </div>
-        }
-      </div>
-      <label class="flex cursor-pointer items-center gap-2 text-sm">
-        <input type="checkbox" class="size-4 accent-primary-500" [checked]="draft().hasEnd" (change)="patch({ hasEnd: $any($event.target).checked })" data-testid="discount-has-end" />
-        {{ 'Establecer fecha de finalización' | transloco }}
-      </label>
+  <div class="dc-card dc-fields">
+    <h2 class="dc-card__title">{{ 'Fechas activas' | transloco }}</h2>
+    <div class="dc-field">
+      <label class="dc-label" for="discountStart">{{ 'Fecha de inicio' | transloco }}</label>
+      <input
+        pInputText
+        id="discountStart"
+        type="datetime-local"
+        class="w-full"
+        [ngModel]="draft().startsAt"
+        (ngModelChange)="patch({ startsAt: $event })"
+        data-testid="discount-start"
+      />
     </div>
-  </ui-card>
-
-  <div class="sticky bottom-0 flex items-center justify-between gap-2 border-t border-grey-100 bg-white/95 dark:bg-gray-900/95 py-3 backdrop-blur">
-    @if (id() && canEdit()) {
-    <ui-button
-      [label]="'Eliminar' | transloco"
-      icon="trash-2"
-      variant="text"
-      severity="danger"
-      [fluid]="false"
-      (click)="askDelete()"
-      data-testid="discount-delete"
-    />
-    } @else {
-    <span></span>
+    <label class="dc-option" data-testid="discount-has-end">
+          <ui-checkbox checkboxId="discount-has-end-cb" [ngModel]="draft().hasEnd" (ngModelChange)="patch({ hasEnd: $event })" />
+          <span>{{ 'Establecer fecha de finalización' | transloco }}</span>
+        </label>
+    @if (draft().hasEnd) {
+    <div class="dc-field">
+      <label class="dc-label" for="discountEnd">{{ 'Fecha de finalización' | transloco }}</label>
+      <input
+        pInputText
+        id="discountEnd"
+        type="datetime-local"
+        class="w-full"
+        [ngModel]="draft().endsAt"
+        (ngModelChange)="patch({ endsAt: $event })"
+        data-testid="discount-end"
+      />
+    </div>
     }
+  </div>
+
+  <div class="flex items-center gap-2 pt-1">
     <ui-button
       [label]="'Guardar' | transloco"
       [fluid]="false"
@@ -325,6 +294,16 @@
       [disabled]="!canEdit() || isSaving()"
       data-testid="discount-save"
     />
+    @if (id() && canEdit()) {
+    <ui-button
+      [label]="'Eliminar' | transloco"
+      variant="text"
+      severity="danger"
+      [fluid]="false"
+      (click)="askDelete()"
+      data-testid="discount-delete"
+    />
+    }
   </div>
   }
 

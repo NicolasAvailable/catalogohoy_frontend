@@ -133,7 +133,7 @@ async function catalogContext(browser, name) {
   await page.getByTestId('discounts').waitFor();
   // La lista de descuentos (estilo TakeApp) es la pestaña inicial; el
   // descuento masivo quedó en su propia pestaña.
-  await page.getByTestId('tab-bulk').click();
+  await page.getByRole('tab', { name: /Descuento masivo/ }).click();
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(OUT, '02-pantalla-descuentos.png') });
 

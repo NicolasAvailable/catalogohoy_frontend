@@ -17,7 +17,6 @@ import { Exception, firstImageUrl } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
 import {
   ButtonComponent,
-  CardComponent,
   ConfirmDialogComponent,
   DialogComponent,
   IconComponent,
@@ -25,6 +24,9 @@ import {
   MultiSelectComponent,
   ProductMediaComponent,
   SelectComponent,
+  TabHeader,
+  TabPanelDirective,
+  TabsComponent,
   ToggleComponent,
 } from '@ui';
 import {
@@ -64,7 +66,6 @@ type Scope = 'all' | 'categories';
     FormsModule,
     TranslocoPipe,
     ButtonComponent,
-    CardComponent,
     ConfirmDialogComponent,
     DialogComponent,
     IconComponent,
@@ -72,11 +73,14 @@ type Scope = 'all' | 'categories';
     MultiSelectComponent,
     ProductMediaComponent,
     SelectComponent,
+    TabPanelDirective,
+    TabsComponent,
     ToggleComponent,
   ],
   templateUrl: './discounts.html',
+  styleUrl: './discounts.css',
   host: {
-    class: 'flex-1 flex flex-col min-h-0 container max-w-4xl mx-auto pb-8 px-4',
+    class: 'flex-1 flex flex-col min-h-0 pb-8 px-4',
   },
 })
 export default class ProductDiscounts implements OnInit {
@@ -105,6 +109,15 @@ export default class ProductDiscounts implements OnInit {
   );
 
   public readonly tab = signal<Tab>('list');
+  public readonly tabHeaders: TabHeader[] = [
+    { ref: 'list', label: 'Descuentos' },
+    { ref: 'offers', label: 'Productos en oferta' },
+    { ref: 'bulk', label: 'Descuento masivo' },
+  ];
+
+  public onTabChange(value: string | number | undefined): void {
+    if (value === 'list' || value === 'offers' || value === 'bulk') this.tab.set(value);
+  }
 
   // ── Descuento masivo ─────────────────────────────────────────────────────
   public readonly scope = signal<Scope>('all');

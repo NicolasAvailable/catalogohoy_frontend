@@ -62,6 +62,8 @@ export interface DiscountTypeInfo {
   title: string;
   description: string;
   icon: string;
+  /** Emoji del selector y de la lista (como TakeApp). */
+  emoji: string;
   /** false = "Próximamente" en el selector. */
   available: boolean;
 }
@@ -74,6 +76,7 @@ export const DISCOUNT_TYPES: DiscountTypeInfo[] = [
     title: 'Código de descuento',
     description: 'El cliente escribe un código en el checkout y se le descuenta.',
     icon: 'ticket',
+    emoji: '🔑',
     available: true,
   },
   {
@@ -81,6 +84,7 @@ export const DISCOUNT_TYPES: DiscountTypeInfo[] = [
     title: 'Descuento por valor del pedido',
     description: 'Se aplica solo cuando el pedido llega a una compra mínima.',
     icon: 'receipt',
+    emoji: '🛒',
     available: true,
   },
   {
@@ -88,6 +92,7 @@ export const DISCOUNT_TYPES: DiscountTypeInfo[] = [
     title: 'Descuento automático',
     description: 'Pone en oferta todos los productos, o los que elijas, mientras esté activo.',
     icon: 'zap',
+    emoji: '🏷️',
     available: true,
   },
   {
@@ -95,6 +100,7 @@ export const DISCOUNT_TYPES: DiscountTypeInfo[] = [
     title: 'Descuento por paquete',
     description: 'Un precio especial al comprar varios productos juntos.',
     icon: 'package',
+    emoji: '🛍️',
     available: false,
   },
   {
@@ -102,6 +108,7 @@ export const DISCOUNT_TYPES: DiscountTypeInfo[] = [
     title: 'Compra X y lleva Y',
     description: 'Al comprar unos productos, el cliente se lleva otros gratis o con descuento.',
     icon: 'gift',
+    emoji: '🎁',
     available: false,
   },
   {
@@ -109,6 +116,7 @@ export const DISCOUNT_TYPES: DiscountTypeInfo[] = [
     title: 'Entrega gratuita',
     description: 'El envío sale gratis cuando el pedido cumple los requisitos.',
     icon: 'truck',
+    emoji: '🚚',
     available: true,
   },
 ];

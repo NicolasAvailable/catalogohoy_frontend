@@ -1,80 +1,20 @@
-<section class="flex flex-col gap-5 pt-2" data-testid="discounts">
-  <header class="flex flex-wrap items-start justify-between gap-3">
-    <div class="flex flex-col gap-1">
-      <h1 class="text-2xl sm:text-4xl font-bold">{{ 'Descuentos' | transloco }}</h1>
-      <p class="text-sm text-grey-400">
+<section class="container flex flex-col flex-1 max-w-5xl mx-auto px-1 gap-6" data-testid="discounts">
+  <header class="flex flex-wrap justify-between items-center gap-3 py-4">
+    <div>
+      <h1 class="text-2xl sm:text-4xl font-bold shrink-0">{{ 'Descuentos' | transloco }}</h1>
+      <p class="dc-subtitle">
         {{ 'Crea cupones, descuentos automáticos y envíos gratis para vender más.' | transloco }}
       </p>
     </div>
-    <ui-button
-      (click)="openCatalog()"
-      [label]="'Ver ofertas en mi catálogo' | transloco"
-      icon="square-arrow-out-up-right"
-      variant="outlined"
-      severity="contrast"
-      [fluid]="false"
-      size="small"
-    />
-  </header>
-
-  <!-- Pestañas de la página -->
-  <nav class="flex gap-1 overflow-x-auto border-b border-grey-100" role="tablist">
-    <button
-      type="button"
-      role="tab"
-      data-testid="tab-list"
-      class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors flex items-center gap-2"
-      [class.border-primary-500]="tab() === 'list'"
-      [class.text-primary-600]="tab() === 'list'"
-      [class.border-transparent]="tab() !== 'list'"
-      [class.text-grey-400]="tab() !== 'list'"
-      (click)="tab.set('list')"
-    >
-      {{ 'Descuentos' | transloco }}
-      <span class="rounded-full bg-primary-50 text-primary-600 text-xs px-2 py-0.5">{{ discounts().length }}</span>
-    </button>
-    <button
-      type="button"
-      role="tab"
-      data-testid="tab-offers"
-      class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors flex items-center gap-2"
-      [class.border-primary-500]="tab() === 'offers'"
-      [class.text-primary-600]="tab() === 'offers'"
-      [class.border-transparent]="tab() !== 'offers'"
-      [class.text-grey-400]="tab() !== 'offers'"
-      (click)="tab.set('offers')"
-    >
-      {{ 'Productos en oferta' | transloco }}
-      <span class="rounded-full bg-primary-50 text-primary-600 text-xs px-2 py-0.5" data-testid="offers-count">{{ offers().length }}</span>
-    </button>
-    <button
-      type="button"
-      role="tab"
-      data-testid="tab-bulk"
-      class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors flex items-center gap-2"
-      [class.border-primary-500]="tab() === 'bulk'"
-      [class.text-primary-600]="tab() === 'bulk'"
-      [class.border-transparent]="tab() !== 'bulk'"
-      [class.text-grey-400]="tab() !== 'bulk'"
-      (click)="tab.set('bulk')"
-    >
-      {{ 'Descuento masivo' | transloco }}
-    </button>
-  </nav>
-
-  @if (tab() === 'list') {
-  <!-- "Ofrece un descuento" (como TakeApp) -->
-  <ui-card>
-    <div class="flex flex-wrap items-center gap-4" data-testid="offer-a-discount">
-      <div class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-50">
-        <ui-icon name="ticket-percent" styleClass="size-6 text-primary-600" />
-      </div>
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h2 class="text-lg font-bold">{{ 'Ofrece un descuento' | transloco }}</h2>
-        <p class="text-sm text-grey-400">
-          {{ 'Atrae clientes con cupones, descuentos por compra mínima, ofertas automáticas o envío gratis.' | transloco }}
-        </p>
-      </div>
+    <div class="flex items-center gap-2">
+      <ui-button
+        (click)="openCatalog()"
+        [label]="'Ver ofertas en mi catálogo' | transloco"
+        icon="square-arrow-out-up-right"
+        variant="text"
+        severity="secondary"
+        [fluid]="false"
+      />
       @if (canEdit()) {
       <ui-button
         [label]="'Crear descuento' | transloco"
@@ -85,60 +25,177 @@
       />
       }
     </div>
-  </ui-card>
+  </header>
 
-  <ui-card>
-    <div class="flex flex-col gap-2" data-testid="discounts-list-card">
-      @if (isLoadingDiscounts()) {
+  <ui-tabs [headers]="tabHeaders" [activeTab]="tab()" (valueChange)="onTabChange($event)">
+    <ng-template #headerIcon let-header>
+      @if (header.ref === 'list') {
+      <span class="dc-count">{{ discounts().length }}</span>
+      } @else if (header.ref === 'offers') {
+      <span class="dc-count" data-testid="offers-count">{{ offers().length }}</span>
+      }
+    </ng-template>
+
+    <!-- ═════════════ DESCUENTOS ═════════════ -->
+    <ng-template tabPanel="list">
+      <div class="flex flex-col gap-4" data-testid="offer-a-discount">
+        @if (isLoadingDiscounts()) {
+        <p class="dc-muted">{{ 'Cargando…' | transloco }}</p>
+        } @else if (discounts().length === 0) {
+        <!-- "Ofrece un descuento" (como TakeApp) -->
+        <div class="dc-hero">
+          <div class="flex flex-col gap-3 p-6 sm:p-8">
+            <h2 class="text-xl font-bold">{{ 'Ofrece un descuento' | transloco }}</h2>
+            <p class="dc-muted">
+              {{ 'Atrae clientes con cupones, descuentos por compra mínima, ofertas automáticas o envío gratis.' | transloco }}
+            </p>
+            @if (canEdit()) {
+            <div>
+              <ui-button
+                [label]="'Crear descuento' | transloco"
+                [fluid]="false"
+                (click)="openTypePicker()"
+                data-testid="create-discount-empty"
+              />
+            </div>
+            }
+          </div>
+          <div class="dc-hero__preview">
+            <div class="dc-promo">
+              <span class="flex items-center gap-2 font-semibold">
+                <ui-icon name="tag" styleClass="size-4" />
+                {{ 'Código promocional' | transloco }}
+              </span>
+              <div class="dc-promo__field">
+                <span class="font-mono font-semibold">VERANO20</span>
+                <span class="dc-promo__apply">{{ 'Aplicar' | transloco }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        } @else {
+        <h2 class="dc-section-title">
+          {{ discounts().length }} {{ (discounts().length === 1 ? 'descuento' : 'descuentos') | transloco }}
+        </h2>
+        <ul class="dc-list" data-testid="discounts-list">
+          @for (d of discounts(); track d.id) {
+          <li class="dc-row" [attr.data-testid]="'discount-' + (d.code || d.id)">
+            <span class="dc-emoji">{{ typeInfo(d).emoji }}</span>
+            <button type="button" class="flex min-w-0 flex-1 flex-col gap-0.5 text-left" (click)="canEdit() && editDiscount(d)">
+              <span class="flex flex-wrap items-center gap-2">
+                <span class="dc-row__name truncate">{{ d.name }}</span>
+                @if (d.code) {
+                <span class="dc-code">{{ d.code }}</span>
+                }
+              </span>
+              <span class="dc-row__meta">
+                {{ typeInfo(d).title | transloco }} · {{ discountSummary(d) }}
+                @if (d.type === 'code') {
+                · {{ d.usageCount }} {{ (d.usageCount === 1 ? 'uso' : 'usos') | transloco }}@if (d.usageLimit !== null) { {{ 'de' | transloco }} {{ d.usageLimit }} }
+                } @else if (d.type === 'automatic' && d.appliedCount !== null) {
+                · {{ d.appliedCount }} {{ (d.appliedCount === 1 ? 'producto en oferta' : 'productos en oferta') | transloco }}
+                }
+              </span>
+            </button>
+            <span class="dc-status" [class.dc-status--on]="statusOf(d) === 'active'">
+              <span class="dc-status__dot"></span>{{ statusLabel(d) | transloco }}
+            </span>
+            @if (canEdit()) {
+            <div class="flex items-center gap-1">
+              <ui-toggle [ngModel]="d.isActive" (ngModelChange)="toggleDiscount(d, $event)" />
+              <ui-button icon="pencil" variant="text" severity="secondary" size="small" [fluid]="false" (click)="editDiscount(d)" [attr.aria-label]="'Editar' | transloco" />
+              <ui-button icon="trash-2" variant="text" severity="secondary" size="small" [fluid]="false" (click)="askDelete(d)" [attr.aria-label]="'Eliminar' | transloco" />
+            </div>
+            }
+          </li>
+          }
+        </ul>
+        }
+      </div>
+    </ng-template>
+
+    <!-- ═════════════ PRODUCTOS EN OFERTA ═════════════ -->
+    <ng-template tabPanel="offers">
+      <div>
+  <div>
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="dc-section-title">
+          {{ offers().length }} {{ (offers().length === 1 ? 'producto en oferta' : 'productos en oferta') | transloco }}
+        </h2>
+        @if (canEdit() && offers().length > 0) {
+        <ui-button
+          [label]="'Quitar todos los descuentos' | transloco"
+          icon="x"
+          variant="outlined"
+          severity="danger"
+          [fluid]="false"
+          size="small"
+          (click)="onClearAll()"
+          [disabled]="isApplying()"
+          data-testid="clear-all"
+        />
+        }
+      </div>
+
+      @if (isLoadingOffers()) {
       <p class="text-sm text-grey-400">{{ 'Cargando…' | transloco }}</p>
-      } @else if (discounts().length === 0) {
+      } @else if (offers().length === 0) {
       <div class="flex flex-col items-center gap-2 py-10 text-center">
-        <ui-icon name="ticket" styleClass="size-10 text-grey-200" />
-        <p class="text-sm text-grey-400">{{ 'Todavía no tienes descuentos.' | transloco }}</p>
+        <span class="text-4xl">🏷️</span>
+        <p class="text-sm text-grey-400">{{ 'Todavía no tienes productos en oferta.' | transloco }}</p>
+        <ui-button
+          [label]="'Crear un descuento' | transloco"
+          [fluid]="false"
+          size="small"
+          (click)="tab.set('bulk')"
+        />
       </div>
       } @else {
-      <ul class="flex flex-col divide-y divide-grey-50" data-testid="discounts-list">
-        @for (d of discounts(); track d.id) {
-        <li class="flex flex-wrap items-center gap-3 py-3" [attr.data-testid]="'discount-' + (d.code || d.id)">
-          <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-grey-50">
-            <ui-icon [name]="typeInfo(d).icon" styleClass="size-5 text-grey-500" />
+      <ul class="dc-list" data-testid="offers-list">
+        @for (row of offers(); track row.id) {
+        <li class="dc-row">
+          <div class="size-12 shrink-0 overflow-hidden rounded-lg bg-grey-50">
+            @if (thumb(row)) {
+            <ui-product-media [url]="thumb(row)" [alt]="row.name" [controls]="false" styleClass="size-12 object-cover" />
+            }
           </div>
-          <button type="button" class="flex min-w-0 flex-1 flex-col text-left" (click)="canEdit() && editDiscount(d)">
-            <span class="flex flex-wrap items-center gap-2">
-              <span class="truncate font-semibold text-grey-700">{{ d.name }}</span>
-              @if (d.code) {
-              <span class="rounded-md border border-dashed border-primary-300 bg-primary-50 px-2 py-0.5 font-mono text-xs font-bold text-primary-600">{{ d.code }}</span>
+          <button type="button" class="flex min-w-0 flex-1 flex-col text-left" (click)="editProduct(row)">
+            <span class="dc-row__name truncate">{{ row.name }}</span>
+            <span class="text-sm">
+              <s class="text-grey-300">{{ cs() }}{{ money(row.price) }}</s>
+              <strong class="ml-1 text-green-600">{{ cs() }}{{ money(row.offer) }}</strong>
+              @if (row.variantsOnOffer > 0) {
+              <span class="ml-1 text-xs text-grey-400">· {{ row.variantsOnOffer }} {{ (row.variantsOnOffer === 1 ? 'variante' : 'variantes') | transloco }}</span>
               }
             </span>
-            <span class="text-xs text-grey-400">{{ typeInfo(d).title | transloco }} · {{ discountSummary(d) }}</span>
-            @if (d.type === 'code') {
-            <span class="text-xs text-grey-400">
-              {{ d.usageCount }} {{ (d.usageCount === 1 ? 'uso' : 'usos') | transloco }}@if (d.usageLimit !== null) { {{ 'de' | transloco }} {{ d.usageLimit }} }
-            </span>
-            } @else if (d.type === 'automatic' && d.appliedCount !== null) {
-            <span class="text-xs text-grey-400">{{ d.appliedCount }} {{ (d.appliedCount === 1 ? 'producto en oferta' : 'productos en oferta') | transloco }}</span>
-            }
           </button>
-          <span
-            class="rounded-full px-2 py-0.5 text-xs font-semibold"
-            [class.bg-green-50]="statusOf(d) === 'active'"
-            [class.text-green-600]="statusOf(d) === 'active'"
-            [class.bg-grey-50]="statusOf(d) !== 'active'"
-            [class.text-grey-400]="statusOf(d) !== 'active'"
-          >{{ statusLabel(d) | transloco }}</span>
+          <span class="dc-pill dc-pill--offer">-{{ row.percent }}%</span>
           @if (canEdit()) {
-          <ui-toggle [ngModel]="d.isActive" (ngModelChange)="toggleDiscount(d, $event)" />
-          <ui-button icon="pencil" variant="text" severity="contrast" size="small" [fluid]="false" (click)="editDiscount(d)" [attr.aria-label]="'Editar' | transloco" />
-          <ui-button icon="trash-2" variant="text" severity="danger" size="small" [fluid]="false" (click)="askDelete(d)" [attr.aria-label]="'Eliminar' | transloco" />
+          <ui-button
+            [label]="'Quitar' | transloco"
+            variant="text"
+            severity="contrast"
+            size="small"
+            [fluid]="false"
+            (click)="onClearOne(row)"
+            [disabled]="isApplying()"
+            [attr.data-testid]="'clear-' + row.id"
+          />
           }
         </li>
         }
       </ul>
       }
     </div>
-  </ui-card>
-  } @else if (tab() === 'bulk') {
-  <ui-card>
+  </div>
+      </div>
+    </ng-template>
+
+    <!-- ═════════════ DESCUENTO MASIVO ═════════════ -->
+    <ng-template tabPanel="bulk">
+      <div class="flex flex-col gap-4">
+  <div class="dc-card">
     <div class="flex flex-col gap-5">
       <div class="flex flex-col gap-1">
         <h2 class="text-xl font-bold">{{ 'Poner un descuento a muchos productos' | transloco }}</h2>
@@ -246,9 +303,9 @@
       </div>
       }
     </div>
-  </ui-card>
+  </div>
 
-  <ui-card>
+  <div class="dc-card">
     <div class="flex items-start gap-3">
       <ui-icon name="lightbulb" styleClass="size-5 text-amber-500 shrink-0 mt-0.5" />
       <ul class="text-sm text-grey-400 list-disc pl-4 flex flex-col gap-1">
@@ -257,81 +314,10 @@
         <li>{{ 'También puedes pedirle al Asistente de WhatsApp: "pon 20% de descuento a todo".' | transloco }}</li>
       </ul>
     </div>
-  </ui-card>
-  } @else {
-  <ui-card>
-    <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-xl font-bold">
-          {{ offers().length }} {{ (offers().length === 1 ? 'producto en oferta' : 'productos en oferta') | transloco }}
-        </h2>
-        @if (canEdit() && offers().length > 0) {
-        <ui-button
-          [label]="'Quitar todos los descuentos' | transloco"
-          icon="x"
-          variant="outlined"
-          severity="danger"
-          [fluid]="false"
-          size="small"
-          (click)="onClearAll()"
-          [disabled]="isApplying()"
-          data-testid="clear-all"
-        />
-        }
+  </div>
       </div>
-
-      @if (isLoadingOffers()) {
-      <p class="text-sm text-grey-400">{{ 'Cargando…' | transloco }}</p>
-      } @else if (offers().length === 0) {
-      <div class="flex flex-col items-center gap-2 py-10 text-center">
-        <ui-icon name="percent" styleClass="size-10 text-grey-200" />
-        <p class="text-sm text-grey-400">{{ 'Todavía no tienes productos en oferta.' | transloco }}</p>
-        <ui-button
-          [label]="'Crear un descuento' | transloco"
-          [fluid]="false"
-          size="small"
-          (click)="tab.set('bulk')"
-        />
-      </div>
-      } @else {
-      <ul class="flex flex-col divide-y divide-grey-50" data-testid="offers-list">
-        @for (row of offers(); track row.id) {
-        <li class="flex items-center gap-3 py-3">
-          <div class="size-12 shrink-0 overflow-hidden rounded-lg bg-grey-50">
-            @if (thumb(row)) {
-            <ui-product-media [url]="thumb(row)" [alt]="row.name" [controls]="false" styleClass="size-12 object-cover" />
-            }
-          </div>
-          <button type="button" class="flex min-w-0 flex-1 flex-col text-left" (click)="editProduct(row)">
-            <span class="truncate font-semibold text-grey-700">{{ row.name }}</span>
-            <span class="text-sm">
-              <s class="text-grey-300">{{ cs() }}{{ money(row.price) }}</s>
-              <strong class="ml-1 text-green-600">{{ cs() }}{{ money(row.offer) }}</strong>
-              @if (row.variantsOnOffer > 0) {
-              <span class="ml-1 text-xs text-grey-400">· {{ row.variantsOnOffer }} {{ (row.variantsOnOffer === 1 ? 'variante' : 'variantes') | transloco }}</span>
-              }
-            </span>
-          </button>
-          <span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-600">-{{ row.percent }}%</span>
-          @if (canEdit()) {
-          <ui-button
-            [label]="'Quitar' | transloco"
-            variant="text"
-            severity="contrast"
-            size="small"
-            [fluid]="false"
-            (click)="onClearOne(row)"
-            [disabled]="isApplying()"
-            [attr.data-testid]="'clear-' + row.id"
-          />
-          }
-        </li>
-        }
-      </ul>
-      }
-    </div>
-  </ui-card>
-  }
+    </ng-template>
+  </ui-tabs>
 
   <ui-confirm-dialog
     #applyConfirm
@@ -358,37 +344,28 @@
     [rejectLabel]="'Cancelar'"
   />
 
-  <!-- Selector de tipo (modal "Crear descuento") -->
-  <ui-dialog #typePicker [headerTitle]="'Crear descuento'" styleClass="w-[min(36rem,94vw)]">
-    <ul class="flex flex-col gap-2" data-testid="discount-types">
+  <!-- Selector de tipo (modal "Crear descuento", como TakeApp) -->
+  <ui-dialog #typePicker [headerTitle]="'Crear descuento'" styleClass="w-[min(32rem,94vw)]">
+    <ul class="flex flex-col gap-1" data-testid="discount-types">
       @for (t of types; track t.type) {
       <li>
         <button
           type="button"
-          class="flex w-full items-center gap-3 rounded-xl border border-grey-100 p-3 text-left transition-colors"
-          [class.hover:border-primary-300]="t.available"
-          [class.hover:bg-primary-50]="t.available"
-          [class.opacity-60]="!t.available"
-          [class.cursor-not-allowed]="!t.available"
+          class="dc-type"
           [disabled]="!t.available"
           (click)="createOfType(t.type)"
           [attr.data-testid]="'type-' + t.type"
         >
-          <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50">
-            <ui-icon [name]="t.icon" styleClass="size-5 text-primary-600" />
-          </div>
-          <div class="flex min-w-0 flex-1 flex-col">
-            <span class="flex items-center gap-2 font-semibold text-grey-700">
+          <span class="dc-type__emoji">{{ t.emoji }}</span>
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="flex items-center gap-2 font-semibold">
               {{ t.title | transloco }}
               @if (!t.available) {
-              <span class="rounded-full bg-grey-50 px-2 py-0.5 text-[11px] font-semibold text-grey-400">{{ 'Próximamente' | transloco }}</span>
+              <span class="dc-soon">{{ 'Próximamente' | transloco }}</span>
               }
             </span>
-            <span class="text-xs text-grey-400">{{ t.description | transloco }}</span>
-          </div>
-          @if (t.available) {
-          <ui-icon name="chevron-right" styleClass="size-4 text-grey-300" />
-          }
+            <span class="dc-type__desc">{{ t.description | transloco }}</span>
+          </span>
         </button>
       </li>
       }

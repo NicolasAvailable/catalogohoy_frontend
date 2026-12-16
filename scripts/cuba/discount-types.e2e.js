@@ -234,7 +234,7 @@ const localInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return 
   await page.goto(`${BASE}/admin/products/discounts?slug=${SLUG}`, { waitUntil: 'networkidle' });
   await page.getByTestId('offer-a-discount').waitFor();
   await page.waitForTimeout(800);
-  step('La pestaña Descuentos abre la lista con "Ofrece un descuento"', await page.getByText('Todavía no tienes descuentos.').isVisible());
+  step('La pestaña Descuentos abre la lista con "Ofrece un descuento"', await page.getByText('Ofrece un descuento').isVisible());
   await shot(page, '01-lista-vacia.png');
 
   const openType = async (type) => {
@@ -258,27 +258,27 @@ const localInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return 
 
   // Código de descuento: 15% solo a la bujía FIESTA (17840), mínimo 2 artículos,
   // 1 uso por cliente, tope $100 y fecha de fin.
-  const generated = await page.getByTestId('discount-code').locator('input').inputValue();
+  const generated = await page.getByTestId('discount-code').inputValue();
   await page.getByTestId('discount-generate').click();
   await page.waitForTimeout(400);
-  const regenerated = await page.getByTestId('discount-code').locator('input').inputValue();
+  const regenerated = await page.getByTestId('discount-code').inputValue();
   step('El código viene generado y "Generar" crea otro', /^[A-Z0-9]{8}$/.test(generated) && regenerated !== generated, `${generated} → ${regenerated}`);
   step('El formulario del código muestra Tipo, Valor, Se aplica a, Compra mínima, Usos máximos y Fechas', await page.getByText('Código de descuento').first().isVisible() && await page.getByText('Se aplica a').isVisible() && await page.getByText('Usos máximos').isVisible() && await page.getByText('Fechas activas').isVisible());
   await page.getByTestId('discount-name').locator('input').fill('Bujías 15%');
-  await page.getByTestId('discount-code').locator('input').fill('bujias15');
+  await page.getByTestId('discount-code').fill('bujias15');
   await page.getByTestId('discount-value').fill('15');
-  await page.getByTestId('applies-products').check();
+  await page.getByTestId('applies-products').click();
   await page.getByTestId('discount-products').click();
   await page.locator('.p-multiselect-filter').fill('FIESTA');
   await page.waitForTimeout(400);
   await page.getByRole('option', { name: /BUJIA PLATINO FIESTA/ }).first().click();
   await page.keyboard.press('Escape');
-  await page.getByTestId('req-items').check();
+  await page.getByTestId('req-items').click();
   await page.getByTestId('discount-min-items').fill('2');
-  await page.getByTestId('limit-customer').check();
-  await page.getByTestId('limit-amount').check();
+  await page.getByTestId('limit-customer').click();
+  await page.getByTestId('limit-amount').click();
   await page.getByTestId('limit-amount-value').fill('100');
-  await page.getByTestId('discount-has-end').check();
+  await page.getByTestId('discount-has-end').click();
   await page.getByTestId('discount-end').fill(localInput(new Date(Date.now() + 15 * 86400000)));
   await page.waitForTimeout(400);
   await shot(page, '03-form-codigo.png');
@@ -316,7 +316,7 @@ const localInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return 
   await openType('automatic');
   await page.getByTestId('discount-name').locator('input').fill('Semana de bujías');
   await page.getByTestId('discount-value').fill('10');
-  await page.getByTestId('applies-categories').check();
+  await page.getByTestId('applies-categories').click();
   await page.getByTestId('discount-categories').click();
   await page.getByRole('option', { name: /BUJÍAS Y CABLES/ }).click();
   await page.keyboard.press('Escape');

@@ -7,13 +7,14 @@ import { TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
 import { Exception } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
+import { InputText } from 'primeng/inputtext';
 import {
   ButtonComponent,
-  CardComponent,
+  CheckboxComponent,
   ConfirmDialogComponent,
-  IconComponent,
   InputTextComponent,
   MultiSelectComponent,
+  RadioButtonComponent,
   ToggleComponent,
 } from '@ui';
 import {
@@ -127,16 +128,18 @@ const num = (s: string) => Number(String(s ?? '').trim().replace(',', '.'));
     FormsModule,
     TranslocoPipe,
     ButtonComponent,
-    CardComponent,
+    CheckboxComponent,
     ConfirmDialogComponent,
-    IconComponent,
+    InputText,
     InputTextComponent,
     MultiSelectComponent,
+    RadioButtonComponent,
     ToggleComponent,
   ],
   templateUrl: './discount-form.html',
+  styleUrls: ['./discounts.css', './discount-form.css'],
   host: {
-    class: 'flex-1 flex flex-col min-h-0 container max-w-3xl mx-auto pb-8 px-4',
+    class: 'flex-1 flex flex-col min-h-0 pb-8 px-4',
   },
 })
 export default class DiscountForm implements OnInit {

@@ -3706,5 +3706,8 @@
   "{n} categorías": "{n} categories",
   "Compra mínima": "Minimum purchase",
   "{n} producto": "{n} product",
-  "{n} categoría": "{n} category"
+  "{n} categoría": "{n} category",
+  "Código promocional": "Promo code",
+  "descuento": "discount",
+  "descuentos": "discounts"
 }
