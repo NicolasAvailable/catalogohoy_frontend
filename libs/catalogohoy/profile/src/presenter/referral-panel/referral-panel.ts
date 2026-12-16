@@ -3,7 +3,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { SupabaseClientProvider } from '@catalogohoy/core';
 import { TenantStore } from '@catalogohoy/tenant';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ButtonComponent, CardComponent, IconComponent } from '@ui';
+import { ButtonComponent, CardComponent, IconComponent, ModuleEmptyComponent } from '@ui';
 
 interface ReferralListItem {
   id: number;
@@ -19,7 +19,7 @@ interface ReferralListItem {
 @Component({
   selector: 'lib-referral-panel',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, CardComponent, IconComponent, ButtonComponent, TranslocoPipe],
+  imports: [DatePipe, DecimalPipe, CardComponent, IconComponent, ButtonComponent, ModuleEmptyComponent, TranslocoPipe],
   templateUrl: './referral-panel.html',
 })
 export class ReferralPanel implements OnInit {

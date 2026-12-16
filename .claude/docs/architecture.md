@@ -90,12 +90,17 @@ dependencias. Es **no destructivo**: recibe el `file` original + `initialState` 
 `done({ file, state })`; guardá ambos para reabrirlo sin perder calidad. Si no hubo cambios
 devuelve el mismo `File` (sin recomprimir). Exporta PNG si el original era PNG (≤5 MB), si no JPEG.
 Hoy se usa en la vista previa de adjuntos del chat; sirve también para la foto de producto.
-**Todd (mascota) y vistas vacías:** `ui-todd pose="…"` muestra a Todd (poses: thumbs-up, wave,
+**Todd (mascota) y vistas vacías:** `ui-todd pose="…"` muestra a Todd (poses: thumbs-up, wave, team, referral, sellers, reports, analytics,
 running, celebrate, pointing, excel-pdf, phone, thinking, apps-idea; archivos en
 `apps/catalogohoy/public/images/todd/todd-<pose>.webp`). Para el estado vacío de un módulo usa
 `ui-module-empty` (todo centrado: Todd + título + frase + descripción + botones; Nicolas no quiere
 panel de ejemplo a la derecha ni ícono junto al título). Con `[compact]="true"` sirve para
-"búsqueda sin resultados" (pose `thinking`). Toda vista vacía nueva debe usarlo.
+"búsqueda sin resultados" (pose `thinking`). Toda vista vacía nueva debe usarlo, dentro de una
+tarjeta blanca (`bg-white border border-grey-100 rounded-xl shadow-sm`) como en Gastos y facturas.
+Ya lo usan: Productos, Categorías, Clientes, Órdenes, Gastos, Vendedores, Equipo (+ Historial),
+Referidos, Reportes, Analíticas y Plantillas de chat. Extras de un módulo (chips de features,
+tips) van como contenido proyectado debajo del botón. `ui-premium-upgrade-prompt` (módulos
+bloqueados por plan) también muestra a Todd: se le pasa `pose`, ya no `icon`.
 
 ## Core (`@catalogohoy/core`)
 
