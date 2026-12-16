@@ -10,7 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { TenantStore } from '@catalogohoy/tenant';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { IconComponent, InputTextComponent, SelectComponent, ToggleComponent } from '@ui';
+import { IconComponent, InputTextComponent, ModuleEmptyComponent, SelectComponent, ToggleComponent } from '@ui';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SkeletonModule } from 'primeng/skeleton';
 import {
@@ -76,6 +76,7 @@ const HIDDEN_FIELDS = new Set([
     FormsModule,
     TranslocoPipe,
     IconComponent,
+    ModuleEmptyComponent,
     InputTextComponent,
     SelectComponent,
     ToggleComponent,

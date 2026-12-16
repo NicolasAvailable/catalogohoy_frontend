@@ -14,7 +14,7 @@ import {
   PremiumUpgradePromptComponent,
   TabPanelDirective,
   TabsComponent,
-  type TabHeader, ToddComponent } from '@ui';
+  type TabHeader, ModuleEmptyComponent } from '@ui';
 import { ToastService } from '@shared/infrastructure';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TeamPermissionsStore } from '../../../infrastructure/team-permissions.store';
@@ -37,7 +37,7 @@ type TabKey = 'members' | 'history';
 @Component({
   selector: 'lib-teams-view',
   standalone: true,
-  imports: [ToddComponent,
+  imports: [ModuleEmptyComponent,
     CommonModule,
     LucideAngularModule,
     ButtonComponent,
