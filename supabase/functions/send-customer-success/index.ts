@@ -114,9 +114,9 @@ function renderPendingEmail(group) {
   const catalogs = Array.from(new Set(orders.map((o)=>o.catalog_name).filter(Boolean)));
   const oneCatalog = catalogs.length === 1;
   const catalogLabel = oneCatalog ? catalogs[0] : "tus catálogos";
-  const subject = plural ? `Tenés ${n} pedidos pendientes — CatalogoHoy` : "Tenés un pedido pendiente — CatalogoHoy";
-  const headline = plural ? `Tenés ${n} pedidos esperando confirmación.` : "Tenés un pedido esperando confirmación.";
-  const subline = plural ? "Cada cliente que espera es una venta a punto de cerrarse. Confirmalos antes de que se enfríen." : "Un cliente esperando es una venta a punto de cerrarse. Confirmalo antes de que se enfríe.";
+  const subject = plural ? `Tienes ${n} pedidos pendientes — CatalogoHoy` : "Tienes un pedido pendiente — CatalogoHoy";
+  const headline = plural ? `Tienes ${n} pedidos esperando confirmación.` : "Tienes un pedido esperando confirmación.";
+  const subline = plural ? "Cada cliente que espera es una venta a punto de cerrarse. Confírmalos antes de que se enfríen." : "Un cliente esperando es una venta a punto de cerrarse. Confírmalo antes de que se enfríe.";
   // Una tarjeta por pedido: producto + meta + botón "Ver →" a esa orden.
   const cards = orders.map((c)=>{
     const orderUrl = `https://catalogohoy.com/o/${c.order_id}`;
@@ -152,11 +152,11 @@ function renderPendingEmail(group) {
   const text = [
     `Hola ${first},`,
     "",
-    plural ? `Tenés ${n} pedidos pendientes de confirmación:` : "Tenés un pedido pendiente de confirmación:",
+    plural ? `Tienes ${n} pedidos pendientes de confirmación:` : "Tienes un pedido pendiente de confirmación:",
     "",
     ...orders.map((c)=>`- ${c.product_name || "Pedido"}${oneCatalog ? "" : ` (${c.catalog_name})`} — pendiente hace ${daysLabel(c.days_pending)}: https://catalogohoy.com/o/${c.order_id}`),
     "",
-    plural ? "Confirmalos antes de que se enfríen." : "Confirmalo antes de que se enfríe."
+    plural ? "Confírmalos antes de que se enfríen." : "Confírmalo antes de que se enfríe."
   ].join("\n");
   return {
     subject,

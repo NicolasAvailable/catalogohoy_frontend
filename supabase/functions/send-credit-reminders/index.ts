@@ -326,7 +326,7 @@ Deno.serve(async (req) => {
     });
     const text = `${headline} en ${owner.tenantName}:\n` +
       rows.map((r) => `- ${r.label}${r.value ? `: ${r.value}` : ""}`).join("\n") +
-      `\n\nRevisalas desde tu panel > Órdenes > A crédito. Ajustá o apagá estos avisos en Perfil > Notificaciones.`;
+      `\n\nRevísalas desde tu panel > Órdenes > A crédito. Ajusta o apaga estos avisos en Perfil > Notificaciones.`;
     const subject = overdue.length === 1
       ? `💰 Cobro pendiente: ${overdue[0].o.name || "una orden a crédito"}`
       : `💰 ${overdue.length} cobros pendientes en ${owner.tenantName}`;
