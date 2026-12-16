@@ -4,14 +4,14 @@ import { Router } from '@angular/router';
 import { PlanStore } from '@catalogohoy/plan';
 import { AnalyticsStore } from '../../../infrastructure';
 import { ChartSeries, PageViewsPeriod, TimeSeriesPoint } from '../../../domain';
-import { IconComponent, PremiumUpgradePromptComponent, ToddComponent } from '@ui';
+import { IconComponent, ModuleEmptyComponent, PremiumUpgradePromptComponent } from '@ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
 
 @Component({
   selector: 'app-analytics-view',
   standalone: true,
-  imports: [ToddComponent,
+  imports: [ModuleEmptyComponent,
     NgApexchartsModule,
     DecimalPipe,
     IconComponent,

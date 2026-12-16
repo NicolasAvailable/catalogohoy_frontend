@@ -36,63 +36,55 @@
         }
       </div>
     } @else if (store.reports().length === 0 && store.templates().length === 0) {
-      <section class="reports-empty">
-        <ui-todd pose="excel-pdf" [size]="150" class="mb-2" />
-
-        <h2 class="reports-empty__title">{{ 'Todavía no generaste reportes' | transloco }}</h2>
-        <p class="reports-empty__subtitle">
-          {{ 'Generá un resumen con las métricas de tu catálogo y compartilo como link público o descargalo en PDF con tu logo y tu nombre.' | transloco }}
-        </p>
-
-        <ul class="reports-empty__features">
-          <li>
-            <div class="reports-empty__feature-icon reports-empty__feature-icon--indigo">
-              <ui-icon name="trendingUp" styleClass="size-4" />
-            </div>
-            <div>
-              <strong>{{ 'Ventas y órdenes' | transloco }}</strong>
-              <small>{{ 'Totales del periodo + evolución día a día' | transloco }}</small>
-            </div>
-          </li>
-          <li>
-            <div class="reports-empty__feature-icon reports-empty__feature-icon--emerald">
-              <ui-icon name="tag" styleClass="size-4" />
-            </div>
-            <div>
-              <strong>{{ 'Top 10 productos' | transloco }}</strong>
-              <small>{{ 'Los más vendidos por unidades e ingresos' | transloco }}</small>
-            </div>
-          </li>
-          <li>
-            <div class="reports-empty__feature-icon reports-empty__feature-icon--pink">
-              <ui-icon name="users" styleClass="size-4" />
-            </div>
-            <div>
-              <strong>{{ 'Top 10 clientes' | transloco }}</strong>
-              <small>{{ 'Los que más gastan en tu catálogo' | transloco }}</small>
-            </div>
-          </li>
-          <li>
-            <div class="reports-empty__feature-icon reports-empty__feature-icon--amber">
-              <ui-icon name="share2" styleClass="size-4" />
-            </div>
-            <div>
-              <strong>{{ 'Link público o PDF' | transloco }}</strong>
-              <small>{{ 'Compartí el reporte por link o descargalo en PDF con tu logo' | transloco }}</small>
-            </div>
-          </li>
-        </ul>
-
-        <div class="reports-empty__cta">
-          <ui-button
-            [label]="'Crear mi primer reporte' | transloco"
-            icon="sparkles"
-            severity="primary"
-            [fluid]="false"
-            [disabled]="limitReached() || !canCreate()"
-            (click)="goToCreate()"
-          />
-        </div>
+      <section class="reports-empty" data-testid="reports-empty">
+        <ui-module-empty
+          pose="reports"
+          title="Reportes"
+          headline="Todavía no generaste reportes"
+          description="Generá un resumen con las métricas de tu catálogo y compartilo como link público o descargalo en PDF con tu logo y tu nombre."
+          [cta]="limitReached() || !canCreate() ? '' : 'Crear mi primer reporte'"
+          ctaIcon="sparkles"
+          (ctaClick)="goToCreate()"
+        >
+            <ul class="reports-empty__features">
+              <li>
+                <div class="reports-empty__feature-icon reports-empty__feature-icon--indigo">
+                  <ui-icon name="trendingUp" styleClass="size-4" />
+                </div>
+                <div>
+                  <strong>{{ 'Ventas y órdenes' | transloco }}</strong>
+                  <small>{{ 'Totales del periodo + evolución día a día' | transloco }}</small>
+                </div>
+              </li>
+              <li>
+                <div class="reports-empty__feature-icon reports-empty__feature-icon--emerald">
+                  <ui-icon name="tag" styleClass="size-4" />
+                </div>
+                <div>
+                  <strong>{{ 'Top 10 productos' | transloco }}</strong>
+                  <small>{{ 'Los más vendidos por unidades e ingresos' | transloco }}</small>
+                </div>
+              </li>
+              <li>
+                <div class="reports-empty__feature-icon reports-empty__feature-icon--pink">
+                  <ui-icon name="users" styleClass="size-4" />
+                </div>
+                <div>
+                  <strong>{{ 'Top 10 clientes' | transloco }}</strong>
+                  <small>{{ 'Los que más gastan en tu catálogo' | transloco }}</small>
+                </div>
+              </li>
+              <li>
+                <div class="reports-empty__feature-icon reports-empty__feature-icon--amber">
+                  <ui-icon name="share2" styleClass="size-4" />
+                </div>
+                <div>
+                  <strong>{{ 'Link público o PDF' | transloco }}</strong>
+                  <small>{{ 'Compartí el reporte por link o descargalo en PDF con tu logo' | transloco }}</small>
+                </div>
+              </li>
+            </ul>
+        </ui-module-empty>
       </section>
     } @else {
       @if (store.templates().length > 0) {

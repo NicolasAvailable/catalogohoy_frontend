@@ -3566,5 +3566,12 @@
   "Las órdenes solo descuentan: quitar productos, bajar cantidades, cancelar o borrar no devuelve nada. Lo que regrese físicamente lo sumas tú en el producto.": "Os pedidos só descontam: remover produtos, diminuir quantidades, cancelar ou excluir não devolve nada. O que voltar fisicamente você soma no produto.",
   "¿Devolver al inventario estos productos?": "Devolver estes produtos ao estoque?",
   "Sí, devolver": "Sim, devolver",
-  "No devolver": "Não devolver"
+  "No devolver": "Não devolver",
+  "Agrega tu primer vendedor": "Adicione seu primeiro vendedor",
+  "Le damos un link como tienda.catalogohoy.com/v/juan. Todo lo que se venda por ese link queda a su nombre y el pedido le llega a su WhatsApp.": "Damos a ele um link como tienda.catalogohoy.com/v/juan. Tudo o que for vendido por esse link fica no nome dele e o pedido chega no WhatsApp dele.",
+  "Todavía no tenés referidos": "Você ainda não tem indicações",
+  "Cuando alguien se registre con tu link, va a aparecer acá. Por cada uno que haga su primer pago ganás $5 USD de crédito.": "Quando alguém se cadastrar com seu link, vai aparecer aqui. Para cada um que fizer o primeiro pagamento você ganha US$ 5 de crédito.",
+  "Copiar mi link": "Copiar meu link",
+  "Todavía no creaste ninguna plantilla propia": "Você ainda não criou nenhum modelo próprio",
+  "Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp.": "Comece pelos sugeridos ou crie um novo para responder mais rápido no WhatsApp."
 }
