@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Play } from "lucide-react";
+import { ArrowRight, Play } from "lucide-react";
 
 // Logo de Meta (infinito): path de Simple Icons, color oficial #0081FB.
 const MetaGlyph = ({ className = "h-6 w-6" }: { className?: string }) => (
@@ -11,21 +11,9 @@ const MetaGlyph = ({ className = "h-6 w-6" }: { className?: string }) => (
 // (no "Meta Business Partners", que es otro programa).
 function MetaBadge() {
   return (
-    <div className="meta-badge">
-      <span className="flex items-center gap-2">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1877F2]">
-          <Check className="h-3 w-3 text-white" strokeWidth={3.5} />
-        </span>
-        <span className="text-sm font-semibold text-foreground">Tecnología verificada por Meta</span>
-      </span>
-      <span className="flex items-center gap-1.5" role="img" aria-label="Meta Tech Provider">
-        <MetaGlyph className="h-6 w-6" />
-        <span className="text-left text-sm font-semibold leading-[1.1] tracking-tight text-[#1c2b33]">
-          Meta
-          <br />
-          Tech Provider
-        </span>
-      </span>
+    <div className="meta-badge" role="img" aria-label="Meta Tech Provider">
+      <MetaGlyph className="h-6 w-6" />
+      <span className="text-sm font-semibold tracking-tight text-[#1c2b33]">Meta Tech Provider</span>
     </div>
   );
 }
