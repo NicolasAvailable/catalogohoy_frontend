@@ -179,6 +179,7 @@ body:has(.catalog-hero) .catalog-nav:not(.is-compact) { background: transparent;
 .proof-logos img { width: 2rem; height: 2rem; margin-left: -.5rem; border-radius: 50%; border: 2px solid white; object-fit: contain; background: white; filter: grayscale(1); }
 .business-proof { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .65rem; margin-top: 2.75rem; font-size: .98rem; color: #54545c; }
 .business-proof strong { color: #28282c; }
+.meta-badge { display: flex; justify-content: center; align-items: center; gap: .45rem; margin-top: 1rem; }
 .workflow-intro h2 {
   font-size: clamp(3.2rem, 5.6vw, 5.6rem); font-weight: 650;
   line-height: .99; letter-spacing: -.063em;
