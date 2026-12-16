@@ -9,6 +9,7 @@ import {
   ButtonComponent,
   ConfirmDialogComponent,
   IconComponent,
+  ModuleEmptyComponent,
   PremiumUpgradePromptComponent,
 } from '@ui';
 import { TooltipModule } from 'primeng/tooltip';
@@ -39,6 +40,7 @@ const STATUS_LABELS: Record<string, string> = {
     ButtonComponent,
     ConfirmDialogComponent,
     IconComponent,
+    ModuleEmptyComponent,
     PremiumUpgradePromptComponent,
     TooltipModule,
     TranslocoPipe,
