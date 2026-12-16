@@ -17,7 +17,7 @@ import { ToddComponent, ToddPose } from './todd';
       class="w-full max-w-xl mx-auto flex flex-col items-center text-center px-5"
       [class]="compact() ? 'py-10' : 'py-12'"
     >
-      <ui-todd [pose]="pose()" [size]="compact() ? 120 : 160" class="mb-4" />
+      <ui-todd [pose]="pose()" [size]="compact() ? 120 : 200" class="mb-4" />
 
       @if (title()) {
       <h2 class="font-extrabold text-grey-800 leading-tight" [class]="compact() ? 'text-xl' : 'text-2xl sm:text-3xl'">

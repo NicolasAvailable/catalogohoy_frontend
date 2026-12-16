@@ -318,18 +318,21 @@
   </p>
   }
   } @else {
-  <div
-    class="flex flex-col items-center justify-center text-center gap-3 py-16 text-grey-400"
+  <ui-module-empty
+    pose="phone"
+    title="Plantillas"
+    headline="Todavía no creaste ninguna plantilla propia"
+    description="Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp."
+    cta="Crear plantilla"
+    ctaIcon="plus"
+    (ctaClick)="openForm()"
   >
-    <ui-icon name="layout-template" size="36" styleClass="text-grey-200" />
-    <p class="text-sm">{{ 'Todavía no creaste ninguna plantilla propia. Empezá desde las sugeridas o creá una nueva.' | transloco }}</p>
-    <ui-button label="Crear plantilla" icon="plus" [fluid]="false" (click)="openForm()" />
     @if (hiddenByLanguage() > 0) {
-    <p class="text-[11px] text-grey-300">
+    <p class="mt-4 text-[11px] text-grey-300">
       {{ 'Se ocultan {count} plantillas en idiomas que la plataforma no usa.' | transloco: { count: hiddenByLanguage() } }}
     </p>
     }
-  </div>
+  </ui-module-empty>
   }
   }
 </div>

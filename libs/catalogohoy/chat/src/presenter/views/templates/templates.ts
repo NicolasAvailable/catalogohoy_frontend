@@ -12,6 +12,7 @@ import {
   SelectComponent,
   SkeletonDirective,
   TextareaComponent,
+  ModuleEmptyComponent,
 } from '@ui';
 import {
   TemplatesService,
@@ -32,6 +33,7 @@ import {
     FormsModule,
     NgClass,
     IconComponent,
+    ModuleEmptyComponent,
     ButtonComponent,
     InputTextComponent,
     SelectComponent,
