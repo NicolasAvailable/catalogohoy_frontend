@@ -3567,6 +3567,13 @@
   "¿Devolver al inventario estos productos?": "Devolver estes produtos ao estoque?",
   "Sí, devolver": "Sim, devolver",
   "No devolver": "Não devolver",
+  "Agrega tu primer vendedor": "Adicione seu primeiro vendedor",
+  "Le damos un link como tienda.catalogohoy.com/v/juan. Todo lo que se venda por ese link queda a su nombre y el pedido le llega a su WhatsApp.": "Damos a ele um link como tienda.catalogohoy.com/v/juan. Tudo o que for vendido por esse link fica no nome dele e o pedido chega no WhatsApp dele.",
+  "Todavía no tenés referidos": "Você ainda não tem indicações",
+  "Cuando alguien se registre con tu link, va a aparecer acá. Por cada uno que haga su primer pago ganás $5 USD de crédito.": "Quando alguém se cadastrar com seu link, vai aparecer aqui. Para cada um que fizer o primeiro pagamento você ganha US$ 5 de crédito.",
+  "Copiar mi link": "Copiar meu link",
+  "Todavía no creaste ninguna plantilla propia": "Você ainda não criou nenhum modelo próprio",
+  "Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp.": "Comece pelos sugeridos ou crie um novo para responder mais rápido no WhatsApp.",
   "${amount} retenidos, se liberan desde el {date}": "${amount} retidos, liberados a partir de {date}",
   "Además tienes ${amount} de crédito para pagar tu plan. Ese crédito no se retira en efectivo.": "Você também tem ${amount} de crédito para pagar seu plano. Esse crédito não pode ser sacado.",
   "Clientes que pagaron": "Clientes que pagaram",
@@ -3619,5 +3626,7 @@
   "{n} pagos": "{n} pagamentos",
   "${amount} se libera el {date}": "${amount} liberados em {date}",
   "Cliente activo": "Cliente ativo",
-  "Solicitar retiro": "Solicitar saque"
+  "Solicitar retiro": "Solicitar saque",
+  "Todavía no tienes referidos": "Você ainda não tem indicações",
+  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "Quando alguém se cadastrar com seu link, vai aparecer aqui. Você ganha 15% de cada pagamento enquanto continuar com o plano."
 }

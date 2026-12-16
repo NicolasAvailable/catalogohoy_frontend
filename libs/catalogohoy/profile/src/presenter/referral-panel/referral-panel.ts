@@ -12,6 +12,7 @@ import {
   IconComponent,
   InputNumberComponent,
   InputTextComponent,
+  ModuleEmptyComponent,
 } from '@ui';
 import {
   PayoutMethod,
@@ -58,6 +59,7 @@ const METHOD_FIELDS: Record<Exclude<PayoutMethod, 'credit'>, { key: string; labe
     DialogComponent,
     InputTextComponent,
     InputNumberComponent,
+    ModuleEmptyComponent,
     TranslocoPipe,
   ],
   templateUrl: './referral-panel.html',

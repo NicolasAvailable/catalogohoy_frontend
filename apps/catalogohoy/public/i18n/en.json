@@ -3567,6 +3567,13 @@
   "¿Devolver al inventario estos productos?": "Return these products to stock?",
   "Sí, devolver": "Yes, return",
   "No devolver": "Don't return",
+  "Agrega tu primer vendedor": "Add your first seller",
+  "Le damos un link como tienda.catalogohoy.com/v/juan. Todo lo que se venda por ese link queda a su nombre y el pedido le llega a su WhatsApp.": "We give them a link like tienda.catalogohoy.com/v/juan. Everything sold through that link is credited to them and the order reaches their WhatsApp.",
+  "Todavía no tenés referidos": "You don't have any referrals yet",
+  "Cuando alguien se registre con tu link, va a aparecer acá. Por cada uno que haga su primer pago ganás $5 USD de crédito.": "When someone signs up with your link, they'll show up here. For each one who makes their first payment you earn $5 USD in credit.",
+  "Copiar mi link": "Copy my link",
+  "Todavía no creaste ninguna plantilla propia": "You haven't created any templates yet",
+  "Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp.": "Start from the suggested ones or create a new one to reply faster on WhatsApp.",
   "${amount} retenidos, se liberan desde el {date}": "${amount} on hold, released from {date}",
   "Además tienes ${amount} de crédito para pagar tu plan. Ese crédito no se retira en efectivo.": "You also have ${amount} of credit to pay your plan. That credit can't be withdrawn as cash.",
   "Clientes que pagaron": "Paying customers",
@@ -3619,5 +3626,7 @@
   "{n} pagos": "{n} payments",
   "${amount} se libera el {date}": "${amount} released on {date}",
   "Cliente activo": "Active customer",
-  "Solicitar retiro": "Request withdrawal"
+  "Solicitar retiro": "Request withdrawal",
+  "Todavía no tienes referidos": "You don't have referrals yet",
+  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "When someone signs up with your link, they'll show up here. You earn 15% of every payment they make while they keep their plan."
 }

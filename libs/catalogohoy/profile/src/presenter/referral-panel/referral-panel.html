@@ -173,11 +173,15 @@
       @if (isLoading()) {
         <p class="text-sm text-grey-400 py-2">{{ 'Cargando...' | transloco }}</p>
       } @else if (referrals().length === 0) {
-        <div class="flex flex-col items-center gap-2 py-8 text-center">
-          <ui-icon name="users" styleClass="size-7 text-grey-300" />
-          <p class="text-sm text-grey-400">{{ 'Todavía no tienes referidos.' | transloco }}</p>
-          <p class="text-xs text-grey-300">{{ 'Cuando alguien se registre con tu link, va a aparecer aquí.' | transloco }}</p>
-        </div>
+        <ui-module-empty
+          pose="referral"
+          title="Todavía no tienes referidos"
+          description="Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan."
+          [cta]="code() ? (justCopied() ? 'Copiado ✓' : 'Copiar mi link') : ''"
+          ctaIcon="copy"
+          (ctaClick)="copyLink()"
+          data-testid="referrals-empty"
+        />
       } @else {
         <div class="overflow-x-auto">
           <table class="w-full text-sm" data-testid="referrals-table">

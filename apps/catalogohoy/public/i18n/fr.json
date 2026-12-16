@@ -3567,6 +3567,13 @@
   "¿Devolver al inventario estos productos?": "Remettre ces produits en stock ?",
   "Sí, devolver": "Oui, remettre",
   "No devolver": "Ne pas remettre",
+  "Agrega tu primer vendedor": "Ajoutez votre premier vendeur",
+  "Le damos un link como tienda.catalogohoy.com/v/juan. Todo lo que se venda por ese link queda a su nombre y el pedido le llega a su WhatsApp.": "Nous lui donnons un lien comme tienda.catalogohoy.com/v/juan. Tout ce qui est vendu via ce lien est à son nom et la commande arrive sur son WhatsApp.",
+  "Todavía no tenés referidos": "Vous n'avez pas encore de parrainages",
+  "Cuando alguien se registre con tu link, va a aparecer acá. Por cada uno que haga su primer pago ganás $5 USD de crédito.": "Quand quelqu'un s'inscrit avec votre lien, il apparaîtra ici. Pour chacun qui effectue son premier paiement, vous gagnez 5 $ USD de crédit.",
+  "Copiar mi link": "Copier mon lien",
+  "Todavía no creaste ninguna plantilla propia": "Vous n'avez encore créé aucun modèle",
+  "Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp.": "Partez des modèles suggérés ou créez-en un nouveau pour répondre plus vite sur WhatsApp.",
   "${amount} retenidos, se liberan desde el {date}": "${amount} en attente, disponibles à partir du {date}",
   "Además tienes ${amount} de crédito para pagar tu plan. Ese crédito no se retira en efectivo.": "Tu as aussi ${amount} de crédit pour payer ton forfait. Ce crédit n'est pas retirable.",
   "Clientes que pagaron": "Clients payants",
@@ -3619,5 +3626,7 @@
   "{n} pagos": "{n} paiements",
   "${amount} se libera el {date}": "${amount} libérés le {date}",
   "Cliente activo": "Client actif",
-  "Solicitar retiro": "Demander le retrait"
+  "Solicitar retiro": "Demander le retrait",
+  "Todavía no tienes referidos": "Tu n'as pas encore de filleuls",
+  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "Quand quelqu'un s'inscrit avec ton lien, il apparaîtra ici. Tu gagnes 15% de chaque paiement tant qu'il garde son forfait."
 }
