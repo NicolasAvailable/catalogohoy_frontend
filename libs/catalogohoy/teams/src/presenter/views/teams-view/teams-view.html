@@ -259,41 +259,36 @@
     @if (teamStore.members().length === 0) {
       @if (planStore.isFreePlan()) {
         <ui-premium-upgrade-prompt
-          icon="users-round"
+          pose="wave"
           [title]="'Invita a tu equipo a gestionar el catálogo' | transloco"
           [description]="'Mejora tu plan para invitar miembros, asignarles permisos por módulo y controlar qué puede hacer cada uno.' | transloco"
         />
       } @else {
-        <div class="teams-view__empty">
-          <ui-todd pose="wave" [size]="140" />
-          <div class="teams-view__empty-body">
-            <h2 class="teams-view__empty-title">{{ 'Construye tu equipo' | transloco }}</h2>
-            <p class="teams-view__empty-text">
-              {{ 'Invita personas para que gestionen tu catálogo junto a ti. Asígnales permisos por módulo y controla exactamente qué pueden hacer.' | transloco }}
-            </p>
-          </div>
-          <div class="teams-view__empty-features">
-            <div class="teams-view__empty-feature">
-              <lucide-icon name="shield-check" [size]="15" />
-              <span>{{ 'Permisos granulares por módulo' | transloco }}</span>
-            </div>
-            <div class="teams-view__empty-feature">
-              <lucide-icon name="mail" [size]="15" />
-              <span>{{ 'Invitación por correo electrónico' | transloco }}</span>
-            </div>
-            <div class="teams-view__empty-feature">
-              <lucide-icon name="users-round" [size]="15" />
-              <span>{{ 'Hasta {max} miembros en tu plan' | transloco: { max: planStore.maxTeamMembers() } }}</span>
-            </div>
-          </div>
-          @if (teamStore.canInviteMore() && canInvite()) {
-            <ui-button
-              label="Invitar primer miembro"
-              icon="user-plus"
-              [fluid]="true"
-              (click)="openInviteDialog()"
-            />
-          }
+        <div class="teams-view__empty" data-testid="teams-empty">
+          <ui-module-empty
+            pose="wave"
+            title="Equipo"
+            headline="Construye tu equipo"
+            description="Invita personas para que gestionen tu catálogo junto a ti. Asígnales permisos por módulo y controla exactamente qué pueden hacer."
+            [cta]="teamStore.canInviteMore() && canInvite() ? 'Invitar primer miembro' : ''"
+            ctaIcon="user-plus"
+            (ctaClick)="openInviteDialog()"
+          >
+            <ul class="teams-view__empty-features">
+              <li class="teams-view__empty-feature">
+                <lucide-icon name="shield-check" [size]="15" />
+                <span>{{ 'Permisos granulares por módulo' | transloco }}</span>
+              </li>
+              <li class="teams-view__empty-feature">
+                <lucide-icon name="mail" [size]="15" />
+                <span>{{ 'Invitación por correo electrónico' | transloco }}</span>
+              </li>
+              <li class="teams-view__empty-feature">
+                <lucide-icon name="users-round" [size]="15" />
+                <span>{{ 'Hasta {max} miembros en tu plan' | transloco: { max: planStore.maxTeamMembers() } }}</span>
+              </li>
+            </ul>
+          </ui-module-empty>
         </div>
       }
     }

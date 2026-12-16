@@ -26,7 +26,7 @@
 
   @if (planLoaded() && limit() === 0 && !store.isLoading() && store.sellers().length === 0) {
     <ui-premium-upgrade-prompt
-      icon="handshake"
+      pose="phone"
       [title]="'Vende con tu equipo de vendedores' | transloco"
       [description]="'Con el plan Pro (3 vendedores) o Avanzado (10) cada vendedor tiene su link del catálogo, los pedidos le llegan a su WhatsApp y tú ves cuánto comisión le toca.' | transloco"
     />
@@ -121,17 +121,16 @@
     @if (store.isLoading() && !store.report().length) {
       <div class="bg-white border border-grey-100 rounded-xl p-8 text-center text-sm text-grey-400">{{ 'Cargando…' | transloco }}</div>
     } @else if (!store.report().length) {
-      <div class="bg-white border border-dashed border-grey-200 rounded-xl p-8 flex flex-col items-center gap-3 text-center" data-testid="seller-empty">
-        <div class="w-14 h-14 rounded-full bg-primary-50 flex items-center justify-center">
-          <ui-icon name="handshake" styleClass="size-7 text-primary-500" />
-        </div>
-        <h2 class="font-semibold text-grey-800">{{ 'Agrega tu primer vendedor' | transloco }}</h2>
-        <p class="text-sm text-grey-400 max-w-md">
-          {{ 'Le damos un link como tienda.catalogohoy.com/v/juan. Todo lo que se venda por ese link queda a su nombre y el pedido le llega a su WhatsApp.' | transloco }}
-        </p>
-        @if (canCreate() && limit() > 0) {
-          <ui-button label="Agregar vendedor" icon="plus" size="small" [fluid]="false" (click)="openAdd()" />
-        }
+      <div class="bg-white border border-grey-100 rounded-xl shadow-sm" data-testid="seller-empty">
+        <ui-module-empty
+          pose="phone"
+          title="Vendedores"
+          headline="Agrega tu primer vendedor"
+          description="Le damos un link como tienda.catalogohoy.com/v/juan. Todo lo que se venda por ese link queda a su nombre y el pedido le llega a su WhatsApp."
+          [cta]="canCreate() && limit() > 0 ? 'Agregar vendedor' : ''"
+          ctaIcon="plus"
+          (ctaClick)="openAdd()"
+        />
       </div>
     } @else {
       <div class="flex flex-col gap-3" data-testid="seller-rows">
