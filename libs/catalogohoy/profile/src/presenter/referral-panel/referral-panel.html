@@ -26,7 +26,7 @@
         </div>
         <div class="flex gap-2 p-3 rounded-lg bg-grey-25 border border-grey-50">
           <span class="flex items-center justify-center size-6 rounded-full bg-primary-50 text-primary-600 text-xs font-bold shrink-0">3</span>
-          <p class="text-xs text-grey-600">{{ 'Cada comisión se libera a los {days} días y la retiras por Pago Móvil, Binance o Zelle (desde ${min}).' | transloco: { days: w.commissionHoldDays, min: w.payoutMinUsd } }}</p>
+          <p class="text-xs text-grey-600">{{ 'Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).' | transloco: { days: w.commissionHoldDays, min: w.payoutMinUsd } }}</p>
         </div>
       </div>
       }
@@ -247,8 +247,9 @@
           <button
             type="button"
             class="flex flex-col items-start gap-1 p-3 rounded-lg border text-left cursor-pointer transition-colors"
-            [class]="method() === m.value ? 'border-primary-500 bg-primary-50' : 'border-grey-100 hover:border-grey-200'"
-            (click)="method.set(m.value)"
+            [class]="m.comingSoon ? 'border-grey-100 opacity-60 cursor-not-allowed' : method() === m.value ? 'border-primary-500 bg-primary-50' : 'border-grey-100 hover:border-grey-200'"
+            [disabled]="m.comingSoon"
+            (click)="!m.comingSoon && method.set(m.value)"
             [attr.data-testid]="'method-' + m.value"
           >
             <span class="flex items-center gap-1.5 text-sm font-semibold text-grey-700">
@@ -256,6 +257,9 @@
               {{ m.label | transloco }}
             </span>
             <span class="text-[11px] text-grey-400 leading-tight">{{ m.hint | transloco }}</span>
+            @if (m.comingSoon) {
+              <span class="mt-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-grey-50 text-grey-500" data-testid="coming-soon">{{ 'Próximamente' | transloco }}</span>
+            }
           </button>
         }
       </div>

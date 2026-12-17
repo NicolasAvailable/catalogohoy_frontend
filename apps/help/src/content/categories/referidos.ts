@@ -28,7 +28,7 @@ export const referidos: Category = {
             "Cada negocio tiene un **código de referido** único y un link compartible.",
             "Tu invitado se registra con tu link (o pega tu código en el registro) y recibe **20% de descuento en su primer pago**.",
             "Cada vez que paga su plan, tú ganas el **15% de ese pago**, mientras siga siendo cliente.",
-            "Cada comisión queda disponible a los **30 días** y la retiras por **Pago Móvil, Binance (USDT) o Zelle**.",
+            "Cada comisión queda disponible a los **30 días** y la retiras en **bolívares por Pago Móvil** (Binance y Zelle llegan pronto).",
           ],
         },
         {
@@ -161,7 +161,7 @@ export const referidos: Category = {
       slug: "en-que-uso-mi-credito",
       title: "Cómo retirar tu dinero",
       description:
-        "Retira tu saldo por Pago Móvil, Binance o Zelle desde $10, o úsalo para pagar tu plan.",
+        "Retira tu saldo en bolívares por Pago Móvil desde $10, o úsalo para pagar tu plan.",
       related: ["como-y-cuando-gano-credito", "como-funciona-el-programa"],
       blocks: [
         {
@@ -172,7 +172,7 @@ export const referidos: Category = {
           type: "steps",
           items: [
             { text: "Entra a **Referidos** y pulsa **Retirar dinero**." },
-            { text: "Elige cómo quieres recibirlo: **Pago Móvil** (en bolívares a tasa BCV del día), **Binance** (USDT) o **Zelle**." },
+            { text: "Por ahora el retiro es por **Pago Móvil**, en bolívares a tasa BCV del día. Binance y Zelle aparecen como *Próximamente*." },
             { text: "Escribe el monto (mínimo `$10`) y los datos para enviarte el pago." },
             { text: "Pulsa **Solicitar retiro**. Pagamos una vez por semana, los **viernes**: lo que pidas hasta el lunes te lo pagamos ese viernes; si lo pides desde el martes, el viernes siguiente. Antes de pedir ves la fecha exacta, y luego la referencia en **Tus retiros**." },
           ],

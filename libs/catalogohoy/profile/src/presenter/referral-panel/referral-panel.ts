@@ -27,6 +27,8 @@ interface MethodOption {
   label: string;
   hint: string;
   icon: string;
+  /** Visible pero deshabilitado con badge "Próximamente". */
+  comingSoon?: boolean;
 }
 
 /** Campos que pide cada método (deben coincidir con request_referral_payout). */
@@ -80,8 +82,8 @@ export class ReferralPanel implements OnInit {
   // Formulario de retiro
   public readonly methods: MethodOption[] = [
     { value: 'pago_movil', label: 'Pago Móvil', hint: 'En bolívares a tasa BCV del día', icon: 'smartphone' },
-    { value: 'binance', label: 'Binance (USDT)', hint: 'A tu Binance Pay ID', icon: 'wallet' },
-    { value: 'zelle', label: 'Zelle', hint: 'En dólares', icon: 'banknote' },
+    { value: 'binance', label: 'Binance (USDT)', hint: 'A tu Binance Pay ID', icon: 'wallet', comingSoon: true },
+    { value: 'zelle', label: 'Zelle', hint: 'En dólares', icon: 'banknote', comingSoon: true },
   ];
   public readonly method = signal<Exclude<PayoutMethod, 'credit'>>('pago_movil');
   public readonly amount = signal<number | null>(null);

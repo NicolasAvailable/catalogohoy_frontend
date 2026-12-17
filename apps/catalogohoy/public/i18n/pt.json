@@ -3620,7 +3620,6 @@
   "Ej: 123456789": "Ex.: 123456789",
   "Comparte tu link. Cuando alguien se registra con él y paga su plan, ganas el {pct}% de cada pago que haga mientras siga con su plan, en efectivo. Tu invitado recibe {off}% de descuento en su primer pago.": "Compartilhe seu link. Quando alguém se cadastra com ele e paga um plano, você ganha {pct}% de cada pagamento enquanto continuar com o plano, em dinheiro. Seu convidado ganha {off}% de desconto no primeiro pagamento.",
   "Se registran y pagan su plan. Ejemplo: un Pro de $20 al mes te deja ${amount} cada mes.": "Eles se cadastram e pagam um plano. Exemplo: um Pro de $20 por mês te rende ${amount} todo mês.",
-  "Cada comisión se libera a los {days} días y la retiras por Pago Móvil, Binance o Zelle (desde ${min}).": "Cada comissão é liberada após {days} dias e você saca por Pago Móvil, Binance ou Zelle (a partir de ${min}).",
   "{n} pagos": "{n} pagamentos",
   "${amount} se libera el {date}": "${amount} liberados em {date}",
   "Cliente activo": "Cliente ativo",
@@ -3631,5 +3630,6 @@
   "Si lo pides hoy, te pagamos el {date}.": "Se você pedir hoje, pagamos em {date}.",
   "Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.": "Pagamos uma vez por semana, às sextas. O pedido precisa chegar com {days} dias de antecedência.",
   "Se paga el {date}": "Pago em {date}",
-  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Pronto, recebemos seu pedido de saque. Em Seus saques você vê o dia em que pagamos."
+  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Pronto, recebemos seu pedido de saque. Em Seus saques você vê o dia em que pagamos.",
+  "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Cada comissão é liberada após {days} dias e você a saca em bolívares via Pago Móvil (a partir de ${min})."
 }

@@ -3620,7 +3620,6 @@
   "Ej: 123456789": "Ex. : 123456789",
   "Comparte tu link. Cuando alguien se registra con él y paga su plan, ganas el {pct}% de cada pago que haga mientras siga con su plan, en efectivo. Tu invitado recibe {off}% de descuento en su primer pago.": "Partage ton lien. Quand quelqu'un s'inscrit avec et paie un forfait, tu gagnes {pct}% de chaque paiement tant qu'il garde son forfait, en espèces. Ton invité obtient {off}% de réduction sur son premier paiement.",
   "Se registran y pagan su plan. Ejemplo: un Pro de $20 al mes te deja ${amount} cada mes.": "Ils s'inscrivent et paient un forfait. Exemple : un Pro à 20 $/mois te rapporte ${amount} chaque mois.",
-  "Cada comisión se libera a los {days} días y la retiras por Pago Móvil, Binance o Zelle (desde ${min}).": "Chaque commission est libérée après {days} jours et tu la retires via Pago Móvil, Binance ou Zelle (dès ${min}).",
   "{n} pagos": "{n} paiements",
   "${amount} se libera el {date}": "${amount} libérés le {date}",
   "Cliente activo": "Client actif",
@@ -3631,5 +3630,6 @@
   "Si lo pides hoy, te pagamos el {date}.": "Si vous le demandez aujourd'hui, nous vous payons le {date}.",
   "Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.": "Nous payons une fois par semaine, le vendredi. La demande doit arriver {days} jours à l'avance.",
   "Se paga el {date}": "Payé le {date}",
-  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "C'est fait, nous avons reçu votre demande de retrait. Consultez Vos retraits pour voir le jour du paiement."
+  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "C'est fait, nous avons reçu votre demande de retrait. Consultez Vos retraits pour voir le jour du paiement.",
+  "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Chaque commission est débloquée après {days} jours et vous la retirez en bolivars via Pago Móvil (à partir de ${min})."
 }

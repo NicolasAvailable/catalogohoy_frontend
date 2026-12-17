@@ -186,6 +186,11 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   `referral_credit_usd`). El equipo los paga a mano en **panel interno → Referidos y retiros**
   (`/referidos`, `admin_list_referral_payouts` / `admin_process_referral_payout` con referencia
   obligatoria al marcar pagado; rechazar devuelve el saldo). `admin_list_referrers` = quién trae clientes.
+- **Solo Pago Móvil (regla de Nicolas, 2026-12-17)**: el programa de efectivo es para Venezuela y
+  los retiros son en bolívares. Binance y Zelle se muestran como "Próximamente" (deshabilitados) y la
+  base los rechaza: trigger `trg_referral_payout_check_method` contra `referral_config.payout_methods`
+  (default `{pago_movil}`; `credit` siempre permitido). Para habilitarlos: agregarlos a ese array y
+  quitar `comingSoon` en `referral-panel.ts`.
 - **Pago semanal (regla de Nicolas, 2026-12-17)**: los retiros en efectivo se pagan a mano **una vez
   por semana, los viernes**, y la solicitud tiene que llegar con **al menos 4 días de antelación**
   (nunca "de jueves para viernes"): lo pedido hasta el **lunes** (hora de Caracas) se paga ese

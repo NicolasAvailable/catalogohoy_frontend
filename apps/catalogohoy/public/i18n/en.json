@@ -3620,7 +3620,6 @@
   "Ej: 123456789": "E.g.: 123456789",
   "Comparte tu link. Cuando alguien se registra con él y paga su plan, ganas el {pct}% de cada pago que haga mientras siga con su plan, en efectivo. Tu invitado recibe {off}% de descuento en su primer pago.": "Share your link. When someone signs up with it and pays for a plan, you earn {pct}% of every payment they make for as long as they keep their plan, in cash. Your guest gets {off}% off their first payment.",
   "Se registran y pagan su plan. Ejemplo: un Pro de $20 al mes te deja ${amount} cada mes.": "They sign up and pay a plan. Example: a $20/month Pro earns you ${amount} every month.",
-  "Cada comisión se libera a los {days} días y la retiras por Pago Móvil, Binance o Zelle (desde ${min}).": "Each commission is released after {days} days and you withdraw it via Pago Móvil, Binance or Zelle (from ${min}).",
   "{n} pagos": "{n} payments",
   "${amount} se libera el {date}": "${amount} released on {date}",
   "Cliente activo": "Active customer",
@@ -3631,5 +3630,6 @@
   "Si lo pides hoy, te pagamos el {date}.": "If you request it today, we pay you on {date}.",
   "Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.": "We pay once a week, on Fridays. Requests must arrive {days} days in advance.",
   "Se paga el {date}": "Paid on {date}",
-  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Done, we received your withdrawal request. Check Your withdrawals to see the day we pay you."
+  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Done, we received your withdrawal request. Check Your withdrawals to see the day we pay you.",
+  "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Each commission is released after {days} days and you withdraw it in bolívares via Pago Móvil (from ${min})."
 }

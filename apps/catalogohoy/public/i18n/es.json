@@ -3620,7 +3620,6 @@
   "Ej: 123456789": "Ej: 123456789",
   "Comparte tu link. Cuando alguien se registra con él y paga su plan, ganas el {pct}% de cada pago que haga mientras siga con su plan, en efectivo. Tu invitado recibe {off}% de descuento en su primer pago.": "Comparte tu link. Cuando alguien se registra con él y paga su plan, ganas el {pct}% de cada pago que haga mientras siga con su plan, en efectivo. Tu invitado recibe {off}% de descuento en su primer pago.",
   "Se registran y pagan su plan. Ejemplo: un Pro de $20 al mes te deja ${amount} cada mes.": "Se registran y pagan su plan. Ejemplo: un Pro de $20 al mes te deja ${amount} cada mes.",
-  "Cada comisión se libera a los {days} días y la retiras por Pago Móvil, Binance o Zelle (desde ${min}).": "Cada comisión se libera a los {days} días y la retiras por Pago Móvil, Binance o Zelle (desde ${min}).",
   "{n} pagos": "{n} pagos",
   "${amount} se libera el {date}": "${amount} se libera el {date}",
   "Cliente activo": "Cliente activo",
@@ -3631,5 +3630,6 @@
   "Si lo pides hoy, te pagamos el {date}.": "Si lo pides hoy, te pagamos el {date}.",
   "Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.": "Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.",
   "Se paga el {date}": "Se paga el {date}",
-  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos."
+  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.",
+  "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min})."
 }
