@@ -36,7 +36,8 @@ const DETAIL_LABEL: Record<string, string> = {
         <h1 class="text-2xl font-bold text-grey-700">Referidos y retiros</h1>
         <p class="text-sm text-grey-400">
           Comisión: 15% de cada pago del referido mientras siga pagando, cada una retenida 30 días. Paga el retiro por
-          el método que eligió y márcalo como pagado con la referencia.
+          el método que eligió y márcalo como pagado con la referencia. Se paga una vez por semana, los viernes; lo pedido
+          hasta el lunes (hora de Caracas) entra en el viernes de esa semana. Cada solicitud avisa en Slack #referidos.
         </p>
       </header>
 
@@ -45,6 +46,11 @@ const DETAIL_LABEL: Record<string, string> = {
           <h2 class="text-lg font-bold text-grey-700">
             Retiros por pagar
             <span class="ml-1 px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700">{{ pending().length }}</span>
+            @if (dueNow().length) {
+              <span class="ml-1 px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700" data-testid="due-now">
+                {{ dueNow().length }} para pagar hoy · \${{ dueNowTotal() | number: '1.2-2' }}
+              </span>
+            }
           </h2>
           <div class="flex gap-1 text-xs">
             @for (f of filters; track f.value) {
@@ -71,6 +77,12 @@ const DETAIL_LABEL: Record<string, string> = {
                     <span class="font-semibold text-grey-700">{{ p.tenantName }} <span class="text-xs text-grey-400">/{{ p.tenantSlug }}</span></span>
                     <span class="text-xs text-grey-400">{{ p.ownerEmail ?? '—' }} · {{ p.ownerPhone ?? 'sin teléfono' }}</span>
                     <span class="text-xs text-grey-400">Pedido el {{ p.requestedAt | date: 'd MMM yyyy, HH:mm' }}</span>
+                    @if (p.status === 'requested' && p.scheduledFor) {
+                      <span class="text-xs font-semibold mt-0.5" [class]="p.scheduledFor <= today ? 'text-red-600' : 'text-grey-600'" data-testid="scheduled-for">
+                        {{ p.scheduledFor < today ? 'Atrasado: tocaba el' : p.scheduledFor === today ? 'Toca pagar hoy,' : 'Se paga el' }}
+                        {{ p.scheduledFor | date: 'EEEE d MMM' : 'UTC' }}
+                      </span>
+                    }
                   </div>
                   <div class="flex flex-col items-end">
                     <span class="text-2xl font-bold text-grey-700">\${{ p.amountUsd | number: '1.2-2' }}</span>
@@ -167,6 +179,12 @@ export class ReferralPayouts implements OnInit {
   ];
 
   protected readonly pending = computed(() => this.payouts().filter((p) => p.status === 'requested'));
+  /** Hoy en Caracas (YYYY-MM-DD), para comparar con scheduledFor. */
+  protected readonly today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date());
+  protected readonly dueNow = computed(() =>
+    this.pending().filter((p) => !!p.scheduledFor && p.scheduledFor <= this.today)
+  );
+  protected readonly dueNowTotal = computed(() => this.dueNow().reduce((s, p) => s + p.amountUsd, 0));
   protected readonly visible = computed(() => {
     const f = this.filter();
     return f === 'all' ? this.payouts() : this.payouts().filter((p) => p.status === f);

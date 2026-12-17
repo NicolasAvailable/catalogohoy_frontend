@@ -17,6 +17,8 @@ export interface AdminPayout {
   details: Record<string, string>;
   status: PayoutStatus;
   requestedAt: string;
+  /** Día (YYYY-MM-DD, Caracas) en que toca pagarlo. */
+  scheduledFor: string | null;
   processedAt: string | null;
   reference: string | null;
   adminNotes: string | null;
@@ -59,6 +61,7 @@ export class ReferralPayoutsService {
       details: r.details ?? {},
       status: r.status,
       requestedAt: r.requested_at,
+      scheduledFor: r.scheduled_for ?? null,
       processedAt: r.processed_at ?? null,
       reference: r.reference ?? null,
       adminNotes: r.admin_notes ?? null,

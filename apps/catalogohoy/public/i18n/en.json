@@ -3592,7 +3592,6 @@
   "Registrados sin pagar": "Signed up, not paid",
   "Retirado": "Withdrawn",
   "Retirar dinero": "Withdraw money",
-  "Tienes ${amount} disponibles. Te pagamos en un máximo de 3 días hábiles.": "You have ${amount} available. We pay you within 3 business days.",
   "Tienes un retiro de ${amount} en proceso.": "You have a ${amount} withdrawal in progress.",
   "Todavía no tienes referidos.": "You don't have referrals yet.",
   "Tus retiros": "Your withdrawals",
@@ -3610,7 +3609,6 @@
   "Binance Pay ID o correo": "Binance Pay ID or email",
   "Correo o teléfono de Zelle": "Zelle email or phone",
   "No pudimos cargar tus referidos.": "We couldn't load your referrals.",
-  "Listo, recibimos tu solicitud de retiro. Te pagamos en un máximo de 3 días hábiles.": "Done, we got your withdrawal request. We pay within 3 business days.",
   "Pasamos tu saldo a crédito. Se descuenta en tu próximo pago del plan.": "We moved your balance to credit. It's discounted from your next plan payment.",
   "No tienes saldo suficiente para ese monto.": "You don't have enough balance for that amount.",
   "Ya tienes un retiro en proceso. Espera a que lo paguemos para pedir otro.": "You already have a withdrawal in progress. Wait until we pay it to request another.",
@@ -3628,5 +3626,10 @@
   "Cliente activo": "Active customer",
   "Solicitar retiro": "Request withdrawal",
   "Todavía no tienes referidos": "You don't have referrals yet",
-  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "When someone signs up with your link, they'll show up here. You earn 15% of every payment they make while they keep their plan."
+  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "When someone signs up with your link, they'll show up here. You earn 15% of every payment they make while they keep their plan.",
+  "Tienes ${amount} disponibles.": "You have ${amount} available.",
+  "Si lo pides hoy, te pagamos el {date}.": "If you request it today, we pay you on {date}.",
+  "Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.": "We pay once a week, on Fridays. Requests must arrive {days} days in advance.",
+  "Se paga el {date}": "Paid on {date}",
+  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Done, we received your withdrawal request. Check Your withdrawals to see the day we pay you."
 }

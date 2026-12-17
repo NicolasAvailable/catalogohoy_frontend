@@ -148,6 +148,9 @@
                   <span [class]="'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ' + payoutStatusClass(p.status)">
                     {{ payoutStatusLabel(p.status) | transloco }}
                   </span>
+                  @if (p.status === 'requested' && p.scheduledFor) {
+                    <span class="block text-[11px] text-grey-400 mt-0.5" data-testid="payout-scheduled">{{ 'Se paga el {date}' | transloco: { date: (p.scheduledFor | date: 'EEEE d MMM' : 'UTC') } }}</span>
+                  }
                   @if (p.status === 'paid' && p.reference) {
                     <span class="block text-[11px] text-grey-400 mt-0.5">{{ 'Ref.' | transloco }} {{ p.reference }}</span>
                   }
@@ -230,7 +233,11 @@
   @if (wallet(); as w) {
   <div class="flex flex-col gap-4" data-testid="payout-dialog">
     <p class="text-sm text-grey-500">
-      {{ 'Tienes ${amount} disponibles. Te pagamos en un máximo de 3 días hábiles.' | transloco: { amount: (w.availableUsd | number: '1.2-2') } }}
+      {{ 'Tienes ${amount} disponibles.' | transloco: { amount: (w.availableUsd | number: '1.2-2') } }}
+      @if (w.nextPayoutDate) {
+        <span class="block mt-1 font-semibold text-grey-700" data-testid="payout-date">{{ 'Si lo pides hoy, te pagamos el {date}.' | transloco: { date: (w.nextPayoutDate | date: 'EEEE d \'de\' MMMM' : 'UTC') } }}</span>
+      }
+      <span class="block mt-1 text-xs text-grey-400">{{ 'Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.' | transloco: { days: w.payoutNoticeDays } }}</span>
     </p>
 
     <div class="flex flex-col gap-1.5">

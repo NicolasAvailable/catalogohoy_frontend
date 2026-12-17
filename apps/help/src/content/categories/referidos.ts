@@ -174,7 +174,7 @@ export const referidos: Category = {
             { text: "Entra a **Referidos** y pulsa **Retirar dinero**." },
             { text: "Elige cómo quieres recibirlo: **Pago Móvil** (en bolívares a tasa BCV del día), **Binance** (USDT) o **Zelle**." },
             { text: "Escribe el monto (mínimo `$10`) y los datos para enviarte el pago." },
-            { text: "Pulsa **Solicitar retiro**. Te pagamos en un máximo de 3 días hábiles y verás la referencia en **Tus retiros**." },
+            { text: "Pulsa **Solicitar retiro**. Pagamos una vez por semana, los **viernes**: lo que pidas hasta el lunes te lo pagamos ese viernes; si lo pides desde el martes, el viernes siguiente. Antes de pedir ves la fecha exacta, y luego la referencia en **Tus retiros**." },
           ],
         },
         {

@@ -180,7 +180,7 @@ export class ReferralPanel implements OnInit {
     res
       .mapRight(() => {
         this.payoutDialog()?.hide();
-        this.toast.success('Listo, recibimos tu solicitud de retiro. Te pagamos en un máximo de 3 días hábiles.');
+        this.toast.success('Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.');
       })
       .mapLeft((e) => this.toast.error(new Exception(e.message)));
     if (res.isRight()) await this.load();

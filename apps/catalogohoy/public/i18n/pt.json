@@ -3592,7 +3592,6 @@
   "Registrados sin pagar": "Cadastrados sem pagar",
   "Retirado": "Sacado",
   "Retirar dinero": "Sacar dinheiro",
-  "Tienes ${amount} disponibles. Te pagamos en un máximo de 3 días hábiles.": "Você tem ${amount} disponíveis. Pagamos em até 3 dias úteis.",
   "Tienes un retiro de ${amount} en proceso.": "Você tem um saque de ${amount} em andamento.",
   "Todavía no tienes referidos.": "Você ainda não tem indicações.",
   "Tus retiros": "Seus saques",
@@ -3610,7 +3609,6 @@
   "Binance Pay ID o correo": "Binance Pay ID ou e-mail",
   "Correo o teléfono de Zelle": "E-mail ou telefone do Zelle",
   "No pudimos cargar tus referidos.": "Não conseguimos carregar suas indicações.",
-  "Listo, recibimos tu solicitud de retiro. Te pagamos en un máximo de 3 días hábiles.": "Pronto, recebemos sua solicitação de saque. Pagamos em até 3 dias úteis.",
   "Pasamos tu saldo a crédito. Se descuenta en tu próximo pago del plan.": "Passamos seu saldo para crédito. Será descontado no próximo pagamento do plano.",
   "No tienes saldo suficiente para ese monto.": "Você não tem saldo suficiente para esse valor.",
   "Ya tienes un retiro en proceso. Espera a que lo paguemos para pedir otro.": "Você já tem um saque em andamento. Aguarde o pagamento para pedir outro.",
@@ -3628,5 +3626,10 @@
   "Cliente activo": "Cliente ativo",
   "Solicitar retiro": "Solicitar saque",
   "Todavía no tienes referidos": "Você ainda não tem indicações",
-  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "Quando alguém se cadastrar com seu link, vai aparecer aqui. Você ganha 15% de cada pagamento enquanto continuar com o plano."
+  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "Quando alguém se cadastrar com seu link, vai aparecer aqui. Você ganha 15% de cada pagamento enquanto continuar com o plano.",
+  "Tienes ${amount} disponibles.": "Você tem ${amount} disponíveis.",
+  "Si lo pides hoy, te pagamos el {date}.": "Se você pedir hoje, pagamos em {date}.",
+  "Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.": "Pagamos uma vez por semana, às sextas. O pedido precisa chegar com {days} dias de antecedência.",
+  "Se paga el {date}": "Pago em {date}",
+  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Pronto, recebemos seu pedido de saque. Em Seus saques você vê o dia em que pagamos."
 }

@@ -36,6 +36,10 @@ export interface ReferralWallet {
   commissionHoldDays: number;
   payoutMinUsd: number;
   referredDiscountPct: number;
+  /** Días mínimos de antelación para entrar en el pago de la semana. */
+  payoutNoticeDays: number;
+  /** Día (YYYY-MM-DD, Caracas) en que se pagaría un retiro pedido hoy. */
+  nextPayoutDate: string | null;
 }
 
 export interface ReferralPayout {
@@ -44,6 +48,8 @@ export interface ReferralPayout {
   method: PayoutMethod;
   status: PayoutStatus;
   requestedAt: string;
+  /** Día (YYYY-MM-DD) en que se paga. */
+  scheduledFor: string | null;
   processedAt: string | null;
   reference: string | null;
   adminNotes: string | null;
@@ -96,7 +102,7 @@ export class ReferralService {
         .is('cancelled_at', null),
       this.client
         .from('referral_payouts')
-        .select('id, amount_usd, method, status, requested_at, processed_at, reference, admin_notes')
+        .select('id, amount_usd, method, status, requested_at, scheduled_for, processed_at, reference, admin_notes')
         .eq('tenant_id', tenantId)
         .order('requested_at', { ascending: false }),
     ]);
@@ -119,6 +125,8 @@ export class ReferralService {
       commissionHoldDays: num(w.commission_hold_days ?? 30),
       payoutMinUsd: num(w.payout_min_usd ?? 10),
       referredDiscountPct: num(w.referred_discount_pct ?? 20),
+      payoutNoticeDays: num(w.payout_notice_days ?? 4),
+      nextPayoutDate: w.next_payout_date ?? null,
     };
 
     // Agrega las comisiones (una por pago) por referido.
@@ -160,6 +168,7 @@ export class ReferralService {
       method: p.method,
       status: p.status,
       requestedAt: p.requested_at,
+      scheduledFor: p.scheduled_for ?? null,
       processedAt: p.processed_at ?? null,
       reference: p.reference ?? null,
       adminNotes: p.admin_notes ?? null,

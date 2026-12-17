@@ -3592,7 +3592,6 @@
   "Registrados sin pagar": "Inscrits sans paiement",
   "Retirado": "Retiré",
   "Retirar dinero": "Retirer de l'argent",
-  "Tienes ${amount} disponibles. Te pagamos en un máximo de 3 días hábiles.": "Tu as ${amount} disponibles. Nous te payons sous 3 jours ouvrés.",
   "Tienes un retiro de ${amount} en proceso.": "Tu as un retrait de ${amount} en cours.",
   "Todavía no tienes referidos.": "Tu n'as pas encore de filleuls.",
   "Tus retiros": "Tes retraits",
@@ -3610,7 +3609,6 @@
   "Binance Pay ID o correo": "Binance Pay ID ou e-mail",
   "Correo o teléfono de Zelle": "E-mail ou téléphone Zelle",
   "No pudimos cargar tus referidos.": "Impossible de charger tes filleuls.",
-  "Listo, recibimos tu solicitud de retiro. Te pagamos en un máximo de 3 días hábiles.": "C'est fait, nous avons reçu ta demande de retrait. Paiement sous 3 jours ouvrés.",
   "Pasamos tu saldo a crédito. Se descuenta en tu próximo pago del plan.": "Ton solde est passé en crédit. Il sera déduit de ton prochain paiement.",
   "No tienes saldo suficiente para ese monto.": "Solde insuffisant pour ce montant.",
   "Ya tienes un retiro en proceso. Espera a que lo paguemos para pedir otro.": "Tu as déjà un retrait en cours. Attends son paiement pour en demander un autre.",
@@ -3628,5 +3626,10 @@
   "Cliente activo": "Client actif",
   "Solicitar retiro": "Demander le retrait",
   "Todavía no tienes referidos": "Tu n'as pas encore de filleuls",
-  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "Quand quelqu'un s'inscrit avec ton lien, il apparaîtra ici. Tu gagnes 15% de chaque paiement tant qu'il garde son forfait."
+  "Cuando alguien se registre con tu link, va a aparecer aquí. Ganas el 15% de cada pago que haga mientras siga con su plan.": "Quand quelqu'un s'inscrit avec ton lien, il apparaîtra ici. Tu gagnes 15% de chaque paiement tant qu'il garde son forfait.",
+  "Tienes ${amount} disponibles.": "Vous avez ${amount} disponibles.",
+  "Si lo pides hoy, te pagamos el {date}.": "Si vous le demandez aujourd'hui, nous vous payons le {date}.",
+  "Pagamos una vez por semana, los viernes. La solicitud tiene que llegar con {days} días de antelación.": "Nous payons une fois par semaine, le vendredi. La demande doit arriver {days} jours à l'avance.",
+  "Se paga el {date}": "Payé le {date}",
+  "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "C'est fait, nous avons reçu votre demande de retrait. Consultez Vos retraits pour voir le jour du paiement."
 }

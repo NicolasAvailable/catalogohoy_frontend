@@ -186,6 +186,21 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   `referral_credit_usd`). El equipo los paga a mano en **panel interno → Referidos y retiros**
   (`/referidos`, `admin_list_referral_payouts` / `admin_process_referral_payout` con referencia
   obligatoria al marcar pagado; rechazar devuelve el saldo). `admin_list_referrers` = quién trae clientes.
+- **Pago semanal (regla de Nicolas, 2026-12-17)**: los retiros en efectivo se pagan a mano **una vez
+  por semana, los viernes**, y la solicitud tiene que llegar con **al menos 4 días de antelación**
+  (nunca "de jueves para viernes"): lo pedido hasta el **lunes** (hora de Caracas) se paga ese
+  viernes; desde el martes pasa al viernes siguiente. Configurable en `referral_config`
+  (`payout_weekday` = 5, `payout_notice_days` = 4). Cada retiro guarda `scheduled_for` (trigger
+  BEFORE INSERT con `_referral_next_payout_date`); `get_referral_wallet` devuelve
+  `next_payout_date` para que el dueño vea el día antes de pedir. El panel interno marca
+  "Toca pagar hoy" / "Atrasado".
+- **Slack**: canal privado **#referidos** (ID `C0CTLPP8JDP`, creado 2026-12-17). Trigger
+  `trg_referral_payout_notify` → edge function `referral-payouts-slack` avisa cada solicitud nueva
+  (tienda, monto, método, fecha de pago; **sin** cédula ni cuentas: esos datos solo en el panel) y
+  el cron `referral-payouts-weekly` (viernes 12:00 UTC = 8:00 Caracas) manda el resumen de lo que
+  toca pagar. Webhook: secret `SLACK_REFERRALS_WEBHOOK` (incoming webhook del canal #referidos);
+  mientras no exista, cae en `SLACK_PAYMENTS_WEBHOOK_URL`. Ojo: el equipo trabaja en **Slack**
+  (no Discord) para avisos internos nuevos.
 - Origen: tarea [CAT-202](https://linear.app/catalogohoy/issue/CAT-202) (programa de partners).
 
 ## Reportes semanales (email)
