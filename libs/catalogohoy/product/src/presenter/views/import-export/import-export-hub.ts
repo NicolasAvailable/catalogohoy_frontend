@@ -42,6 +42,7 @@ import {
   ProductBackup,
   ProductBackupSnapshotRow,
   ProductExcelRow,
+  normalizeImportedRow,
   ProductImportJobFailure,
   ProductImportJobSource,
 } from '../../../domain';
@@ -813,6 +814,7 @@ export class ImportExportHubComponent implements AfterViewInit {
         this.excelService.importRow(rows[i], {
           maxVariants: this.planStore.maxVariants(),
           maxAddons: this.planStore.maxAddons(),
+          maxPhotos: this.maxPhotosPerProduct(),
         }),
         DB_ROW_TIMEOUT_MS,
         'La fila tardó demasiado en procesarse.'
@@ -1738,6 +1740,7 @@ export class ImportExportHubComponent implements AfterViewInit {
     if (row.addons?.length) n(row.addons.length, 'adicional', 'adicionales');
     if (row.wholesaleTiers?.length && !row.variants?.length && !row.sizes?.length)
       n(row.wholesaleTiers.length, 'precio de mayoreo', 'precios de mayoreo');
+    if (row.photos?.length) n(row.photos.length, 'imagen', 'imágenes');
     return parts.join(' · ');
   }
 
@@ -1747,7 +1750,13 @@ export class ImportExportHubComponent implements AfterViewInit {
     // Filas sin nombre no son productos: suelen ser la fila de TOTALES de una
     // factura/consolidado (ej. Motofox: creó un producto vacío de $608 con
     // stock 4843) o filas en blanco al final de la hoja.
-    const rows = allRows.filter((r) => !!r.name?.trim());
+    // Un PDF de orden convertido a Excel trae "NOMBRE\nSKU: X" en la misma
+    // celda y filas sueltas "SKU: X" / "Talla L" (caso Motofox, orden #929):
+    // el SKU pasa a su columna y los fragmentos se descartan.
+    const rows = allRows
+      .filter((r) => !!r.name?.trim())
+      .map((r) => normalizeImportedRow(r))
+      .filter((r): r is ProductExcelRow => r !== null);
     if (rows.length === 0) {
       toast.error('No encontramos productos con nombre en el archivo.');
       this.view.set('import-source');

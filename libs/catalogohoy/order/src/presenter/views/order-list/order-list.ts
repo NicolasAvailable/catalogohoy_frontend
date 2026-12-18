@@ -1560,15 +1560,13 @@ export class OrderListComponent implements OnInit, OnDestroy {
         this.toastService.error(new Exception('No hay órdenes para exportar'));
         return;
       }
-      this.orderExcel
-        .exportOrders(orders, this.cs())
-        .fold(
-          (error) => this.toastService.error(new Exception(error.message)),
-          () =>
-            this.toastService.success(
-              `${orders.length} órdenes exportadas a Excel`
-            )
-        );
+      (await this.orderExcel.exportOrders(orders, this.cs())).fold(
+        (error) => this.toastService.error(new Exception(error.message)),
+        () =>
+          this.toastService.success(
+            `${orders.length} órdenes exportadas a Excel`
+          )
+      );
     } finally {
       this.isExporting.set(false);
     }
