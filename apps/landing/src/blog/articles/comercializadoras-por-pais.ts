@@ -960,6 +960,84 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── Bolivia ─────────────────────────────
+  {
+    name: "Bolivia",
+    slug: "bolivia",
+    demonymF: "bolivianas",
+    metaWord: "distribuidoras",
+    currency: "bolivianos",
+    date: "2026-12-18",
+    coverImage: "/blog/etiquetas-oferta.jpg",
+    bodyImage: "/blog/catalogo-laptop.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en Bolivia: tiendas de barrio y mercados, precios en bolivianos, cobro con QR, crédito, encomiendas y factura del SIN.",
+    excerpt:
+      "La Cancha, Los Pozos, la 16 de Julio y encomiendas por flota: así venden al mayor las distribuidoras en Bolivia y cómo ordenar sus pedidos por WhatsApp.",
+    keyPoints: [
+      "Las distribuidoras en Bolivia abastecen sobre todo a tiendas de barrio, puestos de mercado, minimercados, pensiones y revendedores, y la reposición entre visitas del vendedor se pide por WhatsApp.",
+      "Los precios se manejan en bolivianos (Bs) por unidad, paquete, caja, arroba o quintal; con un tipo de cambio que se movió mucho, conviene actualizar la lista en lote y no por foto.",
+      "El cobro con QR interbancario se volvió el método estrella junto al efectivo y la transferencia: el catálogo debe decir claramente que aceptas QR.",
+      "Desde el eje La Paz–El Alto, Cochabamba y Santa Cruz la mercancía viaja a los demás departamentos como encomienda en flotas, en camión propio o con transportistas de carga.",
+      "Los negocios formales piden factura con su NIT emitida en el sistema de facturación del SIN: el catálogo ordena el pedido y tu sistema emite el documento fiscal.",
+    ],
+    intro: [
+      "Las <strong>distribuidoras en Bolivia</strong> mueven la mercancía a lo largo del eje troncal: La Paz y El Alto en el altiplano, Cochabamba en el centro y Santa Cruz en el oriente, que concentra buena parte del comercio mayorista del país. Desde esas tres ciudades abastecen a miles de tiendas de barrio, puestos de mercado, minimercados y pensiones que piden por WhatsApp cuando se les acaban el aceite, el arroz, las bebidas, los desechables o los productos de limpieza. Entre el fabricante o el importador y ese pequeño comercio están las comercializadoras y distribuidoras bolivianas que compran por volumen y venden por caja, por paquete, por arroba o por quintal.",
+      "En esta guía vemos a quién le venden las distribuidoras y comercializadoras en Bolivia, cómo cotizan en bolivianos en un contexto de tipo de cambio cambiante, cómo cobran con QR y dan crédito, cómo llegan a Sucre, Tarija, Potosí, Oruro, Trinidad o Cobija, qué pide la facturación del SIN y qué cambia cuando la lista de precios deja de ser una foto reenviada y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "El comercio mayorista boliviano tiene puntos de referencia en cada ciudad del eje. En La Paz, la zona del Gran Poder, la Max Paredes, la Eloy Salmón y la Huyustus concentran a mayoristas de abarrotes, ropa, plásticos y electrónica, mientras que en El Alto la feria 16 de Julio reúne cada jueves y domingo a miles de comerciantes que compran para revender. En Cochabamba, La Cancha es uno de los mercados al aire libre más grandes de Sudamérica y punto de compra para los valles. En Santa Cruz, Los Pozos, La Ramada, el Mercado Mutualista y el Abasto, junto con las bodegas sobre los anillos, abastecen al oriente y a buena parte del país. Fuera del eje, Sucre, Tarija, Potosí, Oruro, Trinidad y Riberalta tienen sus propios distribuidores regionales.",
+      "Un día típico se parece en casi todos los rubros: vendedores que visitan tiendas y puestos por ruta con la lista en el teléfono, un WhatsApp del negocio que recibe pedidos de reposición desde temprano, alguien en el depósito que consolida, revisa existencias y arma la carga, y un camión que sale a repartir. Los clientes de otros departamentos piden por chat, pagan con QR o transferencia y reciben su pedido como encomienda en la flota del día o en la ruta de la semana.",
+      "Un detalle muy boliviano que afecta la venta: muchos productos se piden en unidades de mercado como la arroba o el quintal, y conviven con la caja, el paquete y la docena. Cuando el pedido llega por audio (\"mándame dos quintales del de siempre y una caja de la otra marca\"), alguien tiene que adivinar qué es \"el de siempre\"; cuando llega escrito desde un catálogo, cada línea dice producto, presentación y cantidad.",
+    ],
+    buyers: [
+      ["Tiendas de barrio y puestos de mercado", "Pedidos semanales de muchas referencias en pocas unidades; compran por paquete, caja o arroba, pagan en efectivo o con QR y valoran el crédito corto."],
+      ["Pensiones, comideras y restaurantes", "Reposición frecuente de arroz, aceite, azúcar, bebidas y desechables, muchas veces con entrega el mismo día o el siguiente."],
+      ["Minimercados y supermercados independientes", "Pedidos más grandes, piden factura con su NIT y suelen negociar crédito a 15 o 30 días."],
+      ["Revendedores por TikTok, Facebook y WhatsApp", "Compran por docena o por paquete y quieren fotos y precios que puedan reenviar a sus propios clientes."],
+    ],
+    pains: [
+      "<strong>La lista que se desactualiza con cada salto del dólar:</strong> el proveedor sube el costo, ajustas precios y la tienda sigue pidiendo con la foto de la lista de hace dos semanas.",
+      "<strong>El pedido dictado por audio:</strong> el cliente manda una nota de voz mientras atiende y alguien tiene que transcribirla sin confundir marcas, presentaciones ni unidades.",
+      "<strong>Comprobantes de QR y transferencias por cuadrar:</strong> capturas de distintos bancos que llegan por el chat y hay que verificar una por una antes de despachar.",
+      "<strong>Los departamentos sin vendedor:</strong> los clientes de Beni, Pando o el sur dependen de fotos sueltas y llamadas para armar su pedido.",
+      "<strong>Stock que no cuadra:</strong> se confirma una caja que ya se vendió a otro cliente esa misma mañana, y el reclamo llega cuando la encomienda ya salió.",
+    ],
+    currencyNote:
+      "En Bolivia la lista de precios se maneja en bolivianos (Bs). Después de años de escasez de dólares y de una brecha entre el tipo de cambio oficial y el paralelo, el país pasó a un régimen cambiario más flexible, y los costos de lo importado se movieron varias veces. Para tu cliente lo más claro es un solo precio en bolivianos por presentación, con la escala de mayoreo a la vista: por unidad, por paquete, por caja o por quintal. Cuando cambie tu costo, ajusta los precios en lote por categoría en lugar de rehacer la lista: el mismo enlace queda al día para todos. Y aclara en el catálogo si tus precios incluyen la factura, porque la tienda que compra para revender y la empresa que pide factura con su NIT hacen cuentas distintas.",
+    payments: [
+      ["Pago con QR", "El QR interbancario permite cobrar al instante desde cualquier banco; es el método que más creció en mercados, tiendas y pedidos por WhatsApp."],
+      ["Transferencia bancaria", "Habitual en pedidos grandes y con clientes de otros departamentos; Banco Unión, BNB, Banco Mercantil Santa Cruz, BCP, Banco Ganadero y BancoSol concentran muchas cuentas comerciales."],
+      ["Efectivo contra entrega", "El método de confianza en la ruta, en el primer pedido y con tiendas pequeñas."],
+      ["Billeteras móviles", "Tigo Money y las billeteras de los bancos se usan para montos pequeños y para clientes sin cuenta bancaria."],
+    ],
+    credit:
+      "El crédito de 7 a 30 días es habitual con tiendas y minimercados de confianza, y con supermercados, hoteles y empresas formales puede estirarse más. El riesgo está en la cartera que vive en el cuaderno o en la memoria del vendedor: saber quién debe, cuánto y desde cuándo, y no volver a despachar a crédito a quien tiene saldos vencidos. Con precios que cambian, además, conviene dejar claro que el crédito se cobra al precio del día del pedido. Las distribuidoras que mejor cobran dan crédito solo después de varias compras al contado, fijan un límite por cliente y aprovechan la visita de ruta para cobrar lo pendiente con QR en el momento.",
+    logistics:
+      "Dentro de La Paz y El Alto, Cochabamba y Santa Cruz se reparte con camión o furgoneta propia por rutas fijas (\"los martes, Plan 3000 y la Villa Primero de Mayo\"). Hacia los demás departamentos, las distribuidoras bolivianas combinan encomiendas en las flotas interdepartamentales que salen de las terminales de buses, transportistas de carga para pedidos grandes y rutas propias hacia los valles o el sur. Para Beni y Pando, la carga por carretera tarda más en época de lluvias y algunos envíos van por vía aérea. Publicar tus días de despacho por departamento y un pedido mínimo para envío evita cotizar cada pedido a mano.",
+    fiscal:
+      "En Bolivia la facturación la regula el Servicio de Impuestos Nacionales (SIN): los contribuyentes del régimen general emiten sus facturas con NIT a través de las modalidades del Sistema de Facturación (en línea, electrónica o computarizada) que el SIN asigna, y el precio facturado incluye el IVA del 13 %. Las empresas, supermercados y negocios formales casi siempre piden factura con su NIT, mientras que muchos comerciantes pequeños están en regímenes especiales con otras reglas. Confirma con tu contador qué te corresponde. El catálogo digital ordena pedidos y cobros, pero <strong>no emite la factura</strong>: el flujo sano es recibir el pedido completo por el catálogo, con NIT o CI y razón social del cliente, confirmarlo y facturarlo en tu sistema.",
+    tips: [
+      "<strong>Cambia la foto de la lista por un enlace.</strong> Cuando sube el costo del proveedor, ajustas en lote por categoría y todas tus tiendas ven el precio nuevo sin que reenvíes nada.",
+      "<strong>Publica las presentaciones tal como compra tu cliente.</strong> Si vendes por arroba, quintal, caja o paquete, crea cada presentación como variante con su precio, y suma la escala por cantidad para el cliente que compra volumen.",
+      "<strong>Di en grande que aceptas QR.</strong> Pon tu QR y tus cuentas en los métodos de pago del catálogo, pide el comprobante en el pedido y verifica antes de despachar.",
+      "<strong>Publica tus días de despacho por departamento.</strong> El cliente de Tarija, Sucre o Trinidad sabe cuándo sale su encomienda y arma su pedido para ese día.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Bolivia a las tiendas de barrio?",
+        a: "Con vendedores que visitan tiendas y puestos de mercado por ruta y toman el pedido, más pedidos de reposición por WhatsApp entre visitas. La entrega se hace en camión propio dentro de La Paz, El Alto, Cochabamba y Santa Cruz, y por encomienda en flota o transportista hacia los demás departamentos. Un catálogo digital hace que el pedido de WhatsApp llegue escrito, con cantidades, total y la dirección completa.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en Bolivia?",
+        a: "El pago con QR interbancario, la transferencia y el efectivo contra entrega son los más usados, seguidos de billeteras móviles como Tigo Money. Conviene publicar el QR y las cuentas en el catálogo, pedir el comprobante y verificar cada pago en la banca en línea antes de despachar.",
+      },
+      {
+        q: "¿Cómo manejo los precios de mi distribuidora si cambia el tipo de cambio en Bolivia?",
+        a: "Publica un solo precio en bolivianos por presentación y actualízalo en lote cuando cambie tu costo, en vez de rehacer y reenviar la lista. Con un catálogo digital el enlace es siempre el mismo, así que todos tus clientes ven el precio vigente. Si das crédito, deja claro que se cobra al precio del día del pedido.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [
