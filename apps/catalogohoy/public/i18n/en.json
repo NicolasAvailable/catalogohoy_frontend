@@ -3632,5 +3632,11 @@
   "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Done, we received your withdrawal request. Check Your withdrawals to see the day we pay you.",
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Each commission is released after {days} days and you withdraw it in bolívares via Pago Móvil (from ${min}).",
   "Saldo para pagar tus planes": "Balance for your plans",
-  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "It's deducted from your CatalogoHoy plan. It can't be withdrawn as cash."
+  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "It's deducted from your CatalogoHoy plan. It can't be withdrawn as cash.",
+  "Sí, que responda": "Yes, reply",
+  "No, solo encender": "No, just turn on",
+  "¿Quieres que Otto retome la conversación?": "Do you want Otto to pick up the conversation?",
+  "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.": "The customer is waiting for a reply. If you choose <b>Yes</b>, Otto reads the conversation and answers their last message. If you choose <b>No</b>, Otto stays on and replies from the customer's next message.",
+  "Otto retomó la conversación y le va a responder al cliente.": "Otto picked up the conversation and will reply to the customer.",
+  "Otto quedó encendido. Responde desde el próximo mensaje del cliente.": "Otto is on. It replies from the customer's next message."
 }

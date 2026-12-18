@@ -3632,5 +3632,11 @@
   "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Pronto, recebemos seu pedido de saque. Em Seus saques você vê o dia em que pagamos.",
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Cada comissão é liberada após {days} dias e você a saca em bolívares via Pago Móvil (a partir de ${min}).",
   "Saldo para pagar tus planes": "Saldo para pagar seus planos",
-  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "É descontado do seu plano do CatalogoHoy. Não pode ser sacado em dinheiro."
+  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "É descontado do seu plano do CatalogoHoy. Não pode ser sacado em dinheiro.",
+  "Sí, que responda": "Sim, responder",
+  "No, solo encender": "Não, só ligar",
+  "¿Quieres que Otto retome la conversación?": "Quer que o Otto retome a conversa?",
+  "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.": "O cliente está esperando resposta. Se você escolher <b>Sim</b>, o Otto lê a conversa e responde à última mensagem dele. Se escolher <b>Não</b>, o Otto fica ligado e responde a partir da próxima mensagem do cliente.",
+  "Otto retomó la conversación y le va a responder al cliente.": "O Otto retomou a conversa e vai responder ao cliente.",
+  "Otto quedó encendido. Responde desde el próximo mensaje del cliente.": "O Otto está ligado. Responde a partir da próxima mensagem do cliente."
 }

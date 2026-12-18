@@ -3632,5 +3632,11 @@
   "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.",
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).",
   "Saldo para pagar tus planes": "Saldo para pagar tus planes",
-  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo."
+  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.",
+  "Sí, que responda": "Sí, que responda",
+  "No, solo encender": "No, solo encender",
+  "¿Quieres que Otto retome la conversación?": "¿Quieres que Otto retome la conversación?",
+  "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.": "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.",
+  "Otto retomó la conversación y le va a responder al cliente.": "Otto retomó la conversación y le va a responder al cliente.",
+  "Otto quedó encendido. Responde desde el próximo mensaje del cliente.": "Otto quedó encendido. Responde desde el próximo mensaje del cliente."
 }
