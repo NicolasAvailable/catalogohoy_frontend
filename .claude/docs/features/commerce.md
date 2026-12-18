@@ -274,8 +274,20 @@
 
 - **Qué es**: el comprador entra al catálogo con un **código de 6 dígitos al correo** (sin
   contraseña), guarda nombre/WhatsApp/dirección/cédula, el checkout se autocompleta y ve "Mis
-  pedidos" con estado. Opt-in por tienda: **Mi catálogo → Editar → Envío → "Cuentas de clientes"**
-  (`customer_fields.customerAccounts`, default false, sin migración).
+  pedidos" con estado. Opt-in por tienda, "Registro de clientes" (`customer_fields.customerAccounts`,
+  default false, sin migración), en DOS lugares que cambian el mismo ajuste (decisión de Nicolas,
+  2026-12-18, mirando Take App → Membresía, Tiendanube → Opciones del checkout, Shopify → Cuentas):
+  - **Clientes**: botón "Registro de clientes" con chip Activo/Apagado + aviso "Arma tu base de
+    clientes" cuando está apagado → diálogo con el switch. Guarda con
+    `CustomerSignupSettingService` (lee `customer_fields` y cambia SOLO esa llave: ese jsonb guarda
+    muchas otras opciones del checkout; `updateConfig` con un parcial lo pisaría).
+  - **Editar catálogo → Checkout → "Registro de clientes"** (sección propia `clientes`, tab legacy
+    `customers`; antes estaba dentro de Envío). La vista previa muestra/oculta "Mi cuenta" en vivo
+    (`customerAccounts` va en el `PREVIEW_UPDATE`).
+- **Íconos de arriba mientras carga** (plantillas no clásicas): con la config aún sin llegar se
+  ven círculos de carga en vez de los íconos, y aparecen todos juntos. La cantidad (3 o 4) sale de
+  la última visita a esa tienda (`localStorage['ch-accounts-<host>[-slug]']`), así "Mi cuenta" no
+  aparece después que los demás.
 - **NO usa Supabase Auth** (auth.users es de los dueños y la vitrina comparte app con el panel):
   edge `buyer-auth` manda/valida el código (SES, remitente con el nombre de la tienda) y emite un
   token opaco de 180 días; en la base solo su sha256 (`customer_sessions`). El front lo guarda en

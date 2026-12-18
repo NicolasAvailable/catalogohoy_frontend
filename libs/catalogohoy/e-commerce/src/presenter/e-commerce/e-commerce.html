@@ -14,6 +14,14 @@
   } @else {
     <!-- Top floating action buttons (Fatness-style) -->
     <nav class="ecommerce__top-actions">
+      @if (!ecommerceStore.effectiveCatalogInfo()) {
+        <!-- Mientras carga: todos los íconos como círculos de carga, así no
+             aparece uno después que los otros (el de "Mi cuenta" depende de la
+             config). La cantidad sale de la última visita. -->
+        @for (i of topActionSkeletons(); track i) {
+          <span class="ecommerce__action-btn ecommerce__action-btn--skeleton" aria-hidden="true"></span>
+        }
+      } @else {
       @if (accountsEnabled()) {
       <button
         class="ecommerce__action-btn ecommerce__account-btn"
@@ -46,6 +54,7 @@
       >
         <ui-icon name="messageCircle" styleClass="size-5" />
       </a>
+      }
     </nav>
 
     <lib-catalog-hero />

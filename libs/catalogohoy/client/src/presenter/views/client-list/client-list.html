@@ -38,6 +38,28 @@
           (click)="clearSelection()"
         />
       } @else {
+        <!-- CAT-239: registro de clientes en el catálogo (mismo ajuste que Editar catálogo) -->
+        <button
+          type="button"
+          data-testid="clients-signup-settings"
+          (click)="openSignup()"
+          class="inline-flex items-center gap-2 h-[2.125rem] pl-3 pr-2.5 rounded-lg border border-grey-200 bg-white text-sm font-semibold text-grey-700 hover:bg-grey-50 transition-colors cursor-pointer"
+        >
+          <ui-icon name="user-round" styleClass="size-4" />
+          {{ 'Registro de clientes' | transloco }}
+          @if (signupEnabled() !== null) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold"
+              [class.bg-emerald-50]="signupEnabled()"
+              [class.text-emerald-700]="signupEnabled()"
+              [class.bg-grey-100]="!signupEnabled()"
+              [class.text-grey-500]="!signupEnabled()"
+            >
+              <span class="size-1.5 rounded-full" [class.bg-emerald-500]="signupEnabled()" [class.bg-grey-400]="!signupEnabled()"></span>
+              {{ (signupEnabled() ? 'Activo' : 'Apagado') | transloco }}
+            </span>
+          }
+        </button>
         <!-- CAT-239: importar / exportar en Excel -->
         <input #importInput type="file" class="hidden" data-testid="clients-import-input"
           accept=".xlsx,.xls,.csv" (change)="onImportFile($event)" />
@@ -72,6 +94,27 @@
       }
     </div>
   </header>
+
+  @if (signupEnabled() === false) {
+    <!-- CAT-239: invitación a activar el registro de clientes -->
+    <div
+      class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/60 px-4 py-3"
+      data-testid="clients-signup-banner"
+    >
+      <div class="flex items-start sm:items-center gap-3 flex-1">
+        <div class="size-9 rounded-full bg-white text-sky-600 flex items-center justify-center shrink-0 shadow-sm">
+          <ui-icon name="user-round" styleClass="size-4.5" />
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-grey-800">{{ 'Arma tu base de clientes desde tu catálogo' | transloco }}</p>
+          <p class="text-xs text-grey-500">
+            {{ 'Activa el registro: tus clientes entran con un código al correo, compran más rápido y quedan guardados aquí.' | transloco }}
+          </p>
+        </div>
+      </div>
+      <ui-button label="Activar registro" size="small" [fluid]="false" (click)="openSignup()" />
+    </div>
+  }
 
   <!-- Main Card Container -->
   <div
@@ -589,4 +632,63 @@
     </div>
   </div>
   }
+</ui-dialog>
+
+<!-- CAT-239: Registro de clientes -->
+<ui-dialog #signupDialog headerTitle="Registro de clientes" styleClass="max-w-lg w-full">
+  <div class="flex flex-col gap-4 pt-1" data-testid="clients-signup-dialog">
+    <label
+      class="flex items-center justify-between gap-4 rounded-xl border p-4 cursor-pointer transition-colors"
+      [class.border-emerald-300]="signupDraft()"
+      [class.bg-emerald-50]="signupDraft()"
+      [class.border-grey-200]="!signupDraft()"
+    >
+      <span>
+        <span class="block text-sm font-semibold text-grey-800">{{ 'Permitir que tus clientes se registren' | transloco }}</span>
+        <span class="block text-xs text-grey-500 mt-0.5">
+          {{ 'Aparece el botón "Mi cuenta" en tu catálogo.' | transloco }}
+        </span>
+      </span>
+      <ui-toggle
+        data-testid="clients-signup-toggle"
+        [ngModel]="signupDraft()"
+        (ngModelChange)="signupDraft.set($event)"
+      />
+    </label>
+
+    <ul class="flex flex-col gap-3">
+      <li class="flex items-start gap-3 text-sm text-grey-500">
+        <span class="size-7 rounded-full bg-grey-100 text-grey-600 flex items-center justify-center shrink-0"><ui-icon name="mail" styleClass="size-3.5" /></span>
+        <span><strong class="block text-grey-800 font-semibold">{{ 'Sin contraseñas' | transloco }}</strong>{{ 'Tu cliente escribe su correo, le llega un código y completa su nombre y WhatsApp una sola vez.' | transloco }}</span>
+      </li>
+      <li class="flex items-start gap-3 text-sm text-grey-500">
+        <span class="size-7 rounded-full bg-grey-100 text-grey-600 flex items-center justify-center shrink-0"><ui-icon name="shopping-bag" styleClass="size-3.5" /></span>
+        <span><strong class="block text-grey-800 font-semibold">{{ 'Compra más rápido' | transloco }}</strong>{{ 'El checkout se llena solo y puede ver sus pedidos y su estado.' | transloco }}</span>
+      </li>
+      <li class="flex items-start gap-3 text-sm text-grey-500">
+        <span class="size-7 rounded-full bg-grey-100 text-grey-600 flex items-center justify-center shrink-0"><ui-icon name="badge-check" styleClass="size-3.5" /></span>
+        <span><strong class="block text-grey-800 font-semibold">{{ 'Tú ves quién tiene cuenta' | transloco }}</strong>{{ 'Aquí en Clientes, con la insignia "Con cuenta" y su filtro.' | transloco }}</span>
+      </li>
+    </ul>
+
+    <p class="text-xs text-grey-400">
+      {{ 'Apagado, tu catálogo funciona igual que hoy: se puede comprar sin registrarse.' | transloco }}
+    </p>
+
+    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
+      <button type="button" class="text-sm font-semibold text-primary-600 hover:underline cursor-pointer self-start" (click)="openSignupPreview()">
+        {{ 'Ver cómo se ve en mi catálogo' | transloco }}
+      </button>
+      <div class="flex justify-end gap-2">
+        <ui-button label="Cancelar" variant="outlined" severity="contrast" [fluid]="false" (click)="signupDialog.hide()" />
+        <ui-button
+          label="Guardar"
+          [fluid]="false"
+          data-testid="clients-signup-save"
+          [isLoading]="signupSaving()"
+          (click)="saveSignup()"
+        />
+      </div>
+    </div>
+  </div>
 </ui-dialog>

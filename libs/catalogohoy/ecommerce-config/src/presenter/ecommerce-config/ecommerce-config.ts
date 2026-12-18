@@ -119,8 +119,8 @@ import {
 import { PhoneMockupComponent, PHONE_MODELS } from '../components/phone-mockup/phone-mockup';
 import { TemplateSelectorComponent } from '../components/template-selector/template-selector';
 
-export type TabId = 'general' | 'location' | 'shipping' | 'payments' | 'social' | 'notifications';
-const VALID_TABS: TabId[] = ['general', 'location', 'shipping', 'payments', 'social', 'notifications'];
+export type TabId = 'general' | 'location' | 'shipping' | 'payments' | 'customers' | 'social' | 'notifications';
+const VALID_TABS: TabId[] = ['general', 'location', 'shipping', 'payments', 'customers', 'social', 'notifications'];
 
 /** Máximo de cambios de slug por ventana rodante de 30 días (lo aplica la
  *  RPC change_tenant_slug; acá solo se usa para la UI). */
@@ -221,6 +221,7 @@ export class EcommerceConfigComponent implements OnInit {
     { id: 'location', label: 'Ubicación y Horario', icon: 'map-pin' },
     { id: 'payments', label: 'Pagos', icon: 'credit-card' },
     { id: 'shipping', label: 'Envío', icon: 'truck', badge: 'Nuevo' },
+    { id: 'customers', label: 'Registro de clientes', icon: 'user-round', badge: 'Nuevo' },
     { id: 'social', label: 'Redes Sociales', icon: 'share2' },
     { id: 'notifications', label: 'Notificaciones', icon: 'mail' },
   ];
@@ -1260,6 +1261,7 @@ export class EcommerceConfigComponent implements OnInit {
       const creditMinPurchases = this.draftCreditMinPurchases();
       const creditNote = this.draftCreditNote();
       const showStock = this.draftShowStock();
+      const customerAccounts = this.draftCustomerAccounts();
       const sortAlphabetically = this.draftSortAlphabetically();
       // Métodos de pago activos (con sus datos) — para que la preview del
       // checkout refleje en vivo los datos al elegir un método, sin recargar.
@@ -1300,6 +1302,7 @@ export class EcommerceConfigComponent implements OnInit {
           creditMinPurchases,
           creditNote,
           showStock,
+          customerAccounts,
           sortAlphabetically,
           // Solo overrideamos si hay métodos activos cargados; si la lista aún
           // no cargó (vacía), la preview usa los del catálogo real.

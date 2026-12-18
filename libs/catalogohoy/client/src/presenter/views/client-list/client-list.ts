@@ -24,6 +24,7 @@ import {
   IconComponent,
   InputSearchComponent,
   SelectComponent,
+  ToggleComponent,
   TooltipDirective, ModuleEmptyComponent } from '@ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
@@ -32,6 +33,7 @@ import { Client } from '../../../domain/client.model';
 import { ClientImportPlan, planClientImport } from '../../../domain/client-excel';
 import { ClientExcelService } from '../../../infrastructure/client-excel.service';
 import { ClientRealtimeService } from '../../../infrastructure/client-realtime.service';
+import { CustomerSignupSettingService } from '../../../infrastructure/customer-signup-setting.service';
 import { ClientStore } from '../../../infrastructure/client.store';
 import { ClientFormDialogComponent } from '../../components/client-form-dialog/client-form-dialog';
 import { ClientRowTagsComponent } from '../../components/client-row-tags/client-row-tags';
@@ -52,6 +54,7 @@ import { ClientTagCreateRowComponent } from '../../components/client-tag-create-
     DialogComponent,
     ConfirmDialogComponent,
     SelectComponent,
+    ToggleComponent,
     ClientFormDialogComponent,
     ClientTagCreateRowComponent,
     ClientRowTagsComponent,
@@ -93,6 +96,55 @@ export default class ClientListComponent implements OnInit, OnDestroy {
   @ViewChild('assignDialog') private assignDialog!: DialogComponent;
   @ViewChild('importDialog') private importDialog!: DialogComponent;
   private readonly excel = inject(ClientExcelService);
+
+  // ------------------------------- Registro de clientes (CAT-239) ---
+  private readonly signupSetting = inject(CustomerSignupSettingService);
+  @ViewChild('signupDialog') private signupDialog!: DialogComponent;
+  /** null = todavía cargando (no se muestra el aviso ni el estado). */
+  public readonly signupEnabled = signal<boolean | null>(null);
+  public readonly signupDraft = signal(false);
+  public readonly signupSaving = signal(false);
+  private signupTenantId: number | null = null;
+
+  private async loadSignupSetting(tenantId: number) {
+    this.signupTenantId = tenantId;
+    const res = await this.signupSetting.isEnabled(tenantId);
+    if (res.isRight()) this.signupEnabled.set(res.value);
+  }
+
+  openSignup() {
+    this.signupDraft.set(this.signupEnabled() ?? false);
+    this.signupDialog.show();
+  }
+
+  async saveSignup() {
+    const tid = this.signupTenantId;
+    if (!tid || this.signupSaving()) return;
+    const enabled = this.signupDraft();
+    if (enabled === this.signupEnabled()) {
+      this.signupDialog.hide();
+      return;
+    }
+    this.signupSaving.set(true);
+    const res = await this.signupSetting.setEnabled(tid, enabled);
+    this.signupSaving.set(false);
+    if (res.isLeft()) {
+      this.toast.warning('No se pudo guardar. Intenta de nuevo.');
+      return;
+    }
+    this.signupEnabled.set(enabled);
+    this.signupDialog.hide();
+    this.toast.success(
+      enabled
+        ? 'Listo: tus clientes ya pueden registrarse en tu catálogo'
+        : 'Registro de clientes apagado'
+    );
+  }
+
+  openSignupPreview() {
+    this.signupDialog.hide();
+    this.router.navigate(['/admin/catalog/edit'], { queryParams: { seccion: 'clientes' } });
+  }
 
   // ---------------------------------------------- Excel (CAT-239) ---
   public readonly importPlan = signal<ClientImportPlan | null>(null);
@@ -246,7 +298,10 @@ export default class ClientListComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.tenantStore.getTenantIdAsync().then((tid) => {
-      if (tid) this.tenantCurrency.load(tid);
+      if (tid) {
+        this.tenantCurrency.load(tid);
+        void this.loadSignupSetting(tid);
+      }
     });
 
     this.searchSubscription = this.searchSubject

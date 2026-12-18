@@ -74,6 +74,20 @@ export class ECommerce implements OnInit, OnDestroy {
   public readonly accountsEnabled = computed(
     () => this.ecommerceStore.effectiveCatalogInfo()?.customerAccounts === true
   );
+  /** Si la última visita a esta tienda tenía "Mi cuenta": decide cuántos
+   *  círculos de carga mostrar arriba (3 o 4) antes de que llegue la config. */
+  private readonly accountsHint = this.readAccountsHint();
+  public readonly topActionSkeletons = computed(() =>
+    this.accountsHint ? [0, 1, 2, 3] : [0, 1, 2]
+  );
+  private readonly rememberAccounts = effect(() => {
+    const info = this.ecommerceStore.effectiveCatalogInfo();
+    if (!info || this.ecommerceStore.isPreviewMode()) return;
+    try {
+      if (info.customerAccounts === true) localStorage.setItem(this.accountsHintKey(), '1');
+      else localStorage.removeItem(this.accountsHintKey());
+    } catch { /* sin storage */ }
+  });
   public readonly planStore = inject(PlanStore);
   private readonly posthogService = inject(PosthogService);
   private readonly metaPixel = inject(MetaPixelService);
@@ -351,6 +365,18 @@ export class ECommerce implements OnInit, OnDestroy {
   private previewCacheKey(): string {
     const slug = new URL(window.location.href).searchParams.get('slug') ?? '';
     return `${PREVIEW_CACHE_KEY}-${slug}`;
+  }
+
+  private accountsHintKey(): string {
+    return this.lookCacheKey().replace('ch-look-', 'ch-accounts-');
+  }
+
+  private readAccountsHint(): boolean {
+    try {
+      return typeof window !== 'undefined' && localStorage.getItem(this.accountsHintKey()) === '1';
+    } catch {
+      return false;
+    }
   }
 
   private lookCacheKey(): string {

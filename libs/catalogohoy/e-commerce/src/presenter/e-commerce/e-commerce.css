@@ -49,6 +49,20 @@
   color: var(--color-primary-500);
 }
 
+/* Círculos de carga de los íconos de arriba mientras llega la config. */
+.ecommerce__action-btn--skeleton {
+  cursor: default;
+  background: rgba(255, 255, 255, 0.85);
+  animation: ecommerce-action-skeleton 1.2s ease-in-out infinite alternate;
+}
+.ecommerce__action-btn--skeleton:hover {
+  transform: none;
+}
+@keyframes ecommerce-action-skeleton {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
 /* Botón "Mi cuenta" (CAT-239): punto verde con la sesión abierta. */
 .ecommerce__account-btn {
   position: relative;

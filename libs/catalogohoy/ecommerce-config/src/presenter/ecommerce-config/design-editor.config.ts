@@ -16,19 +16,21 @@ export type DesignSectionId =
   | 'pie'
   | 'pagos'
   | 'envio'
+  | 'clientes'
   | 'ubicacion'
   | 'redes';
 
 /** Sub-pantallas de "Diseño" (se abren desde una fila y vuelven con ←). */
 export type DesignSubId = 'tema' | 'fondo' | 'botones' | 'texto' | 'colores' | 'pie';
 
-export type LegacyTab = 'general' | 'location' | 'payments' | 'shipping' | 'social' | 'notifications';
+export type LegacyTab = 'general' | 'location' | 'payments' | 'shipping' | 'customers' | 'social' | 'notifications';
 
 /** Tabs del editor viejo cuyo contenido se muestra dentro de cada sección. */
 export const LEGACY_SECTION_TABS: Partial<Record<DesignSectionId, LegacyTab[]>> = {
   general: ['general'],
   pagos: ['payments'],
   envio: ['shipping'],
+  clientes: ['customers'],
   ubicacion: ['location'],
   redes: ['social', 'notifications'],
 };
@@ -45,6 +47,7 @@ export const TAB_TO_SECTION: Record<LegacyTab, DesignSectionId> = {
   location: 'ubicacion',
   payments: 'pagos',
   shipping: 'envio',
+  customers: 'clientes',
   social: 'redes',
   notifications: 'redes',
 };
@@ -88,6 +91,7 @@ export const DESIGN_NAV: DesignNavGroup[] = [
     items: [
       { id: 'pagos', label: 'Pagos', icon: 'credit-card', hint: 'Métodos de pago, monedas, vendedores y mensaje de WhatsApp.' },
       { id: 'envio', label: 'Envío', icon: 'truck', hint: 'Métodos de envío, datos del cliente y fecha de entrega.' },
+      { id: 'clientes', label: 'Registro de clientes', icon: 'user-round', hint: 'Deja que tus clientes se registren en tu catálogo y arma tu base de clientes.' },
     ],
   },
   {
