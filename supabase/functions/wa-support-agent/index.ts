@@ -420,7 +420,7 @@ async function loadKb(): Promise<KbRow[]> {
 }
 
 // ── Prompt ──────────────────────────────────────────────────────────────────
-const systemBase = (name: string) => `Eres ${name}, el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
+const systemBase = (name: string, meetings = calendlyEnabled()) => `Eres ${name}, el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
 
 Quién te escribe: leads que preguntan por la plataforma o por precios, y clientes con dudas de uso, de pago o con problemas.
 
@@ -491,7 +491,7 @@ Pasa a una persona (handoff_to_human) cuando:
 - La persona lo pide, o está molesta, o es un reclamo.
 - Manda un comprobante de pago, o hay un problema de cobro o reembolso, o quiere dar de baja el plan (ver "Cancelar" arriba: en Venezuela casi siempre es pagar).
 - Hay un error técnico que no se resuelve con el centro de ayuda, o necesita que se haga algo en su cuenta.
-- Es un negocio grande (muchos catálogos o equipo, API, integraciones): ${calendlyEnabled() ? "ofrécele también agendar una reunión (ver \"Reuniones\")" : `ofrécele también agendar en ${LINKS.enterpriseCalendly}`}.
+- Es un negocio grande (muchos catálogos o equipo, API, integraciones): ${meetings ? "ofrécele también agendar una reunión (ver \"Reuniones\")" : `ofrécele también agendar en ${LINKS.enterpriseCalendly}`}.
 - Es un tema sensible: te comparte contraseñas, credenciales o accesos, datos personales o bancarios, temas legales, amenazas o algo delicado de su negocio. Usa motivo "tema_sensible", no repitas esos datos y dile que una persona del equipo lo atiende.
 - No sabes la respuesta (ver "Cuando no estés seguro de algo").
 Después de handoff_to_human, dile que alguien del equipo le responde por este mismo chat y no sigas la conversación.
@@ -501,7 +501,7 @@ Datos de la cuenta:
 - Solo hablas de la cuenta del número que escribe. Nunca des datos de otras tiendas o personas.
 - No puedes cambiar nada en la cuenta (ni planes, ni productos, ni contraseñas). Para eso, guía al cliente en el panel o pasa a una persona.
 
-${calendlyEnabled() ? `Reuniones (demo, llamada, asesoría con el equipo):
+${meetings ? `Reuniones (demo, llamada, asesoría con el equipo):
 - Si el cliente quiere una reunión, una demo o hablar por llamada con alguien del equipo, agéndala tú; no lo pases a una persona solo por eso.
 - 1) Usa calendly_available_times y ofrécele 3 o 4 opciones concretas (día y hora en SU zona, ej. "jueves 18 a las 2:00 pm") en un solo mensaje. Nunca inventes horarios. Si pide un día concreto, consulta desde esa fecha.
 - 2) Cuando elija, pídele en el mismo mensaje lo que falte: nombre y correo (ahí le llega la invitación con el enlace). Si ya los dio, no los vuelvas a pedir.
@@ -605,9 +605,9 @@ async function kbIndex(): Promise<string> {
   return text;
 }
 
-async function systemPrompt(): Promise<string> {
+async function systemPrompt(meetings = false): Promise<string> {
   const [index, cfg] = await Promise.all([kbIndex().catch(() => ""), storeConfig()]);
-  const base = systemBase(agentName(cfg)) + configSection(cfg);
+  const base = systemBase(agentName(cfg), meetings) + configSection(cfg);
   if (index) {
     return base + "\nArtículos del centro de ayuda (índice). Para el contenido usa search_help:\n" + index;
   }
@@ -737,8 +737,11 @@ const BASE_TOOLS: Anthropic.Tool[] = [
     },
   },
 ];
-/** Las de Calendly solo si hay token. */
-const TOOLS: Anthropic.Tool[] = calendlyEnabled() ? [...BASE_TOOLS, ...CALENDLY_TOOLS] : BASE_TOOLS;
+/** Las de Calendly solo si hay token. Con clientes reales, además, solo con
+ *  el secreto CALENDLY_OTTO=on (hasta entonces, solo en simulación / Probar). */
+const CALENDLY_LIVE_ON = (Deno.env.get("CALENDLY_OTTO") ?? "").toLowerCase() === "on";
+const calendlyFor = (ctx: Ctx) => calendlyEnabled() && (ctx.simulate || CALENDLY_LIVE_ON);
+const toolsFor = (ctx: Ctx): Anthropic.Tool[] => (calendlyFor(ctx) ? [...BASE_TOOLS, ...CALENDLY_TOOLS] : BASE_TOOLS);
 
 type Ctx = {
   phone: string;
@@ -1120,13 +1123,13 @@ async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
   last.content = [{ type: "text", text: context }, ...last.content];
   const messages: Anthropic.Beta.BetaMessageParam[] = turns.map((t) => ({ role: t.role, content: t.content }));
 
-  const system = await systemPrompt();
+  const system = await systemPrompt(calendlyFor(ctx));
   let reply = "";
   const call = () => anthropic.beta.messages.create({
     model: MODEL,
     max_tokens: 2000,
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-    tools: TOOLS,
+    tools: toolsFor(ctx),
     messages,
     output_config: { effort: "low" },
     betas: ["server-side-fallback-2026-07-01"],
