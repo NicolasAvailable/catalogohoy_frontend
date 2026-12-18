@@ -3700,5 +3700,13 @@
   "Registro de clientes apagado": "Customer sign-up turned off",
   "No se pudo guardar. Intenta de nuevo.": "Couldn't save. Please try again.",
   "Deja que tus clientes se registren en tu catálogo y arma tu base de clientes.": "Let customers sign up in your catalog and build your customer list.",
-  "Apagado": "Off"
+  "Apagado": "Off",
+  "Tus clientes se registran en tu catálogo": "Your customers sign up in your catalog",
+  "Aparece el botón \"Mi cuenta\" arriba. Tu cliente escribe su correo, le llega un código y listo: sin contraseñas.": "A \"My account\" button appears at the top. Your customer types their email, gets a code and that's it: no passwords.",
+  "Compran más rápido": "They buy faster",
+  "La próxima vez el checkout se llena solo con sus datos, y puede ver sus pedidos y en qué estado van.": "Next time the checkout fills in with their details, and they can see their orders and their status.",
+  "Arma tu base de clientes": "Build your customer base",
+  "Cada persona que se registra queda en Clientes con su correo y WhatsApp, marcada \"Con cuenta\". Apagado, tu catálogo funciona igual que hoy.": "Everyone who signs up is saved in Customers with their email and WhatsApp, marked \"Has account\". When off, your catalog works just like today.",
+  "¿Cómo funciona?": "How does it work?",
+  "Registro activado. Guarda los cambios para publicarlo en tu catálogo.": "Sign-up turned on. Save your changes to publish it in your catalog."
 }

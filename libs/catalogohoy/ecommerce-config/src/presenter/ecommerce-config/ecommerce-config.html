@@ -2392,40 +2392,17 @@
           ></ui-toggle>
         </div>
 
-        <ul class="signup-steps">
-          <li>
-            <span class="signup-steps__icon"><ui-icon name="user-round" styleClass="size-4" /></span>
-            <span>
-              <strong>{{ 'Botón "Mi cuenta" en tu catálogo' | transloco }}</strong>
-              {{ 'Aparece arriba, junto al carrito o los íconos de tu tienda.' | transloco }}
-            </span>
-          </li>
-          <li>
-            <span class="signup-steps__icon"><ui-icon name="mail" styleClass="size-4" /></span>
-            <span>
-              <strong>{{ 'Sin contraseñas' | transloco }}</strong>
-              {{ 'Tu cliente escribe su correo, le llega un código y completa su nombre y WhatsApp una sola vez.' | transloco }}
-            </span>
-          </li>
-          <li>
-            <span class="signup-steps__icon"><ui-icon name="shopping-bag" styleClass="size-4" /></span>
-            <span>
-              <strong>{{ 'Compra más rápido' | transloco }}</strong>
-              {{ 'El checkout se llena solo y puede ver sus pedidos y su estado.' | transloco }}
-            </span>
-          </li>
-          <li>
-            <span class="signup-steps__icon"><ui-icon name="badge-check" styleClass="size-4" /></span>
-            <span>
-              <strong>{{ 'Tú ves quién tiene cuenta' | transloco }}</strong>
-              {{ 'En Clientes, con la insignia "Con cuenta" y su filtro.' | transloco }}
-            </span>
-          </li>
-        </ul>
-        <small class="signup-steps__note">
-          {{ 'Apagado, tu catálogo funciona igual que hoy: se puede comprar sin registrarse.' | transloco }}
-        </small>
+        <div class="signup-foot">
+          <small class="signup-steps__note">
+            {{ 'Apagado, tu catálogo funciona igual que hoy: se puede comprar sin registrarse.' | transloco }}
+          </small>
+          <button type="button" class="signup-how" data-testid="config-customer-accounts-how" (click)="signupTour.show()">
+            <ui-icon name="play" styleClass="size-3.5" />
+            {{ '¿Cómo funciona?' | transloco }}
+          </button>
+        </div>
       </ui-card>
+      <app-customer-signup-tour #signupTour (activate)="activateCustomerAccounts(signupTour)" />
       </div> <!-- /TAB CUSTOMERS -->
 
       <!-- ===== TAB: PAYMENTS (block 2) ===== -->

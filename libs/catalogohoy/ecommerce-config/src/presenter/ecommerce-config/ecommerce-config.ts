@@ -117,6 +117,7 @@ import {
   TenantCurrencyStore,
 } from '../../infrastructure';
 import { PhoneMockupComponent, PHONE_MODELS } from '../components/phone-mockup/phone-mockup';
+import { CustomerSignupTourComponent } from '../components/customer-signup-tour/customer-signup-tour';
 import { TemplateSelectorComponent } from '../components/template-selector/template-selector';
 
 export type TabId = 'general' | 'location' | 'shipping' | 'payments' | 'customers' | 'social' | 'notifications';
@@ -171,6 +172,7 @@ function takeOpenDomainCardFlag(): boolean {
     SelectSelectedItemDirective,
     TextareaComponent,
     PhoneMockupComponent,
+    CustomerSignupTourComponent,
     TemplateSelectorComponent,
     DatePickerModule,
     TranslocoPipe,
@@ -712,8 +714,26 @@ export class EcommerceConfigComponent implements OnInit {
   public readonly draftShowStock = signal<boolean>(false);
   /** Hide products with no stock from the public catalog (General tab). */
   public readonly draftHideSoldOut = signal<boolean>(false);
-  /** "Cuentas de clientes" en el catálogo público (Envío → Datos del cliente). */
+  /** Registro de clientes en el catálogo público (sección "Registro de clientes"). */
   public readonly draftCustomerAccounts = signal<boolean>(false);
+  private readonly signupTour = viewChild<CustomerSignupTourComponent>('signupTour');
+  /** La primera vez que se abre la sección con el registro apagado sale el paso a paso. */
+  private signupTourAutoShown = false;
+  private readonly signupTourWatcher = effect(() => {
+    if (this.signupTourAutoShown || !this.configStore.config()) return;
+    if (!this.isTabVisible('customers') || this.draftCustomerAccounts()) return;
+    const tour = this.signupTour();
+    if (!tour || CustomerSignupTourComponent.wasSeen()) return;
+    this.signupTourAutoShown = true;
+    untracked(() => tour.show());
+  });
+
+  /** "Activar registro" del paso a paso: prende el switch; se publica con Guardar. */
+  activateCustomerAccounts(tour: CustomerSignupTourComponent): void {
+    this.draftCustomerAccounts.set(true);
+    tour.hide();
+    toast.success('Registro activado. Guarda los cambios para publicarlo en tu catálogo.');
+  }
   /** List the public catalog A→Z instead of the manual order (General tab). */
   public readonly draftSortAlphabetically = signal<boolean>(false);
 

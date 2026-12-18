@@ -11,7 +11,11 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { SUPPORTED_COUNTRIES, TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
+import {
+  CustomerSignupTourComponent,
+  SUPPORTED_COUNTRIES,
+  TenantCurrencyStore,
+} from '@catalogohoy/ecommerce-config';
 import { TenantStore } from '@catalogohoy/tenant';
 import { ToastService } from '@shared/infrastructure';
 import {
@@ -55,6 +59,7 @@ import { ClientTagCreateRowComponent } from '../../components/client-tag-create-
     ConfirmDialogComponent,
     SelectComponent,
     ToggleComponent,
+    CustomerSignupTourComponent,
     ClientFormDialogComponent,
     ClientTagCreateRowComponent,
     ClientRowTagsComponent,
@@ -100,6 +105,7 @@ export default class ClientListComponent implements OnInit, OnDestroy {
   // ------------------------------- Registro de clientes (CAT-239) ---
   private readonly signupSetting = inject(CustomerSignupSettingService);
   @ViewChild('signupDialog') private signupDialog!: DialogComponent;
+  @ViewChild('signupTour') private signupTour!: CustomerSignupTourComponent;
   /** null = todavía cargando (no se muestra el aviso ni el estado). */
   public readonly signupEnabled = signal<boolean | null>(null);
   public readonly signupDraft = signal(false);
@@ -112,9 +118,25 @@ export default class ClientListComponent implements OnInit, OnDestroy {
     if (res.isRight()) this.signupEnabled.set(res.value);
   }
 
+  /** Apagado y sin haber visto el paso a paso → paso a paso; si no, el switch. */
   openSignup() {
+    if (this.signupEnabled() === false && !CustomerSignupTourComponent.wasSeen()) {
+      this.openSignupTour();
+      return;
+    }
     this.signupDraft.set(this.signupEnabled() ?? false);
     this.signupDialog.show();
+  }
+
+  openSignupTour() {
+    this.signupDialog.hide();
+    this.signupTour.show();
+  }
+
+  /** "Activar registro" en la última pantalla del paso a paso. */
+  async activateFromTour() {
+    this.signupDraft.set(true);
+    await this.saveSignup();
   }
 
   async saveSignup() {
@@ -123,6 +145,7 @@ export default class ClientListComponent implements OnInit, OnDestroy {
     const enabled = this.signupDraft();
     if (enabled === this.signupEnabled()) {
       this.signupDialog.hide();
+      this.signupTour.hide();
       return;
     }
     this.signupSaving.set(true);
@@ -134,6 +157,7 @@ export default class ClientListComponent implements OnInit, OnDestroy {
     }
     this.signupEnabled.set(enabled);
     this.signupDialog.hide();
+    this.signupTour.hide();
     this.toast.success(
       enabled
         ? 'Listo: tus clientes ya pueden registrarse en tu catálogo'

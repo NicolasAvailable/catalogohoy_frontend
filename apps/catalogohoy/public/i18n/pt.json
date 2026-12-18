@@ -3700,5 +3700,13 @@
   "Registro de clientes apagado": "Cadastro de clientes desligado",
   "No se pudo guardar. Intenta de nuevo.": "Não foi possível salvar. Tente de novo.",
   "Deja que tus clientes se registren en tu catálogo y arma tu base de clientes.": "Deixe seus clientes se cadastrarem no seu catálogo e monte sua base de clientes.",
-  "Apagado": "Desligado"
+  "Apagado": "Desligado",
+  "Tus clientes se registran en tu catálogo": "Seus clientes se cadastram no seu catálogo",
+  "Aparece el botón \"Mi cuenta\" arriba. Tu cliente escribe su correo, le llega un código y listo: sin contraseñas.": "Aparece o botão \"Minha conta\" no topo. Seu cliente digita o e-mail, recebe um código e pronto: sem senhas.",
+  "Compran más rápido": "Compram mais rápido",
+  "La próxima vez el checkout se llena solo con sus datos, y puede ver sus pedidos y en qué estado van.": "Na próxima vez o checkout se preenche sozinho com os dados dele, e ele pode ver seus pedidos e o status.",
+  "Arma tu base de clientes": "Monte sua base de clientes",
+  "Cada persona que se registra queda en Clientes con su correo y WhatsApp, marcada \"Con cuenta\". Apagado, tu catálogo funciona igual que hoy.": "Cada pessoa que se cadastra fica em Clientes com e-mail e WhatsApp, marcada \"Com conta\". Desligado, seu catálogo funciona igual a hoje.",
+  "¿Cómo funciona?": "Como funciona?",
+  "Registro activado. Guarda los cambios para publicarlo en tu catálogo.": "Cadastro ativado. Salve as alterações para publicá-lo no seu catálogo."
 }

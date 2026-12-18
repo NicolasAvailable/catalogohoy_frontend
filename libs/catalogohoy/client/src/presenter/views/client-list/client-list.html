@@ -112,7 +112,12 @@
           </p>
         </div>
       </div>
-      <ui-button label="Activar registro" size="small" [fluid]="false" (click)="openSignup()" />
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" class="text-sm font-semibold text-sky-700 hover:underline cursor-pointer" (click)="openSignupTour()">
+          {{ '¿Cómo funciona?' | transloco }}
+        </button>
+        <ui-button label="Activar registro" size="small" [fluid]="false" data-testid="clients-signup-banner-activate" (click)="openSignup()" />
+      </div>
     </div>
   }
 
@@ -656,29 +661,19 @@
       />
     </label>
 
-    <ul class="flex flex-col gap-3">
-      <li class="flex items-start gap-3 text-sm text-grey-500">
-        <span class="size-7 rounded-full bg-grey-100 text-grey-600 flex items-center justify-center shrink-0"><ui-icon name="mail" styleClass="size-3.5" /></span>
-        <span><strong class="block text-grey-800 font-semibold">{{ 'Sin contraseñas' | transloco }}</strong>{{ 'Tu cliente escribe su correo, le llega un código y completa su nombre y WhatsApp una sola vez.' | transloco }}</span>
-      </li>
-      <li class="flex items-start gap-3 text-sm text-grey-500">
-        <span class="size-7 rounded-full bg-grey-100 text-grey-600 flex items-center justify-center shrink-0"><ui-icon name="shopping-bag" styleClass="size-3.5" /></span>
-        <span><strong class="block text-grey-800 font-semibold">{{ 'Compra más rápido' | transloco }}</strong>{{ 'El checkout se llena solo y puede ver sus pedidos y su estado.' | transloco }}</span>
-      </li>
-      <li class="flex items-start gap-3 text-sm text-grey-500">
-        <span class="size-7 rounded-full bg-grey-100 text-grey-600 flex items-center justify-center shrink-0"><ui-icon name="badge-check" styleClass="size-3.5" /></span>
-        <span><strong class="block text-grey-800 font-semibold">{{ 'Tú ves quién tiene cuenta' | transloco }}</strong>{{ 'Aquí en Clientes, con la insignia "Con cuenta" y su filtro.' | transloco }}</span>
-      </li>
-    </ul>
-
     <p class="text-xs text-grey-400">
       {{ 'Apagado, tu catálogo funciona igual que hoy: se puede comprar sin registrarse.' | transloco }}
     </p>
 
     <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
-      <button type="button" class="text-sm font-semibold text-primary-600 hover:underline cursor-pointer self-start" (click)="openSignupPreview()">
-        {{ 'Ver cómo se ve en mi catálogo' | transloco }}
-      </button>
+      <div class="flex flex-col gap-1 self-start">
+        <button type="button" class="text-sm font-semibold text-primary-600 hover:underline cursor-pointer text-left" data-testid="clients-signup-how" (click)="openSignupTour()">
+          {{ '¿Cómo funciona?' | transloco }}
+        </button>
+        <button type="button" class="text-sm font-semibold text-primary-600 hover:underline cursor-pointer text-left" (click)="openSignupPreview()">
+          {{ 'Ver cómo se ve en mi catálogo' | transloco }}
+        </button>
+      </div>
       <div class="flex justify-end gap-2">
         <ui-button label="Cancelar" variant="outlined" severity="contrast" [fluid]="false" (click)="signupDialog.hide()" />
         <ui-button
@@ -692,3 +687,5 @@
     </div>
   </div>
 </ui-dialog>
+
+<app-customer-signup-tour #signupTour [activating]="signupSaving()" (activate)="activateFromTour()" />

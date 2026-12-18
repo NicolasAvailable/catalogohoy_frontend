@@ -284,6 +284,17 @@
   - **Editar catálogo → Checkout → "Registro de clientes"** (sección propia `clientes`, tab legacy
     `customers`; antes estaba dentro de Envío). La vista previa muestra/oculta "Mi cuenta" en vivo
     (`customerAccounts` va en el `PREVIEW_UPDATE`).
+  - **Paso a paso para activarlo** (decisión de Nicolas, 2026-12-18: "Paso a paso tipo onboarding"):
+    `CustomerSignupTourComponent` (`ecommerce-config/presenter/components/customer-signup-tour`,
+    exportado para que lo use Clientes) = 3 pantallas con clip (mismo estilo que los modales de
+    bienvenida por sección) que terminan en "Activar registro" / "Ahora no". Sale la primera vez
+    que el dueño va a activarlo (en Clientes al tocar el botón/aviso con el registro apagado; en el
+    editor se abre solo al entrar a la sección apagada). Después queda solo el switch, con
+    "¿Cómo funciona?" para volver a verlo. "Visto" = `localStorage['chy_customer_signup_tour_seen']`
+    (cerrar también cuenta). En Clientes "Activar" guarda al instante; en el editor prende el draft
+    y se publica con Guardar. Clips: `public/tours/customer-signup/{1,2,3}.mp4`, se regraban con
+    `scripts/customer-signup-tour/record-clips.js` (catálogo demo Motorhub en solo lectura,
+    `buyer-auth` falso: no manda correos).
 - **Íconos de arriba mientras carga** (plantillas no clásicas): con la config aún sin llegar se
   ven círculos de carga en vez de los íconos, y aparecen todos juntos. La cantidad (3 o 4) sale de
   la última visita a esa tienda (`localStorage['ch-accounts-<host>[-slug]']`), así "Mi cuenta" no

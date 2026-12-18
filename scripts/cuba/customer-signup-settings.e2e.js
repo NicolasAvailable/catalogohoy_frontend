@@ -82,29 +82,68 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await shot(page, '01-clientes-registro-apagado');
   });
 
-  await step('Clientes: el aviso abre el ajuste', async () => {
+  const tour = page.getByTestId('signup-tour');
+  const tourTitle = page.getByTestId('signup-tour-title');
+  const onStep = (re, msg) => tourTitle.filter({ hasText: re }).waitFor({ timeout: 8000 }).catch(() => { throw new Error(msg); });
+  const videoPlays = async () => {
+    const v = page.getByTestId('signup-tour-video');
+    await v.waitFor({ timeout: 10000 });
+    await page.waitForFunction(() => { const el = document.querySelector('[data-testid=signup-tour-video]'); return el && el.readyState >= 2 && el.videoWidth === 800; }, null, { timeout: 15000 });
+  };
+
+  await step('Clientes: la primera vez, "Activar registro" abre el paso a paso (pantalla 1 con su clip)', async () => {
     await banner.getByRole('button', { name: /Activar registro/ }).click();
-    await page.getByTestId('clients-signup-dialog').waitFor({ timeout: 10000 });
-    await page.waitForTimeout(600);
-    await shot(page, '02-clientes-dialogo-registro');
+    await tour.waitFor({ timeout: 10000 });
+    await onStep(/registran en tu catálogo/, 'no abrió en la pantalla 1');
+    await videoPlays();
+    await page.waitForTimeout(2500);
+    await shot(page, '02-paso-1');
   });
 
-  await step('Clientes: encender + Guardar → customerAccounts=true sin perder las demás opciones', async () => {
-    await page.getByTestId('clients-signup-toggle').locator('.p-toggleswitch').click();
-    await page.waitForTimeout(400);
-    await shot(page, '03-clientes-dialogo-encendido');
-    await page.getByTestId('clients-signup-save').click();
-    await page.waitForTimeout(1500);
+  await step('Paso a paso: Siguiente → pantallas 2 y 3, la última termina en "Activar registro"', async () => {
+    await page.getByTestId('signup-tour-next').click();
+    await onStep(/Compran más rápido/, 'no pasó a la 2');
+    await videoPlays();
+    await page.waitForTimeout(3500);
+    await shot(page, '03-paso-2');
+    await page.getByTestId('signup-tour-next').click();
+    await onStep(/Arma tu base de clientes/, 'no pasó a la 3');
+    await videoPlays();
+    await page.waitForTimeout(2500);
+    assert(await page.getByTestId('signup-tour-activate').isVisible(), 'falta "Activar registro"');
+    assert(await page.getByTestId('signup-tour-later').isVisible(), 'falta "Ahora no"');
+    await shot(page, '04-paso-3-activar');
+  });
+
+  await step('"Activar registro" guarda customerAccounts=true sin perder las demás opciones', async () => {
+    await page.getByTestId('signup-tour-activate').click();
+    await tour.waitFor({ state: 'hidden', timeout: 10000 });
+    await page.waitForTimeout(1200);
     const last = writes.at(-1)?.customer_fields ?? {};
     assert(last.customerAccounts === true, 'no guardó customerAccounts=true');
     assert(last.showStock === true && last.creditEnabled === true && last.email?.visible === true, 'perdió otras opciones de customer_fields');
     assert(/Activo/.test(await signupBtn.innerText()), 'el botón no pasó a Activo');
     assert(!(await banner.isVisible()), 'el aviso sigue visible');
-    await shot(page, '04-clientes-registro-activo');
+    await shot(page, '05-clientes-registro-activo');
+  });
+
+  await step('Después queda solo el switch, con "¿Cómo funciona?" para volver a verlo', async () => {
+    await signupBtn.click();
+    await page.getByTestId('clients-signup-dialog').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(600);
+    assert(!(await tour.isVisible()), 'volvió a salir el paso a paso');
+    assert(await page.getByTestId('clients-signup-toggle').locator('input').isChecked(), 'el switch no está encendido');
+    await shot(page, '06-clientes-solo-switch');
+    await page.getByTestId('clients-signup-how').click();
+    await tour.waitFor({ timeout: 10000 });
+    await onStep(/registran en tu catálogo/, '¿Cómo funciona? no abre la pantalla 1');
+    await page.keyboard.press('Escape');
+    await tour.waitFor({ state: 'hidden', timeout: 10000 });
   });
 
   await step('Clientes → "Ver cómo se ve en mi catálogo" abre Editar catálogo → Registro de clientes', async () => {
     await signupBtn.click();
+    await page.waitForTimeout(400);
     await page.getByTestId('clients-signup-dialog').waitFor();
     await page.getByRole('button', { name: /Ver cómo se ve en mi catálogo/ }).click();
     await page.waitForURL(/catalog\/edit/, { timeout: 20000 });
@@ -127,7 +166,8 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await page.waitForTimeout(2500);
     const checked = await page.getByTestId('config-customer-accounts-toggle').locator('input').isChecked();
     assert(checked, 'el interruptor del editor no está encendido');
-    await shot(page, '05-editor-registro-encendido');
+    assert(!(await tour.isVisible()), 'el editor abrió el paso a paso con el registro ya encendido');
+    await shot(page, '07-editor-registro-encendido');
   });
 
   await step('Editor: apagar muestra al instante la vista previa sin "Mi cuenta"', async () => {
@@ -135,13 +175,47 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await page.waitForTimeout(1500);
     const n = await frame().getByTestId('buyer-account-btn').count();
     assert(n === 0, 'la vista previa sigue mostrando Mi cuenta');
-    await shot(page, '06-editor-registro-apagado-preview');
+    await shot(page, '08-editor-registro-apagado-preview');
   });
 
   await step('Editor: Envío ya no trae la tarjeta de cuentas', async () => {
     await page.locator(':text-is("Envío"):visible').first().click();
     await page.waitForTimeout(1500);
     assert((await page.locator('[data-testid=config-customer-accounts]:visible').count()) === 0, 'la tarjeta sigue en Envío');
+  });
+
+  await step('Editor: la primera vez con el registro apagado sale el paso a paso; "Activar registro" prende el switch y la vista previa', async () => {
+    cfg.customer_fields = { ...cfg.customer_fields, customerAccounts: false };
+    await page.evaluate(() => localStorage.removeItem('chy_customer_signup_tour_seen'));
+    await page.goto(`${BASE}/admin/catalog/edit?seccion=clientes`);
+    await tour.waitFor({ timeout: 90000 });
+    await videoPlays();
+    await page.waitForTimeout(1500);
+    await shot(page, '09-editor-paso-a-paso');
+    await page.getByTestId('signup-tour-next').click();
+    await page.getByTestId('signup-tour-next').click();
+    await page.getByTestId('signup-tour-activate').click();
+    await tour.waitFor({ state: 'hidden', timeout: 10000 });
+    assert(await page.getByTestId('config-customer-accounts-toggle').locator('input').isChecked(), 'no prendió el switch');
+    await frame().getByTestId('buyer-account-btn').waitFor({ timeout: 30000 });
+    await page.waitForTimeout(1500);
+    await shot(page, '10-editor-activado');
+  });
+
+  await step('Editor: después ya no se abre solo; "¿Cómo funciona?" lo vuelve a mostrar', async () => {
+    cfg.customer_fields = { ...cfg.customer_fields, customerAccounts: false };
+    await page.goto(`${BASE}/admin/catalog/edit?seccion=clientes`);
+    await page.getByTestId('config-customer-accounts').waitFor({ state: 'visible', timeout: 90000 });
+    await page.waitForTimeout(4000);
+    assert(!(await tour.isVisible()), 'volvió a abrirse solo');
+    await shot(page, '11-editor-solo-switch');
+    await page.getByTestId('config-customer-accounts-how').click();
+    await tour.waitFor({ timeout: 10000 });
+    await page.getByTestId('signup-tour-next').click();
+    await page.getByTestId('signup-tour-next').click();
+    await page.getByTestId('signup-tour-later').click();
+    await tour.waitFor({ state: 'hidden', timeout: 10000 });
+    assert(!(await page.getByTestId('config-customer-accounts-toggle').locator('input').isChecked()), '"Ahora no" prendió el switch');
   });
 
   await ctx.close();

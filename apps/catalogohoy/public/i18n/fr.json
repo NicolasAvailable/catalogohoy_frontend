@@ -3700,5 +3700,13 @@
   "Registro de clientes apagado": "Inscription des clients désactivée",
   "No se pudo guardar. Intenta de nuevo.": "Impossible d'enregistrer. Réessayez.",
   "Deja que tus clientes se registren en tu catálogo y arma tu base de clientes.": "Laissez vos clients s'inscrire dans votre catalogue et constituez votre base clients.",
-  "Apagado": "Désactivé"
+  "Apagado": "Désactivé",
+  "Tus clientes se registran en tu catálogo": "Vos clients s'inscrivent dans votre catalogue",
+  "Aparece el botón \"Mi cuenta\" arriba. Tu cliente escribe su correo, le llega un código y listo: sin contraseñas.": "Un bouton « Mon compte » apparaît en haut. Votre client saisit son e-mail, reçoit un code et c'est tout : sans mot de passe.",
+  "Compran más rápido": "Ils achètent plus vite",
+  "La próxima vez el checkout se llena solo con sus datos, y puede ver sus pedidos y en qué estado van.": "La prochaine fois, le paiement se remplit tout seul avec leurs données, et ils peuvent suivre leurs commandes et leur statut.",
+  "Arma tu base de clientes": "Construisez votre base de clients",
+  "Cada persona que se registra queda en Clientes con su correo y WhatsApp, marcada \"Con cuenta\". Apagado, tu catálogo funciona igual que hoy.": "Chaque personne inscrite est enregistrée dans Clients avec son e-mail et son WhatsApp, marquée « Avec compte ». Désactivé, votre catalogue fonctionne comme aujourd'hui.",
+  "¿Cómo funciona?": "Comment ça marche ?",
+  "Registro activado. Guarda los cambios para publicarlo en tu catálogo.": "Inscription activée. Enregistrez les modifications pour la publier dans votre catalogue."
 }
