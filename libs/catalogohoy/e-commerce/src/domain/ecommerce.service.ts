@@ -90,6 +90,10 @@ export interface CatalogInfo {
   /** Order the public catalog A→Z by product name instead of the manual
    *  (`position`) order. Lives in `customer_fields`. Default false. */
   sortAlphabetically: boolean;
+  /** "Cuentas de clientes" (CAT-239): el comprador puede entrar con un código
+   *  al correo, guardar sus datos y ver sus pedidos. Lives in `customer_fields`.
+   *  Default false. */
+  customerAccounts: boolean;
 }
 
 /** Snapshot of the payment adjustment applied to an order at checkout. Same
