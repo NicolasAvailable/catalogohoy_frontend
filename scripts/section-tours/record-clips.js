@@ -41,6 +41,7 @@ const helpers = (page) => {
   let pos = { x: W / 2, y: H / 2 };
   const moveTo = async (loc, dx = 0, dy = 0) => {
     await loc.waitFor({ state: 'visible', timeout: 20000 });
+    await loc.scrollIntoViewIfNeeded();
     const b = await loc.boundingBox();
     const to = { x: b.x + b.width / 2 + dx, y: b.y + b.height / 2 + dy };
     const steps = 28;
@@ -159,6 +160,116 @@ const CLIPS = {
     await h.type('305,50');
     await h.click(btn(page, /Guardar/), 1500);
     void card;
+  } },
+  // Editar catálogo (pantalla completa: sin sidebar del admin).
+  'catalog/1': { url: '/admin/catalog/edit', crop: [0, 0, 1280, 800], run: async (page, h) => {
+    await h.park(640, 500);
+    await h.click(page.getByText('Tema').filter({ visible: true }).first(), 1200);
+    for (const t of ['Mineral', 'Eléctrico', 'Bloque']) await h.click(page.getByText(t).filter({ visible: true }).first(), 1300);
+    await h.wait(600);
+  } },
+  'catalog/2': { url: '/admin/catalog/edit', crop: [0, 0, 1280, 800], run: async (page, h) => {
+    await h.park(640, 500);
+    await h.click(page.getByText('Escritorio', { exact: true }).filter({ visible: true }).first(), 2200);
+    await h.click(page.getByText('Móvil', { exact: true }).filter({ visible: true }).first(), 1800);
+  } },
+  'catalog/3': { url: '/admin/catalog/edit', crop: [0, 0, 1280, 800], run: async (page, h) => {
+    await h.park(640, 500);
+    await h.click(page.getByText('Envío', { exact: true }).filter({ visible: true }).first(), 1300);
+    const row = page.getByText('Correo electrónico', { exact: true }).filter({ visible: true }).first().locator('xpath=ancestor::*[.//p-toggleswitch or .//*[@role="switch"]][1]');
+    await h.click(row.locator('p-toggleswitch, [role="switch"]').first(), 1000);
+    await h.click(page.getByText('Pagos', { exact: true }).filter({ visible: true }).first(), 1300);
+    await h.moveTo(btn(page, /Guardar cambios/));
+    await h.wait(1200);
+  } },
+  'expenses/1': { url: '/admin/expenses', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 400);
+    await h.click(btn(page, /Registrar gasto/), 1200);
+    await h.click(page.getByPlaceholder(/Distribuidora/).filter({ visible: true }).first(), 300);
+    await h.type('Distribuidora Motorcraft');
+    await h.click(page.getByPlaceholder('0,00').filter({ visible: true }).first(), 300);
+    await h.type('250');
+    await h.moveTo(page.getByText(/Arrastra, suelta o sube/).filter({ visible: true }).first());
+    await h.wait(1300);
+  } },
+  'expenses/2': { url: '/admin/expenses', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 500);
+    for (const t of ['Gastado en el mes', 'Pagado', 'Por pagar']) { await h.moveTo(page.getByText(t, { exact: true }).filter({ visible: true }).first()); await h.wait(700); }
+    await h.click(page.getByText('Por categoría', { exact: true }).filter({ visible: true }).first(), 600);
+    await h.click(page.getByText('Por estado', { exact: true }).filter({ visible: true }).first(), 1600);
+  } },
+  'sellers/1': { url: '/admin/sellers', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 400);
+    await h.click(btn(page, /Agregar vendedor/), 1200);
+    await h.click(input(page, 'name').or(page.getByPlaceholder(/Juan Pérez/)).filter({ visible: true }).first(), 300);
+    await h.type('Carlos Peña');
+    await h.wait(500);
+    await h.moveTo(page.getByText(/catalogohoy\.com\/v\//).filter({ visible: true }).last());
+    await h.wait(1500);
+  } },
+  'sellers/2': { url: '/admin/sellers', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 600);
+    for (const t of ['Ventas de vendedores', 'Comisiones del mes', 'Por pagar']) { await h.moveTo(page.getByText(t, { exact: true }).filter({ visible: true }).first()); await h.wait(600); }
+    await h.moveTo(page.getByText('Juan Rivas').filter({ visible: true }).first());
+    await h.wait(500);
+    await h.moveTo(btn(page, /Marcar pagad/));
+    await h.wait(1500);
+  } },
+  'reports/1': { url: '/admin/reports', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 400);
+    await h.click(btn(page, /Crear reporte/), 1600);
+    await h.click(page.getByText('Resumen del mes', { exact: true }).filter({ visible: true }).first(), 1000);
+    await h.click(page.getByText('Mes pasado', { exact: true }).filter({ visible: true }).first(), 1500);
+  } },
+  'reports/2': { url: '/admin/reports', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 500);
+    const name = page.getByText('Resumen de noviembre').filter({ visible: true }).first();
+    const row = name.locator('xpath=ancestor::*[.//button][1]');
+    await h.moveTo(name);
+    await h.wait(700);
+    await h.click(row.locator('button').first(), 2000);
+  } },
+  'teams/1': { url: '/admin/teams', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 400);
+    await h.click(btn(page, /Invitar/), 1400);
+    await h.click(page.getByPlaceholder(/correo|@/i).filter({ visible: true }).first(), 300);
+    await h.type('ana@mitienda.com');
+    await h.wait(1500);
+  } },
+  'teams/2': { url: '/admin/teams', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 500);
+    await h.click(page.getByText('Historial', { exact: true }).filter({ visible: true }).first(), 1300);
+    for (const t of ['BUJIA PLATINO FIESTA 1.6L', 'Orden #128']) { await h.moveTo(page.getByText(t).filter({ visible: true }).first()); await h.wait(900); }
+    await h.wait(700);
+  } },
+  'analytics/1': { url: '/admin/analytics', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 500);
+    await h.click(page.getByText('Un mes', { exact: true }).filter({ visible: true }).first(), 1500);
+    await h.click(page.getByText('Un año', { exact: true }).filter({ visible: true }).first(), 1500);
+    await h.moveTo(page.getByText('Visitantes únicos', { exact: true }).filter({ visible: true }).first());
+    await h.wait(1000);
+  } },
+  'analytics/2': { url: '/admin/analytics', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 500);
+    const t = page.getByText('Horas activas', { exact: true }).filter({ visible: true }).first();
+    await t.evaluate((e) => e.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    await h.wait(1300);
+    await h.moveTo(t, 300, 120);
+    await h.wait(900);
+    await h.moveTo(t, 420, 160);
+    await h.wait(1300);
+  } },
+  'referrals/1': { url: '/admin/referrals', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 600);
+    await h.moveTo(page.getByText(/catalogohoy\.com\/\?ref=/).filter({ visible: true }).first());
+    await h.wait(600);
+    await h.click(btn(page, /Copiar/), 1500);
+  } },
+  'referrals/2': { url: '/admin/referrals', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 300);
+    await h.moveTo(page.getByText('$26,85').filter({ visible: true }).first());
+    await h.wait(600);
+    await h.click(btn(page, /Retirar dinero/), 2000);
   } },
 };
 

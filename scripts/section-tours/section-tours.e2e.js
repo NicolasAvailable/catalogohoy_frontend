@@ -128,7 +128,41 @@ async function main() {
   check(!(await p2.getByTestId('section-tour').isVisible()), 'otro dispositivo, ya visto en el servidor: no se muestra');
   await ctx2.close();
 
-  // 8) Teléfono.
+  // 8) Resto de los módulos: cada uno abre su modal con su clip y "Entendido" lo cierra.
+  const MORE = [
+    ['catalog/edit', 'Elige el estilo de tu catálogo', 3, '10-editar-catalogo'],
+    ['expenses', 'Anota cada gasto o factura', 2, '11-gastos'],
+    ['sellers', 'Dale a cada vendedor su link', 2, '12-vendedores'],
+    ['reports', 'Arma un reporte en segundos', 2, '13-reportes'],
+    ['teams', 'Invita a tu equipo', 2, '14-equipo'],
+    ['analytics', 'Mira cuántos visitan tu catálogo', 2, '15-analiticas'],
+    ['referrals', 'Recomienda CatalogoHoy y gana', 2, '16-referidos'],
+  ];
+  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'es-ES', timezoneId: 'America/Caracas', recordVideo: { dir: path.join(OUT, 'v2'), size: { width: 1280, height: 800 } } });
+  const p4 = await ctx4.newPage();
+  const demo4 = await setupDemo(p4);
+  await p4.addInitScript(CURSOR);
+  for (const [route, first, n, file] of MORE) {
+    await p4.goto(`${BASE}/admin/${route}?slug=catalogohoy`, { waitUntil: 'networkidle', timeout: 120000 });
+    const m = p4.getByTestId('section-tour');
+    const ok = await m.waitFor({ timeout: 15000 }).then(() => true, () => false);
+    check(ok && (await p4.getByTestId('section-tour-title').innerText()) === first, `${route}: se abre "${first}"`);
+    if (!ok) continue;
+    const v = await p4.getByTestId('section-tour-video').evaluate((el) => new Promise((r) => setTimeout(() => r(!el.paused && el.readyState >= 2 && el.videoWidth === 800), 900)));
+    check(v, `${route}: el clip se reproduce`);
+    await p4.waitForTimeout(2200);
+    await p4.screenshot({ path: path.join(OUT, `${file}.png`) });
+    for (let i = 0; i < n; i++) {
+      const b = await p4.getByTestId('section-tour-next').boundingBox();
+      await p4.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 15 });
+      await p4.getByTestId('section-tour-next').click();
+      await p4.waitForTimeout(i < n - 1 ? 2200 : 900);
+    }
+    check(!(await m.isVisible()) && demo4.marked.some((k) => k.startsWith(`section_tour_${route.split('/')[0]}_`)), `${route}: recorre los ${n} pasos, cierra y queda visto`);
+  }
+  await ctx4.close();
+
+  // 9) Teléfono.
   const ctx3 = await browser.newContext({ ...devices['iPhone 14'], locale: 'es-ES' });
   const p3 = await ctx3.newPage();
   await setupDemo(p3);
@@ -141,9 +175,10 @@ async function main() {
   await ctx3.close();
 
   await browser.close();
-  const vdir = path.join(OUT, 'v');
-  const webm = fs.readdirSync(vdir).find((f) => f.endsWith('.webm'));
-  if (webm) fs.renameSync(path.join(vdir, webm), path.join(OUT, 'modales-bienvenida-e2e.webm'));
+  for (const [dir, name] of [['v', 'modales-bienvenida-e2e'], ['v2', 'modales-otros-modulos-e2e']]) {
+    const webm = fs.readdirSync(path.join(OUT, dir)).find((f) => f.endsWith('.webm'));
+    if (webm) fs.renameSync(path.join(OUT, dir, webm), path.join(OUT, `${name}.webm`));
+  }
   console.log(failures ? `FALLÓ (${failures})` : 'OK');
   process.exit(failures ? 1 : 0);
 }

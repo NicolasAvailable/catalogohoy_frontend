@@ -149,6 +149,151 @@ export const SECTION_TOURS: SectionTour[] = [
       },
     ],
   },
+  {
+    id: 'catalog',
+    path: '/admin/catalog/edit',
+    version: 1,
+    steps: [
+      {
+        title: 'Elige el estilo de tu catálogo',
+        description:
+          'En "Tema" escoges una plantilla y tu color principal. La vista previa de la derecha cambia al instante.',
+        video: clip('catalog', 1),
+        helpArticle: 'personalizar-diseno',
+      },
+      {
+        title: 'Míralo como lo ven tus clientes',
+        description:
+          'Cambia entre "Móvil" y "Escritorio" para revisar tu catálogo antes de publicar los cambios.',
+        video: clip('catalog', 2),
+        helpArticle: 'mostrar-ocultar-secciones',
+      },
+      {
+        title: 'Decide cómo te compran',
+        description:
+          'En "Checkout" eliges qué datos pide el pedido, tus métodos de pago y de envío. Al terminar, toca "Guardar cambios".',
+        video: clip('catalog', 3),
+        helpArticle: 'agregar-metodo-de-pago',
+      },
+    ],
+  },
+  {
+    id: 'expenses',
+    path: '/admin/expenses',
+    version: 1,
+    steps: [
+      {
+        title: 'Anota cada gasto o factura',
+        description:
+          'Toca "Registrar gasto", escribe el proveedor y el monto, y adjunta la foto o el PDF de la factura.',
+        video: clip('expenses', 1),
+      },
+      {
+        title: 'Sabe lo que pagaste y lo que debes',
+        description:
+          'Arriba ves lo gastado en el mes, lo pagado y lo que falta por pagar. Filtra por estado para ver solo lo pendiente.',
+        video: clip('expenses', 2),
+      },
+    ],
+  },
+  {
+    id: 'sellers',
+    path: '/admin/sellers',
+    version: 1,
+    steps: [
+      {
+        title: 'Dale a cada vendedor su link',
+        description:
+          'Agrega un vendedor y le damos un link propio de tu catálogo. Lo que se venda por ese link queda a su nombre.',
+        video: clip('sellers', 1),
+      },
+      {
+        title: 'Las comisiones se calculan solas',
+        description:
+          'Cada mes ves cuánto vendió cada uno y cuánto le toca. Cuando le pagues, márcalo como pagado.',
+        video: clip('sellers', 2),
+      },
+    ],
+  },
+  {
+    id: 'reports',
+    path: '/admin/reports',
+    version: 1,
+    steps: [
+      {
+        title: 'Arma un reporte en segundos',
+        description:
+          'Elige una plantilla o el periodo y lo que quieres incluir: ventas, órdenes, productos más vendidos y clientes.',
+        video: clip('reports', 1),
+      },
+      {
+        title: 'Compártelo o descárgalo',
+        description:
+          'Cada reporte queda guardado aquí. Con el botón de compartir copias su link para mandarlo, y al abrirlo lo descargas en PDF con tu logo.',
+        video: clip('reports', 2),
+      },
+    ],
+  },
+  {
+    id: 'teams',
+    path: '/admin/teams',
+    version: 1,
+    steps: [
+      {
+        title: 'Invita a tu equipo',
+        description:
+          'Agrega a cada persona con su correo y elige a qué secciones puede entrar y qué puede cambiar.',
+        video: clip('teams', 1),
+        helpArticle: 'invitar-miembro',
+      },
+      {
+        title: 'Mira quién hizo cada cambio',
+        description:
+          'En "Historial" ves quién cambió un precio, el stock o una orden, y cuándo lo hizo.',
+        video: clip('teams', 2),
+        helpArticle: 'permisos-por-modulo',
+      },
+    ],
+  },
+  {
+    id: 'analytics',
+    path: '/admin/analytics',
+    version: 1,
+    steps: [
+      {
+        title: 'Mira cuántos visitan tu catálogo',
+        description:
+          'Ve las visitas de hoy, del mes o del año, y cuántas personas distintas entraron a ver tus productos.',
+        video: clip('analytics', 1),
+      },
+      {
+        title: 'Descubre cuándo te visitan',
+        description:
+          'En "Horas activas" ves los días y horas con más visitas: el mejor momento para publicar y responder.',
+        video: clip('analytics', 2),
+      },
+    ],
+  },
+  {
+    id: 'referrals',
+    path: '/admin/referrals',
+    version: 1,
+    steps: [
+      {
+        title: 'Recomienda CatalogoHoy y gana',
+        description:
+          'Comparte tu link. Por cada tienda que se registre y pague su plan, ganas el 15% de cada pago mientras siga pagando.',
+        video: clip('referrals', 1),
+        helpArticle: 'como-funciona-el-programa',
+      },
+      {
+        title: 'Retira tu dinero',
+        description:
+          'Cuando tengas saldo disponible, toca "Retirar dinero" y te lo pagamos en bolívares por Pago Móvil.',
+        video: clip('referrals', 2),
+      },
+    ],
+  },
 ];
 
 /** Clave de "visto" por usuario (tabla `user_announcement_views`). */

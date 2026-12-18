@@ -104,7 +104,8 @@
 ## Modales de bienvenida por sección ("¿Cómo funciona?", 2026-12-18)
 
 - La **primera vez** que un usuario entra a la lista de Productos, Órdenes, Categorías,
-  Clientes o Tasas del día se abre un modal de 2-3 pasos con un clip corto por paso
+  Clientes, Tasas del día, Editar catálogo, Gastos y facturas, Vendedores, Reportes,
+  Equipo, Analíticas o Referidos se abre un modal de 2-3 pasos con un clip corto por paso
   (`SectionTourComponent` en `apps/catalogohoy/.../layouts/components/section-tour/`, montado
   en `app-base`). Pasos, textos y artículo de "Saber más" en `section-tours.ts`.
 - Solo en la ruta exacta de la lista (no en crear/editar). "Visto" por **usuario** y entre

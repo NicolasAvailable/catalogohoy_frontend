@@ -63,7 +63,45 @@ const CUSTOMERS = ORDERS.map((o, i) => ({
 }));
 const TAGS = [{ id: 1, name: 'Mayorista', color: '#3b82f6' }, { id: 2, name: 'Frecuente', color: '#22c55e' }];
 
-const PLANS = [{ id: 'pro', name: 'Pro', description: '', price: 19.99, max_products: 500, max_catalogs: 1, is_free: false, position: 2 }];
+// Vendedores, comisiones, bitácora, reportes, analíticas y referidos (inventados).
+const SELLERS = [
+  { id: 's1', tenant_id: 1, name: 'Juan Rivas', slug: 'juan', whatsapp: '584121230000', email: null, commission_pct: 10, is_active: true, created_at: '2026-11-02T00:00:00Z' },
+  { id: 's2', tenant_id: 1, name: 'Daniela Mora', slug: 'daniela', whatsapp: '584141230000', email: null, commission_pct: 8, is_active: true, created_at: '2026-11-10T00:00:00Z' },
+];
+const COMMISSIONS = [
+  { seller_id: 's1', name: 'Juan Rivas', slug: 'juan', whatsapp: '584121230000', commission_pct: 10, is_active: true, completed_orders: 14, sales: 1240, commission: 124, commission_paid: 60, commission_pending: 64, open_orders: 2, open_sales: 180 },
+  { seller_id: 's2', name: 'Daniela Mora', slug: 'daniela', whatsapp: '584141230000', commission_pct: 8, is_active: true, completed_orders: 9, sales: 860, commission: 68.8, commission_paid: 0, commission_pending: 68.8, open_orders: 1, open_sales: 45 },
+];
+const AUDIT = [
+  [1, 'product', '17840', 'BUJIA PLATINO FIESTA 1.6L', 'updated', [{ field: 'price', from: 10, to: 11 }], null, null, 'equipo', 'daniela@ejemplo.com', 0.5],
+  [2, 'product', '17826', 'CABLES BUJIAS F150 4.2L', 'updated', [], 6, 4, 'cliente', null, 2],
+  [3, 'order', '9104', 'Orden #128', 'updated', [{ field: 'status', from: 'pending', to: 'completed' }], null, null, 'equipo', 'juan@ejemplo.com', 26],
+  [4, 'product', '17693', 'CABLES BUJIAS OPTRA 1.8L', 'created', [], null, null, 'equipo', 'demo@catalogohoy.com', 30],
+].map(([id, entity_type, entity_id, entity_name, event, changes, stock_before, stock_after, actor_kind, actor_email, h]) => ({ id, entity_type, entity_id, entity_name, event, changes, stock_before, stock_after, actor_kind, actor_email, source: null, order_id: entity_type === 'order' ? Number(entity_id) : null, reason: null, created_at: new Date(Date.now() - h * 3600e3).toISOString(), total_count: 4 }));
+const EXPENSES = [
+  ['Distribuidora Motorcraft', 'mercancia', 640, 'paid', 2], ['Repuestos del Centro', 'mercancia', 315.5, 'pending', 5],
+  ['Alquiler del local', 'alquiler', 400, 'paid', 1], ['Corpoelec', 'servicios', 38.2, 'pending', 8], ['MRW envíos', 'envios', 54, 'paid', 11],
+].map(([supplier, category, amount, status, day], i) => {
+  const ym = new Date().toISOString().slice(0, 7);
+  return { id: `seed-${i}`, created_at: new Date().toISOString(), supplier, invoice_number: `F-00${120 + i}`, category, description: null, amount, currency: 'USD', issue_date: `${ym}-${String(day).padStart(2, '0')}`, due_date: null, status, paid_at: null, attachments: [], notes: null };
+});
+function analytics() {
+  const day = 86400e3, now = Date.now();
+  const wave = (n, base, amp, step) => Array.from({ length: n }, (_, i) => ({ x: now - (n - 1 - i) * step, y: Math.round(base + amp * Math.sin(i / 2.3) + ((i * 37) % 11)) }));
+  const spark = (amount) => ({ amount, labels: Array.from({ length: 12 }, (_, i) => String(i)), series: [{ name: 'v', data: Array.from({ length: 12 }, (_, i) => Math.round(amount / 12 + 6 * Math.sin(i))) }] });
+  const hours = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => (h < 8 ? 0 : Math.round(18 * Math.exp(-((h - (d === 6 ? 16 : 20)) ** 2) / 18) + (h > 11 && h < 14 ? 6 : 0)))));
+  return {
+    pageViews: { series: { today: [{ name: 'Vistas', data: wave(24, 18, 10, 3600e3) }], 'one-month': [{ name: 'Vistas', data: wave(30, 140, 50, day) }], 'one-year': [{ name: 'Vistas', data: wave(12, 3400, 900, 30 * day) }] } },
+    sessions: spark(1180), pageViewsMetric: spark(4210), users: spark(860),
+    activeHours: { byPageViews: hours, byUniqueUsers: hours.map((r) => r.map((v) => Math.round(v * 0.6))) },
+    browser: { uniqueVisitors: 860, series: [610, 180, 70], labels: ['Chrome', 'Safari', 'Instagram'] },
+    os: { uniqueVisitors: 860, series: [520, 300, 40], labels: ['Android', 'iOS', 'Windows'] },
+    device: { uniqueVisitors: 860, series: [760, 100], labels: ['Teléfono', 'Computadora'] },
+    language: { uniqueVisitors: 860, series: [830, 30], labels: ['Español', 'Inglés'] },
+  };
+}
+
+const PLANS = [{ id: 'pro', name: 'Pro', description: '', price: 19.99, max_products: 500, max_catalogs: 1, max_team_members: 3, max_variants: 50, max_addons: 20, max_photos: 10, is_free: false, position: 2 }];
 const TENANT = { id: 1, name: 'AutoRepuestos Rodriguez', slug: 'catalogohoy', country_code: 'VE', plan: 'pro', plan_id: 'pro', plans: PLANS[0], plan_expires_at: new Date(Date.now() + 200 * 86400e3).toISOString(), plan_expired: false };
 
 const list = (rows) => (route, req, url, _db, single) => {
@@ -99,9 +137,31 @@ async function setupDemo(page, { seen = false, routes = {} } = {}) {
       '/rest/v1/exchange_rates': (route, req, url, db, single) => { const r = { id: 1, tenant_id: 1, bcv_usd: 298.14, bcv_eur: 347.62, custom_rate: null, rate_type: 'bcv_usd', updated_at: ago(3) }; return route.fulfill({ json: single ? r : [r] }); },
       '/rest/v1/rpc/has_seen_announcement': (route, req) => { const k = JSON.parse(req.postData() || '{}').p_key; return route.fulfill({ json: seen || seenKeys.has(k) }); },
       '/rest/v1/rpc/mark_announcement_seen': (route, req) => { const k = JSON.parse(req.postData() || '{}').p_key; marked.push(k); seenKeys.add(k); return route.fulfill({ status: 204, body: '' }); },
+      '/rest/v1/sellers': list(SELLERS),
+      '/rest/v1/rpc/get_seller_commissions': (route) => route.fulfill({ json: COMMISSIONS }),
+      '/rest/v1/teams': (route, req, url, db, single) => { const r = { id: 1, tenant_id: 1, created_at: '2026-06-01T00:00:00Z' }; return route.fulfill({ json: single ? r : [r] }); },
+      '/rest/v1/rpc/get_tenant_audit_log': (route) => route.fulfill({ json: AUDIT }),
+      '/rest/v1/rpc/get_tenant_audit_actors': (route) => route.fulfill({ json: [{ actor_email: 'daniela@ejemplo.com' }, { actor_email: 'juan@ejemplo.com' }] }),
+      '/rest/v1/rpc/count_reports_this_month': (route) => route.fulfill({ json: 0 }),
+      '/rest/v1/reports': (route, req, url, db, single) => {
+        db.reports = db.reports || [
+          { id: 41, tenant_id: 1, public_token: 'demo-noviembre', title: 'Resumen de noviembre', period_start: '2026-11-01T04:00:00Z', period_end: '2026-12-01T03:59:59Z', metrics_config: {}, snapshot: {}, template_id: null, created_at: ago(24 * 17), deleted_at: null },
+          { id: 40, tenant_id: 1, public_token: 'demo-bujias', title: 'Ventas por producto', period_start: '2026-11-18T04:00:00Z', period_end: '2026-12-18T03:59:59Z', metrics_config: {}, snapshot: {}, template_id: null, created_at: ago(24 * 2), deleted_at: null },
+        ];
+        if (req.method() === 'POST') { const row = { id: 70 + db.reports.length, public_token: 'demo-token', created_at: new Date().toISOString(), deleted_at: null, ...JSON.parse(req.postData() || '{}') }; db.reports.unshift(row); return route.fulfill({ json: single ? row : [row] }); }
+        const id = url.searchParams.get('id')?.replace('eq.', '');
+        const r = id ? db.reports.filter((x) => String(x.id) === id) : db.reports;
+        return route.fulfill({ json: single ? r[0] ?? null : r });
+      },
+      '/functions/v1/posthog-analytics': (route) => route.fulfill({ json: analytics() }),
+      '/rest/v1/rpc/get_or_create_referral_code': (route) => route.fulfill({ json: 'AUTOREP15' }),
+      '/rest/v1/rpc/get_referral_wallet': (route) => route.fulfill({ json: { earned_usd: 41.85, available_usd: 26.85, on_hold_usd: 15, next_release_at: new Date(Date.now() + 9 * 86400e3).toISOString(), requested_usd: 0, withdrawn_usd: 0, commission_pct: 15, payout_min_usd: 10, referred_discount_pct: 20, commission_hold_days: 30, next_payout_date: null } }),
+      '/rest/v1/referrals': (route) => route.fulfill({ json: [{ id: 1, status: 'qualified', signup_at: ago(24 * 50), referrer_credit_usd: null }, { id: 2, status: 'qualified', signup_at: ago(24 * 20), referrer_credit_usd: null }, { id: 3, status: 'pending', signup_at: ago(24 * 3), referrer_credit_usd: null }] }),
+      '/rest/v1/referral_commissions': (route) => route.fulfill({ json: [{ referral_id: 1, commission_usd: 5.25, available_at: ago(24 * 20) }, { referral_id: 1, commission_usd: 5.25, available_at: ago(24 * 1) }, { referral_id: 2, commission_usd: 16.35, available_at: ago(24 * 2) }, { referral_id: 2, commission_usd: 15, available_at: new Date(Date.now() + 9 * 86400e3).toISOString() }] }),
       ...routes,
     },
   });
+  res.db.tenant_expenses.push(...EXPENSES.map((e) => ({ ...e })));
   return { ...res, marked };
 }
 

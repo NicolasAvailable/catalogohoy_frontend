@@ -48,7 +48,7 @@ const localSeenKey = (uid: string, key: string) => `chy_seen_${key}_${uid}`;
             </h2>
             <button
               type="button"
-              class="-mr-1 -mt-1 shrink-0 rounded-lg p-1.5 text-grey-400 hover:bg-grey-50 hover:text-grey-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+              class="-mr-1 -mt-1 shrink-0 rounded-lg p-1.5 text-grey-400 hover:bg-grey-50 hover:text-grey-700 focus:outline-none focus-visible:bg-grey-50 focus-visible:text-grey-700"
               [attr.aria-label]="'Cerrar' | transloco"
               (click)="dialog.hide()"
             >
@@ -65,6 +65,7 @@ const localSeenKey = (uid: string, key: string) => `chy_seen_${key}_${uid}`;
                   [src]="v"
                   autoplay
                   muted
+                  [muted]="true"
                   loop
                   playsinline
                   preload="auto"
@@ -72,6 +73,7 @@ const localSeenKey = (uid: string, key: string) => `chy_seen_${key}_${uid}`;
                   [attr.aria-label]="s.title | transloco"
                   data-testid="section-tour-video"
                   (error)="videoFailed.set(true)"
+                  (loadeddata)="play($event)"
                 ></video>
               }
             } @else {
@@ -204,6 +206,15 @@ export class SectionTourComponent implements OnInit {
     this.tour.set(tour);
     this.dialog().show();
     this.posthog.capture('section_tour_shown', { section: tour.id });
+  }
+
+  /** Angular crea el <video> por DOM: el atributo `muted` no fija la propiedad, y
+   *  sin ella Chrome/Safari bloquean el autoplay si no hubo un toque antes (p. ej.
+   *  al entrar a la sección recargando). Se fuerza mudo y se arranca a mano. */
+  protected play(event: Event): void {
+    const video = event.target as HTMLVideoElement;
+    video.muted = true;
+    video.play().catch(() => undefined);
   }
 
   protected next(): void {
