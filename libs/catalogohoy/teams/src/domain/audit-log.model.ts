@@ -132,6 +132,7 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   shipping_method: 'envío',
   discount_amount: 'descuento',
   seller_id: 'vendedor',
+  assigned_user_id: 'responsable',
   payments: 'pagos',
   stock_applied: 'stock descontado',
   label: 'nombre',

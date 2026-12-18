@@ -340,6 +340,11 @@ export interface CustomerFieldsConfig {
    *  es lo que usa el buscador de clientes de la orden manual. Opcional: los
    *  catálogos que nunca lo configuraron no lo traen (= oculto). */
   document?: CustomerFieldConfig;
+  /** Dirección del cliente, pedida en "Datos del cliente" sin importar el
+   *  método de envío (p. ej. tiendas de retiro que igual necesitan la
+   *  dirección para la factura). Se guarda en `orders.shipping_address`.
+   *  Opcional: los catálogos que nunca lo configuraron no lo traen (= oculto). */
+  address?: CustomerFieldConfig;
 }
 
 export const DEFAULT_CUSTOMER_FIELDS: CustomerFieldsConfig = {

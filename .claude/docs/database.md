@@ -314,6 +314,7 @@ await Promise.all(
 | credit_reminded_at | timestamptz | NULL | CAT-79: anti-spam del cron `send-credit-reminders` (no repite la misma orden por 7 días) |
 | payment_condition | text | NULL | Condición que ELIGIÓ el cliente en el checkout: `'cash'` \| `'credit'` (check constraint). `'credit'` = pidió a crédito pero la orden nace `pending`; pasarla a status `credit` es del comerciante. NULL = sin selector (admin/POS/históricas). Migración `20260928_checkout_credit_conditions.sql` |
 | stage_id | uuid | NULL | FK → `order_stages.id` ON DELETE SET NULL. Estado propio de la tienda (ej. "Despacho"); su `base_status` = `orders.status` (trigger `orders_sync_stage` lo limpia si no coincide). Migración `20261029_order_stages.sql` |
+| assigned_user_id | int8 | NULL | FK → `users.id` ON DELETE SET NULL. **Responsable** de la orden (dueño o miembro aceptado; ≠ `seller_id`). Trigger `orders_check_assignee` valida que sea del catálogo y que asigne alguien del panel (anon se ignora). RPC `get_order_assignees`. Migración `20261210240000_order_assignee.sql` |
 
 > **RPC `get_customer_purchase_count(p_tenant_id bigint, p_phone text) → int`** (SECURITY DEFINER, grant anon):
 > gate "crédito después de N compras" del checkout público. Cuenta órdenes `completed|credit` del tenant

@@ -31,7 +31,7 @@
   período más largo (mensual → anual). Los addons de catálogo se pasan al precio del período nuevo.
   El checkout llama antes a `change-plan` con `preview: true` (Stripe `invoices.createPreview`, no
   cambia nada) y muestra el monto exacto en la moneda de la sub; `isUpgrade()` = hay preview OK.
-  La web solo ofrece mensual y anual: `?period=quarterly` cae a mensual (trimestral queda en código).
+  La web ofrece mensual, trimestral (−10%, de vuelta desde 2026-12-11) y anual; `?period=quarterly` se respeta.
 - **Créditos de IA en el checkout (2026-11-10)**: stepper debajo de catálogos adicionales (0 o
   100–5000, pasos de 100). Precio = misma tabla que la compra suelta ($0.019 + descuento por volumen),
   convertido a la moneda del checkout con `supabase/functions/_shared/credit-pack.ts` (espejo de

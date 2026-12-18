@@ -1093,6 +1093,33 @@
     </ui-card>
     }
 
+    <!-- Responsable: la persona del equipo que lleva esta orden (Motofox, dic-2026). -->
+    @if (assigneeOptions().length > 0) {
+    <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">
+      <div class="flex flex-col gap-3" data-testid="order-assignee">
+        <div class="flex items-center gap-3">
+          <h2 class="text-xl font-bold">{{ 'Responsable' | transloco }}</h2>
+          <span class="text-sm text-grey-400">{{ '(Opcional)' | transloco }}</span>
+        </div>
+        <p class="text-sm text-grey-400 -mt-1">
+          {{ 'Elige quién del equipo se encarga de esta orden. Después puedes filtrar las órdenes por responsable.' | transloco }}
+        </p>
+        <ui-select
+          [options]="assigneeOptions()"
+          optionLabel="label"
+          optionValue="id"
+          [ngModel]="assignedUserId()"
+          (ngModelChange)="assignedUserId.set($event ?? null)"
+          [ngModelOptions]="{ standalone: true }"
+          [placeholder]="'Sin asignar' | transloco"
+          [clearable]="true"
+          [filter]="assigneeOptions().length > 6"
+          styleClass="w-full sm:max-w-md"
+        />
+      </div>
+    </ui-card>
+    }
+
     <!-- Vendedor (CAT-87): a quién se le atribuye la venta para su comisión. -->
     @if (sellerOptions().length > 0) {
     <ui-card [attr.inert]="completedLock() ? '' : null" [class.opacity-60]="completedLock()">

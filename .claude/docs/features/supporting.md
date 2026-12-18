@@ -7,6 +7,14 @@
   `loadRates()` (auto-sincroniza BCV), `updateActiveRate()`, `updateCustomRate()`. Ruta `/admin/rates`.
 - Tasas globales en tabla `exchange_rates` (id=1) + `bcv_rates`. La tasa activa define el
   símbolo de moneda en la config del catálogo. BCV se scrapea por edge function (`bcv-rates`).
+- **Calculadora de divisas** (2026-12-14, `presenter/components/rate-calculator`): debajo de las
+  tarjetas en Tasas del día (`/admin/exchange-rates`, solo VE). Arranca en la tasa activa del
+  catálogo; el selector (Dólar BCV / Euro BCV / Tasa personalizada si está configurada) es
+  **local**: no escribe en `tenant_currency_config`. Convierte en ambos sentidos, acepta "1.234,56"
+  y "1234.56" (`parseAmount`), copia montos formateados es-VE. Variación diaria = tasa actual vs.
+  la última fila de `bcv_rates` de un día anterior (día de Caracas, UTC-4) vía
+  `RateService.getBcvDailyChange()` → `RateStore.bcvDaily`. Fecha en `America/Caracas`.
+  E2E: `scripts/cuba/rate-calculator.e2e.js`.
 
 ## reports (`@catalogohoy/reports`)
 

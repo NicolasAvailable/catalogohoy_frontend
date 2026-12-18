@@ -20,6 +20,7 @@ import {
 import { Tenant } from '../tenants/tenants.model';
 import { TenantsStore } from '../tenants/tenants.store';
 import { ClientDetailDialog } from './components/client-detail-dialog/client-detail-dialog';
+import { WinbackMessageDialog } from './components/winback-message-dialog/winback-message-dialog';
 import { ImpersonateTenantService } from './impersonate-tenant.service';
 import { OriginBadges } from '../shared/origin/origin-badges';
 import { OriginStore } from '../shared/origin/origin.store';
@@ -43,11 +44,15 @@ type StatusFilter = 'all' | PayingClientStatus | 'trial';
     DatePipe,
     ClientDetailDialog,
     AssignPlanDialog,
+    WinbackMessageDialog,
     OriginBadges,
   ],
   host: { class: 'flex-1 min-h-0 flex flex-col' },
   template: `
-    <div class="flex flex-col gap-6 h-full min-h-0">
+    <!-- En pantallas chicas la página scrollea entera: si se fija la altura
+      (h-full) las tarjetas de métricas se comen todo el alto y la tabla
+      (flex-1) queda en 0px, mostrando solo el encabezado. -->
+    <div class="flex flex-col gap-6 lg:h-full lg:min-h-0">
       <header class="flex flex-col gap-1 shrink-0">
         <h1 class="text-2xl font-bold text-grey-700">Catálogos activos</h1>
         <p class="text-sm text-grey-400">
@@ -179,13 +184,13 @@ type StatusFilter = 'all' | PayingClientStatus | 'trial';
           />
         </div>
         <div
-          class="flex items-center gap-1 bg-white p-1 rounded-md border border-grey-50"
+          class="flex items-center gap-1 bg-white p-1 rounded-md border border-grey-50 overflow-x-auto"
         >
           @for (filter of statusFilters; track filter.value) {
             <button
               type="button"
               (click)="statusFilter.set(filter.value)"
-              class="px-3 py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer"
+              class="px-3 py-1.5 rounded text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
               [class.bg-primary-500]="statusFilter() === filter.value"
               [class.text-white]="statusFilter() === filter.value"
               [class.text-grey-500]="statusFilter() !== filter.value"
@@ -235,9 +240,9 @@ type StatusFilter = 'all' | PayingClientStatus | 'trial';
       }
 
       <section
-        class="flex-1 min-h-0 bg-white rounded-xl border border-grey-50 overflow-hidden flex flex-col"
+        class="shrink-0 lg:shrink lg:flex-1 lg:min-h-0 bg-white rounded-xl border border-grey-50 overflow-hidden flex flex-col"
       >
-        <div class="flex-1 min-h-0 overflow-auto">
+        <div class="overflow-x-auto lg:flex-1 lg:min-h-0 lg:overflow-auto">
           <table class="w-full text-sm border-separate border-spacing-0">
             <thead>
               <tr>
@@ -439,7 +444,22 @@ type StatusFilter = 'all' | PayingClientStatus | 'trial';
                       </span>
                     </td>
                     <td class="px-4 py-3 text-right border-b border-grey-50">
-                      <div class="inline-flex items-center gap-2">
+                      <div class="inline-flex items-center gap-2 whitespace-nowrap">
+                        @if (statusFilter() === 'expired') {
+                          <button
+                            type="button"
+                            (click)="openWinback(client); $event.stopPropagation()"
+                            [title]="client.ownerPhone ? 'Escribirle por WhatsApp' : 'Sin WhatsApp registrado'"
+                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-green-50 text-green-700 hover:bg-green-100 transition-colors cursor-pointer text-xs font-semibold"
+                          >
+                            <ui-icon
+                              name="message-circle"
+                              size="12"
+                              styleClass="text-green-600"
+                            />
+                            {{ contactedIds().has(client.tenantId) ? 'Escrito' : 'Escribir' }}
+                          </button>
+                        }
                         <button
                           type="button"
                           (click)="
@@ -517,6 +537,7 @@ type StatusFilter = 'all' | PayingClientStatus | 'trial';
       (assign)="onAssign($event)"
       (remove)="onRemovePlan($event)"
     />
+    <app-winback-message-dialog (sent)="markContacted($event)" />
   `,
 })
 export class PayingClients implements OnInit {
@@ -549,6 +570,9 @@ export class PayingClients implements OnInit {
 
   private readonly detailDialog = viewChild.required(ClientDetailDialog);
   private readonly assignDialog = viewChild.required(AssignPlanDialog);
+  private readonly winbackDialog = viewChild.required(WinbackMessageDialog);
+  /** Catálogos a los que se abrió WhatsApp en esta sesión. */
+  protected readonly contactedIds = signal<Set<number>>(new Set());
 
   /** Rango [desde, hasta] del datepicker del tab Vencidos; hasta puede venir
    *  null mientras el usuario todavía no eligió la segunda fecha. */
@@ -605,6 +629,14 @@ export class PayingClients implements OnInit {
   protected async openDetail(client: PayingClient): Promise<void> {
     await this.store.openDetail(client.tenantId);
     this.detailDialog().show();
+  }
+
+  protected openWinback(client: PayingClient): void {
+    this.winbackDialog().open(client);
+  }
+
+  protected markContacted(tenantId: number): void {
+    this.contactedIds.update((s) => new Set(s).add(tenantId));
   }
 
   protected async copyCatalogUrl(client: PayingClient): Promise<void> {

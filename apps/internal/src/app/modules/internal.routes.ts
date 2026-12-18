@@ -91,6 +91,13 @@ export const internalRoutes: Route[] = [
       import('./ai-usage/ai-usage.routes').then((m) => m.aiUsageRoutes),
   },
   {
+    path: 'referidos',
+    loadChildren: () =>
+      import('./referral-payouts/referral-payouts.routes').then(
+        (m) => m.referralPayoutsRoutes
+      ),
+  },
+  {
     path: 'coupons',
     loadChildren: () =>
       import('./coupons/coupons.routes').then((m) => m.couponsRoutes),

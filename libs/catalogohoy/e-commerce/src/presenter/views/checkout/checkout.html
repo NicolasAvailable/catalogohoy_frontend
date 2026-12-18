@@ -107,6 +107,20 @@
       }
     </label>
     }
+
+    @if (addressField(); as addr) {
+    @if (!addr.inShipping) {
+    <label class="checkout__field">
+      <span class="checkout__label">{{ 'Dirección' | transloco }} @if (addr.required) { <span class="checkout__req">*</span> }</span>
+      <ui-textarea [ngModel]="customerAddress()" (ngModelChange)="customerAddress.set($event)"
+        (focusout)="addressTouched.set(true)"
+        [placeholder]="'Calle, número, referencia...' | transloco" [rows]="2" styleClass="w-full"></ui-textarea>
+      @if (addressError(); as err) {
+      <p class="text-xs text-red-500 mt-1">{{ err | transloco }}</p>
+      }
+    </label>
+    }
+    }
   </section>
 
   <!-- ===== Artículos ===== -->
