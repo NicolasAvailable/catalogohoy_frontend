@@ -271,5 +271,31 @@ export const catalogo: Category = {
         },
       ],
     },
+    {
+      slug: "catalogo-de-meta",
+      title: "Publicar tus productos en Instagram y Facebook",
+      description: "Conecta el Catálogo de Meta para etiquetar productos en tus publicaciones.",
+      related: ["redes-sociales", "personalizar-diseno"],
+      blocks: [
+        {
+          type: "paragraph",
+          text: "Con el **Catálogo de Meta** tus productos se publican como catálogo en Facebook e Instagram y se mantienen sincronizados solos: precios, fotos y disponibilidad. Así puedes etiquetarlos en tus publicaciones e historias.",
+        },
+        {
+          type: "steps",
+          items: [
+            { text: "En el menú lateral entra a **Instagram y Facebook**." },
+            { text: "Presiona **Conectar con Meta** e inicia sesión con tu cuenta de Facebook." },
+            { text: "Presiona **Publicar catálogo**. Después se sincroniza solo; también puedes usar **Sincronizar ahora**." },
+            { text: "Opcional: activa el **Píxel** para medir las visitas y compras que vienen de tus anuncios." },
+          ],
+        },
+        {
+          type: "note",
+          variant: "info",
+          text: "Disponible en los planes pagos. Si eres miembro del equipo, el dueño del catálogo tiene que darte permiso para conectarlo.",
+        },
+      ],
+    },
   ],
 };
