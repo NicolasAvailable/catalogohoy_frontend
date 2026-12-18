@@ -265,6 +265,48 @@
       </div>
     </ui-card>
 
+    <!-- Comprobante del comprador (CAT-192): lo subió en el checkout público.
+         Solo lectura; siempre visible cuando existe. -->
+    @if (customerProof(); as proof) {
+    <ui-card>
+      <div class="flex flex-col gap-3" data-testid="order-customer-proof">
+        <div class="flex items-center gap-3">
+          <h2 class="text-xl font-bold">{{ 'Comprobante de pago del cliente' | transloco }}</h2>
+          <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-green-50 text-green-700">
+            <ui-icon name="check" size="12" /> {{ 'Recibido' | transloco }}
+          </span>
+        </div>
+        <p class="text-sm text-grey-400 -mt-1">
+          {{ 'Lo subió tu cliente al hacer el pedido' | transloco }}@if (proof.uploadedAt) { · {{ proof.uploadedAt | date: 'd MMM y, h:mm a' }} }
+        </p>
+        @if (customerProofIsPdf()) {
+        <a
+          [href]="proof.url"
+          target="_blank"
+          rel="noopener"
+          class="flex items-center gap-3 rounded-xl border border-grey-100 p-3 hover:bg-grey-50 w-fit"
+        >
+          <ui-icon name="file-text" size="28" styleClass="text-red-500" />
+          <span class="text-sm font-semibold text-grey-800">{{ proof.fileName }}</span>
+          <ui-icon name="external-link" size="14" styleClass="text-grey-400" />
+        </a>
+        } @else {
+        <button
+          type="button"
+          class="w-40 aspect-[3/4] rounded-xl overflow-hidden border border-grey-100 bg-grey-50 cursor-zoom-in"
+          (click)="openEvidencePreview(proof.url)"
+          [title]="'Ver' | transloco"
+        >
+          <img [src]="proof.url" alt="" class="w-full h-full object-cover" loading="lazy" />
+        </button>
+        <a [href]="proof.url" target="_blank" rel="noopener" class="text-sm text-primary-600 font-semibold w-fit">
+          {{ 'Abrir en otra pestaña' | transloco }}
+        </a>
+        }
+      </div>
+    </ui-card>
+    }
+
     <!-- Evidencia de pago (SOLO admin — nunca en el catálogo público ni en el
          recibo PDF del cliente; es respaldo interno del negocio). Beta cerrada:
          solo visible para los tenants del allowlist (ventaFeatureEnabled). -->

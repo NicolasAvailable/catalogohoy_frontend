@@ -1656,6 +1656,97 @@
         </div>
       </ui-card>
 
+      <!-- Card: Comprobante de pago (CAT-192) — después de "Realizar pedido"
+           el comprador ve "Subir comprobante de pago". Apagado por default. -->
+      <ui-card styleClass="config-card">
+        <div class="card-header-custom">
+          <div class="card-header-left">
+            <div class="card-icon payments-icon">
+              <ui-icon name="receipt" styleClass="size-5"></ui-icon>
+            </div>
+            <div>
+              <h2 class="card-title">{{ 'Comprobante de pago' | transloco }}</h2>
+              <p class="card-subtitle">
+                {{ 'Tus clientes suben la captura del pago al hacer el pedido' | transloco }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-content" data-testid="payment-proof-config">
+          <div class="credit-option">
+            <div class="credit-option-text">
+              <span class="credit-option-title">
+                {{ 'Pedir comprobante de pago en el checkout' | transloco }}
+              </span>
+              <p class="credit-option-hint">
+                {{ 'Después de "Realizar pedido", tu cliente verá la pantalla "Subir comprobante de pago". El comprobante queda guardado en la orden.' | transloco }}
+              </p>
+            </div>
+            <ui-toggle
+              data-testid="payment-proof-toggle"
+              [ngModel]="draftPaymentProof().enabled"
+              (ngModelChange)="setPaymentProof({ enabled: $event })"
+            ></ui-toggle>
+          </div>
+
+          @if (draftPaymentProof().enabled) {
+          <div class="credit-settings">
+            <div class="credit-settings-field">
+              <label class="payment-method-field-label">
+                {{ '¿Es obligatorio?' | transloco }}
+              </label>
+              <div class="proof-mode">
+                <button
+                  type="button"
+                  class="proof-mode-option"
+                  data-testid="payment-proof-required"
+                  [class.active]="draftPaymentProof().required"
+                  (click)="setPaymentProof({ required: true })"
+                >
+                  <span class="proof-mode-title">{{ 'Obligatorio' | transloco }}</span>
+                  <span class="proof-mode-hint">{{ 'No puede seguir sin subirlo' | transloco }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="proof-mode-option"
+                  data-testid="payment-proof-optional"
+                  [class.active]="!draftPaymentProof().required"
+                  (click)="setPaymentProof({ required: false })"
+                >
+                  <span class="proof-mode-title">{{ 'Opcional' | transloco }}</span>
+                  <span class="proof-mode-hint">{{ 'Puede enviarlo después' | transloco }}</span>
+                </button>
+              </div>
+            </div>
+
+            @if (proofMethodOptions().length) {
+            <div class="credit-settings-field">
+              <label class="payment-method-field-label">
+                {{ '¿Con qué métodos de pago?' | transloco }}
+              </label>
+              <div class="proof-methods">
+                @for (name of proofMethodOptions(); track name) {
+                <label class="proof-method" [attr.data-testid]="'payment-proof-method-' + name">
+                  <input
+                    type="checkbox"
+                    [checked]="isPaymentProofMethod(name)"
+                    (change)="togglePaymentProofMethod(name)"
+                  />
+                  <span>{{ name }}</span>
+                </label>
+                }
+              </div>
+              <p class="credit-option-hint">
+                {{ 'Por ejemplo, solo Pago móvil y transferencias. Si los dejas todos marcados, se pide con cualquier método.' | transloco }}
+              </p>
+            </div>
+            }
+          </div>
+          }
+        </div>
+      </ui-card>
+
       <!-- Card: Impuesto en la factura (IVA) — CAT-84 -->
       <ui-card styleClass="config-card">
         <div class="card-header-custom">

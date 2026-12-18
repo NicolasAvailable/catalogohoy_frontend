@@ -96,6 +96,13 @@
 
 ## Ruteo multi-tenant (capturas headless / Playwright)
 
+- **En `localhost` el admin SIEMPRE abre el tenant dev (`catalogohoy` = "CatalogoHoy Company")**,
+  aunque `localStorage.slug` diga otra cosa (`getTenantSlugFromUrl` → `DEV_TENANT_SLUG`). Para
+  probar otra tienda, navegar a `https://<slug>.catalogohoy.com` y en Playwright rutear
+  `ctx.route('https://<slug>.catalogohoy.com/**')` → `route.fetch({ url: 'http://localhost:4300' + path })`.
+  Usar **https**: en http no-localhost no hay `crypto.randomUUID`/`crypto.subtle` (el carrito
+  y el checkout fallan).
+
 - Las rutas de **admin necesitan sesión**. Un navegador headless sin sesión termina
   **redirigido al catálogo de un tenant** (`/catalogo`), no a tu ruta.
 - `path: ''` (storefront) matchea como prefijo y puede tragarse rutas no registradas →
