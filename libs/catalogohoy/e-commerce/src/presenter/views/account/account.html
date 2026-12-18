@@ -1,0 +1,197 @@
+<div class="checkout account" data-testid="buyer-account">
+  <header class="checkout__topbar">
+    <button type="button" class="checkout__back" (click)="goBack()" [attr.aria-label]="'Volver atrás' | transloco">
+      <ui-icon name="arrow-left" size="22" />
+    </button>
+    <h1 class="checkout__heading">{{ 'Mi cuenta' | transloco }}</h1>
+    @if (info()?.logo) {
+    <img class="checkout__logo" [src]="info()?.logo" [alt]="info()?.name" />
+    } @else {
+    <span class="checkout__topbar-spacer" aria-hidden="true"></span>
+    }
+  </header>
+  @if (info()?.name) {
+  <p class="checkout__business">{{ info()?.name }}</p>
+  }
+
+  @if (!info()) {
+  <div class="account__loading"><span class="account__spinner"></span></div>
+  } @else if (!enabled()) {
+  <section class="checkout__card account__center">
+    <ui-icon name="user-x" size="28" />
+    <p>{{ 'Esta tienda no tiene cuentas de clientes.' | transloco }}</p>
+    <button type="button" class="checkout__submit" (click)="goShopping()">{{ 'Ver catálogo' | transloco }}</button>
+  </section>
+  } @else if (!buyer.ready()) {
+  <div class="account__loading"><span class="account__spinner"></span></div>
+  } @else {
+    @switch (step()) {
+      @case ('email') {
+      <section class="checkout__card" data-testid="buyer-step-email">
+        <div class="account__intro">
+          <span class="account__intro-icon"><ui-icon name="user-round" size="22" /></span>
+          <div>
+            <h2 class="checkout__card-title">{{ 'Entra o crea tu cuenta' | transloco }}</h2>
+            <p class="account__muted">{{ 'Guarda tus datos para pedir más rápido y mira tus pedidos. Sin contraseñas: te enviamos un código a tu correo.' | transloco }}</p>
+          </div>
+        </div>
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Correo electrónico' | transloco }}</span>
+          <ui-input-text [ngModel]="email()" (ngModelChange)="email.set($event); error.set(null)"
+            (keydown.enter)="sendCode()" placeholder="tucorreo@ejemplo.com" styleClass="w-full"
+            data-testid="buyer-email"></ui-input-text>
+        </label>
+        @if (error(); as err) { <p class="account__error">{{ err | transloco }}</p> }
+        <button type="button" class="checkout__submit" [disabled]="!emailValid() || busy()" (click)="sendCode()"
+          data-testid="buyer-send-code">
+          @if (busy()) { <span class="account__spinner account__spinner--light"></span> }
+          {{ 'Enviarme un código' | transloco }}
+        </button>
+      </section>
+      }
+
+      @case ('code') {
+      <section class="checkout__card" data-testid="buyer-step-code">
+        <h2 class="checkout__card-title">{{ 'Revisa tu correo' | transloco }}</h2>
+        <p class="account__muted">
+          {{ 'Te enviamos un código de 6 números a' | transloco }} <strong>{{ hint() || email() }}</strong>.
+          {{ 'Si no lo ves, revisa la carpeta de spam.' | transloco }}
+        </p>
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Código' | transloco }}</span>
+          <ui-input-text [ngModel]="code()" (ngModelChange)="onCodeInput($event)" [digitsOnly]="true"
+            placeholder="123456" styleClass="w-full account__code" data-testid="buyer-code"></ui-input-text>
+        </label>
+        @if (error(); as err) { <p class="account__error">{{ err | transloco }}</p> }
+        <button type="button" class="checkout__submit" [disabled]="code().length !== 6 || busy()" (click)="verify()"
+          data-testid="buyer-verify">
+          @if (busy()) { <span class="account__spinner account__spinner--light"></span> }
+          {{ 'Entrar' | transloco }}
+        </button>
+        <div class="account__row-links">
+          <button type="button" class="checkout__link" (click)="step.set('email'); error.set(null)">{{ 'Cambiar correo' | transloco }}</button>
+          <button type="button" class="checkout__link" [disabled]="resendIn() > 0 || busy()" (click)="sendCode()">
+            @if (resendIn() > 0) { {{ 'Reenviar en {s}s' | transloco: { s: resendIn() } }} } @else { {{ 'Reenviar código' | transloco }} }
+          </button>
+        </div>
+      </section>
+      }
+
+      @case ('profile') {
+      <section class="checkout__card" data-testid="buyer-step-profile">
+        <h2 class="checkout__card-title">
+          {{ (buyer.profileComplete() ? 'Mis datos' : 'Completa tus datos') | transloco }}
+        </h2>
+        @if (!buyer.profileComplete()) {
+        <p class="account__muted">{{ 'Los usaremos para llenar tu pedido automáticamente.' | transloco }}</p>
+        }
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Nombre' | transloco }} <span class="checkout__req">*</span></span>
+          <ui-input-text [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="Tu nombre"
+            styleClass="w-full" data-testid="buyer-name"></ui-input-text>
+        </label>
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Número de WhatsApp' | transloco }} <span class="checkout__req">*</span></span>
+          <div class="checkout__phone">
+            <button type="button" class="checkout__country" (click)="toggleCountryDropdown($event)">
+              <span>{{ selectedCountry().flag }}</span>
+              <span>{{ selectedCountry().code }}</span>
+              <ui-icon name="chevron-down" size="14" />
+            </button>
+            @if (countryDropdownOpen()) {
+            <div class="checkout__country-menu">
+              @for (c of countryCodes; track c.iso) {
+              <button type="button" class="checkout__country-item" (click)="selectCountry(c)">
+                <span>{{ c.flag }}</span>
+                <span class="checkout__country-label">{{ c.label | transloco }}</span>
+                <span class="checkout__country-code">{{ c.code }}</span>
+              </button>
+              }
+            </div>
+            }
+            <div class="checkout__input--phone">
+              <ui-input-text [ngModel]="phone()" (ngModelChange)="phone.set($event)" [digitsOnly]="true"
+                placeholder="4121234567" styleClass="w-full" data-testid="buyer-phone"></ui-input-text>
+            </div>
+          </div>
+        </label>
+        @if (docLabel(); as label) {
+        <label class="checkout__field">
+          <span class="checkout__label">{{ label | transloco }}</span>
+          <ui-input-text [ngModel]="document()" (ngModelChange)="document.set($event)"
+            [placeholder]="label === 'NIT' ? 'Tu NIT' : 'Ej: V-12345678'" styleClass="w-full"></ui-input-text>
+        </label>
+        }
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Dirección de entrega' | transloco }}</span>
+          <ui-textarea [ngModel]="address()" (ngModelChange)="address.set($event)" [rows]="2"
+            placeholder="Calle, número, referencia" styleClass="w-full" data-testid="buyer-address"></ui-textarea>
+        </label>
+        <p class="account__muted account__small">{{ 'Tu correo:' | transloco }} {{ buyer.profile()?.email }}</p>
+        @if (error(); as err) { <p class="account__error">{{ err | transloco }}</p> }
+        <button type="button" class="checkout__submit" [disabled]="!profileValid() || busy()" (click)="saveProfile()"
+          data-testid="buyer-save">
+          @if (busy()) { <span class="account__spinner account__spinner--light"></span> }
+          {{ 'Guardar' | transloco }}
+        </button>
+      </section>
+      }
+
+      @case ('home') {
+      @let p = buyer.profile();
+      <section class="checkout__card" data-testid="buyer-home">
+        <div class="account__hello">
+          <span class="account__avatar">{{ (buyer.firstName() || p?.email || '?').charAt(0).toUpperCase() }}</span>
+          <div class="account__hello-text">
+            <h2 class="checkout__card-title">{{ 'Hola, {name}' | transloco: { name: buyer.firstName() } }}</h2>
+            <p class="account__muted account__small">{{ p?.email }}</p>
+          </div>
+        </div>
+        @if (saved()) { <p class="account__ok">{{ 'Tus datos se guardaron.' | transloco }}</p> }
+        <dl class="account__data">
+          <div><dt>{{ 'WhatsApp' | transloco }}</dt><dd>{{ p?.phone || '—' }}</dd></div>
+          @if (docLabel(); as label) {
+          <div><dt>{{ label | transloco }}</dt><dd>{{ p?.document || '—' }}</dd></div>
+          }
+          <div><dt>{{ 'Dirección' | transloco }}</dt><dd>{{ p?.address || '—' }}</dd></div>
+        </dl>
+        <button type="button" class="account__secondary" (click)="openProfile()" data-testid="buyer-edit">
+          <ui-icon name="pencil" size="15" /> {{ 'Editar mis datos' | transloco }}
+        </button>
+      </section>
+
+      <section class="checkout__card" data-testid="buyer-orders">
+        <div class="checkout__card-head">
+          <h2 class="checkout__card-title">{{ 'Mis pedidos' | transloco }}</h2>
+          <span class="account__muted account__small">{{ buyer.orders().length }}</span>
+        </div>
+        @for (o of buyer.orders(); track o.id) {
+        <button type="button" class="account__order" (click)="viewOrder(o)" data-testid="buyer-order">
+          <div class="account__order-main">
+            <span class="account__order-num">{{ 'Pedido' | transloco }} #{{ o.orderNumber ?? o.id }}</span>
+            <span class="account__muted account__small">
+              {{ o.createdAt | date: 'd MMM y, h:mm a' }} · {{ o.items }} {{ (o.items === 1 ? 'artículo' : 'artículos') | transloco }}
+            </span>
+          </div>
+          <div class="account__order-side">
+            <span class="account__order-total">{{ cs() }}{{ o.totalUsd | tenantPrice }}</span>
+            <span class="account__status account__status--{{ o.status }}">{{ statusLabel(o) | transloco }}</span>
+          </div>
+          <ui-icon name="chevron-right" size="16" />
+        </button>
+        } @empty {
+        <div class="account__center account__empty">
+          <ui-icon name="shopping-bag" size="26" />
+          <p class="account__muted">{{ 'Aún no tienes pedidos con esta cuenta.' | transloco }}</p>
+          <button type="button" class="checkout__link account__link-strong" (click)="goShopping()">{{ 'Ver catálogo' | transloco }}</button>
+        </div>
+        }
+      </section>
+
+      <button type="button" class="account__logout" (click)="logout()" data-testid="buyer-logout">
+        <ui-icon name="log-out" size="15" /> {{ 'Cerrar sesión' | transloco }}
+      </button>
+      }
+    }
+  }
+</div>

@@ -27,6 +27,7 @@ import { PlanStore } from '@catalogohoy/plan';
 import { getTenantSlugFromUrl } from '@catalogohoy/tenant';
 import { DialogService, IconComponent, dialogConfig } from '@ui';
 import {
+  BuyerAccountStore,
   CartStore,
   CatalogConfigLiveService,
   EcommerceService,
@@ -68,6 +69,25 @@ const DEFAULT_FAVICON =
 export class ECommerce implements OnInit, OnDestroy {
   public readonly ecommerceStore = inject(EcommerceStore);
   public readonly cartStore = inject(CartStore);
+  /** Sesión del comprador (CAT-239). */
+  public readonly buyer = inject(BuyerAccountStore);
+  public readonly accountsEnabled = computed(
+    () => this.ecommerceStore.effectiveCatalogInfo()?.customerAccounts === true
+  );
+  /** Si la última visita a esta tienda tenía "Mi cuenta": decide cuántos
+   *  círculos de carga mostrar arriba (3 o 4) antes de que llegue la config. */
+  private readonly accountsHint = this.readAccountsHint();
+  public readonly topActionSkeletons = computed(() =>
+    this.accountsHint ? [0, 1, 2, 3] : [0, 1, 2]
+  );
+  private readonly rememberAccounts = effect(() => {
+    const info = this.ecommerceStore.effectiveCatalogInfo();
+    if (!info || this.ecommerceStore.isPreviewMode()) return;
+    try {
+      if (info.customerAccounts === true) localStorage.setItem(this.accountsHintKey(), '1');
+      else localStorage.removeItem(this.accountsHintKey());
+    } catch { /* sin storage */ }
+  });
   public readonly planStore = inject(PlanStore);
   private readonly posthogService = inject(PosthogService);
   private readonly metaPixel = inject(MetaPixelService);
@@ -134,7 +154,11 @@ export class ECommerce implements OnInit, OnDestroy {
 
   private matchStandalone(url: string): boolean {
     const path = (url.split('?')[0] || '').replace(/\/$/, '');
-    return path === '/checkout' || /\/order\/[^/]+\/invoice$/.test(path);
+    return (
+      path === '/checkout' ||
+      path === '/cuenta' ||
+      /\/order\/[^/]+\/invoice$/.test(path)
+    );
   }
 
   public readonly whatsappUrl = computed(() => {
@@ -143,6 +167,10 @@ export class ECommerce implements OnInit, OnDestroy {
     const phone = String(btn.number).replace(/\D/g, '');
     return `https://wa.me/${phone}`;
   });
+
+  openAccount() {
+    this.router.navigate(['/cuenta'], { queryParamsHandling: 'preserve' });
+  }
 
   public async onShare(): Promise<void> {
     const info = this.ecommerceStore.effectiveCatalogInfo();
@@ -193,6 +221,14 @@ export class ECommerce implements OnInit, OnDestroy {
   };
 
   constructor() {
+    // "Cuentas de clientes" (CAT-239): cargar la sesión guardada del comprador
+    // apenas se conoce la tienda, así el checkout se autocompleta.
+    effect(() => {
+      const id = this.ecommerceStore.effectiveCatalogInfo()?.id;
+      if (!id || !this.accountsEnabled()) return;
+      void this.buyer.init(Number(id));
+    });
+
     if (typeof window !== 'undefined' && window.parent !== window) {
       // Vista previa del editor (iframe): sin skeletons. Con los skeletons
       // visibles dentro del iframe, el hilo Compositor de Chrome/Arc 157 se cae
@@ -329,6 +365,18 @@ export class ECommerce implements OnInit, OnDestroy {
   private previewCacheKey(): string {
     const slug = new URL(window.location.href).searchParams.get('slug') ?? '';
     return `${PREVIEW_CACHE_KEY}-${slug}`;
+  }
+
+  private accountsHintKey(): string {
+    return this.lookCacheKey().replace('ch-look-', 'ch-accounts-');
+  }
+
+  private readAccountsHint(): boolean {
+    try {
+      return typeof window !== 'undefined' && localStorage.getItem(this.accountsHintKey()) === '1';
+    } catch {
+      return false;
+    }
   }
 
   private lookCacheKey(): string {

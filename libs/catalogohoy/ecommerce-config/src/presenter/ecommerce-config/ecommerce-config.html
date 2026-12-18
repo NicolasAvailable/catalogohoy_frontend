@@ -2370,6 +2370,41 @@
 
       </div> <!-- /TAB SHIPPING -->
 
+      <!-- ===== TAB: REGISTRO DE CLIENTES (CAT-239) — customer_fields.customerAccounts ===== -->
+      <div [hidden]="!isTabVisible('customers')">
+      <ui-card styleClass="config-card" data-testid="config-customer-accounts">
+        <div class="card-header-custom">
+          <div class="card-header-left">
+            <div class="card-icon signup-icon">
+              <ui-icon name="user-round" styleClass="size-5"></ui-icon>
+            </div>
+            <div>
+              <h2 class="card-title">{{ 'Permitir que tus clientes se registren' | transloco }}</h2>
+              <small class="card-subtitle">
+                {{ 'Arma tu base de clientes: cada persona que se registre queda guardada en Clientes con su correo y WhatsApp.' | transloco }}
+              </small>
+            </div>
+          </div>
+          <ui-toggle
+            data-testid="config-customer-accounts-toggle"
+            [ngModel]="draftCustomerAccounts()"
+            (ngModelChange)="draftCustomerAccounts.set($event)"
+          ></ui-toggle>
+        </div>
+
+        <div class="signup-foot">
+          <small class="signup-steps__note">
+            {{ 'Apagado, tu catálogo funciona igual que hoy: se puede comprar sin registrarse.' | transloco }}
+          </small>
+          <button type="button" class="signup-how" data-testid="config-customer-accounts-how" (click)="signupTour.show()">
+            <ui-icon name="play" styleClass="size-3.5" />
+            {{ '¿Cómo funciona?' | transloco }}
+          </button>
+        </div>
+      </ui-card>
+      <app-customer-signup-tour #signupTour (activate)="activateCustomerAccounts(signupTour)" />
+      </div> <!-- /TAB CUSTOMERS -->
+
       <!-- ===== TAB: PAYMENTS (block 2) ===== -->
       <div [hidden]="!isTabVisible('payments')">
       <!-- Card: Monedas -->

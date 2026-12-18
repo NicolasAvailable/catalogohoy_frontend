@@ -38,6 +38,52 @@
           (click)="clearSelection()"
         />
       } @else {
+        <!-- CAT-239: registro de clientes en el catálogo (mismo ajuste que Editar catálogo) -->
+        <button
+          type="button"
+          data-testid="clients-signup-settings"
+          (click)="openSignup()"
+          class="inline-flex items-center gap-2 h-[2.125rem] pl-3 pr-2.5 rounded-lg border border-grey-200 bg-white text-sm font-semibold text-grey-700 hover:bg-grey-50 transition-colors cursor-pointer"
+        >
+          <ui-icon name="user-round" styleClass="size-4" />
+          {{ 'Registro de clientes' | transloco }}
+          @if (signupEnabled() !== null) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold"
+              [class.bg-emerald-50]="signupEnabled()"
+              [class.text-emerald-700]="signupEnabled()"
+              [class.bg-grey-100]="!signupEnabled()"
+              [class.text-grey-500]="!signupEnabled()"
+            >
+              <span class="size-1.5 rounded-full" [class.bg-emerald-500]="signupEnabled()" [class.bg-grey-400]="!signupEnabled()"></span>
+              {{ (signupEnabled() ? 'Activo' : 'Apagado') | transloco }}
+            </span>
+          }
+        </button>
+        <!-- CAT-239: importar / exportar en Excel -->
+        <input #importInput type="file" class="hidden" data-testid="clients-import-input"
+          accept=".xlsx,.xls,.csv" (change)="onImportFile($event)" />
+        <ui-button
+          label="Importar"
+          icon="upload"
+          variant="outlined"
+          severity="contrast"
+          size="small"
+          [fluid]="false"
+          data-testid="clients-import"
+          (click)="importInput.click()"
+        />
+        <ui-button
+          label="Exportar"
+          icon="download"
+          variant="outlined"
+          severity="contrast"
+          size="small"
+          [fluid]="false"
+          [disabled]="!filteredClients().length"
+          data-testid="clients-export"
+          (click)="exportExcel()"
+        />
         <ui-button
           label="Añadir cliente"
           icon="user-plus"
@@ -49,21 +95,67 @@
     </div>
   </header>
 
+  @if (signupEnabled() === false) {
+    <!-- CAT-239: invitación a activar el registro de clientes -->
+    <div
+      class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/60 px-4 py-3"
+      data-testid="clients-signup-banner"
+    >
+      <div class="flex items-start sm:items-center gap-3 flex-1">
+        <div class="size-9 rounded-full bg-white text-sky-600 flex items-center justify-center shrink-0 shadow-sm">
+          <ui-icon name="user-round" styleClass="size-4.5" />
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-grey-800">{{ 'Arma tu base de clientes desde tu catálogo' | transloco }}</p>
+          <p class="text-xs text-grey-500">
+            {{ 'Activa el registro: tus clientes entran con un código al correo, compran más rápido y quedan guardados aquí.' | transloco }}
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" class="text-sm font-semibold text-sky-700 hover:underline cursor-pointer" (click)="openSignupTour()">
+          {{ '¿Cómo funciona?' | transloco }}
+        </button>
+        <ui-button label="Activar registro" size="small" [fluid]="false" data-testid="clients-signup-banner-activate" (click)="openSignup()" />
+      </div>
+    </div>
+  }
+
   <!-- Main Card Container -->
   <div
     class="bg-white border border-grey-100 rounded-xl shadow-sm overflow-hidden sm:flex-1 flex flex-col"
   >
     <!-- Search + tag filters -->
     <div class="p-4 border-b border-grey-50 flex flex-col gap-3">
-      <div class="relative flex-1 max-w-md">
-        <ui-input-search
-          placeholder="Buscar por nombre, teléfono o correo..."
-          [ngModel]="searchQuery()"
-          (ngModelChange)="onSearch($event)"
-          size="small"
-          styleClass="w-full"
-          iconStyleClass="size-4.5!"
-        />
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div class="relative flex-1 max-w-md">
+          <ui-input-search
+            placeholder="Buscar por nombre, teléfono o correo..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearch($event)"
+            size="small"
+            styleClass="w-full"
+            iconStyleClass="size-4.5!"
+          />
+        </div>
+        @if (accountCount() > 0) {
+          <!-- CAT-239: clientes con cuenta en el catálogo -->
+          <button
+            type="button"
+            (click)="toggleAccountFilter()"
+            data-testid="clients-filter-account"
+            class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+            [class.bg-emerald-50]="onlyWithAccount()"
+            [class.border-emerald-500]="onlyWithAccount()"
+            [class.text-emerald-700]="onlyWithAccount()"
+            [class.bg-white]="!onlyWithAccount()"
+            [class.border-grey-200]="!onlyWithAccount()"
+            [class.text-grey-600]="!onlyWithAccount()"
+          >
+            <ui-icon name="badge-check" styleClass="size-3.5" />
+            {{ 'Con cuenta ({n})' | transloco: { n: accountCount() } }}
+          </button>
+        }
       </div>
 
       @if (clientStore.tags().length) {
@@ -146,6 +238,11 @@
               </div>
               <div class="flex flex-col min-w-0">
                 <span class="font-semibold text-grey-800 text-sm truncate">{{ client.name }}</span>
+                @if (client.hasAccount) {
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700" data-testid="client-has-account">
+                  <ui-icon name="badge-check" styleClass="size-3" /> {{ 'Con cuenta' | transloco }}
+                </span>
+                }
                 @if (client.nickname) {
                 <span class="text-[11px] text-grey-400 truncate">{{ client.nickname }}</span>
                 }
@@ -284,7 +381,18 @@
                       </span>
                     </div>
                     <div class="flex flex-col min-w-0">
-                      <span class="font-semibold text-grey-800">{{ client.name }}</span>
+                      <span class="font-semibold text-grey-800 inline-flex items-center gap-1.5">
+                        {{ client.name }}
+                        @if (client.hasAccount) {
+                        <span
+                          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full whitespace-nowrap bg-emerald-50 text-emerald-700 text-[11px] font-semibold"
+                          [title]="'Se registró en tu catálogo' | transloco"
+                          data-testid="client-has-account"
+                        >
+                          <ui-icon name="badge-check" styleClass="size-3" /> {{ 'Con cuenta' | transloco }}
+                        </span>
+                        }
+                      </span>
                       @if (client.nickname) {
                       <span class="text-xs text-grey-400 truncate">{{ client.nickname }}</span>
                       }
@@ -464,3 +572,120 @@
     </div>
   </div>
 </ui-dialog>
+
+<!-- CAT-239: resumen antes de importar -->
+<ui-dialog #importDialog headerTitle="Importar clientes" styleClass="max-w-lg w-full">
+  @if (importPlan(); as plan) {
+  <div class="flex flex-col gap-4 pt-1" data-testid="clients-import-dialog">
+    <p class="text-sm text-grey-500 flex items-center gap-2">
+      <ui-icon name="file-spreadsheet" styleClass="size-4" /> {{ importFileName() }}
+    </p>
+    @if (plan.missingColumns.includes('phone')) {
+      <p class="text-sm text-red-600">
+        {{ 'No encontramos una columna de teléfono. La primera fila debe tener los títulos, por ejemplo: Nombre, Teléfono, Correo, Cédula, Dirección.' | transloco }}
+      </p>
+    } @else {
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-lg bg-emerald-50 p-3">
+          <p class="text-2xl font-bold text-emerald-700" data-testid="import-new">{{ plan.toCreate.length }}</p>
+          <p class="text-xs text-emerald-700">{{ 'nuevos' | transloco }}</p>
+        </div>
+        <div class="rounded-lg bg-primary-50 p-3">
+          <p class="text-2xl font-bold text-primary-700" data-testid="import-update">{{ plan.toUpdate.length }}</p>
+          <p class="text-xs text-primary-700">{{ 'ya estaban' | transloco }}</p>
+        </div>
+        <div class="rounded-lg bg-grey-50 p-3">
+          <p class="text-2xl font-bold text-grey-600" data-testid="import-skip">{{ plan.skipped.length }}</p>
+          <p class="text-xs text-grey-500">{{ 'se omiten' | transloco }}</p>
+        </div>
+      </div>
+      @if (plan.toUpdate.length) {
+        <p class="text-xs text-grey-500">{{ 'De los que ya estaban solo completamos los datos vacíos; no cambiamos lo que ya tienes.' | transloco }}</p>
+      }
+      @if (plan.skipped.length) {
+        <p class="text-xs text-grey-500">
+          {{ 'Se omiten las filas sin teléfono o repetidas:' | transloco }}
+          {{ skippedRows() }}
+        </p>
+      }
+      @if (importPreview().length) {
+        <div class="overflow-x-auto border border-grey-100 rounded-lg">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-grey-50 text-grey-500">
+              <tr><th class="px-3 py-2">{{ 'Nombre' | transloco }}</th><th class="px-3 py-2">{{ 'Teléfono' | transloco }}</th><th class="px-3 py-2">{{ 'Correo' | transloco }}</th></tr>
+            </thead>
+            <tbody>
+              @for (r of importPreview(); track r.row) {
+              <tr class="border-t border-grey-50"><td class="px-3 py-1.5">{{ r.name }}</td><td class="px-3 py-1.5 whitespace-nowrap">{{ r.phone }}</td><td class="px-3 py-1.5">{{ r.email || '—' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+    <div class="flex justify-end gap-2 pt-1">
+      <ui-button label="Cancelar" variant="outlined" severity="contrast" [fluid]="false" (click)="importDialog.hide()" />
+      <ui-button
+        label="Importar"
+        icon="upload"
+        [fluid]="false"
+        data-testid="clients-import-confirm"
+        [disabled]="plan.missingColumns.includes('phone') || (!plan.toCreate.length && !plan.toUpdate.length)"
+        [isLoading]="importing()"
+        (click)="confirmImport()"
+      />
+    </div>
+  </div>
+  }
+</ui-dialog>
+
+<!-- CAT-239: Registro de clientes -->
+<ui-dialog #signupDialog headerTitle="Registro de clientes" styleClass="max-w-lg w-full">
+  <div class="flex flex-col gap-4 pt-1" data-testid="clients-signup-dialog">
+    <label
+      class="flex items-center justify-between gap-4 rounded-xl border p-4 cursor-pointer transition-colors"
+      [class.border-emerald-300]="signupDraft()"
+      [class.bg-emerald-50]="signupDraft()"
+      [class.border-grey-200]="!signupDraft()"
+    >
+      <span>
+        <span class="block text-sm font-semibold text-grey-800">{{ 'Permitir que tus clientes se registren' | transloco }}</span>
+        <span class="block text-xs text-grey-500 mt-0.5">
+          {{ 'Aparece el botón "Mi cuenta" en tu catálogo.' | transloco }}
+        </span>
+      </span>
+      <ui-toggle
+        data-testid="clients-signup-toggle"
+        [ngModel]="signupDraft()"
+        (ngModelChange)="signupDraft.set($event)"
+      />
+    </label>
+
+    <p class="text-xs text-grey-400">
+      {{ 'Apagado, tu catálogo funciona igual que hoy: se puede comprar sin registrarse.' | transloco }}
+    </p>
+
+    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
+      <div class="flex flex-col gap-1 self-start">
+        <button type="button" class="text-sm font-semibold text-primary-600 hover:underline cursor-pointer text-left" data-testid="clients-signup-how" (click)="openSignupTour()">
+          {{ '¿Cómo funciona?' | transloco }}
+        </button>
+        <button type="button" class="text-sm font-semibold text-primary-600 hover:underline cursor-pointer text-left" (click)="openSignupPreview()">
+          {{ 'Ver cómo se ve en mi catálogo' | transloco }}
+        </button>
+      </div>
+      <div class="flex justify-end gap-2">
+        <ui-button label="Cancelar" variant="outlined" severity="contrast" [fluid]="false" (click)="signupDialog.hide()" />
+        <ui-button
+          label="Guardar"
+          [fluid]="false"
+          data-testid="clients-signup-save"
+          [isLoading]="signupSaving()"
+          (click)="saveSignup()"
+        />
+      </div>
+    </div>
+  </div>
+</ui-dialog>
+
+<app-customer-signup-tour #signupTour [activating]="signupSaving()" (activate)="activateFromTour()" />
