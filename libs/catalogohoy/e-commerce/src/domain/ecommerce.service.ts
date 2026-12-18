@@ -220,4 +220,19 @@ export interface BaseEcommerceService {
     shipping_fee?: number;
   }): Promise<E.Either<Error, { id: number }>>;
   getPublicOrder(id: number): Promise<E.Either<Error, PublicOrder>>;
+  /** ¿La tienda acepta tarjeta (Stripe Connect) ahora mismo? */
+  isCardCheckoutAvailable(tenantId: number): Promise<boolean>;
+  /** URL del Checkout de Stripe para pagar la orden con tarjeta. */
+  startCardCheckout(orderId: number, returnUrl: string): Promise<E.Either<Error, string>>;
+  /** Estado de pago de la orden (orders.payment_status). */
+  getOrderPaymentStatus(orderId: number): Promise<E.Either<Error, OrderPaymentState>>;
 }
+
+export type OrderPaymentState =
+  | 'unpaid'
+  | 'pending'
+  | 'paid'
+  | 'failed'
+  | 'refunded'
+  | 'partially_refunded'
+  | 'disputed';

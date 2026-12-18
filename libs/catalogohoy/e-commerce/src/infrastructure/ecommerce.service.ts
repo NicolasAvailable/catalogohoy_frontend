@@ -30,6 +30,7 @@ import {
   CategoryStats,
   PaginatedProductList,
   PublicCatalogData,
+  OrderPaymentState,
   PublicOrder,
   PublicOrderAdjustment,
   PublicSeller,
@@ -865,6 +866,55 @@ export class EcommerceService implements BaseEcommerceService {
     if (error) return null;
     const n = Number(data);
     return Number.isFinite(n) ? n : 0;
+  }
+
+  /** Pago con tarjeta (Stripe Connect, CAT-163): la RPC junta cuenta lista +
+   *  interruptor de la tienda + plan pago. Ante error se oculta la opción. */
+  public async isCardCheckoutAvailable(tenantId: number): Promise<boolean> {
+    const { data, error } = await this.client.rpc('get_card_checkout_available', {
+      p_tenant_id: tenantId,
+    });
+    return !error && data === true;
+  }
+
+  public async startCardCheckout(
+    orderId: number,
+    returnUrl: string
+  ): Promise<E.Either<Error, string>> {
+    const { data, error } = await this.client.functions.invoke<{
+      success: boolean;
+      url?: string;
+      error?: string;
+    }>('stripe-connect-checkout', { body: { orderId, returnUrl } });
+    if (error) {
+      const ctx = (error as { context?: Response }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        try {
+          const body = await ctx.json();
+          if (body?.error) return E.left(new Error(body.error));
+        } catch {
+          // cae al genérico
+        }
+      }
+      return E.left(new Error(error.message));
+    }
+    if (!data?.success || !data.url) {
+      return E.left(new Error(data?.error ?? 'No se pudo iniciar el pago'));
+    }
+    return E.right(data.url);
+  }
+
+  public async getOrderPaymentStatus(
+    orderId: number
+  ): Promise<E.Either<Error, OrderPaymentState>> {
+    const { data, error } = await this.client
+      .from('orders')
+      .select('payment_status')
+      .eq('id', orderId)
+      .single();
+    if (error) return E.left(new Error(error.message));
+    return E.right(((data as { payment_status?: string } | null)?.payment_status ??
+      'unpaid') as OrderPaymentState);
   }
 
   /** Fetch an order by id for the public invoice/receipt. Orders are readable

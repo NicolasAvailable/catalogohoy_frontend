@@ -242,6 +242,24 @@ export class OrderListComponent implements OnInit, OnDestroy {
   /** El cliente pidió pagar A CRÉDITO en el checkout y la orden sigue
    *  pendiente de confirmación. Una vez movida a status 'credit', mandan los
    *  chips de cobranza de arriba. */
+  /** Chip del pago en línea con tarjeta (Stripe). null = sin pago en línea. */
+  public onlinePaymentChip(order: Order): { label: string; cls: string } | null {
+    switch (order.paymentStatus) {
+      case 'paid':
+        return { label: 'Pagado con tarjeta', cls: 'bg-green-50 text-green-700' };
+      case 'pending':
+        return { label: 'Pago con tarjeta pendiente', cls: 'bg-amber-50 text-amber-700' };
+      case 'refunded':
+        return { label: 'Reembolsado', cls: 'bg-grey-100 text-grey-600' };
+      case 'partially_refunded':
+        return { label: 'Reembolso parcial', cls: 'bg-grey-100 text-grey-600' };
+      case 'disputed':
+        return { label: 'Pago en disputa', cls: 'bg-red-50 text-red-700' };
+      default:
+        return null;
+    }
+  }
+
   public creditRequested(order: Order): boolean {
     return order.paymentCondition === 'credit' && order.status === 'pending';
   }
