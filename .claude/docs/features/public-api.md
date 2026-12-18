@@ -20,6 +20,14 @@ catálogos de clientes de CatalogoHoy.
   (migración `20261204130000_public_api_chats_scope.sql` + opción "Chats" en Perfil → API). **No hay tool para enviar
   ni para marcar leído**: leer no toca `unread_count`. REST: `GET /v1/chats`, `GET /v1/chats/{id}/messages`.
   Pedido de Nicolas para que Claude lea las conversaciones de soporte por el conector.
+- **Enviar mensajes (2026-12-11)**: `send_chat_message` (chat_id, text, reply_to_message_id opcional), scope aparte
+  **`chats:write`** (migración `20261211200000_public_api_chats_write_scope.sql`; en Perfil → API la opción "Chats" ahora
+  tiene "Ver y responder"). Replica `wa-send` con la service role: responde por `chats.channel_account_id`
+  (`pickWhatsappAccount`), texto libre (24 h; error 131047 → mensaje claro), cita solo mensajes del mismo chat, guarda en
+  `chat_messages` (is_mine, wa_message_id, delivery_status=sent) y actualiza `chats.last_message*`. **Solo WhatsApp**
+  (IG/TikTok/Messenger devuelven error). Los tokens viejos NO lo tienen: se agrega el scope a mano. La instrucción MCP
+  dice que solo se envía el texto exacto que el usuario aprobó. Pedido de Nicolas para que Claude responda la bandeja
+  de soporte (tenant 6) desde los hilos del proyecto.
 - **DB** (migración `20261105_public_api_tokens.sql`): `api_tokens` (hash SHA-256, prefix, scopes, expires,
   revoked) y `api_request_log`. RLS on sin policies. RPCs `api_tokens_list`, `api_token_create` (devuelve el
   token en claro una sola vez), `api_token_revoke`, `api_request_log_list`: exigen owner/admin
@@ -30,7 +38,7 @@ catálogos de clientes de CatalogoHoy.
 ## Reglas de seguridad
 - Token `cht_` + 48 hex, en `Authorization: Bearer`, `X-API-Key` o `?key=` en la URL (este último para
   conectores personalizados de claude.ai, que no permiten headers; 2026-11-14). El tenant sale SIEMPRE del token. Scopes: `{products,orders,settings,expenses}:{read,write}`,
-  `customers:read`, `chats:read`. Máx. 10 tokens activos por tienda.
+  `customers:read`, `chats:read`, `chats:write`. Máx. 10 tokens activos por tienda.
 - El token muere si se revoca, vence, o su creador deja de ser owner/admin.
 - 120 llamadas/min por token (contando `api_request_log`; env `PUBLIC_API_RATE_LIMIT`).
 - Disponible para todos los planes (los límites de plan los ponen los triggers de products/orders).
