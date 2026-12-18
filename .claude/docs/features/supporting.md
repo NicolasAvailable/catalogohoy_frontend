@@ -101,6 +101,24 @@
   clave `ai_v1`; se abre en `ngAfterViewInit` después de hidratar la sesión. Botones Cerrar /
   Explorar (→ `/admin/products/create`). Imagen hero en `apps/catalogohoy/public/ai-generate-preview.png`.
 
+## Modales de bienvenida por sección ("¿Cómo funciona?", 2026-12-18)
+
+- La **primera vez** que un usuario entra a la lista de Productos, Órdenes, Categorías,
+  Clientes o Tasas del día se abre un modal de 2-3 pasos con un clip corto por paso
+  (`SectionTourComponent` en `apps/catalogohoy/.../layouts/components/section-tour/`, montado
+  en `app-base`). Pasos, textos y artículo de "Saber más" en `section-tours.ts`.
+- Solo en la ruta exacta de la lista (no en crear/editar). "Visto" por **usuario** y entre
+  dispositivos con las mismas RPC de anuncios (`has_seen_announcement` /
+  `mark_announcement_seen`), clave `section_tour_<id>_v<version>`, cacheado en localStorage
+  (`chy_seen_<clave>_<uid>`). Cerrar con X/Esc/fondo también cuenta como visto. Subir
+  `version` vuelve a mostrar esa sección a todos. PostHog: `section_tour_shown` /
+  `_completed` / `_dismissed`.
+- Clips: `apps/catalogohoy/public/tours/<seccion>/<n>.mp4` (800x500, h264, sin audio, en
+  bucle). Se regeneran con `scripts/section-tours/record-clips.js` (Playwright + ffmpeg,
+  backend falso con datos de la cuenta demo en `fixtures.js`). E2E:
+  `scripts/section-tours/section-tours.e2e.js`. Para sumar una sección: agregarla a
+  `SECTION_TOURS`, su clip en `CLIPS` del grabador y los textos en los 4 i18n.
+
 ## core / environments
 
 - Ver `architecture.md` (Core: SupabaseClientProvider, MetaPixel, iconos, PrimeNG; Environments:
