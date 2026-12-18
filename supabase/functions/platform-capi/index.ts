@@ -5,6 +5,8 @@
 // - CompleteRegistration: lo llama el signup justo después de crear la cuenta.
 // - Purchase: pago de plan por Pago Móvil (botón "ir a WhatsApp" del checkout
 //   venezolano). Stripe y las apps NO pasan por acá (salen de sus webhooks).
+// - InitiateCheckout: inicio del checkout de un plan (cualquier medio de pago),
+//   con los datos del dueño para subir la calidad de coincidencia.
 // Siempre con el MISMO eventId que usa fbq(..., {eventID}) → Meta deduplica.
 // Requiere JWT del usuario recién registrado (el email/país salen de la DB, no
 // del body). Pagos NO pasan por acá: salen de stripe-webhook / revenuecat-webhook.
@@ -37,7 +39,7 @@ const DAY_MS = 24 * 3600 * 1000;
 const json = (b: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const ALLOWED = new Set(["CompleteRegistration", "Purchase"]);
+const ALLOWED = new Set(["CompleteRegistration", "Purchase", "InitiateCheckout"]);
 const str = (v: unknown, max = 500) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
 Deno.serve(async (req) => {
@@ -100,8 +102,9 @@ Deno.serve(async (req) => {
   if (isPurchase && !(value > 0 && value < 10000)) {
     return json({ success: false, error: "bad_value" }, 400);
   }
+  const isCheckout = eventName === "InitiateCheckout";
   const result = await sendPlatformEvent({
-    eventName: eventName as "CompleteRegistration" | "Purchase",
+    eventName: eventName as "CompleteRegistration" | "Purchase" | "InitiateCheckout",
     eventId,
     actionSource: "website",
     sourceUrl: str(body?.sourceUrl, 1000),
@@ -117,6 +120,13 @@ Deno.serve(async (req) => {
     fbc: str(body?.fbc, 300),
     ...(isPurchase
       ? { purchaseSource: "pago_movil_whatsapp", value, currency: (str(body?.currency, 3) ?? "USD").toUpperCase(), contentName: str(body?.contentName, 40) }
+      : {}),
+    ...(isCheckout
+      ? {
+        value: value > 0 && value < 10000 ? value : null,
+        currency: (str(body?.currency, 3) ?? "USD").toUpperCase(),
+        contentName: str(body?.contentName, 40),
+      }
       : {}),
   });
   return json({ success: true, ...result });
