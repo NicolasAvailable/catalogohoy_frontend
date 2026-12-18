@@ -175,6 +175,24 @@
   aplica también al EDITAR: disponible = stock actual + lo que la orden ya tiene descontado;
   solo se bloquea lo que se agrega por encima de lo que la orden traía. Cada línea muestra
   "Disponible: N".
+  **"Devolver al inventario al editar o cancelar órdenes" (Motofox, 2026-12-15, migración
+  `20261215160000_order_edit_returns_stock.sql`)**: switch de tienda en Órdenes → Estados
+  (`tenants.order_edit_returns_stock`, default true = comportamiento de arriba). En false el
+  trigger SOLO descuenta: `_order_stock_no_return_diff` compara por línea
+  (producto|variante|talla) lo aplicado antes vs lo pedido ahora; descuenta lo que subió
+  (con el mismo clamp) y no devuelve lo que bajó, ni al cancelar / pasar a pendiente / borrar.
+  `stock_applied` queda = mín(antes, ahora) + lo descontado, así una subida posterior solo
+  descuenta la diferencia. E2E UI: `scripts/cuba/order-returns-stock.e2e.js`.
+  **Modal "¿Devolver al inventario estos productos?" (2026-12-15, migración
+  `20261215170000_order_stock_return_header.sql`)**: con el switch encendido, Editar orden
+  (`OrderSave.askReturnStock`) calcula qué unidades descontadas (`stock_applied`) dejarían de
+  estar en la orden (fila quitada, cantidad menor, o estado que no descuenta, también en el
+  camino de orden completada → `saveStatusOnly`) y pregunta. "Sí, devolver" / "No devolver"
+  viajan como header `x-stock-return: yes|no` (`order.service` updateOrder/updateOrderStatus),
+  que `_stock_return_override()` lee en `orders_sync_stock` y pisa al switch del tenant.
+  Cerrar el modal (X/Esc) no guarda. Sin header (kanban, borrar, bot, POS) manda el switch.
+  Con el switch apagado no se pregunta (nunca se devuelve). E2E:
+  `scripts/cuba/order-return-stock-modal.e2e.js`.
 - **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
   bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
 - **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de

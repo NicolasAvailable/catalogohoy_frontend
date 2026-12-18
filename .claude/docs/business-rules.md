@@ -43,9 +43,12 @@
   `enterprise.model.ts` (admin), `apps/landing/src/lib/enterprise-lead.ts` (landing) y la edge
   function (fuente de verdad de lo persistido). Se asigna manualmente desde el panel interno
   (tier con precio sugerido $99.99 SIEMPRE ajustable al deal).
-- **Billing**: mensual / anual (−50%, "6 meses gratis"). El **trimestral se retiró
-  2026-09** (el plumbing `quarterly` sigue inerte en el type/PRICE_MAP para no romper
-  suscripciones viejas, pero ya no se ofrece). Stripe multi-moneda con FX de display;
+- **Billing**: mensual / **trimestral (−10%)** / anual (−50%, "6 meses gratis"). El
+  trimestral se retiró en 2026-09 y **volvió el 2026-12-11** (landing, app, checkout y Otto).
+  Precios trimestrales vivos en Stripe (cuenta CatalogoHoy): Básico $32.37, Pro $53.97,
+  Avanzado $80.97 (creado cuando el Avanzado costaba $29.99; Nicolas decidió mantenerlo
+  el 2026-12-11 en vez de crear uno de $94.47 → ~23% off). Ese monto fijo vive en
+  `QUARTERLY_PRICE_USD` (plans.ts, plan-checkout.ts, Pricing.tsx de la landing y Otto). Stripe multi-moneda con FX de display;
   los **edge functions de Stripe son la fuente de verdad** del cobro.
 - **Add-on de catálogo**: ~$3.99–$5.99/mes; los slots extra son **a nivel de cuenta** (owner),
   agregados a través de cualquier catálogo, pero se acreditan al owner.
@@ -150,6 +153,60 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - **Avisos** (`send-trial-ending-reminders`, cron `send-trial-ending-reminders-daily` 13:00 UTC): a 3 días,
   1 día, el último día y al terminar, por email (SES), WhatsApp (plantillas UTILITY `trial_ending` /
   `trial_ended`) y push a la app. Idempotente por `trial_reminders`. Respeta `notify_plan_expiry`.
+
+## Programa de referidos con retiro en efectivo (2026-12-14)
+
+- **Abierto a todos** los dueños de tienda (incluso plan gratis): sección **Referidos** del admin
+  (`/admin/referrals`, `ReferralPanel` + `ReferralService` en `libs/catalogohoy/profile`). Link
+  `catalogohoy.com/?ref=CODIGO` (cookie en la landing → `register_referral` al crear la tienda).
+- **Regla (Nicolas, 2026-12-15):** el referente gana **15% de CADA pago real** del referido
+  **mientras siga pagando** (renovaciones, upgrades, pagos manuales), sin mínimo. Historia: el
+  14-dic se acordó 20% solo del primer pago; el 15-dic cambió a 15% recurrente. El invitado tiene
+  20% off en su primer pago. Todo vive en `referral_config` (`commission_pct`=15,
+  `commission_min_usd`=0, `commission_hold_days`=30, `payout_min_usd`=10,
+  `monthly_qualified_cap`=10, `referred_qualification_window_days`=60): cambiar montos = UPDATE.
+- **Una comisión por pago** en `referral_commissions` (idempotente por `source_ref`: id del checkout
+  o de la factura de Stripe, `manual:<tenant_subscriptions.id>`), retenida hasta `available_at`
+  (pago + 30 días, por reembolsos). `referrals.commission_usd` = total acumulado.
+  `admin_cancel_referral_commission(commission_id)` anula una. `apply_referral_reward(…, source_ref)`
+  califica en el primer pago y registra comisión en todos; solo con pago > $0 (el checkout de una
+  prueba gratis llega en $0 y se ignora; califica en el primer cobro). Stripe: `checkout.session.completed`
+  + `invoice.payment_succeeded` (`subscription_cycle` y `subscription_update`); otras monedas se
+  pasan a USD con las tasas fijas de `CHECKOUT_FX_RATES` (copiadas en el webhook). Manual:
+  `assign_tenant_plan_admin` en cada pago, sobre efectivo (monto − crédito consumido). Pagos por la
+  app móvil (RevenueCat) todavía **no** generan comisión.
+- Ya **no** se suma $5 a `tenants.referral_credit_usd` ni se crea balance en Stripe. Los referidos
+  viejos conservan su crédito para planes y sus pagos futuros también generan el 15%.
+- **Antifraude** (`apply_referral_reward`): mismo correo o **mismo teléfono** (últimos 10 dígitos de
+  `users.phone`) entre dueños, correo desechable, tope mensual. Fallar → `expired` + `fraud_flag`.
+- **Saldo** = `_referral_balance(tenant)`: comisiones liberadas (`referral_commissions`) − retiros (`requested` + `paid`).
+- **Retiros** (`referral_payouts`): `request_referral_payout` (owner) por `pago_movil` (Bs a tasa BCV;
+  banco, cédula, teléfono), `binance` (USDT; Pay ID), `zelle` (cuenta + titular), mínimo $10, una
+  solicitud abierta a la vez; o `credit` (sin mínimo, se paga al instante sumando a
+  `referral_credit_usd`). El equipo los paga a mano en **panel interno → Referidos y retiros**
+  (`/referidos`, `admin_list_referral_payouts` / `admin_process_referral_payout` con referencia
+  obligatoria al marcar pagado; rechazar devuelve el saldo). `admin_list_referrers` = quién trae clientes.
+- **Solo Pago Móvil (regla de Nicolas, 2026-12-17)**: el programa de efectivo es para Venezuela y
+  los retiros son en bolívares. Binance y Zelle se muestran como "Próximamente" (deshabilitados) y la
+  base los rechaza: trigger `trg_referral_payout_check_method` contra `referral_config.payout_methods`
+  (default `{pago_movil}`; `credit` siempre permitido). Para habilitarlos: agregarlos a ese array y
+  quitar `comingSoon` en `referral-panel.ts`.
+- **Pago semanal (regla de Nicolas, 2026-12-17)**: los retiros en efectivo se pagan a mano **una vez
+  por semana, los viernes**, y la solicitud tiene que llegar con **al menos 4 días de antelación**
+  (nunca "de jueves para viernes"): lo pedido hasta el **lunes** (hora de Caracas) se paga ese
+  viernes; desde el martes pasa al viernes siguiente. Configurable en `referral_config`
+  (`payout_weekday` = 5, `payout_notice_days` = 4). Cada retiro guarda `scheduled_for` (trigger
+  BEFORE INSERT con `_referral_next_payout_date`); `get_referral_wallet` devuelve
+  `next_payout_date` para que el dueño vea el día antes de pedir. El panel interno marca
+  "Toca pagar hoy" / "Atrasado".
+- **Slack**: canal privado **#referidos** (ID `C0CTLPP8JDP`, creado 2026-12-17). Trigger
+  `trg_referral_payout_notify` → edge function `referral-payouts-slack` avisa cada solicitud nueva
+  (tienda, monto, método, fecha de pago; **sin** cédula ni cuentas: esos datos solo en el panel) y
+  el cron `referral-payouts-weekly` (viernes 12:00 UTC = 8:00 Caracas) manda el resumen de lo que
+  toca pagar. Webhook: secret `SLACK_REFERRALS_WEBHOOK` (incoming webhook del canal #referidos);
+  mientras no exista, cae en `SLACK_PAYMENTS_WEBHOOK_URL`. Ojo: el equipo trabaja en **Slack**
+  (no Discord) para avisos internos nuevos.
+- Origen: tarea [CAT-202](https://linear.app/catalogohoy/issue/CAT-202) (programa de partners).
 
 ## Reportes semanales (email)
 

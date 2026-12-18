@@ -19,6 +19,7 @@ import {
 } from '@ui';
 import { RateType } from '../../../domain/rate';
 import { RateStore } from '../../../infrastructure/rate.store';
+import { RateCalculator } from '../../components/rate-calculator/rate-calculator';
 
 @Component({
   selector: 'lib-rate-view',
@@ -31,6 +32,7 @@ import { RateStore } from '../../../infrastructure/rate.store';
     InputNumberComponent,
     CheckboxComponent,
     TranslocoPipe,
+    RateCalculator,
   ],
   templateUrl: './rate-view.html',
   styleUrl: './rate-view.css',
