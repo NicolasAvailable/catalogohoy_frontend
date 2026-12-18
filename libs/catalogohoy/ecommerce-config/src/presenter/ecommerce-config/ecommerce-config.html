@@ -1378,9 +1378,27 @@
                   {{ 'Estos datos se le muestran al cliente en el checkout cuando elige' | transloco }}
                   <strong>{{ method.name }}</strong>.
                 </p>
-                @for (field of fieldsFor(method.name); track field.key) {
                 <div class="payment-method-field">
-                  <label class="payment-method-field-label">{{ field.label | transloco }}</label>
+                  <label class="payment-method-field-label">{{ 'Nombre del método' | transloco }}</label>
+                  <ui-input-text
+                    [ngModel]="detailsName()"
+                    (ngModelChange)="detailsName.set($event)"
+                    [placeholder]="method.name"
+                    styleClass="w-full"
+                  ></ui-input-text>
+                </div>
+                @if (isTransferMethod(detailsName() || method.name) && storeCountryLabel()) {
+                <p class="payment-method-country-hint">
+                  {{ 'Campos de transferencia para' | transloco }} <strong>{{ storeCountryLabel() }}</strong>
+                </p>
+                }
+                @for (field of fieldsFor(detailsName() || method.name); track field.key) {
+                <div class="payment-method-field" [class.payment-method-field--error]="detailsMissing().includes(field.key)">
+                  <label class="payment-method-field-label">
+                    {{ field.label | transloco }}
+                    @if (field.required) {<span class="payment-method-field-req" aria-hidden="true">*</span>}
+                    @else {<span class="payment-method-field-opt">{{ 'opcional' | transloco }}</span>}
+                  </label>
                   @if (field.multiline) {
                   <ui-textarea
                     [ngModel]="detailsDraft()[field.key] || ''"
@@ -1397,8 +1415,36 @@
                     styleClass="w-full"
                   ></ui-input-text>
                   }
+                  @if (detailsMissing().includes(field.key)) {
+                  <small class="payment-method-field-error">{{ 'Este dato es obligatorio' | transloco }}</small>
+                  }
                 </div>
                 }
+
+                <!-- Campos propios del comerciante (p. ej. "Código SWIFT"). -->
+                @for (cf of customDraft(); track $index; let i = $index) {
+                <div class="payment-method-custom-row">
+                  <ui-input-text
+                    [ngModel]="cf.label"
+                    (ngModelChange)="setCustomField('edit', i, 'label', $event)"
+                    [placeholder]="'Nombre del campo' | transloco"
+                    styleClass="w-full"
+                  ></ui-input-text>
+                  <ui-input-text
+                    [ngModel]="cf.value"
+                    (ngModelChange)="setCustomField('edit', i, 'value', $event)"
+                    [placeholder]="'Dato' | transloco"
+                    styleClass="w-full"
+                  ></ui-input-text>
+                  <button type="button" class="payment-method-delete" (click)="removeCustomField('edit', i)" [title]="'Quitar campo' | transloco">
+                    <ui-icon name="x" styleClass="size-4"></ui-icon>
+                  </button>
+                </div>
+                }
+                <button type="button" class="payment-method-add-field" (click)="addCustomField('edit')">
+                  <ui-icon name="plus" styleClass="size-4"></ui-icon>
+                  {{ 'Agregar otro campo' | transloco }}
+                </button>
 
                 <!-- Ajuste automático: descuento/recargo al elegir este método en una orden -->
                 <div class="payment-method-adjust">
@@ -1513,8 +1559,12 @@
             <!-- Datos del método (titular, cuenta, instrucciones…) cargables ya
                  al crear, según el nombre. Mismo render que el botón "Datos". -->
             @for (field of fieldsFor(newMethodName()); track field.key) {
-            <div class="payment-method-field">
-              <label class="payment-method-field-label">{{ field.label | transloco }}</label>
+            <div class="payment-method-field" [class.payment-method-field--error]="newMethodMissing().includes(field.key)">
+              <label class="payment-method-field-label">
+                {{ field.label | transloco }}
+                @if (field.required) {<span class="payment-method-field-req" aria-hidden="true">*</span>}
+                @else {<span class="payment-method-field-opt">{{ 'opcional' | transloco }}</span>}
+              </label>
               @if (field.multiline) {
               <ui-textarea
                 [ngModel]="newMethodDetails()[field.key] || ''"
@@ -1531,8 +1581,36 @@
                 styleClass="w-full"
               ></ui-input-text>
               }
+              @if (newMethodMissing().includes(field.key)) {
+              <small class="payment-method-field-error">{{ 'Este dato es obligatorio' | transloco }}</small>
+              }
             </div>
             }
+
+            <!-- Campos propios del comerciante (p. ej. "Código SWIFT"). -->
+            @for (cf of newMethodCustom(); track $index; let i = $index) {
+            <div class="payment-method-custom-row">
+              <ui-input-text
+                [ngModel]="cf.label"
+                (ngModelChange)="setCustomField('new', i, 'label', $event)"
+                [placeholder]="'Nombre del campo' | transloco"
+                styleClass="w-full"
+              ></ui-input-text>
+              <ui-input-text
+                [ngModel]="cf.value"
+                (ngModelChange)="setCustomField('new', i, 'value', $event)"
+                [placeholder]="'Dato' | transloco"
+                styleClass="w-full"
+              ></ui-input-text>
+              <button type="button" class="payment-method-delete" (click)="removeCustomField('new', i)" [title]="'Quitar campo' | transloco">
+                <ui-icon name="x" styleClass="size-4"></ui-icon>
+              </button>
+            </div>
+            }
+            <button type="button" class="payment-method-add-field" (click)="addCustomField('new')">
+              <ui-icon name="plus" styleClass="size-4"></ui-icon>
+              {{ 'Agregar otro campo' | transloco }}
+            </button>
 
             <ui-button
               [label]="'Agregar' | transloco"
