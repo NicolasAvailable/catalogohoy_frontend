@@ -63,6 +63,19 @@ const fmtDay = (d: Date, tz: string) =>
   d.toLocaleDateString("es", { timeZone: tz, weekday: "long", day: "numeric", month: "long" });
 const fmtTime = (d: Date, tz: string) =>
   d.toLocaleTimeString("es", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true });
+const TZ_COUNTRY: Record<string, string> = {
+  "America/Caracas": "Venezuela", "America/Bogota": "Colombia", "America/Mexico_City": "México (Ciudad de México)",
+  "America/Lima": "Perú", "America/Santiago": "Chile", "America/Argentina/Buenos_Aires": "Argentina",
+  "Europe/Madrid": "España (Madrid)", "America/Guayaquil": "Ecuador", "America/Panama": "Panamá",
+  "America/Costa_Rica": "Costa Rica", "America/Guatemala": "Guatemala", "America/El_Salvador": "El Salvador",
+  "America/Tegucigalpa": "Honduras", "America/Managua": "Nicaragua", "America/La_Paz": "Bolivia",
+  "America/Asuncion": "Paraguay", "America/Montevideo": "Uruguay", "America/Sao_Paulo": "Brasil (São Paulo)",
+  "America/Santo_Domingo": "República Dominicana", "America/Puerto_Rico": "Puerto Rico",
+  "America/New_York": "Nueva York (EE. UU. este)",
+};
+/** "hora de Venezuela", "hora de Colombia"… (o la ciudad de la zona IANA). */
+export const tzLabel = (tz: string) =>
+  `hora de ${TZ_COUNTRY[tz] ?? tz.split("/").pop()!.replace(/_/g, " ")}`;
 export const validTz = (tz: unknown): string | null => {
   try {
     if (typeof tz !== "string" || !tz) return null;
@@ -107,6 +120,8 @@ export async function availableTimes(opts: { days?: number; from?: string; timez
     evento: ev.name,
     duracion_min: ev.duration,
     zona_horaria: tz,
+    horarios_en: tzLabel(tz),
+    nota_zona: `Las horas ya están en ${tzLabel(tz)}. Al ofrecerlas dilo claro (ej. "en ${tzLabel(tz)}").`,
     dias: [...byDay.entries()].slice(0, 10).map(([dia, horarios]) => ({ dia, horarios })),
     enlace: ev.scheduling_url,
     ...(slots.length ? {} : { nota: "No hay horarios libres en esas fechas. Prueba más adelante o manda el enlace." }),
@@ -170,6 +185,7 @@ export async function book(opts: {
     dia: fmtDay(start, opts.timezone),
     hora: fmtTime(start, opts.timezone),
     zona_horaria: opts.timezone,
+    horario_en: tzLabel(opts.timezone),
     correo: email,
     reprogramar: inv.reschedule_url ?? null,
     cancelar: inv.cancel_url ?? null,

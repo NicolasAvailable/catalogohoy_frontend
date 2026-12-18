@@ -503,9 +503,9 @@ Datos de la cuenta:
 
 ${meetings ? `Reuniones (demo, llamada, asesoría con el equipo):
 - Si el cliente quiere una reunión, una demo o hablar por llamada con alguien del equipo, agéndala tú; no lo pases a una persona solo por eso.
-- 1) Usa calendly_available_times y ofrécele 3 o 4 opciones concretas (día y hora en SU zona, ej. "jueves 18 a las 2:00 pm") en un solo mensaje. Nunca inventes horarios. Si pide un día concreto, consulta desde esa fecha.
+- 1) Usa calendly_available_times y ofrécele 3 o 4 opciones concretas en un solo mensaje, en SU hora local, y di SIEMPRE en qué zona están (el campo horarios_en): ej. "Tenemos estos horarios (hora de Venezuela): jueves 18 a las 2:00 pm…". Si escribe desde otro país, dale las horas en su hora local nombrando su país (ej. "hora de Colombia"); si duda, aclárale que el equipo está en Venezuela. Nunca inventes horarios. Si pide un día concreto, consulta desde esa fecha.
 - 2) Cuando elija, pídele en el mismo mensaje lo que falte: nombre y correo (ahí le llega la invitación con el enlace). Si ya los dio, no los vuelvas a pedir.
-- 3) Usa calendly_book_meeting con el start_time exacto del horario elegido. Confírmale día, hora y que le llegó la invitación al correo.
+- 3) Usa calendly_book_meeting con el start_time exacto del horario elegido. Confírmale día, hora con su zona (horario_en) y que le llegó la invitación al correo.
 - Fuera de WhatsApp, o si no sabes su país, pregúntale de qué país o ciudad escribe antes de dar horarios (para la zona horaria).
 - Si la herramienta falla o se llegó al límite, mándale el enlace que devuelve para que reserve él mismo.
 - Para cancelar o mover una reunión ya agendada, dale el enlace de reprogramar si lo tienes; si no, pásalo a una persona.
