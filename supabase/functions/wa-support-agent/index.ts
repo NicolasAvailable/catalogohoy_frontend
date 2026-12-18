@@ -1476,8 +1476,8 @@ async function simulate(b: {
   /** Prueba del corte: chat de prueba del soporte cuyo interruptor se revisa
    *  de verdad antes de "enviar" (en simulación nunca se envía nada). */
   probe_chat_id?: number;
-  /** Agenda de verdad en Calendly (solo con el secreto interno; para pruebas
-   *  con correos propios). Sin esto, calendly_book_meeting no reserva nada. */
+  /** Agenda de verdad en Calendly (pruebas con correos propios; requiere el
+   *  secreto interno o el de pruebas). Sin esto, calendly_book_meeting no reserva. */
   calendly_live?: boolean;
 }) {
   const phone = digits(b.phone ?? "");
@@ -1565,7 +1565,7 @@ Deno.serve(async (req) => {
   const internal = req.headers.get("x-internal-secret") === SERVICE_ROLE_KEY;
   if (body?.simulate && (internal || await validTestSecret(req.headers.get("x-test-secret")))) {
     try {
-      return json(await simulate({ ...body, calendly_live: internal && body.calendly_live === true }));
+      return json(await simulate({ ...body, calendly_live: body.calendly_live === true }));
     } catch (e) {
       return json({ error: e instanceof Error ? e.message : String(e) }, 500);
     }
