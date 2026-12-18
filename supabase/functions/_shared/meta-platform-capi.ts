@@ -18,7 +18,7 @@ const DEFAULT_PIXEL_ID = "965941839155879"; // mismo píxel que la landing y la 
 const TIMEOUT_MS = 4000;
 
 export interface PlatformEvent {
-  eventName: "CompleteRegistration" | "StartTrial" | "Purchase" | "Subscribe";
+  eventName: "CompleteRegistration" | "StartTrial" | "Purchase" | "Subscribe" | "InitiateCheckout";
   eventId: string;
   /** "website" (navegador / checkout web) o "other" (compra en la app nativa). */
   actionSource?: "website" | "other" | "system_generated";
