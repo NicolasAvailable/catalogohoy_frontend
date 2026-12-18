@@ -15,6 +15,22 @@ describe('PosCartStore — descuento global', () => {
     store.addLine({ productId: 2, name: 'B', price: 40 });
   });
 
+  it('cupón: aplica su % o monto y se quita al cambiar el descuento a mano', () => {
+    const c = { code: 'VERANO20', label: 'Cupón VERANO20', minOrder: 0 };
+    store.setCoupon(c, 'percent', 20);
+    expect(store.coupon()).toEqual(c);
+    expect(store.discountAmount()).toBe(20);
+    store.setCoupon(c, 'fixed', 15);
+    expect(store.discountMode()).toBe('amount');
+    expect(store.discountAmount()).toBe(15);
+    store.setDiscountPercent(5);
+    expect(store.coupon()).toBeNull();
+    store.setCoupon(c, 'percent', 10);
+    store.clearDiscount();
+    expect(store.coupon()).toBeNull();
+    expect(store.discountAmount()).toBe(0);
+  });
+
   it('parte sin descuento', () => {
     expect(store.subtotal()).toBe(100);
     expect(store.discountAmount()).toBe(0);

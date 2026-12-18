@@ -118,7 +118,7 @@
       <h3 class="cat-sheet__title">{{ 'Categorías' | transloco }}</h3>
       <p class="cat-sheet__hint">{{ 'Puedes presionar sobre cada una para deslizarte rápidamente' | transloco }}</p>
       <ul class="cat-sheet__list">
-        @for (cat of ecommerceStore.categories(); track cat.id) {
+        @for (cat of sheetCategories(); track cat.id) {
           <li>
             <button
               type="button"

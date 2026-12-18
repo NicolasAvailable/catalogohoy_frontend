@@ -15,7 +15,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent, InputSearchComponent } from '@ui';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { CartStore, EcommerceService, EcommerceStore } from '../../../infrastructure';
-import { Category, CategoryStats } from '../../../domain';
+import { Category, CategoryStats, withOffersTab } from '../../../domain';
 import { CategoryFilter } from '../../components/category-filter/category-filter';
 import { ProductCard } from '../../components/product-card/product-card';
 
@@ -70,8 +70,13 @@ export default class Catalog implements OnInit, OnDestroy {
     if (look?.showCategoryCount && stats) {
       cats = cats.map((c) => (isViewAll(c) ? c : { ...c, name: `${c.name} (${stats[c.id]?.total ?? 0})` }));
     }
-    return cats;
+    // Pestaña "Ofertas" (Productos → Descuentos): solo si hay productos en oferta.
+    return withOffersTab(cats, this.ecommerceStore.hasOffers());
   });
+  /** Lista del panel de categorías (móvil), con la pestaña "Ofertas". */
+  public readonly sheetCategories = computed(() =>
+    withOffersTab(this.ecommerceStore.categories() as Category[], this.ecommerceStore.hasOffers()) as Category[]
+  );
   /** Productos destacados (carrusel arriba), en el orden marcado. */
   public readonly featuredProducts = computed(() => {
     const look = this.look();

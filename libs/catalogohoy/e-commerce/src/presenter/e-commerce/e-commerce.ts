@@ -34,6 +34,7 @@ import {
 } from '../../infrastructure';
 import {
   clearStoredSeller,
+  OFFERS_CATEGORY_ID,
   readStoredSellerSlug,
   sellerSlugFromUrl,
   storeSellerSlug,
@@ -353,6 +354,9 @@ export class ECommerce implements OnInit, OnDestroy {
     const deepLinkCategoryId = new URL(window.location.href).searchParams.get(
       'category'
     );
+    // `?category=__offers__` (botón "Ver ofertas en mi catálogo" de
+    // Productos → Descuentos): pestaña "Ofertas", si hay productos en oferta.
+    const deepLinkOffers = deepLinkCategoryId === OFFERS_CATEGORY_ID;
 
     // Pre-seleccionamos la categoría ANTES de cargar el catálogo. Así, cuando
     // el category-filter (p-tabs) renderice por primera vez, ya arranca con el
@@ -365,7 +369,9 @@ export class ECommerce implements OnInit, OnDestroy {
 
     const slug = getTenantSlugFromUrl();
     if (slug) {
-      const result = await this.ecommerceStore.loadCatalog(slug);
+      const result = await this.ecommerceStore.loadCatalog(slug, {
+        offers: deepLinkOffers,
+      });
 
       // Config en vivo: si el comerciante guarda cambios en Editar catálogo
       // (p. ej. agrega su vendedor de WhatsApp) mientras un visitante está en

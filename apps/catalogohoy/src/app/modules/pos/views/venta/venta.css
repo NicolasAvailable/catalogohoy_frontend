@@ -1131,3 +1131,25 @@
   color: inherit;
   cursor: pointer;
 }
+
+/* Pestaña Cupón del modal de descuento */
+.coupon-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.coupon-error {
+  display: block;
+  margin-top: 0.35rem;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: #c0392b;
+}

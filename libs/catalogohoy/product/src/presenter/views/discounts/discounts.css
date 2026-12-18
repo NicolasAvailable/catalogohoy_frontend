@@ -1,0 +1,233 @@
+/* Descuentos: mismo lenguaje visual que Equipo / Vendedores (tarjetas con
+   borde suave, títulos de sección en gris) y el selector de TakeApp. */
+
+.dc-subtitle {
+  font-size: 0.875rem;
+  color: var(--p-surface-500);
+  margin: 0.125rem 0 0;
+}
+
+.dc-muted {
+  font-size: 0.875rem;
+  color: var(--p-surface-500);
+}
+
+.dc-section-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--p-surface-400);
+  margin: 0;
+}
+
+.dc-count {
+  margin-left: 0.375rem;
+  min-width: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 9999px;
+  background: var(--p-surface-200);
+  color: var(--p-surface-600);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.dc-card {
+  background: var(--p-surface-0);
+  border: 1px solid var(--p-surface-200);
+  border-radius: 1rem;
+  padding: 1.25rem;
+}
+
+.dc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  background: var(--p-surface-0);
+  border: 1px solid var(--p-surface-200);
+  border-radius: 0.75rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.dc-row:hover {
+  border-color: var(--p-surface-300);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
+}
+
+.dc-row__name {
+  font-weight: 600;
+  color: var(--p-surface-800);
+}
+
+.dc-row__meta {
+  font-size: 0.8125rem;
+  color: var(--p-surface-500);
+}
+
+.dc-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background: var(--p-surface-100);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.dc-code {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--p-surface-100);
+  color: var(--p-surface-700);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.dc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--p-surface-500);
+}
+
+.dc-status__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--p-surface-300);
+}
+
+.dc-status--on {
+  color: var(--p-surface-700);
+}
+
+.dc-status--on .dc-status__dot {
+  background: #22c55e;
+}
+
+.dc-pill {
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dc-pill--offer {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* Tarjeta "Ofrece un descuento" (lista vacía, como TakeApp) */
+.dc-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  background: var(--p-surface-0);
+  border: 1px solid var(--p-surface-200);
+  border-radius: 1rem;
+}
+
+@media (min-width: 640px) {
+  .dc-hero {
+    grid-template-columns: 1.1fr 1fr;
+  }
+}
+
+.dc-hero__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  background: var(--p-surface-50);
+}
+
+.dc-promo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 18rem;
+  padding: 1rem;
+  border-radius: 0.875rem;
+  background: var(--p-surface-0);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.06);
+  color: var(--p-surface-700);
+  font-size: 0.875rem;
+}
+
+.dc-promo__field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--p-surface-200);
+  border-radius: 0.625rem;
+}
+
+.dc-promo__apply {
+  color: var(--p-primary-color);
+  font-weight: 600;
+}
+
+/* Selector de tipo */
+.dc-type {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.75rem;
+  text-align: left;
+  background: transparent;
+  color: var(--p-surface-800);
+  font-size: 0.9375rem;
+  transition: background 0.15s;
+}
+
+.dc-type:hover:not(:disabled) {
+  background: var(--p-surface-100);
+}
+
+.dc-type:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.dc-type__emoji {
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  width: 1.75rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.dc-type__desc {
+  font-size: 0.8125rem;
+  color: var(--p-surface-500);
+  line-height: 1.3;
+}
+
+.dc-soon {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--p-surface-100);
+  color: var(--p-surface-500);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
