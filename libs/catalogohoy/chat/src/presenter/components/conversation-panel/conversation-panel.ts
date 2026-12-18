@@ -24,6 +24,7 @@ import { WhatsAppService, WhatsAppStore } from '@catalogohoy/whatsapp';
 import { ToastService } from '@shared/infrastructure';
 import {
   ButtonComponent,
+  ConfirmDialogService,
   IconComponent,
   ImageComponent,
   ImageEditorComponent,
@@ -134,6 +135,70 @@ export class ConversationPanelComponent {
       this.composerMode() === 'message' &&
       !!this.messageInput().trim()
   );
+  private readonly confirmDialog = inject(ConfirmDialogService);
+
+  /** Interruptor "Agente IA" del header. Al prenderlo en un chat donde el
+   *  agente puede retomar (WhatsApp de la tienda de soporte, trigger
+   *  chats_agent_resume_reply) y el cliente quedó esperando, primero se
+   *  pregunta si el agente le responde ya o solo queda encendido para el
+   *  próximo mensaje. Cerrar el modal deja el interruptor como estaba. */
+  protected async toggleAgent(): Promise<void> {
+    const chat = this.chatStore.selectedChat();
+    if (!chat) return;
+    if (chat.agentEnabled) {
+      await this.chatStore.setAgentEnabled(chat.id, false);
+      return;
+    }
+    if (!this.canResumeAgent()) {
+      await this.chatStore.setAgentEnabled(chat.id, true);
+      return;
+    }
+    const resume = await this.askAgentResume();
+    if (resume === null) return;
+    // Pudo cambiar de chat o alguien lo prendió mientras el modal estaba abierto.
+    const current = this.chatStore.chats().find((c) => c.id === chat.id);
+    if (!current || current.agentEnabled) return;
+    await this.chatStore.setAgentEnabled(chat.id, true, resume);
+    if (this.chatStore.chats().find((c) => c.id === chat.id)?.agentEnabled) {
+      if (resume) this.toast.success('Otto retomó la conversación y le va a responder al cliente.');
+      else this.toast.success('Otto quedó encendido. Responde desde el próximo mensaje del cliente.');
+    }
+  }
+
+  /** El agente retoma solo en WhatsApp de la tienda de soporte (mismas
+   *  condiciones que el trigger) y solo si el último mensaje es del cliente. */
+  private canResumeAgent(): boolean {
+    const chat = this.chatStore.selectedChat();
+    if (!chat || chat.channel !== 'whatsapp' || !this.agentStore.isSupport()) return false;
+    const last = [...this.chatStore.messages()].reverse().find((m) => !m.isInternal);
+    return !!last && !last.isMine;
+  }
+
+  /** true = que retome, false = solo encender, null = cerró el modal. El
+   *  modal solo sale en la tienda de soporte, donde el agente es Otto. */
+  private askAgentResume(): Promise<boolean | null> {
+    return new Promise((resolve) => {
+      let answered = false;
+      this.confirmDialog
+        .info({
+          headerLabel: '¿Quieres que Otto retome la conversación?',
+          contentLabel:
+            'El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.',
+          acceptLabel: 'Sí, que responda',
+          rejectLabel: 'No, solo encender',
+        })
+        .subscribe({
+          next: (r) => {
+            answered = true;
+            resolve(r.isRight());
+          },
+          complete: () => {
+            if (!answered) resolve(null);
+          },
+        });
+    });
+  }
+
   private agentHoldChatId: number | null = null;
   private agentHoldTimer: ReturnType<typeof setInterval> | null = null;
   private static readonly AGENT_HOLD_SECONDS = 15;

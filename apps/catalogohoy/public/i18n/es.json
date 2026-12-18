@@ -3573,5 +3573,11 @@
   "Cuando alguien se registre con tu link, va a aparecer acá. Por cada uno que haga su primer pago ganás $5 USD de crédito.": "Cuando alguien se registre con tu link, va a aparecer acá. Por cada uno que haga su primer pago ganás $5 USD de crédito.",
   "Copiar mi link": "Copiar mi link",
   "Todavía no creaste ninguna plantilla propia": "Todavía no creaste ninguna plantilla propia",
-  "Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp.": "Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp."
+  "Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp.": "Empezá desde las sugeridas o creá una nueva para responder más rápido por WhatsApp.",
+  "Sí, que responda": "Sí, que responda",
+  "No, solo encender": "No, solo encender",
+  "¿Quieres que Otto retome la conversación?": "¿Quieres que Otto retome la conversación?",
+  "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.": "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.",
+  "Otto retomó la conversación y le va a responder al cliente.": "Otto retomó la conversación y le va a responder al cliente.",
+  "Otto quedó encendido. Responde desde el próximo mensaje del cliente.": "Otto quedó encendido. Responde desde el próximo mensaje del cliente."
 }
