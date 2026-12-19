@@ -63,6 +63,7 @@ import { catalogoParaDistribuidorasDeLimpieza2026 } from "./articles/catalogo-di
 import { catalogoParaDistribuidorasDeBebidas2026 } from "./articles/catalogo-digital-para-distribuidoras-de-bebidas-2026";
 import { catalogoParaDistribuidorasDeDesechables2026 } from "./articles/catalogo-digital-para-distribuidoras-de-desechables-y-plasticos-2026";
 import { comoPasarDeDetalAMayor2026 } from "./articles/como-pasar-de-vender-al-detal-a-vender-al-mayor-2026";
+import { comoVenderATiendasDeBarrioPorWhatsapp2026 } from "./articles/como-vender-a-bodegas-y-tiendas-de-barrio-por-whatsapp-2026";
 
 export const CATEGORIES: BlogCategory[] = [
   {
@@ -118,6 +119,7 @@ const REGISTRY: BlogArticle[] = [
   queVenderEn2027,
   comoVenderAlPorMayorEn2027,
   // Rutina diaria: línea mayoristas/distribuidoras (2026-12)
+  comoVenderATiendasDeBarrioPorWhatsapp2026,
   comoPasarDeDetalAMayor2026,
   catalogoParaDistribuidorasDeBebidas2026,
   catalogoParaDistribuidorasDeDesechables2026,
