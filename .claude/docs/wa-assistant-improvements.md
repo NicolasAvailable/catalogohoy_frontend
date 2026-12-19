@@ -103,6 +103,17 @@ Solicitudes de ese día: #25 (ventas perfumes vs decants por categoría) y #26 (
 implementadas; #27 (catálogo a precio normal y descuento automático por unidad al facturar) quedó en
 `needs_review` porque cambia el checkout y los totales.
 
+## Herramientas ajustadas el 2026-12-19
+
+`adjust_prices` ahora acepta `all_products=true` (toda la tienda en una sola llamada), `category_ids`
+(varias categorías), `exclude_product_ids`, `exclude_category_ids` e `include_hidden=false` (no tocar
+los ocultos). Lee los productos paginados (antes un solo select se cortaba en 1000 y la lista de ids
+salía truncada), cada producto cambia una sola vez aunque esté en varias categorías, actualiza en tandas
+de 25 en paralelo, y pide el permiso de equipo `catalogo`/`edit` (dueños y admins siempre pasan).
+
+Solicitudes de ese día: #29 (+ #30 duplicada) implementada; #31 (retocar fotos de productos para
+redes) quedó en `needs_review`: es un módulo nuevo de edición de imágenes con costo y decisiones de producto.
+
 ## Cómo está desplegado (desde v42, 2026-12-07; v43 = `b4902d38`, 2026-12-10)
 
 `wa-store-bot` en producción es un `index.ts` de una línea que importa el código del repo
