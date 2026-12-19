@@ -619,14 +619,23 @@ const TOOLS: Anthropic.Tool[] = [
   {
     name: "adjust_prices",
     description:
-      "Sube o baja precios en porcentaje (percent=10 sube 10%, -15 baja 15%) para una categoría o una lista de productos. " +
-      "Primero llama con confirmed=false para ver cuántos productos afecta, pregunta al dueño, y aplica con confirmed=true.",
+      "Sube o baja precios en porcentaje (percent=10 sube 10%, -15 baja 15%) para TODA la tienda (all_products=true), " +
+      "una o varias categorías (category_id / category_ids) o una lista de productos (product_ids). " +
+      "Si pide \"toda la tienda\" o \"todos los productos\", usa all_products=true (no recorras categoría por categoría: " +
+      "cada producto cambia una sola vez aunque esté en varias categorías, y sirve con miles de productos). " +
+      "Puede excluir productos (exclude_product_ids), categorías (exclude_category_ids) o los ocultos (include_hidden=false). " +
+      "Primero llama con confirmed=false para ver cuántos productos afecta, pregunta al dueño, y aplica con confirmed=true y los mismos filtros.",
     input_schema: {
       type: "object",
       properties: {
         percent: { type: "number" },
+        all_products: { type: "boolean", description: "true = todos los productos de la tienda" },
         category_id: { type: "number" },
+        category_ids: { type: "array", items: { type: "number" } },
         product_ids: { type: "array", items: { type: "number" } },
+        exclude_product_ids: { type: "array", items: { type: "number" } },
+        exclude_category_ids: { type: "array", items: { type: "number" }, description: "Los productos de estas categorías no cambian" },
+        include_hidden: { type: "boolean", description: "false = no tocar los productos ocultos del catálogo. Por defecto true" },
         confirmed: { type: "boolean" },
       },
       required: ["percent", "confirmed"],
@@ -1262,6 +1271,18 @@ async function allProducts(tenantId: number, cols: string, max = 10000): Promise
     if ((data ?? []).length < 1000) break;
   }
   return { rows };
+}
+
+/** Ids únicos de productos de la tienda que están en alguna de estas categorías (paginado). */
+async function productIdsInCategories(tenantId: number, categoryIds: number[]): Promise<number[]> {
+  const out = new Set<number>();
+  for (let from = 0; ; from += 1000) {
+    const { data } = await admin.from("product_categories").select("product_id, categories!inner(tenant_id)")
+      .in("category_id", categoryIds).eq("categories.tenant_id", tenantId).order("id").range(from, from + 999);
+    for (const r of data ?? []) out.add(r.product_id);
+    if ((data ?? []).length < 1000) break;
+  }
+  return [...out];
 }
 
 /** Ids (de los dados) que están en al menos una categoría real (no "Ver todo"). */
@@ -2268,40 +2289,65 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
     case "adjust_prices": {
       const percent = Number(a.percent);
       if (!percent || Math.abs(percent) > 90) return { error: "Porcentaje inválido" };
-      let ids: number[] = [];
-      if (Array.isArray(a.product_ids) && a.product_ids.length) {
-        ids = a.product_ids.map(Number);
-      } else if (a.category_id) {
-        const { data } = await admin.from("product_categories").select("product_id").eq("category_id", Number(a.category_id));
-        ids = (data ?? []).map((r) => r.product_id);
+      if (!(await hasPerm(ctx.link.user_id, tenantId, "catalogo", "edit"))) return { error: "No tienes permiso para cambiar precios." };
+      const nums = (v: unknown) => (Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isFinite(n) && n > 0);
+      const cols = "id, name, price, price_promotional, is_variant, variants, is_hidden";
+      // deno-lint-ignore no-explicit-any
+      let list: any[] = [];
+      const catIds = [...new Set([...nums(a.category_ids), ...(a.category_id ? [Number(a.category_id)] : [])])];
+      if (a.all_products === true) {
+        // Toda la tienda, paginado: con más de 1000 productos un solo select se corta.
+        const found = await allProducts(tenantId, cols);
+        if ("error" in found) return found;
+        list = found.rows;
       } else {
-        return { error: "Indica una categoría o productos" };
+        let ids: number[] = nums(a.product_ids);
+        if (!ids.length && catIds.length) ids = await productIdsInCategories(tenantId, catIds);
+        else if (!ids.length) return { error: "Indica all_products=true, una categoría o productos" };
+        // Un producto en varias categorías aparece una sola vez: nunca se ajusta dos veces.
+        ids = [...new Set(ids)];
+        for (let i = 0; i < ids.length; i += 300) {
+          const { data, error } = await admin.from("products").select(cols).eq("tenant_id", tenantId).in("id", ids.slice(i, i + 300));
+          if (error) return { error: error.message };
+          list.push(...(data ?? []));
+        }
       }
-      const { data: rows } = await admin.from("products").select("id, name, price, price_promotional, is_variant, variants")
-        .eq("tenant_id", tenantId).in("id", ids.length ? ids : [0]);
-      const list = rows ?? [];
+      const total = list.length;
+      const excludeIds = new Set(nums(a.exclude_product_ids));
+      const excludeCats = nums(a.exclude_category_ids);
+      if (excludeCats.length) for (const id of await productIdsInCategories(tenantId, excludeCats)) excludeIds.add(id);
+      const excluded = list.filter((r) => excludeIds.has(r.id)).length;
+      list = list.filter((r) => !excludeIds.has(r.id));
+      const hiddenSkipped = a.include_hidden === false ? list.filter((r) => r.is_hidden).length : 0;
+      if (a.include_hidden === false) list = list.filter((r) => !r.is_hidden);
       const factor = 1 + percent / 100;
       const round = (n: number) => Math.round(n * factor * 100) / 100;
       if (a.confirmed !== true) {
         return {
-          preview: true, affected: list.length,
+          preview: true, affected: list.length, found: total, excluded, hidden_skipped: hiddenSkipped,
           sample: list.slice(0, 5).map((r) => ({ name: r.name, from: r.price, to: round(Number(r.price)) })),
         };
       }
-      for (const r of list) {
-        await admin.from("products").update({
-          price: round(Number(r.price)),
-          ...(r.price_promotional ? { price_promotional: round(Number(r.price_promotional)) } : {}),
-          // Las variantes tienen su propio precio (y su precio tachado): se ajustan igual, como en el panel.
-          ...(r.is_variant && (r.variants ?? []).length ? {
-            // deno-lint-ignore no-explicit-any
-            variants: r.variants.map((v: any) => ({
-              ...v, price: round(Number(v.price) || 0), originalPrice: Number(v.originalPrice) > 0 ? round(Number(v.originalPrice)) : 0,
-            })),
-          } : {}),
-        }).eq("id", r.id).eq("tenant_id", tenantId);
+      let updated = 0;
+      const failed: string[] = [];
+      // En tandas en paralelo: miles de productos uno por uno no terminan a tiempo.
+      for (let i = 0; i < list.length; i += 25) {
+        await Promise.all(list.slice(i, i + 25).map(async (r) => {
+          const { error } = await admin.from("products").update({
+            price: round(Number(r.price)),
+            ...(r.price_promotional ? { price_promotional: round(Number(r.price_promotional)) } : {}),
+            // Las variantes tienen su propio precio (y su precio tachado): se ajustan igual, como en el panel.
+            ...(r.is_variant && (r.variants ?? []).length ? {
+              // deno-lint-ignore no-explicit-any
+              variants: r.variants.map((v: any) => ({
+                ...v, price: round(Number(v.price) || 0), originalPrice: Number(v.originalPrice) > 0 ? round(Number(v.originalPrice)) : 0,
+              })),
+            } : {}),
+          }).eq("id", r.id).eq("tenant_id", tenantId);
+          if (error) failed.push(r.name); else updated++;
+        }));
       }
-      return { updated: list.length };
+      return { updated, ...(failed.length ? { failed: failed.length, failed_sample: failed.slice(0, 5) } : {}), excluded, hidden_skipped: hiddenSkipped };
     }
     case "list_categories": {
       const { data } = await admin.from("categories").select("id, name").eq("tenant_id", tenantId)
@@ -3536,6 +3582,7 @@ Reglas:
 - Inventario: "¿cuánto vale mi inventario?" → get_inventory_value (da el valor a precio de venta y, si hay costos, a costo). Sus totales son exactos (unidades × precio de cada producto; pocos productos con mucho stock pueden sumar mucho): no los pongas en duda ni digas que pueden estar mal. "¿Cuánto stock tenía al principio?", "¿por qué bajó el stock de X?", "historial de X" → get_stock_history (si el stock inicial es estimado, dilo). Para cargar el stock de muchos productos (una planilla de inventario, una lista) usa update_stock en UNA llamada: primero confirmed=false, muéstrale cuántos coinciden y cuáles no se encontraron, y aplica con confirmed=true cuando confirme. Stock ilimitado o "sin control de stock" en un producto → update_product con unlimited_stock=true.
 - Categorías: renombrar u ocultar → update_category; eliminar → delete_category (solo con confirmación; los productos no se borran). Productos sin categoría → list_products con no_category=true (y bulk_edit_products con no_category + add_category_ids para asignarles una).
 - Orden del catálogo ("ordena de la A a la Z", "pon primero tal categoría", "los más baratos primero", "este producto de primero"): reorder_catalog. Muestra la vista previa en una línea y aplícalo con confirmed=true cuando confirme (si ya lo pidió claro, aplícalo directo).
+- Subir o bajar precios de TODA la tienda: adjust_prices con all_products=true (una sola llamada, cada producto cambia una vez aunque esté en varias categorías). Para dejar fuera productos, categorías u ocultos usa exclude_product_ids, exclude_category_ids o include_hidden=false.
 - Mostrar u ocultar los precios del catálogo ("catálogo sin precios") o el stock que ven los clientes: update_store_settings con show_prices / show_stock.
 - Código QR del catálogo (o de un producto): send_catalog_qr; luego responde en una línea.
 - Cambiar el link o la dirección del catálogo ("quiero que mi link diga al mayor"): change_catalog_link. Primero confirmed=false y muéstrale el link nuevo, avísale que el link viejo y los QR dejan de funcionar y cuántos cambios le quedan; aplícalo con confirmed=true cuando confirme. Después dale el link nuevo y el del panel (admin_url), y ofrece mandarle el QR nuevo.
@@ -3610,7 +3657,10 @@ function actionLabel(name: string, a: Record<string, any>, out: any, shopUrl: st
     case "bulk_edit_products":
       return out?.updated ? { tool: name, label: `Editó ${out.updated} productos en lote`, url: out.example_url } : null;
     case "adjust_prices":
-      return { tool: name, label: `Ajustó precios de ${out?.updated ?? 0} productos (${a.percent > 0 ? "+" : ""}${a.percent}%)` };
+      return out?.updated ? {
+        tool: name,
+        label: `Ajustó precios de ${out.updated} productos${a.all_products ? " (toda la tienda)" : ""} (${a.percent > 0 ? "+" : ""}${a.percent}%)`,
+      } : null;
     case "create_category":
       return { tool: name, label: `Creó la categoría «${out?.category?.name ?? a.name}»` };
     case "update_category":
