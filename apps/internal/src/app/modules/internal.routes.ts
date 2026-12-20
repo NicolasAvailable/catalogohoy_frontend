@@ -7,6 +7,12 @@ export const internalRoutes: Route[] = [
       import('./dashboard/dashboard').then((m) => m.Dashboard),
   },
   {
+    // Vista limpia de toda la plataforma para capturas (LinkedIn). Ver /captura.
+    path: 'resumen',
+    loadChildren: () =>
+      import('./showcase/showcase.routes').then((m) => m.showcaseRoutes),
+  },
+  {
     path: 'business-metrics',
     loadChildren: () =>
       import('./business-metrics/business-metrics.routes').then(

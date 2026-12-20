@@ -8,6 +8,14 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./modules/auth/login'),
   },
   {
+    // "Resumen" en ventana estilo macOS, sin menú: lista para sacar la captura.
+    path: 'captura',
+    canActivate: [authGuard],
+    data: { captureMode: true },
+    loadComponent: () =>
+      import('./modules/showcase/showcase').then((m) => m.Showcase),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layouts/layout').then((m) => m.default),
