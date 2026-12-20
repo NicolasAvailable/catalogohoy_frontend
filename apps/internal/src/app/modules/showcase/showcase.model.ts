@@ -5,9 +5,15 @@ export interface ShowcaseMetrics {
   to: string;
   launchDate: string;
   bucket: 'day' | 'week';
-  /** Ventas cerradas (completed + credit). */
+  /** Ventas completadas (status 'completed'); el crédito va aparte. */
   salesUsd: number;
   salesOrders: number;
+  /** Ventas a crédito (status 'credit'). */
+  creditUsd: number;
+  creditOrders: number;
+  /** Ventas completadas de los últimos 30 días y de los 30 anteriores. */
+  last30SalesUsd: number;
+  prev30SalesUsd: number;
   /** Todo lo no cancelado (sin pendientes de prueba > 5k USD). */
   receivedUsd: number;
   receivedOrders: number;
@@ -93,6 +99,23 @@ const usd0 = new Intl.NumberFormat('en-US', {
 const int = new Intl.NumberFormat('en-US');
 
 export const fmtUsd = (n: number | null | undefined): string => usd0.format(n ?? 0);
+
+/** 883562 → '$884k', 1250000 → '$1.3M', 950 → '$950'. */
+export function fmtCompactUsd(n: number | null | undefined): string {
+  const v = n ?? 0;
+  if (Math.abs(v) >= 1_000_000) return `$${Number((v / 1_000_000).toFixed(1))}M`;
+  if (Math.abs(v) >= 10_000) return `$${Math.round(v / 1000)}k`;
+  if (Math.abs(v) >= 1000) return `$${Number((v / 1000).toFixed(1))}k`;
+  return usd0.format(v);
+}
+
+/** Código ISO de 2 letras ('VE') → emoji de bandera; vacío si no aplica. */
+export function countryFlag(code: string): string {
+  if (!/^[A-Z]{2}$/.test(code)) return '';
+  return String.fromCodePoint(
+    ...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)
+  );
+}
 export const fmtInt = (n: number | null | undefined): string => int.format(n ?? 0);
 
 /** '2026-12-19' → '19 dic' (sin desfase de zona: la fecha ya viene en UTC). */
@@ -116,11 +139,11 @@ export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
-/** Tope "lindo" para el eje Y: 1, 2, 2.5, 5 × 10^n por encima del máximo. */
+/** Tope "lindo" para el eje Y (1, 1.5, 2… 8 × 10^n) justo por encima del máximo. */
 export function niceMax(max: number): number {
   if (max <= 0) return 1;
   const exp = Math.pow(10, Math.floor(Math.log10(max)));
-  for (const step of [1, 2, 2.5, 5, 10]) {
+  for (const step of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
     if (step * exp >= max) return step * exp;
   }
   return 10 * exp;

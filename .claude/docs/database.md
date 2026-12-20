@@ -711,12 +711,14 @@ Los listados usan búsqueda+paginación server-side (`p_search/p_limit/p_offset`
 
 **`platform_showcase_metrics_admin(p_days)`** (2026-12-20, migración
 `20261220200000_platform_showcase_metrics.sql`): alimenta la vista **Resumen** del interno
-(`/resumen`, y `/captura` = misma vista en ventana estilo macOS sin menú, para capturas de
-LinkedIn). `p_days` NULL = desde la primera orden; >62 días agrupa por semana. Suma ventas de
+(`/resumen`, y `/captura` = misma vista como tarjeta sobre fondo azul de marca, sin menú, para
+capturas de LinkedIn). Ojo al leer el total: Distribuidora Motofox (USD, mayorista) es ~57% de
+las ventas. `p_days` NULL = desde la primera orden; >62 días agrupa por semana. Suma ventas de
 **todas las monedas en USD** con la tabla nueva **`fx_reference_rates`** (`currency`,
 `units_per_usd`; tasas aproximadas sembradas a dic-2026 — actualizarlas con un UPDATE; RLS sin
 policies). Gotcha: los catálogos **VES** guardan `total_usd` en USD de verdad (total_bs = usd ×
-BCV), así que no se convierten. "Ventas" = `completed` + `credit`; "Pedidos recibidos" = todo
+BCV), así que no se convierten. "Ventas" = solo `completed` (el crédito va aparte en
+`creditUsd`); "Pedidos recibidos" = todo
 lo no cancelado menos pendientes > 5.000 USD equivalentes (hay pendientes de prueba de 40k–440k).
 Suscriptores = plan ≠ gratis, no vencido, sin free trial (manual ni Stripe `trialing`), por plan y
 canal (Stripe / pago local / App Store / Google Play). Sin demos. El MRR de la vista sale de la

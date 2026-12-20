@@ -11,7 +11,8 @@
 -- así que se toman tal cual. Monedas sin tasa quedan fuera del total USD
 -- (se cuentan en `unconvertedOrders`).
 --
--- "Ventas" = órdenes completed + credit (venta cerrada, cobrada o a crédito).
+-- "Ventas" = SOLO órdenes completed (cobradas). Las ventas a crédito (status
+-- 'credit') van aparte en creditUsd/creditOrders.
 -- "Pedidos recibidos" = todo lo no cancelado, salvo pendientes > 5.000 USD
 -- equivalentes (en prod hay pendientes de prueba de 40k–440k que deforman todo).
 -- Excluye catálogos demo (regla: toda métrica nueva filtra `not is_demo`).
@@ -86,7 +87,7 @@ BEGIN
     SELECT b.*,
            CASE WHEN b.currency = 'VES' THEN b.amount
                 ELSE b.amount / fx.units_per_usd END AS usd,
-           b.status IN ('completed', 'credit') AS is_sale
+           b.status = 'completed' AS is_sale
     FROM base b
     LEFT JOIN fx_reference_rates fx ON fx.currency = b.currency
   ),
@@ -137,6 +138,13 @@ BEGIN
     'salesOrders',       (SELECT count(*) FROM ranged WHERE is_sale),
     'receivedUsd',       (SELECT COALESCE(round(sum(usd), 2), 0) FROM ranged WHERE is_received),
     'receivedOrders',    (SELECT count(*) FROM ranged WHERE is_received),
+    'creditUsd',         (SELECT COALESCE(round(sum(usd), 2), 0) FROM ranged WHERE status = 'credit'),
+    'creditOrders',      (SELECT count(*) FROM ranged WHERE status = 'credit'),
+    -- Crecimiento: ventas de los últimos 30 días vs los 30 anteriores (no depende del rango).
+    'last30SalesUsd',    (SELECT COALESCE(round(sum(usd), 2), 0) FROM conv
+                            WHERE is_sale AND d BETWEEN v_to - 29 AND v_to),
+    'prev30SalesUsd',    (SELECT COALESCE(round(sum(usd), 2), 0) FROM conv
+                            WHERE is_sale AND d BETWEEN v_to - 59 AND v_to - 30),
     'unconvertedOrders', (SELECT count(*) FROM ranged WHERE is_sale AND usd IS NULL),
     'avgTicketUsd',      (SELECT COALESCE(round(avg(usd), 2), 0) FROM ranged WHERE is_sale AND usd IS NOT NULL),
     'sellingStores',     (SELECT count(DISTINCT tenant_id) FROM ranged WHERE is_sale),
