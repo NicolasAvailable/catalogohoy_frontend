@@ -17,7 +17,6 @@ import {
   CHANNEL_LABELS,
   COUNTRY_NAMES,
   countryFlag,
-  daysBetween,
   fmtCompactUsd,
   fmtInt,
   fmtShortDate,
@@ -103,12 +102,17 @@ const CH = 230;
               </div>
               <div class="flex flex-col min-w-0">
                 <span class="text-[20px] leading-tight font-bold tracking-tight">
-                  CatalogoHoy <span class="text-[#3e7bfa]">en números</span>
+                  Lo que venden las tiendas en
+                  <span class="text-[#3e7bfa]">CatalogoHoy</span>
                 </span>
                 <span class="text-[13px] text-[#64748b]">
                   @if (data(); as d) {
-                    {{ shortDate(d.from, true) }} – {{ shortDate(d.to, true) }} ·
-                    {{ daysLive() }} días desde la primera venta
+                    Ventas de nuestros clientes en sus catálogos ·
+                    @if (range() === 'all') {
+                      datos al {{ shortDate(d.to, true) }}
+                    } @else {
+                      {{ shortDate(d.from, true) }} – {{ shortDate(d.to, true) }}
+                    }
                   } @else {
                     &nbsp;
                   }
@@ -206,7 +210,7 @@ const CH = 230;
                   <p
                     class="text-[12px] font-bold uppercase tracking-[0.14em] text-[#3e7bfa]"
                   >
-                    Vendido por las tiendas
+                    Facturado por nuestros clientes
                   </p>
                   <p class="num text-[76px] leading-[1] font-extrabold mt-3">
                     {{ usd(d.salesUsd) }}
@@ -216,6 +220,28 @@ const CH = 230;
                     completadas de
                     <b class="text-[#0f172a]">{{ int(d.sellingStores) }}</b> tiendas en
                     <b class="text-[#0f172a]">{{ d.countries }}</b> países
+                  </p>
+                  <p
+                    data-testid="not-revenue-note"
+                    class="flex items-start gap-2 mt-4 rounded-xl bg-[#f5f8ff] border border-[#dfe8fd] px-3.5 py-2.5 text-[13px] leading-snug text-[#334155]"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      class="w-4 h-4 mt-px shrink-0 text-[#3e7bfa]"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 16v-4M12 8h.01" />
+                    </svg>
+                    <span>
+                      No son ingresos de CatalogoHoy: es lo que vendieron los
+                      comercios en sus propias tiendas.
+                      CatalogoHoy está en producción desde marzo de 2026.
+                    </span>
                   </p>
                   @if (growthPct(); as g) {
                     <span
@@ -589,7 +615,7 @@ const CH = 230;
               </p>
               <p class="text-[14px] font-semibold flex items-center gap-3">
                 <span class="text-[#94a3b8] font-normal text-[12px]">
-                  Montos en USD · otras monedas a tasa de referencia
+                  Ventas de las tiendas en USD · otras monedas a tasa de referencia
                 </span>
                 @if (captureMode()) {
                   catalogohoy.com
@@ -653,11 +679,6 @@ export class Showcase implements OnInit {
     })
       .format(at)
       .replace('.', '');
-  });
-
-  public readonly daysLive = computed(() => {
-    const d = this.data();
-    return d ? daysBetween(d.launchDate, d.to) : 0;
   });
 
   /** Solo se muestra si es crecimiento (últimos 30 días vs 30 anteriores). */
@@ -764,7 +785,7 @@ export class Showcase implements OnInit {
     if (!d) return [];
     return [
       { icon: 'store', value: fmtInt(d.totalStores), label: 'Tiendas creadas' },
-      { icon: 'crown', value: fmtInt(d.subscribers), label: 'Suscripciones activas' },
+      { icon: 'crown', value: fmtInt(d.subscribers), label: 'Tiendas con suscripción' },
       { icon: 'cart', value: fmtInt(d.sellingStores), label: 'Tiendas con ventas' },
       { icon: 'globe', value: fmtInt(d.countries), label: 'Países vendiendo' },
     ];
