@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
+import { OrderMetricsPeriodStore } from '@catalogohoy/order';
 import { AnalyticsStore } from '../../../infrastructure';
 import { ChartSeries, groupVisitSources, localUtcOffsetHours, shiftHourMatrix, PageViewsPeriod, TimeSeriesPoint } from '../../../domain';
 import { IconComponent, ModuleEmptyComponent } from '@ui';
@@ -22,11 +23,14 @@ export class AnalyticsViewComponent {
   private readonly router = inject(Router);
   protected readonly analyticsStore = inject(AnalyticsStore);
   protected readonly pageViewsPeriod = signal<PageViewsPeriod>('today');
+  // Visitas del periodo elegido arriba (se vuelven a pedir al cambiarlo).
+  private readonly period = inject(OrderMetricsPeriodStore);
+  private readonly loadVisits = effect(() => {
+    const range = this.period.current();
+    if (range) untracked(() => this.analyticsStore.ensureLoaded(range));
+  });
 
   constructor() {
-    // Solo se monta con plan pago (Métricas muestra el mockup bloqueado en
-    // plan gratis), así que acá siempre cargamos.
-    this.analyticsStore.ensureLoaded();
     this._initApexFix();
   }
 

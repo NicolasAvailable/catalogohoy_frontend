@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 
 /** Presets del selector de periodo de Métricas (Ventas y clientes / Productos). */
 export type MetricsPreset = 'today' | 'last_7' | 'last_30' | 'last_90' | 'custom';
@@ -22,6 +22,17 @@ export class OrderMetricsPeriodStore {
   readonly preset = signal<MetricsPreset>('last_30');
   readonly customFrom = signal<Date | null>(null);
   readonly customTo = signal<Date | null>(null);
+
+  /** Rango vigente como señal: las pestañas de Métricas recargan con un effect. */
+  readonly current = computed(() => this.range());
+
+  setPreset(preset: MetricsPreset): void {
+    this.preset.set(preset);
+    if (preset !== 'custom') {
+      this.customFrom.set(null);
+      this.customTo.set(null);
+    }
+  }
 
   /** [start, end) + todayStart en la zona horaria local del admin. null si el
    *  periodo es personalizado y falta alguna de las dos fechas. */
@@ -53,6 +64,13 @@ export class OrderMetricsPeriodStore {
     }
     return { start: start.toISOString(), end: end.toISOString(), todayStart: today.toISOString() };
   }
+}
+
+/** Periodo anterior del mismo largo, para la variación "vs. periodo anterior". */
+export function previousRange(range: { start: string; end: string }): { start: string; end: string } {
+  const start = new Date(range.start);
+  const days = Math.round((new Date(range.end).getTime() - start.getTime()) / 86400000);
+  return { start: addDays(start, -days).toISOString(), end: range.start };
 }
 
 export function startOfDay(d: Date): Date {

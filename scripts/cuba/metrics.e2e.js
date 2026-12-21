@@ -1,8 +1,9 @@
 // Métricas (Visión general · Ventas y clientes · Productos · Visitas) contra el
 // dev server local con backend falso. Recorre el plan pago y el gratuito
-// (mockup bloqueado + modal de subir de plan). Datos sintéticos con la forma de
+// (mockup bloqueado + modal de subir de plan) y el Básico (Ventas y Visitas
+// abiertas, Visión general y Productos piden Pro). Datos sintéticos con la forma de
 // la tienda demo (16 órdenes en 2 meses, sus estados propios, visitas de PostHog).
-//   PLAN=gratis node scripts/cuba/metrics.e2e.js   → solo el flujo gratuito
+//   PLAN=gratis|basico|pago node scripts/cuba/metrics.e2e.js   → solo ese plan
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -32,6 +33,12 @@ const PRODUCTS = [
   ['p1', 'Pastillas de freno delanteras', 38], ['p2', 'Filtro de aceite', 9], ['p3', 'Bujías iridium (x4)', 32],
   ['p4', 'Amortiguador trasero', 74], ['p5', 'Correa de distribución', 45], ['p6', 'Batería 12V 60Ah', 120],
 ];
+// Inventario: costo y stock. Kit de embrague y Radiador no se venden → stock parado.
+const INVENTORY = [
+  ...PRODUCTS.map(([id, name, price], i) => ({ id, name, price, production_cost: [22, 4, 18, 40, 25, 80][i], stock: [12, 30, 8, 0, 5, 3][i] })),
+  { id: 'p7', name: 'Kit de embrague', price: 160, production_cost: 95, stock: 4 },
+  { id: 'p8', name: 'Radiador', price: 140, production_cost: null, stock: 2 },
+].map((p, i) => ({ ...p, tenant_id: 1, position: i, photos: [], is_hidden: false, is_sold_out: false, is_sized: false, sizes: [], is_variant: false, variants: [], sell_base: true, created_at: '2026-01-01T00:00:00Z', product_categories: [] }));
 const CUSTOMERS = ['María Pérez', 'Carlos Gómez', 'Ana Rodríguez', 'Luis Fernández', 'Sofía Martínez', 'Jorge Díaz', 'Valentina Ruiz'];
 // [díasAtrás, hora local, cliente, estado, stage, [[producto, cant]], pago]
 const RAW = [
@@ -111,16 +118,20 @@ const ANALYTICS = {
   ],
 };
 
-const planRow = (free) => ({ id: free ? 1 : 3, name: free ? 'Gratis' : 'Avanzado', description: '', price: free ? 0 : 25, max_products: free ? 20 : 5000, max_catalogs: 1, max_team_members: 5, max_variants: 10, max_addons: 10, max_photos: 5, is_free: free, position: free ? 0 : 2 });
+const PLANS = { gratis: ['Gratis', 0, true, 0], basico: ['Básico', 11.99, false, 1], avanzado: ['Avanzado', 35, false, 3] };
+const planRow = (id) => { const [name, price, is_free, position] = PLANS[id]; return { id, name, description: '', price, max_products: 5000, max_catalogs: 1, max_team_members: 5, max_variants: 10, max_addons: 10, max_photos: 5, is_free, position }; };
 
-async function run(browser, free) {
-  const tag = free ? 'gratis' : 'pago';
+let analyticsCalls = [];
+async function run(browser, tag) {
+  analyticsCalls = [];
+  const free = tag === 'gratis';
+  const planId = { pago: 'avanzado', gratis: 'gratis', basico: 'basico' }[tag];
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 }, locale: 'es-ES', recordVideo: { dir: OUT, size: { width: 1400, height: 950 } } });
   const page = await ctx.newPage();
   const json = (data) => (route, req, url, db, single) => route.fulfill({ json: single && Array.isArray(data) ? data[0] ?? null : data });
   await setupMock(page, {
     routes: {
-      '/rest/v1/tenants': json([{ id: 1, name: 'AutoRepuestos Demo', slug: 'catalogohoy', country_code: 'US', plan_expired: false, plans: planRow(free) }]),
+      '/rest/v1/tenants': json([{ id: 1, name: 'AutoRepuestos Demo', slug: 'catalogohoy', country_code: 'US', plan_expired: false, plans: planRow(planId) }]),
       '/rest/v1/tenant_currency_config': json([{ product_currency: 'USD', display_currency: 'USD', show_dual_currency: false, currency_symbol: '$' }]),
       '/rest/v1/order_stages': json(STAGES),
       '/rest/v1/orders': (route, req, url) => {
@@ -132,7 +143,19 @@ async function run(browser, free) {
       },
       '/rest/v1/rpc/order_metrics': (route, req) => route.fulfill({ json: orderMetrics(JSON.parse(req.postData() || '{}')) }),
       '/rest/v1/rpc/order_metrics_by_day_status': (route, req) => route.fulfill({ json: byDayStatus(JSON.parse(req.postData() || '{}')) }),
-      '/functions/v1/posthog-analytics': json(ANALYTICS),
+      '/functions/v1/posthog-analytics': (route, req) => {
+        const { from, to } = JSON.parse(req.postData() || '{}');
+        analyticsCalls.push({ from, to });
+        if (!from) return route.fulfill({ json: ANALYTICS });
+        // Visitas dentro del periodo pedido (y el anterior del mismo largo).
+        const f = new Date(from).getTime(); const t = new Date(to).getTime();
+        const days = series(PV).filter((p) => p.x >= f - DAY && p.x < t);
+        const total = days.reduce((a, p) => a + p.y, 0);
+        const ratio = total / PV.reduce((a, v) => a + v, 0);
+        const uu = Math.round(151 * ratio);
+        return route.fulfill({ json: { ...ANALYTICS, users: spark(uu, PV), pageViewsMetric: spark(total, PV), previous: { pageviews: total + 10, sessions: total, uniqueUsers: uu + 7 }, range: { from, to }, rangeDays: days } });
+      },
+      '/rest/v1/products': json(INVENTORY),
     },
   });
   const errors = [];
@@ -144,7 +167,33 @@ async function run(browser, free) {
   };
   const pause = (ms = 900) => page.waitForTimeout(ms);
 
-  if (!free) {
+  if (tag === 'basico') {
+    await page.goto('http://localhost:4200/admin/metrics/sales');
+    await step('Básico: Ventas y clientes abierta con datos', async () => {
+      await page.getByTestId('orders-status-daily-chart').waitFor({ state: 'attached', timeout: 30000 });
+      if (await page.getByTestId('metrics-free-banner').count()) throw new Error('se ve el banner de bloqueo');
+      await page.getByTestId('metrics-tabs').getByText('Pro').first().waitFor();
+      await pause(1200); await shot('1-ventas-abierta');
+    });
+    await step('Básico: Visitas abierta con datos', async () => {
+      await page.getByTestId('metrics-tabs').getByText('Visitas').click();
+      await page.getByTestId('metrics-visit-sources').waitFor({ timeout: 15000 });
+    });
+    await step('Básico: Visión general y Productos bloqueadas (plan Pro)', async () => {
+      for (const tab of ['Visión general', 'Productos']) {
+        await page.getByTestId('metrics-tabs').getByText(tab).click();
+        await page.getByTestId('metrics-locked').waitFor({ timeout: 10000 });
+        await page.getByTestId('metrics-free-banner').getByText(/plan Pro/).waitFor();
+        if (await page.getByTestId('metrics-idle-stock').count()) throw new Error('se ve stock parado');
+      }
+      await pause(800); await shot('2-productos-bloqueada');
+      await page.getByTestId('metrics-lock').first().click();
+      const d = page.getByTestId('metrics-upgrade-dialog');
+      await d.getByText('Esta parte de Métricas es del plan Pro').waitFor({ timeout: 5000 });
+      await pause(); await shot('3-modal-pro');
+      await d.getByText('Ahora no').click();
+    });
+  } else if (!free) {
     await page.goto('http://localhost:4200/admin/metrics');
     await step('Sidebar muestra Métricas y abre Visión general', async () => {
       await page.getByTestId('metrics-tabs').waitFor({ timeout: 30000 });
@@ -164,6 +213,28 @@ async function run(browser, free) {
       await pause(); await shot('2-vision-general-horarios');
       await page.getByTestId('overview-top-viewed').getByText('Batería 12V 60Ah').first().waitFor({ timeout: 5000 });
     });
+    await step('Visión general: heatmap ancho completo con Usuarios únicos / Vistas de página', async () => {
+      const h = page.getByTestId('overview-visit-hours');
+      const box = await h.boundingBox();
+      if (!box || box.width < 1000) throw new Error(`ancho ${box && box.width}`);
+      await h.getByText('Vistas de página').click();
+      await h.getByText('Vistas de página').evaluate((b) => { if (!b.className.includes('bg-white')) throw new Error('toggle no activo'); });
+      await pause(); await shot('2b-heatmap-vistas');
+      await h.getByText('Usuarios únicos').click();
+    });
+    await step('Filtro de periodo: 7 días recarga órdenes y visitas', async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const before = await page.getByTestId('kpi-orders').locator('p').nth(1).innerText();
+      await page.getByTestId('metrics-period').getByText('7 días').click();
+      await page.waitForFunction((b) => document.querySelector('[data-testid="kpi-orders"] p:nth-of-type(2)')?.textContent?.trim() !== b, before.trim(), { timeout: 10000 });
+      const last = analyticsCalls[analyticsCalls.length - 1];
+      if (!last || !last.from) throw new Error('visitas sin from/to');
+      const days = Math.round((new Date(last.to) - new Date(last.from)) / DAY);
+      if (days !== 7) throw new Error(`visitas pidieron ${days} días`);
+      await pause(1200); await shot('2c-periodo-7-dias');
+      await page.getByTestId('metrics-period').getByText('30 días').click();
+      await pause(800);
+    });
     await step('Ventas y clientes: gráficas, mejores clientes y horario de compra', async () => {
       await page.getByTestId('metrics-tabs').getByText('Ventas y clientes').click();
       await page.getByTestId('orders-status-daily-chart').locator('.apexcharts-bar-area').first().waitFor({ state: 'attached', timeout: 15000 });
@@ -179,7 +250,14 @@ async function run(browser, free) {
       await page.getByTestId('metrics-tabs').getByText('Productos').click();
       await page.getByTestId('metrics-top-products-chart').locator('.apexcharts-bar-area').first().waitFor({ timeout: 15000 });
       await page.getByText('Pastillas de freno delanteras').first().waitFor();
+      await page.getByTestId('metrics-product-kpis').getByText('Ganancia total').waitFor();
+      await page.getByTestId('metrics-idle-kpi').getByText(/6 unidades en 2 productos/).waitFor({ timeout: 10000 });
       await pause(1200); await shot('5-productos');
+      const idle = page.getByTestId('metrics-idle-stock');
+      await idle.scrollIntoViewIfNeeded();
+      await idle.getByText('Kit de embrague').waitFor();
+      await idle.getByText('a precio de venta', { exact: true }).waitFor();
+      await pause(); await shot('5b-stock-parado');
       const v = page.getByTestId('metrics-top-viewed');
       await v.scrollIntoViewIfNeeded();
       await v.getByText('Batería 12V 60Ah').first().waitFor({ timeout: 5000 });
@@ -237,8 +315,7 @@ async function run(browser, free) {
 
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
-  if (process.env.PLAN !== 'gratis') await run(browser, false);
-  if (process.env.PLAN !== 'pago') await run(browser, true);
+  for (const tag of ['pago', 'basico', 'gratis']) if (!process.env.PLAN || process.env.PLAN === tag) await run(browser, tag);
   await browser.close();
   console.log(results.join('\n'));
   console.log(`Evidencia en ${OUT}`);

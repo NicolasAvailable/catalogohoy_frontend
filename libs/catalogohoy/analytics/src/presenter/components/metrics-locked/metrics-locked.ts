@@ -4,7 +4,8 @@ import { IconComponent } from '@ui';
 import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
 import { MetricsUpgradeDialogComponent } from '../metrics-upgrade-dialog/metrics-upgrade-dialog';
 
-export type MetricsPage = 'overview' | 'sales' | 'products' | 'visits';
+import { MetricsPage, MetricsRequiredPlan } from '../../../domain';
+export type { MetricsPage } from '../../../domain';
 type MockKind = 'kpis' | 'area' | 'bar' | 'stacked' | 'hbar' | 'donut' | 'heatmap' | 'table';
 interface MockCard {
   title: string;
@@ -128,11 +129,13 @@ const AREA_DATA = [8, 14, 11, 19, 16, 24, 20, 29, 23, 31, 27, 35];
       </div>
       }
     </div>
-    <lib-metrics-upgrade-dialog #upgrade />
+    <lib-metrics-upgrade-dialog #upgrade [requires]="requires()" />
   `,
 })
 export class MetricsLockedComponent {
   public readonly page = input.required<MetricsPage>();
+  /** Plan que hace falta: cualquier pago (gratis) o Pro (Básico). */
+  public readonly requires = input<MetricsRequiredPlan>('paid');
   protected readonly upgrade = viewChild.required(MetricsUpgradeDialogComponent);
 
   protected readonly cards = computed(() => PAGES[this.page()]);

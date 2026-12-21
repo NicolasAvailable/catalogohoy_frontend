@@ -100,20 +100,35 @@
     referrers `*.catalogohoy.com` cuentan como Directo: es navegación dentro del catálogo).
 - Redirecciones: `/admin/analytics` → `/admin/metrics/visits`; el tab "Métricas" de Órdenes
   navega a `/admin/metrics/sales` (ya no hay dashboard dentro de Órdenes).
-- **Plan gratuito**: no se carga ningún dato. El shell muestra un banner y
-  `lib-metrics-locked` (mockup borroso por pestaña con candados) que abre
-  `MetricsUpgradeDialogComponent` → `/admin/plans`. En el sidebar, Métricas lleva badge Pro.
+- **Acceso por plan** (`metricsPageLock`, decisión de Nicolas 2026-12-21): **gratis** = todo
+  bloqueado; **básico** = Ventas y Visitas abiertas, Visión general y Productos piden **Pro**
+  (badge Pro en la pestaña); **pro/avanzado/enterprise** = todo. En una pestaña bloqueada no se
+  carga ningún dato: el shell muestra un banner y `lib-metrics-locked` (mockup borroso con
+  candados) que abre `MetricsUpgradeDialogComponent` (`requires: 'paid' | 'pro'`) →
+  `/admin/plans`. En el sidebar, Métricas lleva badge Pro en plan gratis.
+- **Periodo**: un solo selector (`lib-metrics-period-picker`, en el shell) escribe en
+  `OrderMetricsPeriodStore` (Hoy/7/30/90 días/rango); todas las pestañas recargan con un
+  `effect` sobre `period.current()`. La variación compara contra `previousRange()` (periodo
+  anterior del mismo largo). Las visitas también se filtran: el front manda `from`/`to`.
+- **Productos**: KPIs del periodo (unidades, ventas, **ganancia total**, **stock parado**) y
+  tabla de stock parado (`idleStock`: productos con stock que no se vendieron en el periodo,
+  cualquier estado menos cancelada; valor = stock × costo, o × precio si no tiene costo).
 - `AnalyticsService` invoca la edge function `posthog-analytics` con el **slug de la URL**
   (no de localStorage — si no, da analíticas en cero al navegar directo). `AnalyticsStore.ensureLoaded()`
   evita recargar al cambiar de pestaña.
-- La edge function además devuelve `previous` (mismos conteos 30–60 días atrás),
+- La edge function acepta `from`/`to` opcionales (ISO, máx. 400 días; sin ellos, últimos 30
+  días) y devuelve `range` (lo que usó) y `rangeDays` (visitas por día del periodo). Si la
+  función desplegada no devuelve `range`, Visión general avisa que las visitas son de 30 días.
+- La edge function además devuelve `previous` (mismos conteos del periodo anterior),
   `topViewedProducts` y `sources` (utm_source → $referring_domain → `$direct`); valida el slug (solo `a-z0-9-`, sin límite de largo: hay slugs de 270+ caracteres).
   Son opcionales en el front: si la función desplegada es vieja, esos bloques no se muestran.
   Desplegada en producción como v73 (2026-12-21).
 - Matriz de horas activas: domingo=0…sábado=6, horas 0-23, **en UTC**. Se muestra en la hora
   local del navegador con `shiftHourMatrix(m, localUtcOffsetHours())` (antes Visitas la corría
   fija a Caracas UTC-4).
-- E2E: `scripts/cuba/metrics.e2e.js` (plan pago + gratis, video y capturas).
+- E2E: `scripts/cuba/metrics.e2e.js` (planes avanzado, básico y gratis; video y capturas).
+- Parámetros de transloco (`{count}`): la clave TIENE que existir en es/en/fr/pt.json, si no
+  se muestra el texto crudo con las llaves.
 
 ## home (`@catalogohoy/home`)
 

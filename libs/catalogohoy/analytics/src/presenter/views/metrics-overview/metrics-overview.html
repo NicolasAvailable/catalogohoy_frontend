@@ -1,6 +1,11 @@
 <div class="flex flex-col gap-5" data-testid="metrics-overview">
   <div class="flex items-center justify-between gap-3 bg-white rounded-xl border border-grey-100 shadow-sm px-5 py-3">
-    <p class="text-sm text-grey-500">{{ 'Últimos 30 días, comparado con los 30 días anteriores' | transloco }}</p>
+    <p class="text-sm text-grey-500">
+      {{ 'Comparado con el periodo anterior del mismo largo' | transloco }}
+      @if (visitsIgnorePeriod()) {
+      <span class="block text-xs text-amber-600">{{ 'Las visitas muestran los últimos 30 días.' | transloco }}</span>
+      }
+    </p>
     @if (loadingOrders() || analytics.isLoading()) {
     <ui-icon name="loader-circle" styleClass="size-4 text-grey-300 animate-spin" />
     }
@@ -72,27 +77,6 @@
       }
     </div>
 
-    <!-- ¿Cuándo te visitan más? -->
-    <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex flex-col" data-testid="overview-visit-hours">
-      <h3 class="text-sm font-bold text-grey-600">{{ '¿Cuándo te visitan más?' | transloco }}</h3>
-      @if (peakVisit(); as peak) {
-      <p class="text-xs text-grey-500 mt-0.5 mb-1">
-        <ui-icon name="clock" styleClass="size-3 inline -mt-0.5 text-primary-500" />
-        {{ 'Tus clientes entran más los' | transloco }} <strong class="text-grey-700">{{ peak.day | transloco }}</strong>
-        {{ 'entre' | transloco }} <strong class="text-grey-700">{{ peak.from }}</strong> {{ 'y' | transloco }} <strong class="text-grey-700">{{ peak.to }}</strong>
-      </p>
-      } @else {
-      <p class="text-xs text-grey-400 mt-0.5 mb-1">{{ 'Visitantes únicos por día y hora (tu hora local)' | transloco }}</p>
-      }
-      @if (hasVisitHours()) {
-      @let hc = visitHoursChart();
-      <apx-chart [chart]="hc.chart!" [colors]="hc.colors!" [dataLabels]="hc.dataLabels!" [plotOptions]="hc.plotOptions!" [series]="hc.series!"
-        [stroke]="hc.stroke!" [tooltip]="hc.tooltip!" [xaxis]="hc.xaxis!" [yaxis]="hc.yaxis!" [legend]="hc.legend!"></apx-chart>
-      } @else {
-      <div class="flex-1 min-h-[13rem] flex items-center justify-center text-sm text-grey-300">{{ 'Sin datos todavía' | transloco }}</div>
-      }
-    </div>
-
     <!-- Productos más vistos -->
     <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex flex-col" data-testid="overview-top-viewed">
       <div class="flex items-center justify-between mb-2">
@@ -109,5 +93,43 @@
       </div>
       }
     </div>
+  </div>
+  <!-- ¿Cuándo te visitan más? Mismo heatmap que Visitas (ancho completo). -->
+  <div class="bg-white p-6 rounded-2xl border border-grey-100 shadow-sm flex flex-col gap-3" data-testid="overview-visit-hours">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+      <div>
+        <h3 class="text-base font-semibold text-grey-800">{{ '¿Cuándo te visitan más?' | transloco }}</h3>
+        @if (peakVisit(); as peak) {
+        <p class="text-xs text-grey-500 mt-0.5">
+          <ui-icon name="clock" styleClass="size-3 inline -mt-0.5 text-primary-500" />
+          {{ 'Tus clientes entran más los' | transloco }} <strong class="text-grey-700">{{ peak.day | transloco }}</strong>
+          {{ 'entre' | transloco }} <strong class="text-grey-700">{{ peak.from }}</strong> {{ 'y' | transloco }} <strong class="text-grey-700">{{ peak.to }}</strong>
+        </p>
+        } @else {
+        <p class="text-xs text-grey-400 mt-0.5">{{ 'Actividad por día y hora (tu hora local)' | transloco }}</p>
+        }
+      </div>
+      <div class="flex items-center gap-1 bg-grey-50 rounded-lg p-1 self-start">
+        @for (m of visitHoursModes; track m.value) {
+        <button
+          type="button"
+          (click)="visitHoursMode.set(m.value)"
+          class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer"
+          [class]="visitHoursMode() === m.value ? 'bg-white text-grey-800 shadow-sm' : 'text-grey-400'"
+        >
+          {{ m.label | transloco }}
+        </button>
+        }
+      </div>
+    </div>
+    @if (hasVisitHours()) {
+    <div class="h-72">
+      @let hc = visitHoursChart();
+      <apx-chart class="block w-full h-full" [chart]="hc.chart!" [colors]="hc.colors!" [dataLabels]="hc.dataLabels!" [plotOptions]="hc.plotOptions!" [series]="hc.series!"
+        [stroke]="hc.stroke!" [tooltip]="hc.tooltip!" [xaxis]="hc.xaxis!" [yaxis]="hc.yaxis!" [legend]="hc.legend!"></apx-chart>
+    </div>
+    } @else {
+    <div class="h-72 flex items-center justify-center text-sm text-grey-300">{{ 'Sin datos todavía' | transloco }}</div>
+    }
   </div>
 </div>

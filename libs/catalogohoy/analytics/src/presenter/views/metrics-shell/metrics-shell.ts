@@ -2,10 +2,12 @@ import { Component, computed, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { MetricsPeriodPickerComponent } from '@catalogohoy/order';
 import { PlanStore } from '@catalogohoy/plan';
 import { IconComponent } from '@ui';
 import { filter, map } from 'rxjs';
-import { MetricsLockedComponent, MetricsPage } from '../../components/metrics-locked/metrics-locked';
+import { MetricsLockedComponent } from '../../components/metrics-locked/metrics-locked';
+import { MetricsPage, metricsPageLock } from '../../../domain';
 
 export const METRICS_TABS: { page: MetricsPage; label: string; icon: string }[] = [
   { page: 'overview', label: 'Visión general', icon: 'activity' },
@@ -21,7 +23,7 @@ export const METRICS_TABS: { page: MetricsPage; label: string; icon: string }[] 
 @Component({
   selector: 'lib-metrics-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, IconComponent, MetricsLockedComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, IconComponent, MetricsLockedComponent, MetricsPeriodPickerComponent],
   host: { class: 'flex-1 flex flex-col min-h-0' },
   template: `
     <div class="flex flex-col gap-5 px-4 sm:px-6 pb-6 mt-4">
@@ -41,22 +43,31 @@ export const METRICS_TABS: { page: MetricsPage; label: string; icon: string }[] 
         >
           <ui-icon [name]="t.icon" styleClass="size-4" />
           {{ t.label | transloco }}
+          @if (lockOf(t.page) === 'pro') {
+          <span class="inline-flex items-center gap-0.5 rounded-md bg-primary-50 px-1.5 py-0.5 text-[10px] font-semibold text-primary-600">
+            <ui-icon name="crown" styleClass="size-3" /> Pro
+          </span>
+          }
         </a>
         }
       </nav>
 
-      @if (locked()) {
+      @if (lock(); as requires) {
       <div class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-primary-100 bg-primary-50 px-4 py-3" data-testid="metrics-free-banner">
         <ui-icon name="lock" styleClass="size-5 text-primary-500 shrink-0" />
         <p class="text-sm text-primary-700 flex-1">
-          {{ 'Estás en el plan Gratis. Mejora tu plan para ver las métricas de tu catálogo.' | transloco }}
+          {{ (requires === 'pro'
+            ? 'Visión general y Productos son del plan Pro. Con tu plan Básico ves Ventas y Visitas.'
+            : 'Estás en el plan Gratis. Mejora tu plan para ver las métricas de tu catálogo.') | transloco }}
         </p>
         <button type="button" class="text-sm font-semibold text-primary-600 hover:underline cursor-pointer text-left" (click)="locked_.openUpgrade()">
           {{ 'Ver qué incluye' | transloco }}
         </button>
       </div>
-      <lib-metrics-locked #locked_ [page]="page()" />
+      <lib-metrics-locked #locked_ [page]="page()" [requires]="requires" />
       } @else {
+      <!-- Un solo periodo para todas las pestañas -->
+      <lib-metrics-period-picker />
       <router-outlet />
       }
     </div>
@@ -67,8 +78,15 @@ export class MetricsShellComponent {
   private readonly planStore = inject(PlanStore);
   protected readonly tabs = METRICS_TABS;
 
-  /** Mismo criterio que la antigua Analíticas: plan gratis = bloqueado. */
-  protected readonly locked = computed(() => this.planStore.isFreePlan());
+  /** Gratis: todo bloqueado. Básico: Visión general y Productos piden Pro. */
+  private readonly plan = computed(() => ({
+    id: this.planStore.tenantPlanUsage()?.plan.id ?? null,
+    isFree: this.planStore.isFreePlan(),
+  }));
+  protected lockOf(page: MetricsPage) {
+    return metricsPageLock(page, this.plan());
+  }
+  protected readonly lock = computed(() => this.lockOf(this.page()));
 
   private readonly url = toSignal(
     this.router.events.pipe(

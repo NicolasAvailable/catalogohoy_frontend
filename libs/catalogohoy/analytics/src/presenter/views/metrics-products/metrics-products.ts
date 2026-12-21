@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { OrderMetricsComponent } from '@catalogohoy/order';
+import { OrderMetricsComponent, OrderMetricsPeriodStore } from '@catalogohoy/order';
 import { AnalyticsStore } from '../../../infrastructure';
 
 /** Métricas → Productos: vendidos (órdenes) + más vistos (catálogo público). */
@@ -17,7 +17,7 @@ import { AnalyticsStore } from '../../../infrastructure';
       <div class="flex flex-col gap-3" data-testid="metrics-top-viewed">
         <div>
           <h3 class="text-sm font-bold text-grey-500 uppercase tracking-wider">{{ 'Productos más vistos' | transloco }}</h3>
-          <p class="text-xs text-grey-400">{{ 'Fichas de producto que más abrieron tus clientes · últimos 30 días' | transloco }}</p>
+          <p class="text-xs text-grey-400">{{ 'Fichas de producto que más abrieron tus clientes en el periodo' | transloco }}</p>
         </div>
         <div class="bg-white rounded-xl border border-grey-100 shadow-sm overflow-auto">
           @if (analytics.isLoading()) {
@@ -65,7 +65,10 @@ export class MetricsProductsComponent {
   protected readonly topViewed = computed(() => this.analytics.data()?.topViewedProducts ?? []);
   protected readonly maxViews = computed(() => Math.max(1, ...this.topViewed().map((p) => p.views)));
 
-  constructor() {
-    this.analytics.ensureLoaded();
-  }
+  // Visitas del periodo elegido arriba (se vuelven a pedir al cambiarlo).
+  private readonly period = inject(OrderMetricsPeriodStore);
+  private readonly loadVisits = effect(() => {
+    const range = this.period.current();
+    if (range) untracked(() => this.analytics.ensureLoaded(range));
+  });
 }

@@ -1,4 +1,4 @@
-import { addDays, OrderMetricsPeriodStore, startOfDay } from './order-metrics-period.store';
+import { addDays, OrderMetricsPeriodStore, previousRange, startOfDay } from './order-metrics-period.store';
 
 describe('OrderMetricsPeriodStore', () => {
   const today = startOfDay(new Date());
@@ -20,5 +20,11 @@ describe('OrderMetricsPeriodStore', () => {
     const r = p.range()!;
     expect(r.start).toBe(new Date(2026, 11, 1).toISOString());
     expect(r.end).toBe(new Date(2026, 11, 4).toISOString());
+  });
+
+  it('previousRange es el periodo inmediatamente anterior del mismo largo', () => {
+    const start = addDays(today, -6).toISOString();
+    const end = addDays(today, 1).toISOString();
+    expect(previousRange({ start, end })).toEqual({ start: addDays(today, -13).toISOString(), end: start });
   });
 });

@@ -3632,5 +3632,9 @@
   "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Pronto, recebemos seu pedido de saque. Em Seus saques você vê o dia em que pagamos.",
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Cada comissão é liberada após {days} dias e você a saca em bolívares via Pago Móvil (a partir de ${min}).",
   "Saldo para pagar tus planes": "Saldo para pagar seus planos",
-  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "É descontado do seu plano do CatalogoHoy. Não pode ser sacado em dinheiro."
+  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "É descontado do seu plano do CatalogoHoy. Não pode ser sacado em dinheiro.",
+  "{count} productos distintos": "{count} produtos diferentes",
+  "{units} unidades en {count} productos sin ventas": "{units} unidades em {count} produtos sem vendas",
+  "Ver los {count}": "Ver os {count}",
+  "Actividad por día y hora en el periodo": "Atividade por dia e hora no período"
 }

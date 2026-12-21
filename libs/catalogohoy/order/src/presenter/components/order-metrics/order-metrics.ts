@@ -15,6 +15,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { SupabaseClientProvider } from '@catalogohoy/core';
 import { EcommerceConfigStore, TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
 import { TenantStore } from '@catalogohoy/tenant';
+import { ProductService, totalStockOf } from '@catalogohoy/product';
 import {
   DatepickerComponent,
   DialogService,
@@ -35,13 +36,11 @@ import {
   statusKeyOf,
 } from '../../../domain/order-stage';
 import { orderLineNetFactor, orderPriceAdjustment } from '../../../domain/order-profit';
+import { IdleStockProduct, idleStock } from '../../../domain/idle-stock';
 import { OrderStageStore } from '../../../infrastructure/order-stage.store';
 import { OrderRealtimeService } from '../../../infrastructure/order-realtime.service';
 import { OrderStore } from '../../../infrastructure/order.store';
-import {
-  MetricsPreset,
-  OrderMetricsPeriodStore,
-} from '../../../infrastructure/order-metrics-period.store';
+import { OrderMetricsPeriodStore } from '../../../infrastructure/order-metrics-period.store';
 import { OrderDetailModal } from '../order-detail-modal/order-detail-modal';
 
 /** Estados elegidos para la ganancia de Métricas (por tienda). Misma clave que
@@ -86,6 +85,7 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
   private readonly tenantStore = inject(TenantStore);
   private readonly orderRealtime = inject(OrderRealtimeService);
   private readonly supabase = SupabaseClientProvider.getInstance();
+  private readonly productService = inject(ProductService);
 
   // Símbolo de la moneda de referencia del catálogo (mismo criterio que Órdenes).
   public readonly cs = computed(
@@ -111,18 +111,13 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
   // ── Métricas (agregados server-side sobre TODAS las órdenes) ──────────────
   protected readonly metrics = this.orderStore.metrics;
   protected readonly isLoadingMetrics = this.orderStore.isLoadingMetrics;
-  protected readonly metricsPresets: { key: MetricsPreset; label: string }[] = [
-    { key: 'today', label: 'Hoy' },
-    { key: 'last_7', label: '7 días' },
-    { key: 'last_30', label: '30 días' },
-    { key: 'last_90', label: '90 días' },
-    { key: 'custom', label: 'Personalizado' },
-  ];
-  // Periodo compartido entre "Ventas y clientes" y "Productos".
+  // Periodo compartido por todas las pestañas de Métricas (selector en el
+  // encabezado de la sección): al cambiarlo se recargan los números.
   private readonly period = inject(OrderMetricsPeriodStore);
-  protected readonly metricsPreset = this.period.preset;
-  protected readonly customFrom = this.period.customFrom;
-  protected readonly customTo = this.period.customTo;
+  private readonly reloadOnPeriod = effect(() => {
+    this.period.current();
+    untracked(() => this.loadMetrics());
+  });
 
   /** Conteo + monto por estado, resueltos a las 3 categorías que mostramos. */
   protected readonly metricByStatus = computed(() => {
@@ -368,6 +363,59 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
     this.profitOrders().reduce((sum, o) => sum + (this.estimatedProfit(o) ?? 0), 0)
   );
 
+  // ── Productos: resumen del periodo + stock parado ─────────────────────────
+  /** Inventario (solo en la pestaña Productos). null = cargando. */
+  protected readonly inventory = signal<IdleStockProduct[] | null>(null);
+  private async loadInventory(): Promise<void> {
+    const res = await this.productService.getAll();
+    res
+      .mapRight((list) =>
+        this.inventory.set(
+          list.products.map((p) => ({
+            id: String(p.id),
+            name: p.name,
+            photo: p.photos?.[0] ?? null,
+            stock: totalStockOf(p),
+            cost: p.productionCost != null ? Number(p.productionCost) : null,
+            price: Number(p.price) || 0,
+          }))
+        )
+      )
+      .mapLeft(() => this.inventory.set([]));
+  }
+
+  /** Productos con stock que no se vendieron en el periodo (cualquier estado
+   *  menos cancelada), valorados a costo (o a precio si no tienen costo). */
+  protected readonly idleStockRows = computed(() => {
+    const inv = this.inventory();
+    if (!inv) return [];
+    const sold = new Set<string>();
+    for (const o of this.metricsOrders()) {
+      if (o.status === 'cancelled') continue;
+      for (const it of o.products ?? []) if (!it.isCustom) sold.add(String(it.productId));
+    }
+    return idleStock(inv, sold);
+  });
+  protected readonly IDLE_PREVIEW = 10;
+  protected readonly showAllIdle = signal(false);
+  protected readonly visibleIdleRows = computed(() =>
+    this.showAllIdle() ? this.idleStockRows() : this.idleStockRows().slice(0, this.IDLE_PREVIEW)
+  );
+
+  /** KPIs de la pestaña Productos. */
+  protected readonly productKpis = computed(() => {
+    const top = this.topProducts();
+    const idle = this.idleStockRows();
+    return {
+      units: top.reduce((n, r) => n + r.quantity, 0),
+      revenue: top.reduce((n, r) => n + r.revenue, 0),
+      profit: this.metricsProfit(),
+      idleProducts: idle.length,
+      idleUnits: idle.reduce((n, r) => n + r.stock, 0),
+      idleValue: idle.reduce((n, r) => n + r.value, 0),
+    };
+  });
+
   toggleProfitStatus(key: OrderStatusKey): void {
     const current = this.profitStatusKeys();
     const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
@@ -565,25 +613,6 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
   }
 
 
-  setMetricsPreset(preset: MetricsPreset) {
-    this.metricsPreset.set(preset);
-    if (preset !== 'custom') {
-      this.customFrom.set(null);
-      this.customTo.set(null);
-      this.loadMetrics();
-    }
-  }
-
-  onCustomFrom(d: Date | null) {
-    this.customFrom.set(d);
-    this.loadMetrics();
-  }
-
-  onCustomTo(d: Date | null) {
-    this.customTo.set(d);
-    this.loadMetrics();
-  }
-
   /** `silent`: refresco en tiempo real, sin poner la tabla en "Cargando". */
   private loadMetrics(silent = false) {
     const range = this.buildMetricsRange();
@@ -723,8 +752,8 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
       this.restoreProfitSelection(tenantId);
     }
     this.stageStore.load();
+    if (this.section() === 'products') this.loadInventory();
     this.orderRealtime.subscribe();
-    this.loadMetrics();
   }
 
   ngOnDestroy() {
@@ -812,7 +841,9 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
 }
 
 /** Heatmap 7×24 (domingo arriba) con el mismo estilo que el de visitas. */
-export function heatmapOptions(matrix: number[][], label: string): ApexOptions {
+/** Heatmap día × hora con el estilo de Métricas › Visitas. `height` '100%'
+ *  llena el contenedor (h-72 en Visitas y Visión general). */
+export function heatmapOptions(matrix: number[][], label: string, height: number | string = 300): ApexOptions {
   const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   const series = [...days].reverse().map((day, ri) => {
     const dayIndex = 6 - ri;
@@ -822,7 +853,7 @@ export function heatmapOptions(matrix: number[][], label: string): ApexOptions {
     };
   });
   return {
-    chart: { type: 'heatmap', height: 300, fontFamily: 'inherit', toolbar: { show: false }, animations: { enabled: false } },
+    chart: { type: 'heatmap', height, fontFamily: 'inherit', toolbar: { show: false }, animations: { enabled: false } },
     colors: ['#6366f1'],
     dataLabels: {
       enabled: true,

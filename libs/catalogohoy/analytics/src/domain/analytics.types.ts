@@ -47,6 +47,17 @@ export interface AnalyticsData {
   topViewedProducts?: TopViewedProduct[];
   /** Origen de las visitas: utm_source o dominio que refirió ($direct = directo). */
   sources?: { source: string; uniqueUsers: number }[];
+  /** Periodo que usó la función ([from, to), ISO). Si falta, la función es
+   *  vieja y todo es de los últimos 30 días aunque se haya pedido otro. */
+  range?: { from: string; to: string };
+  /** Visitas por día dentro del periodo pedido. */
+  rangeDays?: TimeSeriesPoint[] | null;
+}
+
+/** Periodo pedido a la función ([start, end) ISO). */
+export interface AnalyticsRange {
+  start: string;
+  end: string;
 }
 
 export interface TopViewedProduct {

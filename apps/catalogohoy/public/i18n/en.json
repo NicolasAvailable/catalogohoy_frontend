@@ -3632,5 +3632,9 @@
   "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Done, we received your withdrawal request. Check Your withdrawals to see the day we pay you.",
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Each commission is released after {days} days and you withdraw it in bolívares via Pago Móvil (from ${min}).",
   "Saldo para pagar tus planes": "Balance for your plans",
-  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "It's deducted from your CatalogoHoy plan. It can't be withdrawn as cash."
+  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "It's deducted from your CatalogoHoy plan. It can't be withdrawn as cash.",
+  "{count} productos distintos": "{count} different products",
+  "{units} unidades en {count} productos sin ventas": "{units} units in {count} products with no sales",
+  "Ver los {count}": "See all {count}",
+  "Actividad por día y hora en el periodo": "Activity by day and hour in the period"
 }

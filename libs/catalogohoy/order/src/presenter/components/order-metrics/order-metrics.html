@@ -1,49 +1,4 @@
   <div class="flex flex-col gap-5 pb-2">
-    <!-- Selector de periodo -->
-    <div class="flex items-center gap-2 flex-wrap">
-      <span class="text-sm font-semibold text-grey-500 mr-1">{{ 'Periodo:' | transloco }}</span>
-      @for (p of metricsPresets; track p.key) {
-      <button
-        type="button"
-        (click)="setMetricsPreset(p.key)"
-        [class]="
-          'px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap border ' +
-          (metricsPreset() === p.key
-            ? 'bg-primary-500 text-white border-primary-500'
-            : 'bg-white text-grey-700 border-grey-200 hover:bg-grey-50')
-        "
-      >
-        {{ p.label | transloco }}
-      </button>
-      }
-      @if (metricsPreset() === 'custom') {
-      <div class="flex items-center gap-2">
-        <ui-datepicker
-          [ngModel]="customFrom()"
-          (ngModelChange)="onCustomFrom($event)"
-          dateFormat="dd/mm/yy"
-          mode="single"
-          size="small"
-          [placeholder]="'Desde' | transloco"
-          styleClass="w-36 order-filter-datepicker"
-        />
-        <span class="text-grey-400">—</span>
-        <ui-datepicker
-          [ngModel]="customTo()"
-          (ngModelChange)="onCustomTo($event)"
-          dateFormat="dd/mm/yy"
-          mode="single"
-          size="small"
-          [placeholder]="'Hasta' | transloco"
-          styleClass="w-36 order-filter-datepicker"
-        />
-      </div>
-      }
-      @if (isLoadingMetrics()) {
-      <ui-icon name="loader-circle" styleClass="size-4 text-grey-300 animate-spin" />
-      }
-    </div>
-
     <!-- Estados que entran en la ganancia, productos más vendidos y el desglose (CAT-102) -->
     <div class="flex flex-col gap-2 bg-white p-3 rounded-xl border border-grey-100 shadow-sm">
       <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -470,6 +425,60 @@
     </div>
     } @else {
 
+    <!-- Resumen de productos del periodo -->
+    @let pk = productKpis();
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="metrics-product-kpis">
+      <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 bg-primary-50 rounded-lg flex items-center justify-center text-primary-500 shrink-0">
+          <ui-icon name="shopping-bag" styleClass="size-6" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Unidades vendidas' | transloco }}</p>
+          <p class="text-2xl font-bold text-grey-800">{{ pk.units | number }}</p>
+          <p class="text-xs text-grey-400">{{ '{count} productos distintos' | transloco: { count: topProducts().length } }}</p>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center text-green-600 shrink-0">
+          <ui-icon name="dollar-sign" styleClass="size-6" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Ventas de productos' | transloco }}</p>
+          <p class="text-2xl font-bold text-grey-800">{{ cs() }}{{ pk.revenue | number:'1.2-2' }}</p>
+          <p class="text-xs text-grey-400">{{ 'estados que cuentan en la ganancia' | transloco }}</p>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4" data-testid="metrics-product-profit">
+        <div class="w-12 h-12 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600 shrink-0">
+          <ui-icon name="hand-coins" styleClass="size-6" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Ganancia total' | transloco }}</p>
+          @if (hasCostData()) {
+          <p class="text-2xl font-bold" [class.text-emerald-600]="pk.profit >= 0" [class.text-red-500]="pk.profit < 0">{{ cs() }}{{ pk.profit | number:'1.2-2' }}</p>
+          <p class="text-xs text-grey-400">{{ 'ventas − costo − comisión' | transloco }}</p>
+          } @else {
+          <p class="text-2xl font-bold text-grey-300">—</p>
+          <p class="text-xs text-grey-400">{{ 'Carga el costo de tus productos para verla' | transloco }}</p>
+          }
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4" data-testid="metrics-idle-kpi">
+        <div class="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center text-amber-500 shrink-0">
+          <ui-icon name="package-x" styleClass="size-6" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Stock parado' | transloco }}</p>
+          @if (inventory() === null) {
+          <p class="text-2xl font-bold text-grey-300">…</p>
+          } @else {
+          <p class="text-2xl font-bold text-grey-800">{{ cs() }}{{ pk.idleValue | number:'1.2-2' }}</p>
+          <p class="text-xs text-grey-400">{{ '{units} unidades en {count} productos sin ventas' | transloco: { units: pk.idleUnits, count: pk.idleProducts } }}</p>
+          }
+        </div>
+      </div>
+    </div>
+
     <!-- Gráfica de los más vendidos (unidades) -->
     @if (topProducts().length > 0) {
     <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex flex-col" data-testid="metrics-top-products-chart">
@@ -544,6 +553,54 @@
           </tbody>
         </table>
       </div>
+    </div>
+    }
+
+    <!-- Stock parado: productos con stock que no se vendieron en el periodo -->
+    @if (idleStockRows().length > 0) {
+    <div class="flex flex-col gap-3" data-testid="metrics-idle-stock">
+      <div class="flex flex-col gap-0.5">
+        <h3 class="text-sm font-bold text-grey-500 uppercase tracking-wider">{{ 'Stock parado' | transloco }}</h3>
+        <p class="text-xs text-grey-400">{{ 'Productos con unidades en stock que no se vendieron en el periodo. Valor a costo; si no tienen costo, a precio de venta.' | transloco }}</p>
+      </div>
+      <div class="bg-white rounded-xl border border-grey-100 shadow-sm overflow-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-grey-25 text-grey-400 text-[11px] uppercase tracking-wider font-bold">
+            <tr>
+              <th class="px-3 py-3 border-b border-grey-50 text-left">{{ 'Producto' | transloco }}</th>
+              <th class="px-3 py-3 border-b border-grey-50 text-right">{{ 'En stock' | transloco }}</th>
+              <th class="px-3 py-3 border-b border-grey-50 text-right">{{ 'Valor' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of visibleIdleRows(); track r.id; let i = $index) {
+            <tr class="border-b border-grey-50 last:border-0">
+              <td class="px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs font-bold text-grey-300 w-5 shrink-0">{{ i + 1 }}</span>
+                  @if (r.photo) {
+                  <img [src]="r.photo" [alt]="r.name" class="w-8 h-8 rounded-md object-cover shrink-0" loading="lazy" />
+                  }
+                  <span class="font-medium text-grey-700 truncate">{{ r.name }}</span>
+                </div>
+              </td>
+              <td class="px-3 py-2 text-right text-grey-700">{{ r.stock | number }}</td>
+              <td class="px-3 py-2 text-right font-semibold text-grey-800">
+                {{ cs() }}{{ r.value | number:'1.2-2' }}
+                @if (!r.valuedAtCost) {
+                <span class="block text-[10px] font-normal text-grey-400">{{ 'a precio de venta' | transloco }}</span>
+                }
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (idleStockRows().length > IDLE_PREVIEW) {
+      <button type="button" class="self-start text-xs font-medium text-primary-600 hover:underline cursor-pointer" (click)="showAllIdle.set(!showAllIdle())">
+        {{ (showAllIdle() ? 'Ver menos' : 'Ver los {count}') | transloco: { count: idleStockRows().length } }}
+      </button>
+      }
     </div>
     }
 

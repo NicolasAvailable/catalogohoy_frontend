@@ -1,9 +1,9 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { EcommerceConfigStore, TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
-import { addDays, heatmapOptions, OrderMetrics, OrderService, startOfDay } from '@catalogohoy/order';
+import { heatmapOptions, MetricsRange, OrderMetrics, OrderMetricsPeriodStore, OrderService, previousRange } from '@catalogohoy/order';
 import { TenantStore } from '@catalogohoy/tenant';
 import { IconComponent } from '@ui';
 import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
@@ -22,8 +22,9 @@ interface Kpi {
 const DAYS_LONG = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
 
 /**
- * Métricas → Visión general: últimos 30 días vs. los 30 anteriores. Cruza las
- * visitas del catálogo (PostHog) con las órdenes (RPC `order_metrics`).
+ * Métricas → Visión general: el periodo elegido arriba vs. el anterior del
+ * mismo largo. Cruza las visitas del catálogo (PostHog) con las órdenes (RPC
+ * `order_metrics`).
  */
 @Component({
   selector: 'lib-metrics-overview',
@@ -52,27 +53,48 @@ export class MetricsOverviewComponent implements OnInit {
     return this.tenantCurrency.displaySymbol() || this.configStore.config()?.currencySymbol || '$';
   });
 
+  private readonly period = inject(OrderMetricsPeriodStore);
+  private tenantId: number | null = null;
+  private ordersRequest = 0;
+
   async ngOnInit() {
-    this.analytics.ensureLoaded();
-    const tenantId = await this.tenantStore.getTenantIdAsync();
-    if (!tenantId) {
-      this.loadingOrders.set(false);
-      return;
-    }
-    this.tenantCurrency.load(tenantId);
-    const today = startOfDay(new Date());
-    const end = addDays(today, 1);
-    const start = addDays(today, -29);
-    const prevStart = addDays(today, -59);
-    const iso = (d: Date) => d.toISOString();
-    const [cur, prev] = await Promise.all([
-      this.orderService.getOrderMetrics(tenantId, iso(start), iso(end), iso(today), this.useBs()),
-      this.orderService.getOrderMetrics(tenantId, iso(prevStart), iso(start), iso(today), this.useBs()),
+    this.tenantId = await this.tenantStore.getTenantIdAsync();
+    if (this.tenantId) this.tenantCurrency.load(this.tenantId);
+    const range = this.period.current();
+    if (range) this.loadOrders(range);
+    else this.loadingOrders.set(false);
+  }
+
+  /** Al cambiar el periodo: órdenes del periodo y del anterior + visitas. */
+  private readonly reloadOnPeriod = effect(() => {
+    const range = this.period.current();
+    if (!range) return;
+    untracked(() => {
+      this.analytics.ensureLoaded(range);
+      if (this.tenantId) this.loadOrders(range);
+    });
+  });
+
+  private async loadOrders(range: MetricsRange): Promise<void> {
+    if (!this.tenantId) return;
+    const request = ++this.ordersRequest;
+    this.loadingOrders.set(true);
+    const prev = previousRange(range);
+    const [cur, before] = await Promise.all([
+      this.orderService.getOrderMetrics(this.tenantId, range.start, range.end, range.todayStart, this.useBs()),
+      this.orderService.getOrderMetrics(this.tenantId, prev.start, prev.end, range.todayStart, this.useBs()),
     ]);
+    if (request !== this.ordersRequest) return;
     cur.mapRight((m) => this.current.set(m));
-    prev.mapRight((m) => this.previous.set(m));
+    before.mapRight((m) => this.previous.set(m));
     this.loadingOrders.set(false);
   }
+
+  /** La función de visitas vieja ignora el periodo (siempre 30 días). */
+  protected readonly visitsIgnorePeriod = computed(() => {
+    const d = this.analytics.data();
+    return !!d && !d.range && this.period.preset() !== 'last_30';
+  });
 
   protected readonly visitors = computed(() => this.analytics.data()?.users?.amount ?? 0);
   protected readonly prevVisitors = computed(() => this.analytics.data()?.previous?.uniqueUsers ?? null);
@@ -111,7 +133,8 @@ export class MetricsOverviewComponent implements OnInit {
 
   // ── Visitas por día (30 días) ─────────────────────────────────────────────
   protected readonly visitsChart = computed<ApexOptions>(() => {
-    const data = (this.analytics.data()?.pageViews?.series?.['one-month']?.[0]?.data ?? []) as TimeSeriesPoint[];
+    const d = this.analytics.data();
+    const data = (d?.rangeDays ?? d?.pageViews?.series?.['one-month']?.[0]?.data ?? []) as TimeSeriesPoint[];
     return {
       chart: { type: 'area', height: 260, fontFamily: 'inherit', toolbar: { show: false }, zoom: { enabled: false }, animations: { speed: 400 } },
       colors: ['#6366f1'],
@@ -134,7 +157,10 @@ export class MetricsOverviewComponent implements OnInit {
     };
   });
   protected readonly hasVisits = computed(
-    () => ((this.analytics.data()?.pageViews?.series?.['one-month']?.[0]?.data ?? []) as TimeSeriesPoint[]).some((p) => p.y > 0)
+    () => {
+      const d = this.analytics.data();
+      return ((d?.rangeDays ?? d?.pageViews?.series?.['one-month']?.[0]?.data ?? []) as TimeSeriesPoint[]).some((p) => p.y > 0);
+    }
   );
 
   // ── Ventas por día (30 días) ──────────────────────────────────────────────
@@ -162,13 +188,20 @@ export class MetricsOverviewComponent implements OnInit {
 
   // ── ¿Cuándo te visitan más? (heatmap en la hora local del navegador) ──────
   /** PostHog devuelve la matriz en UTC; la llevamos a la hora del admin. */
+  /** Igual que en Visitas: usuarios únicos o vistas de página. */
+  protected readonly visitHoursMode = signal<'unique-users' | 'pageviews'>('unique-users');
+  protected readonly visitHoursModes: { value: 'unique-users' | 'pageviews'; label: string }[] = [
+    { value: 'unique-users', label: 'Usuarios únicos' },
+    { value: 'pageviews', label: 'Vistas de página' },
+  ];
   private readonly localVisitMatrix = computed<number[][] | null>(() => {
-    const utc = this.analytics.data()?.activeHours?.byUniqueUsers;
+    const hours = this.analytics.data()?.activeHours;
+    const utc = this.visitHoursMode() === 'unique-users' ? hours?.byUniqueUsers : hours?.byPageViews;
     if (!utc) return null;
     return shiftHourMatrix(utc, localUtcOffsetHours());
   });
   protected readonly hasVisitHours = computed(() => (this.localVisitMatrix() ?? []).some((r) => r.some((v) => v > 0)));
-  protected readonly visitHoursChart = computed(() => heatmapOptions(this.localVisitMatrix() ?? [], 'Visitantes'));
+  protected readonly visitHoursChart = computed(() => heatmapOptions(this.localVisitMatrix() ?? [], this.visitHoursMode() === 'unique-users' ? 'Visitantes' : 'Vistas', '100%'));
 
   /** "Tus clientes entran más los jueves entre 8 y 9 pm". */
   protected readonly peakVisit = computed(() => {
