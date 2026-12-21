@@ -103,12 +103,14 @@
 
 ## Modales de bienvenida por sección ("¿Cómo funciona?", 2026-12-18)
 
-- La **primera vez** que un usuario entra a la lista de Productos, Órdenes, Categorías,
+- La **primera vez** que un usuario entra a Inicio, Productos, Órdenes, Categorías,
   Clientes, Tasas del día, Editar catálogo, Gastos y facturas, Vendedores, Reportes,
-  Equipo, Analíticas o Referidos se abre un modal de 2-3 pasos con un clip corto por paso
+  Equipo, Analíticas, Referidos, Chat (conversaciones), Punto de venta (`/admin/pos`),
+  Instagram y Facebook (`/admin/meta`), Asistente WhatsApp o Perfil se abre un modal de 2-3 pasos con un clip corto por paso
   (`SectionTourComponent` en `apps/catalogohoy/.../layouts/components/section-tour/`, montado
   en `app-base`). Pasos, textos y artículo de "Saber más" en `section-tours.ts`.
-- Solo en la ruta exacta de la lista (no en crear/editar). "Visto" por **usuario** y entre
+- Solo en la ruta exacta de la lista (no en crear/editar). Planes no tiene modal a
+  propósito (es la página de precios/pago), ni el POS de pantalla completa `/pos`. "Visto" por **usuario** y entre
   dispositivos con las mismas RPC de anuncios (`has_seen_announcement` /
   `mark_announcement_seen`), clave `section_tour_<id>_v<version>`, cacheado en localStorage
   (`chy_seen_<clave>_<uid>`). Cerrar con X/Esc/fondo también cuenta como visto. Subir

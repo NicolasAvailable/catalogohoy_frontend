@@ -294,6 +294,124 @@ export const SECTION_TOURS: SectionTour[] = [
       },
     ],
   },
+  {
+    id: 'home',
+    path: '/admin',
+    version: 1,
+    steps: [
+      {
+        title: 'Tu panel de inicio',
+        description:
+          'Aquí ves los pasos que te faltan para dejar lista tu tienda. Cada botón te lleva directo a configurarlo.',
+        video: clip('home', 1),
+        helpArticle: 'conocer-el-panel',
+      },
+      {
+        title: 'Atajos a lo que más usas',
+        description:
+          'Más abajo ves tus ventas, el link para compartir tu catálogo y atajos a cada herramienta. En el menú de la izquierda están todas las secciones.',
+        video: clip('home', 2),
+        helpArticle: 'conocer-el-panel',
+      },
+    ],
+  },
+  {
+    id: 'chat',
+    path: '/admin/chat/conversations',
+    version: 1,
+    steps: [
+      {
+        title: 'Todos tus chats en un solo lugar',
+        description:
+          'Responde WhatsApp, Instagram, TikTok y Messenger desde una sola bandeja, con los pedidos de cada cliente al lado.',
+        video: clip('chat', 1),
+      },
+      {
+        title: 'Conecta tus canales',
+        description:
+          'Toca "Configurar Chat" y conecta cada red con un clic. Viene incluido en el plan Avanzado.',
+        video: clip('chat', 2),
+      },
+    ],
+  },
+  {
+    id: 'pos',
+    path: '/admin/pos',
+    version: 1,
+    steps: [
+      {
+        title: 'Vende en tu local',
+        description:
+          'Busca o escanea el producto, súmalo al carrito y cobra. El stock se descuenta solo, igual que en el catálogo.',
+        video: clip('pos', 1),
+      },
+      {
+        title: 'Cobra como quieras',
+        description:
+          'Elige el método de pago, aplica descuentos y lleva la caja del día con todos sus movimientos. Viene en el plan Avanzado.',
+        video: clip('pos', 2),
+      },
+    ],
+  },
+  {
+    id: 'meta',
+    path: '/admin/meta',
+    version: 1,
+    steps: [
+      {
+        title: 'Tu catálogo en Instagram y Facebook',
+        description:
+          'Conecta tu cuenta de Meta una sola vez y tus productos se publican y se mantienen al día solos.',
+        video: clip('meta', 1),
+      },
+      {
+        title: 'Etiqueta productos y mide tus ventas',
+        description:
+          'Etiqueta productos en tus publicaciones y mide las visitas y compras con el Píxel, sin configurar nada.',
+        video: clip('meta', 2),
+      },
+    ],
+  },
+  {
+    id: 'whatsapp-bot',
+    path: '/admin/whatsapp-bot',
+    version: 1,
+    steps: [
+      {
+        title: 'Maneja tu tienda por WhatsApp',
+        description:
+          'Escríbele al asistente desde tu WhatsApp: pregúntale por el stock, cambia precios o crea productos con tus palabras.',
+        video: clip('whatsapp-bot', 1),
+      },
+      {
+        title: 'Conecta tu número',
+        description:
+          'Toca "Conectar otro número" y te damos un código para mandarlo por WhatsApp. Aquí ves cada conversación y los créditos que usa.',
+        video: clip('whatsapp-bot', 2),
+      },
+    ],
+  },
+  {
+    id: 'profile',
+    path: '/admin/profile',
+    version: 1,
+    steps: [
+      {
+        title: 'Tu cuenta',
+        description:
+          'En "General" cambias tus datos y tu contraseña. En "Suscripción" ves tu plan y tus pagos.',
+        video: clip('profile', 1),
+        helpArticle: 'mi-perfil',
+      },
+      {
+        title: 'Avisos, dominio y API',
+        description:
+          'En "Notificaciones" eliges qué correos recibir, en "Dominio" usas tu propio dominio y en "API" conectas otras apps.',
+        video: clip('profile', 2),
+        helpArticle: 'dominio-personalizado',
+      },
+    ],
+  },
 ];
 
 /** Clave de "visto" por usuario (tabla `user_announcement_views`). */

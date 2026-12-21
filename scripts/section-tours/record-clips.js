@@ -271,6 +271,96 @@ const CLIPS = {
     await h.wait(600);
     await h.click(btn(page, /Retirar dinero/), 2000);
   } },
+  'home/1': { url: '/admin', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(900, 600);
+    await h.moveTo(page.getByText(/Tu progreso en CatalogoHoy/).filter({ visible: true }).first());
+    await h.wait(600);
+    for (const t of [/Personalizar/, /Configurar pagos/, /Configurar entregas/]) { await h.moveTo(btn(page, t)); await h.wait(700); }
+    await h.wait(600);
+  } },
+  'home/2': { url: '/admin', crop: [0, 0, 1280, 800], run: async (page, h) => {
+    await h.park(700, 500);
+    for (const t of ['Productos', 'Órdenes', 'Clientes', 'Editar catálogo']) { await h.moveTo(page.locator('main').getByText(t, { exact: true }).filter({ visible: true }).last()); await h.wait(500); }
+    await h.moveTo(page.locator('app-sidebar').getByText('Ordenes', { exact: true }).first());
+    await h.wait(500);
+    await h.moveTo(page.locator('app-sidebar').getByText('Clientes', { exact: true }).first());
+    await h.wait(900);
+  } },
+  'chat/1': { url: '/admin/chat/conversations', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 300);
+    const t = page.getByText('Todos tus chats en un solo lugar').filter({ visible: true }).first();
+    await t.evaluate((e) => e.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    await h.wait(1200);
+    for (const x of ['Todos tus chats en un solo lugar', 'Conoce a tu cliente mientras chateas', 'Trabaja en equipo']) { await h.moveTo(page.getByText(x).filter({ visible: true }).first()); await h.wait(800); }
+    await h.wait(500);
+  } },
+  'chat/2': { url: '/admin/chat/conversations', plan: 'avanzado', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 500);
+    await h.click(page.getByText('Configurar Chat').filter({ visible: true }).first(), 1800);
+    for (const x of ['WhatsApp Business', 'Instagram', 'TikTok']) { await h.moveTo(page.getByText(x, { exact: true }).filter({ visible: true }).first()); await h.wait(700); }
+    await h.wait(600);
+  } },
+  'pos/1': { url: '/pos', plan: 'avanzado', crop: [0, 0, 1280, 800], run: async (page, h) => {
+    await h.park(800, 600);
+    await h.click(page.getByText('Buscar por nombre, descripción o SKU').filter({ visible: true }).first(), 1000);
+    await h.click(page.getByPlaceholder(/Buscar por nombre/).filter({ visible: true }).last(), 300);
+    await h.type('platino', 90);
+    await h.wait(1000);
+    await h.click(page.getByText(/BUJIA PLATINO FIESTA/).filter({ visible: true }).first(), 1200);
+    if (await page.getByText('Agregar productos', { exact: true }).last().isVisible()) await h.click(page.getByText(/BUJIA PLATINO FORD/).filter({ visible: true }).first(), 1200);
+    if (await page.locator('button.modal-x').filter({ visible: true }).count()) await h.click(page.locator('button.modal-x').filter({ visible: true }).first(), 700);
+    await h.moveTo(btn(page, /Cobrar/));
+    await h.wait(1300);
+  } },
+  'pos/2': { url: '/pos', plan: 'avanzado', crop: [0, 0, 1280, 800], setup: async (page) => {
+    await page.getByText('Buscar por nombre, descripción o SKU').filter({ visible: true }).first().click();
+    await page.waitForTimeout(800);
+    await page.getByText(/BUJIA PLATINO FIESTA/).filter({ visible: true }).first().click();
+    await page.waitForTimeout(600);
+    if (await page.locator('button.modal-x').filter({ visible: true }).count()) { await page.locator('button.modal-x').filter({ visible: true }).first().click(); await page.waitForTimeout(600); }
+    await page.waitForTimeout(4000); // que se vaya el aviso de "agregado"
+  }, run: async (page, h) => {
+    await h.park(800, 600);
+    await h.click(page.getByText('Aplicar descuento', { exact: true }).filter({ visible: true }).first(), 1800);
+    const x = page.locator('button.modal-x').filter({ visible: true });
+    if (await x.count()) await h.click(x.first(), 600); else { await page.keyboard.press('Escape'); await h.wait(600); }
+    await h.moveTo(page.getByText('Iniciar caja').filter({ visible: true }).first());
+    await h.wait(1000);
+    await h.moveTo(btn(page, /Cobrar/));
+    await h.wait(1000);
+  } },
+  'meta/1': { url: '/admin/meta', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 200);
+    for (const x of [/sincronizado solo/, /productos en tus publicaciones/]) { await h.moveTo(page.getByText(x).filter({ visible: true }).first()); await h.wait(1100); }
+    await h.wait(500);
+  } },
+  'meta/2': { url: '/admin/meta', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 650);
+    for (const x of [/Conversions API sin configurar/, /Anuncios dinámicos/]) { await h.moveTo(page.getByText(x).filter({ visible: true }).first()); await h.wait(1000); }
+    await h.moveTo(btn(page, /Conectar con Meta/));
+    await h.wait(1300);
+  } },
+  'whatsapp-bot/1': { url: '/admin/whatsapp-bot', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 300);
+    for (const x of [/Cuántas bujías SP-411/, /Te quedan 216/, /Súbele el precio/, /Listo, la BUJIA/]) { await h.moveTo(page.getByText(x).filter({ visible: true }).first()); await h.wait(900); }
+    await h.wait(500);
+  } },
+  'whatsapp-bot/2': { url: '/admin/whatsapp-bot', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 300);
+    await h.moveTo(page.getByText('Números conectados').filter({ visible: true }).first());
+    await h.wait(600);
+    await h.click(btn(page, /Conectar otro número/), 2200);
+  } },
+  'profile/1': { url: '/admin/profile', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 500);
+    await h.moveTo(page.getByText('Datos personales').filter({ visible: true }).first());
+    await h.wait(700);
+    await h.click(page.getByText('Suscripción', { exact: true }).filter({ visible: true }).first(), 1800);
+  } },
+  'profile/2': { url: '/admin/profile', crop: [234, 0, 1046, 654], run: async (page, h) => {
+    await h.park(760, 500);
+    for (const x of ['Notificaciones', 'Dominio', 'API']) await h.click(page.getByText(x, { exact: true }).filter({ visible: true }).first(), 1400);
+  } },
 };
 
 async function record(browser, id) {
@@ -279,14 +369,16 @@ async function record(browser, id) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, locale: 'es-ES', timezoneId: 'America/Caracas', recordVideo: { dir, size: { width: W, height: H } } });
   const page = await ctx.newPage();
   const t0 = Date.now();
-  await setupDemo(page, { seen: true });
+  await setupDemo(page, { seen: true, plan: clip.plan });
   await page.addInitScript(CURSOR);
   page.on('pageerror', (e) => console.log('  pageerror:', e.message.slice(0, 140)));
   await page.goto(`${BASE}${clip.url}?slug=catalogohoy`, { waitUntil: 'networkidle', timeout: 120000 });
   await page.waitForTimeout(1500);
+  // `setup`: deja la pantalla lista sin que salga en el clip.
+  if (clip.setup) { await clip.setup(page); await page.waitForTimeout(800); }
   const start = (Date.now() - t0) / 1000;
   const h = helpers(page);
-  await clip.run(page, h);
+  try { await clip.run(page, h); } catch (e) { await page.screenshot({ path: path.join(TMP, `${id.replace('/', '-')}-error.png`) }); await ctx.close(); throw e; }
   await page.screenshot({ path: path.join(TMP, `${id.replace('/', '-')}-fin.png`) });
   const dur = (Date.now() - t0) / 1000 - start;
   await ctx.close();

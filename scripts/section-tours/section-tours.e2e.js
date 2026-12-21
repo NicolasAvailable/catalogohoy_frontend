@@ -40,10 +40,15 @@ async function main() {
   const videoPlaying = () => page.getByTestId('section-tour-video').evaluate((v) => new Promise((r) => setTimeout(() => r({ ok: !v.paused && v.readyState >= 2 && v.currentTime > 0, w: v.videoWidth, src: v.getAttribute('src') }), 900)));
   const nav = (text) => page.locator('app-sidebar').getByText(text, { exact: true }).first();
 
-  // 1) Inicio: no hay modal.
+  // 1) Inicio: su modal se cierra con "Entendido" tras 2 pasos.
   await page.goto(`${BASE}/admin?slug=catalogohoy`, { waitUntil: 'networkidle', timeout: 120000 });
-  await page.waitForTimeout(1500);
-  check(!(await modal.isVisible()), 'Inicio: no se abre ningún modal');
+  await modal.waitFor({ timeout: 15000 });
+  check(await title.innerText() === 'Tu panel de inicio', 'Inicio: se abre "Tu panel de inicio"');
+  await page.waitForTimeout(2000);
+  await shot('00-inicio-paso-1');
+  await slow(next, 2000);
+  await slow(next, 900);
+  check(!(await modal.isVisible()) && marked.includes('section_tour_home_v1'), 'Inicio: Entendido lo cierra y queda visto');
 
   // 2) Productos por primera vez: modal de 3 pasos con video.
   await slow(nav('Listado de productos'), 2000);
@@ -137,6 +142,11 @@ async function main() {
     ['teams', 'Invita a tu equipo', 2, '14-equipo'],
     ['analytics', 'Mira cuántos visitan tu catálogo', 2, '15-analiticas'],
     ['referrals', 'Recomienda CatalogoHoy y gana', 2, '16-referidos'],
+    ['chat/conversations', 'Todos tus chats en un solo lugar', 2, '17-chat'],
+    ['pos', 'Vende en tu local', 2, '18-punto-de-venta'],
+    ['meta', 'Tu catálogo en Instagram y Facebook', 2, '19-instagram-facebook'],
+    ['whatsapp-bot', 'Maneja tu tienda por WhatsApp', 2, '20-asistente-whatsapp'],
+    ['profile', 'Tu cuenta', 2, '21-perfil'],
   ];
   const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'es-ES', timezoneId: 'America/Caracas', recordVideo: { dir: path.join(OUT, 'v2'), size: { width: 1280, height: 800 } } });
   const p4 = await ctx4.newPage();
@@ -158,7 +168,7 @@ async function main() {
       await p4.getByTestId('section-tour-next').click();
       await p4.waitForTimeout(i < n - 1 ? 2200 : 900);
     }
-    check(!(await m.isVisible()) && demo4.marked.some((k) => k.startsWith(`section_tour_${route.split('/')[0]}_`)), `${route}: recorre los ${n} pasos, cierra y queda visto`);
+    check(!(await m.isVisible()) && demo4.marked.some((k) => k.startsWith(`section_tour_${route.split('/')[0]}_`) || (route === 'catalog/edit' && k.startsWith('section_tour_catalog_'))), `${route}: recorre los ${n} pasos, cierra y queda visto`);
   }
   await ctx4.close();
 

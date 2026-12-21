@@ -9,7 +9,9 @@ describe('section tours', () => {
     expect(findSectionTour('/admin/orders/')?.id).toBe('orders');
     expect(findSectionTour('/admin/products/create')).toBeUndefined();
     expect(findSectionTour('/admin/orders/edit/12')).toBeUndefined();
-    expect(findSectionTour('/admin')).toBeUndefined();
+    expect(findSectionTour('/admin')?.id).toBe('home');
+    expect(findSectionTour('/admin/plans')).toBeUndefined();
+    expect(findSectionTour('/pos')).toBeUndefined();
   });
 
   it('la clave de visto incluye la versión', () => {

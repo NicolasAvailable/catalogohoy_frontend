@@ -103,6 +103,7 @@ function analytics() {
 
 const PLANS = [{ id: 'pro', name: 'Pro', description: '', price: 19.99, max_products: 500, max_catalogs: 1, max_team_members: 3, max_variants: 50, max_addons: 20, max_photos: 10, is_free: false, position: 2 }];
 const TENANT = { id: 1, name: 'AutoRepuestos Rodriguez', slug: 'catalogohoy', country_code: 'VE', plan: 'pro', plan_id: 'pro', plans: PLANS[0], plan_expires_at: new Date(Date.now() + 200 * 86400e3).toISOString(), plan_expired: false };
+const BASE_TENANT = { ...TENANT };
 
 const list = (rows) => (route, req, url, _db, single) => {
   const id = url.searchParams.get('id')?.replace('eq.', '');
@@ -117,7 +118,27 @@ const list = (rows) => (route, req, url, _db, single) => {
  * `has_seen_announcement` (true = no mostrar los modales, para grabar clips).
  * Devuelve `marked`: claves que la app marcó como vistas.
  */
-async function setupDemo(page, { seen = false, routes = {} } = {}) {
+const WA_BOT = (body) => {
+  const now = Date.now();
+  const at = (m) => new Date(now - m * 60e3).toISOString();
+  if (body.action === 'status') return { botPhone: '584120000000', links: [{ id: 1, phone: '584121112233', created_at: at(60 * 24 * 5), last_used_at: at(4) }], maxLinks: 3 };
+  if (body.action === 'create_code') return { code: '482913', botPhone: '584120000000', waLink: 'https://wa.me/584120000000?text=482913', expiresInMinutes: 10 };
+  if (body.action === 'activity') return {
+    hasMore: false,
+    stats: { messagesToday: 6, creditsToday: 4, messages30d: 112, credits30d: 61, balance: 289, monthlyAllowance: 350, creditCost: 1 },
+    messages: [
+      { id: 6, phone: '584121112233', role: 'assistant', body: 'Listo, la BUJIA PLATINO FIESTA ahora cuesta $11. La cambié en tu catálogo.', media: [], actions: [{ tool: 'update_product', label: 'Ver producto', url: '/admin/products/edit/17840' }], credits: 1, created_at: at(4) },
+      { id: 5, phone: '584121112233', role: 'user', body: 'Súbele el precio a 11', media: [], actions: [], credits: 0, created_at: at(5) },
+      { id: 4, phone: '584121112233', role: 'assistant', body: 'Te quedan 216 de la BUJIA PLATINO FIESTA 1.6L (SP-411), a $10 cada una.', media: [], actions: [{ tool: 'get_product', label: 'Ver en el catálogo', url: '/admin/products' }], credits: 1, created_at: at(6) },
+      { id: 3, phone: '584121112233', role: 'user', body: '¿Cuántas bujías SP-411 me quedan?', media: [], actions: [], credits: 0, created_at: at(7) },
+    ].reverse(),
+  };
+  return null;
+};
+
+async function setupDemo(page, { seen = false, routes = {}, plan } = {}) {
+  // `plan`: otro plan para esta página (p. ej. 'avanzado' para Chat y Punto de venta).
+  Object.assign(TENANT, BASE_TENANT, plan ? { plan, plan_id: plan, plans: { ...PLANS[0], id: plan, name: plan[0].toUpperCase() + plan.slice(1) } } : {});
   const marked = [];
   const seenKeys = new Set();
   const res = await setupMock(page, {
@@ -153,6 +174,7 @@ async function setupDemo(page, { seen = false, routes = {} } = {}) {
         const r = id ? db.reports.filter((x) => String(x.id) === id) : db.reports;
         return route.fulfill({ json: single ? r[0] ?? null : r });
       },
+      '/functions/v1/wa-store-bot': (route, req) => route.fulfill({ json: WA_BOT(JSON.parse(req.postData() || '{}')) }),
       '/functions/v1/posthog-analytics': (route) => route.fulfill({ json: analytics() }),
       '/rest/v1/rpc/get_or_create_referral_code': (route) => route.fulfill({ json: 'AUTOREP15' }),
       '/rest/v1/rpc/get_referral_wallet': (route) => route.fulfill({ json: { earned_usd: 41.85, available_usd: 26.85, on_hold_usd: 15, next_release_at: new Date(Date.now() + 9 * 86400e3).toISOString(), requested_usd: 0, withdrawn_usd: 0, commission_pct: 15, payout_min_usd: 10, referred_discount_pct: 20, commission_hold_days: 30, next_payout_date: null } }),
