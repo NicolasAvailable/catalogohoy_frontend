@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, OnInit, signal, untracked } from '
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { EcommerceConfigStore, TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
-import { heatmapOptions, MetricsRange, OrderMetrics, OrderMetricsPeriodStore, OrderService, previousRange } from '@catalogohoy/order';
+import { heatmapOptions, MetricsRange, MetricsSkeletonComponent, OrderMetrics, OrderMetricsPeriodStore, OrderService, previousRange } from '@catalogohoy/order';
 import { TenantStore } from '@catalogohoy/tenant';
 import { IconComponent } from '@ui';
 import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
@@ -29,7 +29,7 @@ const DAYS_LONG = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viern
 @Component({
   selector: 'lib-metrics-overview',
   standalone: true,
-  imports: [NgApexchartsModule, DecimalPipe, IconComponent, TranslocoPipe, RouterLink],
+  imports: [NgApexchartsModule, DecimalPipe, IconComponent, TranslocoPipe, RouterLink, MetricsSkeletonComponent],
   templateUrl: './metrics-overview.html',
 })
 export class MetricsOverviewComponent implements OnInit {

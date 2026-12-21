@@ -127,6 +127,13 @@
   local del navegador con `shiftHourMatrix(m, localUtcOffsetHours())` (antes Visitas la corría
   fija a Caracas UTC-4).
 - E2E: `scripts/cuba/metrics.e2e.js` (planes avanzado, básico y gratis; video y capturas).
+- Sidebar: los menús con hijos pueden tener `data.defaultRoute` (sidebar.constants.ts). Al abrir
+  un menú colapsado que no está activo, `toggle()` navega a esa ruta: Métricas → Visión general,
+  Productos → Listado de productos. Productos arranca abierto; Métricas colapsado.
+- Skeletons: `lib-metrics-skeleton` (order lib, `data-testid="metrics-skeleton"`) en Ventas/Productos
+  (`showSkeleton` hasta que llegan `order_metrics` + órdenes del periodo, no en recargas silenciosas)
+  y en Visión general (mientras cargan órdenes o visitas). Productos más vistos usa `ui-skeleton-list`.
+  En el E2E, tras cambiar el periodo el KPI desaparece por el skeleton: esperar la petición, no el texto.
 - Parámetros de transloco (`{count}`): la clave TIENE que existir en es/en/fr/pt.json, si no
   se muestra el texto crudo con las llaves.
 

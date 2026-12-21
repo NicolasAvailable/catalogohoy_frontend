@@ -42,6 +42,7 @@ import { OrderRealtimeService } from '../../../infrastructure/order-realtime.ser
 import { OrderStore } from '../../../infrastructure/order.store';
 import { OrderMetricsPeriodStore } from '../../../infrastructure/order-metrics-period.store';
 import { OrderDetailModal } from '../order-detail-modal/order-detail-modal';
+import { MetricsSkeletonComponent } from '../metrics-skeleton/metrics-skeleton';
 
 /** Estados elegidos para la ganancia de Métricas (por tienda). Misma clave que
  *  usaba la antigua pestaña Métricas de Órdenes, para no perder la elección. */
@@ -62,6 +63,7 @@ export type OrderMetricsSection = 'sales' | 'products';
   selector: 'lib-order-metrics',
   standalone: true,
   imports: [
+    MetricsSkeletonComponent,
     CommonModule,
     FormsModule,
     TranslocoPipe,
@@ -617,9 +619,16 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
   private loadMetrics(silent = false) {
     const range = this.buildMetricsRange();
     if (!range) return;
-    this.orderStore.loadOrderMetrics(range);
-    this.loadMetricsOrders(range, silent);
+    // Skeleton mientras carga un periodo nuevo; el refresco en tiempo real
+    // (`silent`) actualiza sin taparlo.
+    const request = ++this.skeletonRequest;
+    if (!silent) this.showSkeleton.set(true);
+    Promise.all([this.orderStore.loadOrderMetrics(range), this.loadMetricsOrders(range, silent)]).finally(() => {
+      if (request === this.skeletonRequest) this.showSkeleton.set(false);
+    });
   }
+  protected readonly showSkeleton = signal(true);
+  private skeletonRequest = 0;
 
   /** Trae las órdenes del periodo (con sus productos) para el desglose y la
    *  ganancia estimada del rango. Reusa la ganancia por orden ya definida. */

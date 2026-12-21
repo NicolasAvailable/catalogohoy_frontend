@@ -141,7 +141,8 @@ async function run(browser, tag) {
         const rows = ORDERS.filter((o) => inRange(o, from, to));
         return route.fulfill({ json: rows, headers: { 'content-range': `0-${Math.max(rows.length - 1, 0)}/${rows.length}` } });
       },
-      '/rest/v1/rpc/order_metrics': (route, req) => route.fulfill({ json: orderMetrics(JSON.parse(req.postData() || '{}')) }),
+      // Con algo de latencia, como en producción, para que se vea el skeleton.
+      '/rest/v1/rpc/order_metrics': async (route, req) => { await new Promise((r) => setTimeout(r, 900)); return route.fulfill({ json: orderMetrics(JSON.parse(req.postData() || '{}')) }); },
       '/rest/v1/rpc/order_metrics_by_day_status': (route, req) => route.fulfill({ json: byDayStatus(JSON.parse(req.postData() || '{}')) }),
       '/functions/v1/posthog-analytics': (route, req) => {
         const { from, to } = JSON.parse(req.postData() || '{}');
@@ -194,6 +195,27 @@ async function run(browser, tag) {
       await d.getByText('Ahora no').click();
     });
   } else if (!free) {
+    await page.goto('http://localhost:4200/admin/orders');
+    await step('Sidebar: Métricas colapsada; al abrirla entra a Visión general', async () => {
+      const sb = page.getByTestId('sidebar-metrics');
+      await sb.waitFor({ timeout: 30000 });
+      if (await sb.getByText('Visión general').isVisible()) throw new Error('Métricas arrancó abierta');
+      await pause(600); await shot('0a-sidebar-colapsada');
+      await sb.getByText('Métricas', { exact: true }).click();
+      await page.waitForURL(/\/admin\/metrics\/overview/, { timeout: 10000 });
+      await page.getByTestId('metrics-skeleton').first().waitFor({ timeout: 5000 });
+      await page.waitForTimeout(350); await shot('0c-skeleton-cargando');
+      await sb.getByText('Visión general').waitFor({ timeout: 5000 });
+      await pause(800); await shot('0b-sidebar-metricas-abierta');
+    });
+    await step('Sidebar: cerrar y abrir Productos entra a Listado de productos', async () => {
+      const toggle = page.getByText('Productos', { exact: true }).first();
+      await toggle.click(); // cierra (no navega)
+      await pause(500);
+      if (!page.url().includes('/admin/metrics/overview')) throw new Error(`cerrar navegó a ${page.url()}`);
+      await toggle.click(); // abre → Listado de productos
+      await page.waitForURL(/\/admin\/products$/, { timeout: 10000 });
+    });
     await page.goto('http://localhost:4200/admin/metrics');
     await step('Sidebar muestra Métricas y abre Visión general', async () => {
       await page.getByTestId('metrics-tabs').waitFor({ timeout: 30000 });
@@ -227,16 +249,18 @@ async function run(browser, tag) {
       const before = await page.getByTestId('kpi-orders').locator('p').nth(1).innerText();
       await page.getByTestId('metrics-period').getByText('7 días').click();
       await page.waitForFunction((b) => document.querySelector('[data-testid="kpi-orders"] p:nth-of-type(2)')?.textContent?.trim() !== b, before.trim(), { timeout: 10000 });
-      const last = analyticsCalls[analyticsCalls.length - 1];
-      if (!last || !last.from) throw new Error('visitas sin from/to');
-      const days = Math.round((new Date(last.to) - new Date(last.from)) / DAY);
-      if (days !== 7) throw new Error(`visitas pidieron ${days} días`);
+      // Con el skeleton el KPI desaparece al instante: esperar la petición de 7 días y el contenido de vuelta.
+      const lastDays = () => { const l = analyticsCalls[analyticsCalls.length - 1]; return l && l.from ? Math.round((new Date(l.to) - new Date(l.from)) / DAY) : null; };
+      for (let i = 0; i < 50 && lastDays() !== 7; i++) await page.waitForTimeout(200);
+      if (lastDays() !== 7) throw new Error(`visitas pidieron ${lastDays()} días`);
+      await page.getByTestId('kpi-orders').waitFor({ timeout: 10000 });
       await pause(1200); await shot('2c-periodo-7-dias');
       await page.getByTestId('metrics-period').getByText('30 días').click();
       await pause(800);
     });
     await step('Ventas y clientes: gráficas, mejores clientes y horario de compra', async () => {
       await page.getByTestId('metrics-tabs').getByText('Ventas y clientes').click();
+      await page.getByTestId('metrics-skeleton').first().waitFor({ timeout: 5000 });
       await page.getByTestId('orders-status-daily-chart').locator('.apexcharts-bar-area').first().waitFor({ state: 'attached', timeout: 15000 });
       await pause(1200); await shot('3-ventas');
       const c = page.getByTestId('metrics-top-customers');

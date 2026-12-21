@@ -278,6 +278,12 @@ export class Sidebar {
     if (item.state) {
       item.state['isOpen'] = !item.state['isOpen'];
     }
+    // Abrir un submenú (Productos, Métricas) lleva a su primera página, salvo
+    // que ya se esté en una de sus páginas. Cerrarlo no navega.
+    const defaultRoute = item['data']?.['defaultRoute'] as string | undefined;
+    if (defaultRoute && item.state?.['isOpen'] && !this.isActive(item)) {
+      this.router.navigateByUrl(defaultRoute);
+    }
   }
 
   public isActive(item: PanelMenuItem): boolean {

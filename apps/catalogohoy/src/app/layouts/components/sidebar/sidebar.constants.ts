@@ -7,6 +7,8 @@ export const PRODUCTS_MENU: PanelMenuItem[] = [
     iconNext: 'chevron-right',
     expanded: true,
     state: { isOpen: true },
+    // Al abrir el submenú se entra a su primera página (ver Sidebar.toggle).
+    data: { defaultRoute: '/admin/products' },
     items: [
       {
         label: 'Listado de productos',
@@ -30,6 +32,7 @@ export const METRICS_MENU: PanelMenuItem[] = [
     iconNext: 'chevron-right',
     expanded: false,
     state: { isOpen: false },
+    data: { defaultRoute: '/admin/metrics/overview' },
     items: [
       { label: 'Visión general', routerLink: '/admin/metrics/overview', routerLinkActiveOptions: { exact: true } },
       { label: 'Ventas y clientes', routerLink: '/admin/metrics/sales', routerLinkActiveOptions: { exact: true } },

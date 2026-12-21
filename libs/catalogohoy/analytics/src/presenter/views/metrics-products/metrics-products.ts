@@ -2,13 +2,14 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { OrderMetricsComponent, OrderMetricsPeriodStore } from '@catalogohoy/order';
+import { SkeletonListComponent } from '@ui';
 import { AnalyticsStore } from '../../../infrastructure';
 
 /** Métricas → Productos: vendidos (órdenes) + más vistos (catálogo público). */
 @Component({
   selector: 'lib-metrics-products',
   standalone: true,
-  imports: [OrderMetricsComponent, DecimalPipe, TranslocoPipe],
+  imports: [OrderMetricsComponent, DecimalPipe, TranslocoPipe, SkeletonListComponent],
   template: `
     <div class="flex flex-col gap-5">
       <lib-order-metrics section="products" />
@@ -21,7 +22,7 @@ import { AnalyticsStore } from '../../../infrastructure';
         </div>
         <div class="bg-white rounded-xl border border-grey-100 shadow-sm overflow-auto">
           @if (analytics.isLoading()) {
-          <p class="p-6 text-sm text-grey-300">{{ 'Cargando...' | transloco }}</p>
+          <ui-skeleton-list [count]="5" height="2.25rem" styleClass="p-4 !gap-2" />
           } @else if (topViewed().length === 0) {
           <p class="p-6 text-sm text-grey-300">{{ 'Cuando tus clientes abran las fichas de tus productos, aquí verás cuáles miran más.' | transloco }}</p>
           } @else {

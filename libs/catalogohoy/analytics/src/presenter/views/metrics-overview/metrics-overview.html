@@ -6,11 +6,12 @@
       <span class="block text-xs text-amber-600">{{ 'Las visitas muestran los últimos 30 días.' | transloco }}</span>
       }
     </p>
-    @if (loadingOrders() || analytics.isLoading()) {
-    <ui-icon name="loader-circle" styleClass="size-4 text-grey-300 animate-spin" />
-    }
   </div>
 
+  @if (loadingOrders() || analytics.isLoading()) {
+  <lib-metrics-skeleton [kpis]="5" [charts]="2" [rows]="0" />
+  <lib-metrics-skeleton [kpis]="0" [charts]="1" [rows]="0" />
+  } @else {
   <!-- Tu catálogo en números -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
     @for (k of kpis(); track k.label) {
@@ -132,4 +133,5 @@
     <div class="h-72 flex items-center justify-center text-sm text-grey-300">{{ 'Sin datos todavía' | transloco }}</div>
     }
   </div>
+  }
 </div>
