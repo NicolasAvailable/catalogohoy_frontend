@@ -70,7 +70,7 @@ const helpers = (page, start = { x: 320, y: 200 }) => {
 const ACCOUNT = { id: 77, tenantId: DEMO_TENANT, email: 'ana.prueba@example.com', name: 'Ana Prueba', phone: '+58 4141234567', address: 'Av. Principal, Torre Demo, piso 3', document: null, createdAt: '2026-12-01T00:00:00Z' };
 
 /** Catálogo demo en solo lectura + cuenta del comprador falsa. */
-async function setupStorefront(page, { loggedIn, profileComplete }) {
+async function setupStorefront(page, { loggedIn, profileComplete, noVerify = false }) {
   let account = loggedIn ? { ...ACCOUNT } : null;
   // Logo y portada de la demo (placehold.co) dibujados aquí, sin pedirlos afuera.
   await page.route(/^https:\/\/placehold\.co\//, (r) => {
@@ -87,6 +87,12 @@ async function setupStorefront(page, { loggedIn, profileComplete }) {
     if (url.includes('/functions/v1/buyer-auth')) {
       const body = JSON.parse(req.postData() || '{}');
       if (body.action === 'send_code') return route.fulfill({ json: { ok: true, hint: 'a***@example.com' } });
+      if (body.action === 'register') {
+        // Correo que "ya tiene cuenta": el servidor pide el código.
+        if (/^ya@/.test(body.email)) return route.fulfill({ status: 409, json: { error: 'needs_code' } });
+        account = { ...ACCOUNT, email: body.email, name: body.name, phone: body.phone, address: null };
+        return route.fulfill({ json: { token: TOKEN, isNew: true, profileComplete: true } });
+      }
       account = profileComplete ? { ...ACCOUNT } : { ...ACCOUNT, name: null, phone: null, address: null };
       return route.fulfill({ json: { token: TOKEN, isNew: !profileComplete, profileComplete } });
     }
@@ -110,7 +116,11 @@ async function setupStorefront(page, { loggedIn, profileComplete }) {
     if (url.includes('/rpc/get_public_catalog')) {
       const body = JSON.parse(req.postData() || '{}');
       body.p_slug = DEMO_SLUG;
-      return route.fulfill({ response: await route.fetch({ postData: JSON.stringify(body) }) });
+      const res = await route.fetch({ postData: JSON.stringify(body) });
+      if (!noVerify) return route.fulfill({ response: res });
+      // Tienda que apagó la verificación del correo.
+      const text = (await res.text()).replace(/"customerAccounts"\s*:\s*true/, '"customerAccounts": true, "emailVerification": false');
+      return route.fulfill({ response: res, body: text });
     }
     return route.continue({ url: url.replace(/slug=eq\.catalogohoy/g, `slug=eq.${DEMO_SLUG}`) });
   });

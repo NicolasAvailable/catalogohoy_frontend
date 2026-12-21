@@ -25,7 +25,7 @@ export class ClientExcelService {
           Pedidos: c.totalOrders,
           'Total gastado': Number(c.totalSpentUsd.toFixed(2)),
           'Último pedido': c.totalOrders > 0 && c.lastOrderAt ? c.lastOrderAt.slice(0, 10) : '',
-          'Con cuenta': c.hasAccount ? 'Sí' : 'No',
+          'Con cuenta': c.hasAccount ? (c.accountEmailVerified ? 'Sí (correo confirmado)' : 'Sí (sin confirmar)') : 'No',
           Notas: c.notes ?? '',
         };
         return r;

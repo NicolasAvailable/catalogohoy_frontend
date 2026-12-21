@@ -104,6 +104,16 @@ export const BuyerAccountStore = signalStore(
         }
         return res;
       },
+      async register(email: string, name: string, phone: string) {
+        const tenantId = store.tenantId() ?? 0;
+        const res = await service.register(tenantId, email, name, phone);
+        if (res.isRight()) {
+          writeToken(tenantId, res.value.token);
+          patchState(store, { token: res.value.token });
+          await load();
+        }
+        return res;
+      },
       async updateProfile(input: BuyerProfileInput) {
         const token = store.token();
         if (!token) return false;

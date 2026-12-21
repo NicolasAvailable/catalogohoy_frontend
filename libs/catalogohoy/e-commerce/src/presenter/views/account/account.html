@@ -27,6 +27,63 @@
   } @else {
     @switch (step()) {
       @case ('email') {
+      @if (noVerify() && signupMode()) {
+      <!-- Registro sin código: la tienda apagó la verificación del correo -->
+      <section class="checkout__card" data-testid="buyer-step-signup">
+        <div class="account__intro">
+          <span class="account__intro-icon"><ui-icon name="user-round" size="22" /></span>
+          <div>
+            <h2 class="checkout__card-title">{{ 'Crea tu cuenta' | transloco }}</h2>
+            <p class="account__muted">{{ 'Guarda tus datos para pedir más rápido y mira tus pedidos.' | transloco }}</p>
+          </div>
+        </div>
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Correo electrónico' | transloco }} <span class="checkout__req">*</span></span>
+          <ui-input-text [ngModel]="email()" (ngModelChange)="email.set($event); error.set(null)"
+            placeholder="tucorreo@ejemplo.com" styleClass="w-full" data-testid="buyer-email"></ui-input-text>
+        </label>
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Nombre' | transloco }} <span class="checkout__req">*</span></span>
+          <ui-input-text [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="Tu nombre"
+            styleClass="w-full" data-testid="buyer-name"></ui-input-text>
+        </label>
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Número de WhatsApp' | transloco }} <span class="checkout__req">*</span></span>
+          <div class="checkout__phone">
+            <button type="button" class="checkout__country" (click)="toggleCountryDropdown($event)">
+              <span>{{ selectedCountry().flag }}</span>
+              <span>{{ selectedCountry().code }}</span>
+              <ui-icon name="chevron-down" size="14" />
+            </button>
+            @if (countryDropdownOpen()) {
+            <div class="checkout__country-menu">
+              @for (c of countryCodes; track c.iso) {
+              <button type="button" class="checkout__country-item" (click)="selectCountry(c)">
+                <span>{{ c.flag }}</span>
+                <span class="checkout__country-label">{{ c.label | transloco }}</span>
+                <span class="checkout__country-code">{{ c.code }}</span>
+              </button>
+              }
+            </div>
+            }
+            <div class="checkout__input--phone">
+              <ui-input-text [ngModel]="phone()" (ngModelChange)="phone.set($event)" [digitsOnly]="true"
+                (keydown.enter)="register()" placeholder="4121234567" styleClass="w-full" data-testid="buyer-phone"></ui-input-text>
+            </div>
+          </div>
+        </label>
+        @if (error(); as err) { <p class="account__error">{{ err | transloco }}</p> }
+        <button type="button" class="checkout__submit" [disabled]="!emailValid() || !profileValid() || busy()"
+          (click)="register()" data-testid="buyer-register">
+          @if (busy()) { <span class="account__spinner account__spinner--light"></span> }
+          {{ 'Crear mi cuenta' | transloco }}
+        </button>
+        <button type="button" class="checkout__link account__switch" (click)="signupMode.set(false); error.set(null)"
+          data-testid="buyer-have-account">
+          {{ '¿Ya tienes cuenta? Entra con un código' | transloco }}
+        </button>
+      </section>
+      } @else {
       <section class="checkout__card" data-testid="buyer-step-email">
         <div class="account__intro">
           <span class="account__intro-icon"><ui-icon name="user-round" size="22" /></span>
@@ -47,12 +104,19 @@
           @if (busy()) { <span class="account__spinner account__spinner--light"></span> }
           {{ 'Enviarme un código' | transloco }}
         </button>
+        @if (noVerify()) {
+        <button type="button" class="checkout__link account__switch" (click)="signupMode.set(true); error.set(null)">
+          {{ '¿No tienes cuenta? Créala sin código' | transloco }}
+        </button>
+        }
       </section>
+      }
       }
 
       @case ('code') {
       <section class="checkout__card" data-testid="buyer-step-code">
         <h2 class="checkout__card-title">{{ 'Revisa tu correo' | transloco }}</h2>
+        @if (notice(); as n) { <p class="account__notice" data-testid="buyer-needs-code">{{ n | transloco }}</p> }
         <p class="account__muted">
           {{ 'Te enviamos un código de 6 números a' | transloco }} <strong>{{ hint() || email() }}</strong>.
           {{ 'Si no lo ves, revisa la carpeta de spam.' | transloco }}

@@ -3716,5 +3716,19 @@
   "Añadir": "Adicionar",
   "¿Dejar de comprar como {name}?": "Deixar de comprar como {name}?",
   "Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.": "Encerramos a sessão e tiramos os dados dele deste pedido. Depois você pode entrar com outra conta ou criar uma nova.",
-  "Seguir como {name}": "Continuar como {name}"
+  "Seguir como {name}": "Continuar como {name}",
+  "Verificar el correo con un código": "Verificar o e-mail com um código",
+  "Al registrarse, tu cliente recibe un código de 6 números en su correo. Así confirmas que el correo es suyo.": "Ao se cadastrar, seu cliente recebe um código de 6 números no e-mail. Assim você confirma que o e-mail é dele.",
+  "Apagado, tu cliente se registra al instante con su correo, nombre y WhatsApp, sin código. En Clientes lo verás como \"Sin confirmar\". Si alguien usa un correo que ya tiene cuenta, o entra desde otro teléfono, igual le pedimos el código.": "Desligado, seu cliente se cadastra na hora com e-mail, nome e WhatsApp, sem código. Em Clientes você o verá como \"Sem confirmar\". Se alguém usar um e-mail que já tem conta, ou entrar de outro telefone, pedimos o código mesmo assim.",
+  "Correo confirmado": "E-mail confirmado",
+  "Sin confirmar": "Sem confirmar",
+  "Entró con el código que le llegó a su correo": "Entrou com o código que chegou no e-mail",
+  "Se registró sin código: su correo no está confirmado": "Cadastrou-se sem código: o e-mail não está confirmado",
+  "Hay muchos registros en este momento. Intenta en unos minutos.": "Há muitos cadastros agora. Tente em alguns minutos.",
+  "Escribe tu nombre y tu WhatsApp.": "Digite seu nome e seu WhatsApp.",
+  "Guarda tus datos para pedir más rápido y mira tus pedidos.": "Salve seus dados para pedir mais rápido e ver seus pedidos.",
+  "Crear mi cuenta": "Criar minha conta",
+  "¿Ya tienes cuenta? Entra con un código": "Já tem conta? Entre com um código",
+  "¿No tienes cuenta? Créala sin código": "Não tem conta? Crie sem código",
+  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "Este e-mail já tem uma conta. Para entrar, digite o código que enviamos."
 }

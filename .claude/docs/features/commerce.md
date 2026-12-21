@@ -319,6 +319,15 @@
 - **Clientes (CRM)**: al guardar datos con teléfono, `buyer_account_update` hace upsert en
   `customers` por (tenant, phone) y liga `customer_accounts.customer_id`. Una cuenta nueva se
   precarga con la ficha de Clientes que tenga ese correo.
+- **Verificar el correo** (`customer_fields.emailVerification`, default true; solo `false` explícito
+  lo apaga). Se configura en Editar catálogo → Registro de clientes, debajo de "Mi cuenta"
+  (`config-email-verification`). Apagado: el catálogo ofrece "Crear mi cuenta" con correo, nombre y
+  WhatsApp sin código (`buyer-auth` acción `register`, cuenta con `email_verified=false`). Si el
+  correo ya tiene cuenta → `needs_code` y se pide el código igual (no se puede entrar a una cuenta
+  ajena sin código); otro dispositivo también entra con código. `register` NO precarga desde
+  `customers` por correo (filtraría datos). Al entrar con código la cuenta pasa a
+  `email_verified=true`. Clientes muestra "Correo confirmado" / "Sin confirmar" y el Excel lo dice
+  en "Con cuenta" (Nicolas, 2026-12-21).
 - Esquema/RPCs: `database.md` → "Cuentas de compradores".
 
 ## Vendedores con comisión (`@catalogohoy/sellers`, ruta `/admin/sellers`) — CAT-87 (2026-11-15)

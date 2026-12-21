@@ -3716,5 +3716,19 @@
   "Añadir": "Añadir",
   "¿Dejar de comprar como {name}?": "¿Dejar de comprar como {name}?",
   "Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.": "Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.",
-  "Seguir como {name}": "Seguir como {name}"
+  "Seguir como {name}": "Seguir como {name}",
+  "Verificar el correo con un código": "Verificar el correo con un código",
+  "Al registrarse, tu cliente recibe un código de 6 números en su correo. Así confirmas que el correo es suyo.": "Al registrarse, tu cliente recibe un código de 6 números en su correo. Así confirmas que el correo es suyo.",
+  "Apagado, tu cliente se registra al instante con su correo, nombre y WhatsApp, sin código. En Clientes lo verás como \"Sin confirmar\". Si alguien usa un correo que ya tiene cuenta, o entra desde otro teléfono, igual le pedimos el código.": "Apagado, tu cliente se registra al instante con su correo, nombre y WhatsApp, sin código. En Clientes lo verás como \"Sin confirmar\". Si alguien usa un correo que ya tiene cuenta, o entra desde otro teléfono, igual le pedimos el código.",
+  "Correo confirmado": "Correo confirmado",
+  "Sin confirmar": "Sin confirmar",
+  "Entró con el código que le llegó a su correo": "Entró con el código que le llegó a su correo",
+  "Se registró sin código: su correo no está confirmado": "Se registró sin código: su correo no está confirmado",
+  "Hay muchos registros en este momento. Intenta en unos minutos.": "Hay muchos registros en este momento. Intenta en unos minutos.",
+  "Escribe tu nombre y tu WhatsApp.": "Escribe tu nombre y tu WhatsApp.",
+  "Guarda tus datos para pedir más rápido y mira tus pedidos.": "Guarda tus datos para pedir más rápido y mira tus pedidos.",
+  "Crear mi cuenta": "Crear mi cuenta",
+  "¿Ya tienes cuenta? Entra con un código": "¿Ya tienes cuenta? Entra con un código",
+  "¿No tienes cuenta? Créala sin código": "¿No tienes cuenta? Créala sin código",
+  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos."
 }

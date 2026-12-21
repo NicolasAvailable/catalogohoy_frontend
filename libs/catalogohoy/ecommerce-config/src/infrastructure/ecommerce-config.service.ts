@@ -135,6 +135,9 @@ export class EcommerceConfigService {
         customerAccounts:
           (config?.customer_fields as { customerAccounts?: boolean })
             ?.customerAccounts === true,
+        customerEmailVerification:
+          (config?.customer_fields as { emailVerification?: boolean })
+            ?.emailVerification !== false,
         // "Orden alfabético" del catálogo público (dentro de customer_fields).
         sortAlphabetically:
           (config?.customer_fields as { sortAlphabetically?: boolean })
@@ -375,6 +378,7 @@ export class EcommerceConfigService {
         config.showStock !== undefined ||
         config.hideSoldOut !== undefined ||
         config.customerAccounts !== undefined ||
+        config.customerEmailVerification !== undefined ||
         config.sortAlphabetically !== undefined
       ) {
         const base =
@@ -408,6 +412,9 @@ export class EcommerceConfigService {
             : {}),
           ...(config.customerAccounts !== undefined
             ? { customerAccounts: config.customerAccounts }
+            : {}),
+          ...(config.customerEmailVerification !== undefined
+            ? { emailVerification: config.customerEmailVerification }
             : {}),
           ...(config.sortAlphabetically !== undefined
             ? { sortAlphabetically: config.sortAlphabetically }

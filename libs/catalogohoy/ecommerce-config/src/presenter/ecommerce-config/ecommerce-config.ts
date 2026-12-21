@@ -716,6 +716,8 @@ export class EcommerceConfigComponent implements OnInit {
   public readonly draftHideSoldOut = signal<boolean>(false);
   /** Registro de clientes en el catálogo público (sección "Registro de clientes"). */
   public readonly draftCustomerAccounts = signal<boolean>(false);
+  /** Pedir código del correo al registrarse (por defecto sí). */
+  public readonly draftCustomerEmailVerification = signal<boolean>(true);
   private readonly signupTour = viewChild<CustomerSignupTourComponent>('signupTour');
   /** La primera vez que se abre la sección con el registro apagado sale el paso a paso. */
   private signupTourAutoShown = false;
@@ -1228,6 +1230,7 @@ export class EcommerceConfigComponent implements OnInit {
       syncField(this.draftShowStock, prev?.showStock ?? false, config.showStock ?? false);
       syncField(this.draftHideSoldOut, prev?.hideSoldOut ?? false, config.hideSoldOut ?? false);
       syncField(this.draftCustomerAccounts, prev?.customerAccounts ?? false, config.customerAccounts ?? false);
+      syncField(this.draftCustomerEmailVerification, prev?.customerEmailVerification ?? true, config.customerEmailVerification ?? true);
       syncField(this.draftSortAlphabetically, prev?.sortAlphabetically ?? false, config.sortAlphabetically ?? false);
       syncField(this.draftMetaPixelId, prev?.metaPixelId ?? null, config.metaPixelId ?? null);
       syncField(this.draftTaxRate, prev?.taxRate ?? null, config.taxRate ?? null);
@@ -1845,6 +1848,11 @@ export class EcommerceConfigComponent implements OnInit {
     if (customerAccountsChanged) {
       changes.customerAccounts = this.draftCustomerAccounts();
     }
+    const emailVerificationChanged =
+      this.draftCustomerEmailVerification() !== (config.customerEmailVerification ?? true);
+    if (emailVerificationChanged) {
+      changes.customerEmailVerification = this.draftCustomerEmailVerification();
+    }
     const sortAlphabeticallyChanged =
       this.draftSortAlphabetically() !== (config.sortAlphabetically ?? false);
     if (sortAlphabeticallyChanged) {
@@ -1862,6 +1870,7 @@ export class EcommerceConfigComponent implements OnInit {
       showStockChanged ||
       hideSoldOutChanged ||
       customerAccountsChanged ||
+      emailVerificationChanged ||
       sortAlphabeticallyChanged
     ) {
       changes.customerFields = this.draftCustomerFields();

@@ -47,6 +47,11 @@ export class BuyerAccountService implements BaseBuyerAccountService {
     return this.invoke<BuyerVerifyResult>({ action: 'verify', tenantId, email, code });
   }
 
+  /** Alta sin código (tiendas que apagaron la verificación). `needs_code` si el correo ya tiene cuenta. */
+  public register(tenantId: number, email: string, name: string, phone: string) {
+    return this.invoke<BuyerVerifyResult>({ action: 'register', tenantId, email, name, phone });
+  }
+
   public async getAccount(token: string): Promise<E.Either<Error, BuyerAccountData | null>> {
     const { data, error } = await this.client.rpc('buyer_account_me', { p_token: token });
     if (error) return E.left(new Error(error.message));

@@ -94,6 +94,8 @@ export interface CatalogInfo {
    *  al correo, guardar sus datos y ver sus pedidos. Lives in `customer_fields`.
    *  Default false. */
   customerAccounts: boolean;
+  /** false = el cliente se registra sin código (CAT-239). Default true. */
+  customerEmailVerification: boolean;
 }
 
 /** Snapshot of the payment adjustment applied to an order at checkout. Same

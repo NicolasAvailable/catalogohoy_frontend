@@ -205,3 +205,16 @@
   color: var(--color-primary-600, #2563eb);
   font-weight: 600;
 }
+.account__switch {
+  display: block;
+  margin: 0.75rem auto 0;
+}
+.account__notice {
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}

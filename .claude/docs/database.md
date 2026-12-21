@@ -669,7 +669,10 @@ Cuatro tablas con **RLS ON sin políticas** (solo service role y RPCs SECURITY D
 RPCs anon: `buyer_account_me(p_token)` → `{account, orders[]}` (orders con `stageLabel` de
 `order_stages` si no está oculta), `buyer_account_update(p_token, name, phone, address, document)`
 (upsert en `customers`), `buyer_claim_order(p_token, p_order_id)`, `buyer_logout(p_token)`.
-Admin: `get_customer_accounts_by_tenant(p_tenant_id)` (`_is_service_or_member`).
+Admin: `get_customer_accounts_by_tenant(p_tenant_id)` (`_is_service_or_member`; desde
+`20261221190000_customer_accounts_email_verified.sql` también devuelve `email_verified`).
+`customer_accounts.email_verified` (bool, default true): false si se registró sin código; pasa a
+true al entrar con código.
 Helper interno `_buyer_account_from_token` (sin grant). Hash con `extensions.digest` (pgcrypto).
 
 ## RLS Summary

@@ -3716,5 +3716,19 @@
   "Añadir": "Ajouter",
   "¿Dejar de comprar como {name}?": "Arrêter d'acheter en tant que {name} ?",
   "Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.": "Nous fermons la session et retirons ses données de cette commande. Ensuite, vous pouvez vous connecter avec un autre compte ou en créer un nouveau.",
-  "Seguir como {name}": "Continuer en tant que {name}"
+  "Seguir como {name}": "Continuer en tant que {name}",
+  "Verificar el correo con un código": "Vérifier l'e-mail avec un code",
+  "Al registrarse, tu cliente recibe un código de 6 números en su correo. Así confirmas que el correo es suyo.": "À l'inscription, votre client reçoit un code à 6 chiffres par e-mail. Cela confirme que l'e-mail lui appartient.",
+  "Apagado, tu cliente se registra al instante con su correo, nombre y WhatsApp, sin código. En Clientes lo verás como \"Sin confirmar\". Si alguien usa un correo que ya tiene cuenta, o entra desde otro teléfono, igual le pedimos el código.": "Désactivé, votre client s'inscrit tout de suite avec e-mail, nom et WhatsApp, sans code. Dans Clients, il apparaîtra « Non confirmé ». Si quelqu'un utilise un e-mail qui a déjà un compte, ou se connecte depuis un autre téléphone, nous demandons quand même le code.",
+  "Correo confirmado": "E-mail confirmé",
+  "Sin confirmar": "Non confirmé",
+  "Entró con el código que le llegó a su correo": "Connecté avec le code reçu par e-mail",
+  "Se registró sin código: su correo no está confirmado": "Inscrit sans code : son e-mail n'est pas confirmé",
+  "Hay muchos registros en este momento. Intenta en unos minutos.": "Il y a beaucoup d'inscriptions en ce moment. Réessayez dans quelques minutes.",
+  "Escribe tu nombre y tu WhatsApp.": "Saisissez votre nom et votre WhatsApp.",
+  "Guarda tus datos para pedir más rápido y mira tus pedidos.": "Enregistrez vos données pour commander plus vite et voir vos commandes.",
+  "Crear mi cuenta": "Créer mon compte",
+  "¿Ya tienes cuenta? Entra con un código": "Vous avez déjà un compte ? Connectez-vous avec un code",
+  "¿No tienes cuenta? Créala sin código": "Pas de compte ? Créez-en un sans code",
+  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "Cet e-mail a déjà un compte. Pour vous connecter, saisissez le code envoyé."
 }

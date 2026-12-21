@@ -17,8 +17,16 @@ import { AwsClient } from "npm:aws4fetch@1";
 // (tenant_ecommerce_config.customer_fields.customerAccounts = true).
 //
 // Body: { action, tenantId, ... }
-//   send_code { email }          → { ok, hint }
-//   verify    { email, code }    → { token, isNew, profileComplete }
+//   send_code { email }               → { ok, hint }
+//   verify    { email, code }         → { token, isNew, profileComplete }
+//   register  { email, name, phone }  → { token, isNew: true, profileComplete }
+//
+// `register` = alta SIN código. Solo si la tienda apagó la verificación
+// (customer_fields.emailVerification === false; por defecto se verifica). Solo
+// crea cuentas nuevas (email_verified = false): si el correo ya tiene cuenta
+// responde `needs_code` y el front pide el código, así nadie entra a la cuenta
+// de otro escribiendo su correo. No liga la ficha de Clientes por correo (eso
+// mostraría datos de otro); se liga por teléfono al guardar los datos.
 // Errores: { error: <código> } con status 4xx; el front los traduce.
 // -----------------------------------------------------------------------------
 
@@ -139,14 +147,19 @@ function maskEmail(email: string): string {
 }
 
 /** Tienda con "Cuentas de clientes" activo, o null. */
-async function storeFor(admin: Admin, tenantId: number): Promise<{ name: string; logo: string | null } | null> {
+async function storeFor(admin: Admin, tenantId: number): Promise<{ name: string; logo: string | null; verifyEmail: boolean } | null> {
   const { data: t } = await admin.from("tenants").select("id, name").eq("id", tenantId).maybeSingle();
   if (!t?.id) return null;
   const { data: cfg } = await admin.from("tenant_ecommerce_config")
     .select("logo, customer_fields").eq("tenant_id", tenantId).maybeSingle();
-  const enabled = (cfg?.customer_fields as { customerAccounts?: boolean } | null)?.customerAccounts === true;
-  if (!enabled) return null;
-  return { name: String(t.name ?? "").trim() || "Tu tienda", logo: (cfg?.logo as string | null) ?? null };
+  const fields = cfg?.customer_fields as { customerAccounts?: boolean; emailVerification?: boolean } | null;
+  if (fields?.customerAccounts !== true) return null;
+  return {
+    name: String(t.name ?? "").trim() || "Tu tienda",
+    logo: (cfg?.logo as string | null) ?? null,
+    // Por defecto se verifica: solo `false` explícito lo apaga.
+    verifyEmail: fields?.emailVerification !== false,
+  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -246,8 +259,59 @@ Deno.serve(async (req: Request) => {
       console.error("[buyer-auth] session", sErr.message);
       return fail("server_error", 500);
     }
-    await admin.from("customer_accounts").update({ last_login_at: new Date().toISOString() }).eq("id", acc.id);
+    // Entró con el código: el correo es suyo.
+    await admin.from("customer_accounts")
+      .update({ last_login_at: new Date().toISOString(), email_verified: true }).eq("id", acc.id);
     return json({ token, isNew, profileComplete: !!(acc.name && acc.phone) });
+  }
+
+  if (action === "register") {
+    if (store.verifyEmail) return fail("verification_required", 403);
+    const name = String(input.name ?? "").trim().slice(0, 120);
+    const phone = String(input.phone ?? "").trim().slice(0, 40);
+    if (!name || phone.replace(/\D/g, "").length < 6) return fail("invalid_profile");
+
+    // Correo con cuenta → a entrar con código (no se entra a la cuenta de otro).
+    const { data: existing } = await admin.from("customer_accounts")
+      .select("id").eq("tenant_id", tenantId).ilike("email", email).maybeSingle();
+    if (existing) return fail("needs_code", 409);
+
+    // Freno a altas en masa: máximo 20 cuentas sin verificar por hora y tienda.
+    const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+    const { count } = await admin.from("customer_accounts")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId).eq("email_verified", false).gte("created_at", hourAgo);
+    if ((count ?? 0) >= 20) return fail("too_many_signups", 429);
+
+    const { data: created, error: accErr } = await admin.from("customer_accounts").insert({
+      tenant_id: tenantId, email, name, phone, email_verified: false,
+    }).select("id").single();
+    if (accErr || !created) {
+      // Carrera con otra alta del mismo correo (índice único) → pedir código.
+      if (accErr?.code === "23505") return fail("needs_code", 409);
+      console.error("[buyer-auth] register", accErr?.message);
+      return fail("server_error", 500);
+    }
+
+    const token = newToken();
+    const { error: sErr } = await admin.from("customer_sessions").insert({
+      token_hash: await sha256Hex(token),
+      account_id: created.id,
+      tenant_id: tenantId,
+      expires_at: new Date(Date.now() + SESSION_DAYS * 86_400_000).toISOString(),
+    });
+    if (sErr) {
+      console.error("[buyer-auth] session", sErr.message);
+      return fail("server_error", 500);
+    }
+    // Igual que al guardar los datos: crea/actualiza la ficha de Clientes por
+    // teléfono y la liga a la cuenta (así aparece "Con cuenta").
+    const { error: uErr } = await admin.rpc("buyer_account_update", {
+      p_token: token, p_name: name, p_phone: phone, p_address: null, p_document: null,
+    });
+    if (uErr) console.error("[buyer-auth] link customer", uErr.message);
+    await admin.from("customer_accounts").update({ last_login_at: new Date().toISOString() }).eq("id", created.id);
+    return json({ token, isNew: true, profileComplete: true });
   }
 
   return fail("unknown_action");

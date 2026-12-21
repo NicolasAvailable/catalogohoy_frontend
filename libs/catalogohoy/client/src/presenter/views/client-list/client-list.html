@@ -234,8 +234,19 @@
               <div class="flex flex-col min-w-0">
                 <span class="font-semibold text-grey-800 text-sm truncate">{{ client.name }}</span>
                 @if (client.hasAccount) {
-                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700" data-testid="client-has-account">
-                  <ui-icon name="badge-check" styleClass="size-3" /> {{ 'Con cuenta' | transloco }}
+                <span class="inline-flex items-center gap-2 text-[11px] font-semibold">
+                  <span class="inline-flex items-center gap-1 text-emerald-700" data-testid="client-has-account">
+                    <ui-icon name="user-round" styleClass="size-3" /> {{ 'Con cuenta' | transloco }}
+                  </span>
+                  @if (client.accountEmailVerified) {
+                  <span class="inline-flex items-center gap-1 text-sky-700" data-testid="client-email-verified">
+                    <ui-icon name="badge-check" styleClass="size-3" /> {{ 'Correo confirmado' | transloco }}
+                  </span>
+                  } @else {
+                  <span class="inline-flex items-center gap-1 text-amber-700" data-testid="client-email-unverified">
+                    <ui-icon name="mail" styleClass="size-3" /> {{ 'Sin confirmar' | transloco }}
+                  </span>
+                  }
                 </span>
                 }
                 @if (client.nickname) {
@@ -384,8 +395,25 @@
                           [title]="'Se registró en tu catálogo' | transloco"
                           data-testid="client-has-account"
                         >
-                          <ui-icon name="badge-check" styleClass="size-3" /> {{ 'Con cuenta' | transloco }}
+                          <ui-icon name="user-round" styleClass="size-3" /> {{ 'Con cuenta' | transloco }}
                         </span>
+                        @if (client.accountEmailVerified) {
+                        <span
+                          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full whitespace-nowrap bg-sky-50 text-sky-700 text-[11px] font-semibold"
+                          [title]="'Entró con el código que le llegó a su correo' | transloco"
+                          data-testid="client-email-verified"
+                        >
+                          <ui-icon name="badge-check" styleClass="size-3" /> {{ 'Correo confirmado' | transloco }}
+                        </span>
+                        } @else {
+                        <span
+                          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full whitespace-nowrap bg-amber-50 text-amber-700 text-[11px] font-semibold"
+                          [title]="'Se registró sin código: su correo no está confirmado' | transloco"
+                          data-testid="client-email-unverified"
+                        >
+                          <ui-icon name="mail" styleClass="size-3" /> {{ 'Sin confirmar' | transloco }}
+                        </span>
+                        }
                         }
                       </span>
                       @if (client.nickname) {

@@ -61,6 +61,12 @@ export default class BuyerAccount {
   public readonly info = this.ecommerceStore.effectiveCatalogInfo;
   public readonly cs = this.ecommerceStore.currencySymbol;
   public readonly enabled = computed(() => this.info()?.customerAccounts === true);
+  /** La tienda apagó la verificación: el registro es sin código (CAT-239). */
+  public readonly noVerify = computed(() => this.info()?.customerEmailVerification === false);
+  /** Sin verificación: formulario de registro (true) o "ya tengo cuenta" con código (false). */
+  public readonly signupMode = signal(true);
+  /** Aviso arriba del código ("ese correo ya tiene cuenta…"). */
+  public readonly notice = signal<string | null>(null);
   private readonly returnToCheckout =
     this.route.snapshot.queryParamMap.get('volver') === 'checkout';
 
@@ -152,6 +158,7 @@ export default class BuyerAccount {
     if (this.step() === 'code') {
       this.step.set('email');
       this.error.set(null);
+      this.notice.set(null);
       return;
     }
     if (this.step() === 'profile' && this.buyer.profileComplete()) {
@@ -177,6 +184,27 @@ export default class BuyerAccount {
         this.startResendTimer();
       }
     );
+  }
+
+  /** Registro sin código. Si el correo ya tiene cuenta, se le manda el código para entrar. */
+  async register() {
+    if (!this.emailValid() || !this.profileValid() || this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    const email = this.email().trim().toLowerCase();
+    const res = await this.buyer.register(
+      email,
+      this.name().trim(),
+      `${this.countryCode()} ${this.phone().replace(/\D/g, '')}`
+    );
+    this.busy.set(false);
+    if (res.isRight()) return; // el effect de sesión lleva a "home" o vuelve al checkout
+    if (res.value.message === 'needs_code') {
+      await this.sendCode();
+      if (this.step() === 'code') this.notice.set('Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.');
+      return;
+    }
+    this.error.set(buyerAuthErrorText(res.value.message));
   }
 
   async verify() {

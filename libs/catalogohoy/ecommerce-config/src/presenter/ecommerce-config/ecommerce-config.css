@@ -2377,3 +2377,22 @@ button.de-color:hover { background: #f6f7fb; }
   transition: background 0.15s;
 }
 .signup-how:hover { background: #e0f2fe; }
+.signup-verify {
+  margin: 0 1.5rem;
+  padding: 0.875rem 0 0;
+  border-top: 1px solid #f3f4f6;
+}
+.signup-verify__row { display: flex; align-items: center; gap: 0.75rem; }
+.signup-verify__icon {
+  width: 2rem; height: 2rem; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #ecfdf5; color: #059669;
+}
+.signup-verify__text { flex: 1; display: flex; flex-direction: column; gap: 0.125rem; }
+.signup-verify__text strong { font-size: 0.875rem; font-weight: 600; color: var(--text-color, #1a1a1a); }
+.signup-verify__text small { font-size: 0.75rem; line-height: 1.4; color: #6b7280; }
+.signup-verify__note {
+  display: flex; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem; background: #fffbeb; color: #92400e;
+  font-size: 0.75rem; line-height: 1.45;
+}

@@ -48,7 +48,11 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
         { id: 1, tenant_id: 1, name: 'Cliente de prueba', phone: '+584120000001', email: 'prueba1@example.com', total_orders: 2, total_spent_usd: 40, total_spent_bs: 0, tags: [] },
         { id: 2, tenant_id: 1, name: 'Otra prueba', phone: '+584120000002', email: null, total_orders: 1, total_spent_usd: 18, total_spent_bs: 0, tags: [] },
       ] }),
-      '/rest/v1/rpc/get_customer_accounts_by_tenant': (route) => route.fulfill({ json: [] }),
+      // Uno entró con código (correo confirmado) y otro se registró sin código.
+      '/rest/v1/rpc/get_customer_accounts_by_tenant': (route) => route.fulfill({ json: [
+        { customer_id: 1, email: 'prueba1@example.com', email_verified: true },
+        { customer_id: 2, email: 'prueba2@example.com', email_verified: false },
+      ] }),
     },
   });
 
@@ -81,6 +85,14 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     assert(await page.getByTestId('clients-import-export').isVisible(), 'falta Exportar/Importar');
     assert((await page.locator('header button:visible').count()) === 2, 'arriba no hay exactamente 2 botones');
     await shot(page, '01-clientes-registro-apagado');
+  });
+
+  await step('Clientes: distintivos "Correo confirmado" y "Sin confirmar"', async () => {
+    const ok = page.getByTestId('client-email-verified').filter({ visible: true });
+    const no = page.getByTestId('client-email-unverified').filter({ visible: true });
+    await ok.first().waitFor({ timeout: 10000 });
+    assert((await ok.count()) === 1 && (await no.count()) === 1, 'no salen los dos distintivos');
+    await shot(page, '01b-clientes-correo-confirmado');
   });
 
   const tour = page.getByTestId('signup-tour');
@@ -209,6 +221,27 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     assert(checked, 'el interruptor del editor no está encendido');
     assert(!(await tour.isVisible()), 'el editor abrió el paso a paso con el registro ya encendido');
     await shot(page, '09-editor-registro-encendido');
+  });
+
+  await step('Editor: "Verificar el correo con un código" viene prendido; al apagarlo explica qué pasa y se guarda', async () => {
+    const t = page.getByTestId('config-email-verification-toggle');
+    await t.waitFor({ timeout: 10000 });
+    assert(await t.locator('input').isChecked(), 'no viene prendido por defecto');
+    await t.locator('.p-toggleswitch').click();
+    await page.getByTestId('config-email-verification-off').waitFor({ timeout: 5000 });
+    await page.getByTestId('config-email-verification').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    await shot(page, '09b-editor-verificacion-apagada');
+    const n = writes.length;
+    await page.getByRole('button', { name: /Guardar cambios/ }).filter({ visible: true }).first().click();
+    await page.waitForTimeout(2000);
+    const w = writes.slice(n).map((r) => r.customer_fields).filter(Boolean).at(-1) ?? {};
+    assert(w.emailVerification === false, 'no guardó emailVerification=false');
+    assert(w.customerAccounts === true && w.showStock === true, 'perdió otras opciones');
+    // Volver a prenderla para los pasos que siguen.
+    await t.locator('.p-toggleswitch').click();
+    await page.getByRole('button', { name: /Guardar cambios/ }).filter({ visible: true }).first().click();
+    await page.waitForTimeout(1500);
   });
 
   await step('Editor: apagar muestra al instante la vista previa sin "Mi cuenta"', async () => {

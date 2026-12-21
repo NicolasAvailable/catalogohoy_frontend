@@ -3716,5 +3716,19 @@
   "Añadir": "Add",
   "¿Dejar de comprar como {name}?": "Stop shopping as {name}?",
   "Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.": "We'll sign out and remove their details from this order. Then you can sign in with another account or create a new one.",
-  "Seguir como {name}": "Continue as {name}"
+  "Seguir como {name}": "Continue as {name}",
+  "Verificar el correo con un código": "Verify email with a code",
+  "Al registrarse, tu cliente recibe un código de 6 números en su correo. Así confirmas que el correo es suyo.": "When signing up, your customer gets a 6-digit code by email. This confirms the email is theirs.",
+  "Apagado, tu cliente se registra al instante con su correo, nombre y WhatsApp, sin código. En Clientes lo verás como \"Sin confirmar\". Si alguien usa un correo que ya tiene cuenta, o entra desde otro teléfono, igual le pedimos el código.": "When off, your customer signs up instantly with email, name and WhatsApp, no code. In Customers you'll see them as \"Unconfirmed\". If someone uses an email that already has an account, or signs in from another phone, we still ask for the code.",
+  "Correo confirmado": "Email confirmed",
+  "Sin confirmar": "Unconfirmed",
+  "Entró con el código que le llegó a su correo": "Signed in with the code sent to their email",
+  "Se registró sin código: su correo no está confirmado": "Signed up without a code: their email isn't confirmed",
+  "Hay muchos registros en este momento. Intenta en unos minutos.": "There are many sign-ups right now. Try again in a few minutes.",
+  "Escribe tu nombre y tu WhatsApp.": "Enter your name and WhatsApp.",
+  "Guarda tus datos para pedir más rápido y mira tus pedidos.": "Save your details to order faster and see your orders.",
+  "Crear mi cuenta": "Create my account",
+  "¿Ya tienes cuenta? Entra con un código": "Already have an account? Sign in with a code",
+  "¿No tienes cuenta? Créala sin código": "No account? Create one without a code",
+  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "This email already has an account. To sign in, enter the code we sent you."
 }

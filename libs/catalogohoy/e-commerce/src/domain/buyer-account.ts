@@ -58,6 +58,8 @@ export const BUYER_AUTH_ERRORS: Record<string, string> = {
   wrong_code: 'El código no es correcto.',
   code_expired: 'El código venció. Pide uno nuevo.',
   too_many_attempts: 'Demasiados intentos. Pide un código nuevo.',
+  too_many_signups: 'Hay muchos registros en este momento. Intenta en unos minutos.',
+  invalid_profile: 'Escribe tu nombre y tu WhatsApp.',
 };
 
 export const buyerAuthErrorText = (code: string): string =>
