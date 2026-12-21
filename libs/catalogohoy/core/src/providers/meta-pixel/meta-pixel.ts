@@ -57,7 +57,7 @@ export class MetaPixelService {
         this.ensureGlobalPixel();
         this.trackSingle(this.globalPixelId!, 'PageView');
       });
-      if (isOnboardingUrl(url)) this.sendMatchData();
+      this.sendMatchData(isOnboardingUrl(url));
     };
     if (this.router.navigated) onUrl(this.router.url);
     this.router.events
@@ -283,31 +283,47 @@ export class MetaPixelService {
     }
   }
 
-  /** Al entrar al onboarding (cuenta recién creada, incluso por Google),
-   *  manda al server las cookies de Meta del navegador. platform-capi las
-   *  guarda con la IP y el user agent para que el registro server-side (que
-   *  sale al crear el primer catálogo) llegue con datos del navegador. Una vez
-   *  por sesión; el server ignora cuentas de más de 1 día. */
-  private sendMatchData(): void {
+  /** Manda al server las cookies de Meta del navegador (_fbp/_fbc); platform-capi
+   *  las guarda con la IP y el user agent como "último navegador visto" del
+   *  usuario. Las usan el registro server-side (que sale al crear el primer
+   *  catálogo) y las compras que llegan por webhook (Stripe, app), que no traen
+   *  navegador. En el onboarding se manda en cada sesión; en el resto del panel,
+   *  una vez por día. Sin sesión el server responde 401 y no pasa nada. */
+  private sendMatchData(onboarding: boolean): void {
+    const today = new Date().toISOString().slice(0, 10);
     try {
-      if (sessionStorage.getItem('ch_meta_match_sent')) return;
-      sessionStorage.setItem('ch_meta_match_sent', '1');
+      if (onboarding) {
+        if (sessionStorage.getItem('ch_meta_match_sent')) return;
+        sessionStorage.setItem('ch_meta_match_sent', '1');
+      } else {
+        if (localStorage.getItem('ch_meta_match_day') === today) return;
+      }
     } catch {
-      /* sin sessionStorage: igual se manda */
+      /* sin storage: igual se manda */
     }
     // Esperar a que fbevents escriba _fbp/_fbc en la cookie.
-    setTimeout(() => {
-      const { fbp, fbc } = readMetaMatchCookies();
-      SupabaseClientProvider.getInstance()
-        .functions.invoke('platform-capi', {
+    setTimeout(async () => {
+      try {
+        const sb = SupabaseClientProvider.getInstance();
+        const { data } = await sb.auth.getSession();
+        if (!data.session) return; // login/signup sin sesión todavía
+        const { fbp, fbc } = readMetaMatchCookies();
+        await sb.functions.invoke('platform-capi', {
           body: {
             eventName: 'MatchData',
             fbp,
             fbc,
             sourceUrl: window.location.href.split('?')[0],
           },
-        })
-        .catch(() => undefined);
+        });
+        try {
+          localStorage.setItem('ch_meta_match_day', today);
+        } catch {
+          /* noop */
+        }
+      } catch {
+        /* nunca romper la app por tracking */
+      }
     }, 1500);
   }
 
@@ -468,9 +484,13 @@ export function normalizeAdvancedMatching(raw: {
   if (em.includes('@')) out.em = em;
   const ph = (raw.phone ?? '').replace(/\D/g, '');
   if (ph.length >= 8) out.ph = ph;
-  const fn = norm(raw.firstName).split(/\s+/)[0];
+  // Apellido: `users.last_name` casi nunca viene (el registro guarda el
+  // nombre completo en `name`); si falta, la última palabra del nombre.
+  const words = norm(raw.firstName).split(/\s+/).filter(Boolean);
+  const fn = words[0];
   if (fn) out.fn = fn;
-  const ln = norm(raw.lastName).split(/\s+/)[0];
+  let ln = norm(raw.lastName).split(/\s+/).filter(Boolean)[0];
+  if (!ln && words.length >= 2) ln = words[words.length - 1];
   if (ln) out.ln = ln;
   const country = norm(raw.country);
   if (/^[a-z]{2}$/.test(country)) out.country = country;
