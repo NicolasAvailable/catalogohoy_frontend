@@ -21,6 +21,7 @@ import {
 import { TooltipModule } from 'primeng/tooltip';
 import {
   CATALOG_MENU,
+  METRICS_MENU,
   PRODUCTS_MENU,
   TEAMS_MENU,
 } from './sidebar.constants';
@@ -86,8 +87,7 @@ export class Sidebar {
   );
 
   // Free-plan users can now enter these routes — the views themselves show
-  // an upgrade prompt. The sidebar no longer needs to lock them.
-  public readonly analyticsLocked = computed(() => false);
+  // an upgrade prompt (Métricas: mockup bloqueado). The sidebar doesn't lock them.
   public readonly teamsLocked = computed(() => false);
 
   public readonly canViewProducts = computed(
@@ -127,12 +127,14 @@ export class Sidebar {
   public readonly noPermissionTooltip = 'Habla con el dueño del catálogo para obtener acceso a este módulo';
   public readonly transitionOptions = '200ms cubic-bezier(0.86, 0, 0.07, 1)';
   public readonly productsMenu: PanelMenuItem[] = PRODUCTS_MENU;
+  public readonly metricsMenu: PanelMenuItem[] = METRICS_MENU;
   public readonly catalogMenu: PanelMenuItem[] = CATALOG_MENU;
   public readonly teamsMenu: PanelMenuItem[] = TEAMS_MENU;
 
   // ------------------------------------------- sidebar colapsable (desktop) ---
   /** Raíces de los menús con submenú, para los flyouts del modo rail. */
   public readonly productsRoot = PRODUCTS_MENU[0];
+  public readonly metricsRoot = METRICS_MENU[0];
   public readonly catalogRoot = CATALOG_MENU[0];
 
   private static readonly COLLAPSED_KEY = 'sidebar-collapsed';
@@ -163,6 +165,11 @@ export class Sidebar {
   }
 
   constructor() {
+    // Métricas arranca abierta si se entra directo a una de sus sub-páginas.
+    const onMetrics = this.router.url.startsWith('/admin/metrics') || location.pathname.includes('/admin/metrics');
+    this.metricsRoot.expanded = onMetrics;
+    this.metricsRoot.state = { isOpen: onMetrics };
+
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd && this.visible()) {
         this.closeSidebar.emit();

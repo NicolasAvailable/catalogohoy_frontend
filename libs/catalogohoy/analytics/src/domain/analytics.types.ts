@@ -40,4 +40,18 @@ export interface AnalyticsData {
   os: DonutMetric;
   device: DonutMetric;
   language: DonutMetric;
+  /** Mismos conteos de los 30 días anteriores (para la variación). Opcional:
+   *  versiones viejas de la edge function no lo mandan. */
+  previous?: { pageviews: number; sessions: number; uniqueUsers: number } | null;
+  /** Fichas de producto más abiertas en el catálogo (últimos 30 días). */
+  topViewedProducts?: TopViewedProduct[];
+  /** Origen de las visitas: utm_source o dominio que refirió ($direct = directo). */
+  sources?: { source: string; uniqueUsers: number }[];
+}
+
+export interface TopViewedProduct {
+  productId: string;
+  name: string;
+  views: number;
+  uniqueUsers: number;
 }

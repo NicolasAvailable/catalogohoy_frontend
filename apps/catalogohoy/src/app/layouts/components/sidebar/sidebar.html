@@ -145,19 +145,35 @@
     </li>
     }
 
-    <!-- Analíticas -->
+    <!-- Métricas (flyout) -->
     @if (canViewAnalytics()) {
-    <li>
+    <li
+      class="relative"
+      (mouseenter)="openFlyout.set('metrics')"
+      (mouseleave)="openFlyout.set(null)"
+    >
       <a
-        routerLink="/admin/analytics"
-        routerLinkActive="bg-primary-50"
-        [routerLinkActiveOptions]="{ exact: true }"
+        routerLink="/admin/metrics"
         class="flex items-center justify-center w-10 h-10 mx-auto rounded-lg cursor-pointer hover:bg-primary-50 transition-colors"
-        [pTooltip]="'Analíticas' | transloco"
-        tooltipPosition="right"
+        [class.bg-primary-50]="isActive(metricsRoot)"
       >
         <ui-icon name="bar-chart-3" size="18" styleClass="text-grey-700" />
       </a>
+      @if (openFlyout() === 'metrics') {
+      <div class="absolute left-full top-0 pl-2 z-50">
+        <div class="min-w-48 bg-white border border-grey-100 rounded-xl shadow-lg py-2 flex flex-col">
+          <span class="px-3 pb-1.5 text-xs font-bold text-grey-400 uppercase tracking-wide">{{ 'Métricas' | transloco }}</span>
+          @for (child of metricsRoot.items; track child.label) {
+          <a
+            [routerLink]="child.routerLink"
+            (click)="openFlyout.set(null)"
+            class="px-3 py-2 text-sm font-medium text-grey-700 hover:bg-primary-50 cursor-pointer whitespace-nowrap"
+            [class.text-primary-600]="isActive(child)"
+          >{{ child.label | transloco }}</a>
+          }
+        </div>
+      </div>
+      }
     </li>
     }
 
@@ -578,28 +594,54 @@
         <ui-icon name="lock" size="12" styleClass="text-grey-400" />
       }
     </li>
-    <li
-      [routerLink]="(analyticsLocked() || !canViewAnalytics()) ? null : '/admin/analytics'"
-      [routerLinkActive]="(analyticsLocked() || !canViewAnalytics()) ? '' : 'bg-primary-50'"
-      [routerLinkActiveOptions]="{exact: true}"
-      [class.opacity-60]="analyticsLocked() || !canViewAnalytics()"
-      [class.cursor-not-allowed]="analyticsLocked() || !canViewAnalytics()"
-      [class.cursor-pointer]="!analyticsLocked() && canViewAnalytics()"
-      [pTooltip]="(!canViewAnalytics() && !analyticsLocked()) ? (noPermissionTooltip | transloco) : ''"
-      tooltipPosition="right"
-      class="flex items-center justify-between gap-2 w-full px-2 py-1 rounded-md hover:bg-primary-50 transition-colors duration-100 ease-in-out"
-    >
-      <div class="flex items-center gap-2">
-        <ui-icon name="bar-chart-3" size="16" />
-        <a class="font-base font-semibold text-grey-700 mt-0.5">{{ 'Analíticas' | transloco }}</a>
-      </div>
-      @if (analyticsLocked()) {
-        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-500 text-[10px] font-semibold leading-none">
-          <ui-icon name="crown" size="10" styleClass="text-indigo-500" />
-          {{ 'Pro' | transloco }}
-        </span>
-      } @else if (!canViewAnalytics()) {
-        <ui-icon name="lock" size="12" styleClass="text-grey-400" />
+    <!-- Métricas (Visión general / Ventas y clientes / Productos / Visitas) -->
+    <li class="flex items-center gap-2 w-full rounded-md" data-testid="sidebar-metrics">
+      @if (!canViewAnalytics()) {
+        <div
+          class="flex items-center justify-between gap-2 w-full px-2 py-1 rounded-md opacity-50 cursor-not-allowed"
+          [pTooltip]="noPermissionTooltip | transloco"
+          tooltipPosition="right"
+        >
+          <div class="flex items-center gap-2">
+            <ui-icon name="bar-chart-3" size="16" styleClass="text-grey-700" />
+            <span class="font-base font-semibold text-grey-700 mt-0.5">{{ 'Métricas' | transloco }}</span>
+          </div>
+          <ui-icon name="lock" size="12" styleClass="text-grey-400" />
+        </div>
+      } @else {
+        <ui-panel-menu
+          [items]="metricsMenu"
+          [transitionOptions]="transitionOptions"
+          class="w-full"
+          styleClass="w-full"
+        >
+          <ng-template #item let-item>
+            <div
+              (click)="toggle(item)"
+              [routerLink]="item.routerLink"
+              [ngClass]="{ 'bg-primary-50': isActive(item) && !item.items }"
+              class="flex items-center justify-between gap-2 w-full px-2 py-1 rounded-md cursor-pointer hover:bg-primary-50 transition-colors duration-100 ease-in-out"
+            >
+              <div class="flex items-center gap-2">
+                @if (item?.icon) {
+                <ui-icon [name]="item?.icon" size="16" styleClass="text-grey-700" />
+                }
+                <a [ngClass]="{ 'ml-2': !item?.icon, 'text-primary-600': !item?.icon && isActive(item) }" class="font-base font-semibold text-grey-700 mt-0.5">{{ item.label | transloco }}</a>
+              </div>
+              @if (item?.iconNext) {
+              <span class="flex items-center gap-1.5">
+                @if (planStore.isFreePlan()) {
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-500 text-[10px] font-semibold leading-none">
+                  <ui-icon name="crown" size="10" styleClass="text-indigo-500" />
+                  {{ 'Pro' | transloco }}
+                </span>
+                }
+                <ui-icon [name]="item?.iconNext" [ngClass]="{ 'rotate-90': item?.state?.isOpen }" size="16" class="transition-transform duration-200 ease-in-out" styleClass="text-grey-700" />
+              </span>
+              }
+            </div>
+          </ng-template>
+        </ui-panel-menu>
       }
     </li>
     <li

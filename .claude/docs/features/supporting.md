@@ -82,13 +82,36 @@
 - Totales separados por moneda (USD y Bs no se suman). Pendiente: balance mensual
   gastos vs. ventas / ganancia (siguiente paso).
 
-## analytics (`@catalogohoy/analytics`)
+## analytics (`@catalogohoy/analytics`) — sección **Métricas** (2026-12-21)
 
-- **Rol**: dashboard de analíticas con PostHog (pageviews, sesiones, usuarios, horas activas,
-  navegador/OS/device/idioma). Ruta `/admin/analytics`.
+- **Rol**: sección **Métricas** del panel (`/admin/metrics`, permiso de equipo `analiticas`/view,
+  etiqueta "Métricas"). Junta lo que antes eran Órdenes → tab Métricas y Analíticas. Pestañas
+  (`METRICS_ROUTES`, shell `MetricsShellComponent`):
+  - `overview` **Visión general**: KPIs últimos 30 días vs 30 anteriores (visitantes únicos,
+    órdenes, facturación, ticket, conversión = órdenes/visitantes), visitas por día, ventas por
+    día, heatmap "¿Cuándo te visitan más?" con frase del pico y productos más vistos.
+  - `sales` **Ventas y clientes**: `<lib-order-metrics section="sales">` (vive en
+    `@catalogohoy/order`, ver commerce.md) + bloque Clientes (únicos/una vez/recurrentes,
+    mejores clientes, heatmap "¿A qué hora te compran?" por hora local).
+  - `products` **Productos**: `<lib-order-metrics section="products">` (gráfica + top vendidos +
+    ventas por producto) + "Productos más vistos" (evento `product_viewed` de PostHog).
+  - `visits` **Visitas**: el dashboard viejo de analíticas + donut "¿De dónde llegan tus
+    visitas?" (`classifyVisitSource`: Instagram/Facebook/WhatsApp/TikTok/Google/Directo/Otros).
+- Redirecciones: `/admin/analytics` → `/admin/metrics/visits`; el tab "Métricas" de Órdenes
+  navega a `/admin/metrics/sales` (ya no hay dashboard dentro de Órdenes).
+- **Plan gratuito**: no se carga ningún dato. El shell muestra un banner y
+  `lib-metrics-locked` (mockup borroso por pestaña con candados) que abre
+  `MetricsUpgradeDialogComponent` → `/admin/plans`. En el sidebar, Métricas lleva badge Pro.
 - `AnalyticsService` invoca la edge function `posthog-analytics` con el **slug de la URL**
-  (no de localStorage — si no, da analíticas en cero al navegar directo).
-- Matriz de horas activas: domingo=0…sábado=6, horas 0-23.
+  (no de localStorage — si no, da analíticas en cero al navegar directo). `AnalyticsStore.ensureLoaded()`
+  evita recargar al cambiar de pestaña.
+- La edge function además devuelve `previous` (mismos conteos 30–60 días atrás),
+  `topViewedProducts` y `sources` (utm_source → $referring_domain → `$direct`); valida el slug.
+  Son opcionales en el front: si la función desplegada es vieja, esos bloques no se muestran.
+- Matriz de horas activas: domingo=0…sábado=6, horas 0-23, **en UTC**. Se muestra en la hora
+  local del navegador con `shiftHourMatrix(m, localUtcOffsetHours())` (antes Visitas la corría
+  fija a Caracas UTC-4).
+- E2E: `scripts/cuba/metrics.e2e.js` (plan pago + gratis, video y capturas).
 
 ## home (`@catalogohoy/home`)
 

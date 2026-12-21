@@ -98,7 +98,7 @@ panel de ejemplo a la derecha ni ícono junto al título). Con `[compact]="true"
 "búsqueda sin resultados" (pose `thinking`). Toda vista vacía nueva debe usarlo, dentro de una
 tarjeta blanca (`bg-white border border-grey-100 rounded-xl shadow-sm`) como en Gastos y facturas.
 Ya lo usan: Productos, Categorías, Clientes, Órdenes, Gastos, Vendedores, Equipo (+ Historial),
-Referidos, Reportes, Analíticas y Plantillas de chat. Extras de un módulo (chips de features,
+Referidos, Reportes, Métricas › Visitas y Plantillas de chat. Extras de un módulo (chips de features,
 tips) van como contenido proyectado debajo del botón. `ui-premium-upgrade-prompt` (módulos
 bloqueados por plan) también muestra a Todd: se le pasa `pose`, ya no `icon`.
 

@@ -1,0 +1,113 @@
+<div class="flex flex-col gap-5" data-testid="metrics-overview">
+  <div class="flex items-center justify-between gap-3 bg-white rounded-xl border border-grey-100 shadow-sm px-5 py-3">
+    <p class="text-sm text-grey-500">{{ 'Últimos 30 días, comparado con los 30 días anteriores' | transloco }}</p>
+    @if (loadingOrders() || analytics.isLoading()) {
+    <ui-icon name="loader-circle" styleClass="size-4 text-grey-300 animate-spin" />
+    }
+  </div>
+
+  <!-- Tu catálogo en números -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    @for (k of kpis(); track k.label) {
+    @let v = variation(k);
+    <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex flex-col gap-1" [attr.data-testid]="k.testId" [title]="k.hint | transloco">
+      <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ k.label | transloco }}</p>
+      <p class="text-2xl font-bold text-grey-800">
+        @switch (k.format) {
+          @case ('money') { {{ symbol() }}{{ k.value | number:'1.2-2' }} }
+          @case ('pct') { {{ k.value | number:'1.1-1' }}% }
+          @default { {{ k.value | number }} }
+        }
+      </p>
+      <div class="flex items-center gap-1.5 text-xs">
+        @if (v === null) {
+        <span class="text-grey-300">{{ 'Sin datos del periodo anterior' | transloco }}</span>
+        } @else {
+        <span
+          class="inline-flex items-center gap-0.5 font-semibold rounded-full px-1.5 py-0.5"
+          [class]="v >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'"
+        >
+          <ui-icon [name]="v >= 0 ? 'trending-up' : 'trending-down'" styleClass="size-3" />
+          {{ v >= 0 ? '+' : '' }}{{ v | number:'1.0-1' }}%
+        </span>
+        <span class="text-grey-400">{{ 'vs. periodo anterior' | transloco }}</span>
+        }
+      </div>
+    </div>
+    }
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- Visitas por día -->
+    <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold text-grey-600">{{ 'Visitas en tu catálogo' | transloco }}</h3>
+        <a routerLink="../visits" class="text-xs font-medium text-primary-600 hover:underline">{{ 'Ver visitas' | transloco }}</a>
+      </div>
+      @if (hasVisits()) {
+      @let vc = visitsChart();
+      <apx-chart [chart]="vc.chart!" [colors]="vc.colors!" [dataLabels]="vc.dataLabels!" [fill]="vc.fill!" [grid]="vc.grid!"
+        [series]="vc.series!" [stroke]="vc.stroke!" [xaxis]="vc.xaxis!" [yaxis]="vc.yaxis!" [tooltip]="vc.tooltip!" [states]="vc.states!"></apx-chart>
+      } @else {
+      <div class="flex-1 min-h-[13rem] flex items-center justify-center text-sm text-grey-300 text-center px-6">
+        {{ (analytics.isLoading() ? 'Cargando...' : 'Todavía no hay visitas registradas. Comparte el link de tu catálogo para empezar a medir.') | transloco }}
+      </div>
+      }
+    </div>
+
+    <!-- Ventas por día -->
+    <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold text-grey-600">{{ 'Ventas por día' | transloco }}</h3>
+        <a routerLink="../sales" class="text-xs font-medium text-primary-600 hover:underline">{{ 'Ver ventas' | transloco }}</a>
+      </div>
+      @if ((current()?.byDay?.length ?? 0) > 0) {
+      @let sc = salesChart();
+      <apx-chart [chart]="sc.chart!" [colors]="sc.colors!" [dataLabels]="sc.dataLabels!" [plotOptions]="sc.plotOptions!" [grid]="sc.grid!"
+        [series]="sc.series!" [xaxis]="sc.xaxis!" [yaxis]="sc.yaxis!" [tooltip]="sc.tooltip!" [states]="sc.states!"></apx-chart>
+      } @else {
+      <div class="flex-1 min-h-[13rem] flex items-center justify-center text-sm text-grey-300">
+        {{ (loadingOrders() ? 'Cargando...' : 'Sin ventas en el periodo') | transloco }}
+      </div>
+      }
+    </div>
+
+    <!-- ¿Cuándo te visitan más? -->
+    <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex flex-col" data-testid="overview-visit-hours">
+      <h3 class="text-sm font-bold text-grey-600">{{ '¿Cuándo te visitan más?' | transloco }}</h3>
+      @if (peakVisit(); as peak) {
+      <p class="text-xs text-grey-500 mt-0.5 mb-1">
+        <ui-icon name="clock" styleClass="size-3 inline -mt-0.5 text-primary-500" />
+        {{ 'Tus clientes entran más los' | transloco }} <strong class="text-grey-700">{{ peak.day | transloco }}</strong>
+        {{ 'entre' | transloco }} <strong class="text-grey-700">{{ peak.from }}</strong> {{ 'y' | transloco }} <strong class="text-grey-700">{{ peak.to }}</strong>
+      </p>
+      } @else {
+      <p class="text-xs text-grey-400 mt-0.5 mb-1">{{ 'Visitantes únicos por día y hora (tu hora local)' | transloco }}</p>
+      }
+      @if (hasVisitHours()) {
+      @let hc = visitHoursChart();
+      <apx-chart [chart]="hc.chart!" [colors]="hc.colors!" [dataLabels]="hc.dataLabels!" [plotOptions]="hc.plotOptions!" [series]="hc.series!"
+        [stroke]="hc.stroke!" [tooltip]="hc.tooltip!" [xaxis]="hc.xaxis!" [yaxis]="hc.yaxis!" [legend]="hc.legend!"></apx-chart>
+      } @else {
+      <div class="flex-1 min-h-[13rem] flex items-center justify-center text-sm text-grey-300">{{ 'Sin datos todavía' | transloco }}</div>
+      }
+    </div>
+
+    <!-- Productos más vistos -->
+    <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex flex-col" data-testid="overview-top-viewed">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold text-grey-600">{{ 'Productos más vistos' | transloco }}</h3>
+        <a routerLink="../products" class="text-xs font-medium text-primary-600 hover:underline">{{ 'Ver productos' | transloco }}</a>
+      </div>
+      @if (topViewed().length > 0) {
+      @let tv = topViewedChart();
+      <apx-chart [chart]="tv.chart!" [plotOptions]="tv.plotOptions!" [colors]="tv.colors!" [dataLabels]="tv.dataLabels!" [series]="tv.series!"
+        [xaxis]="tv.xaxis!" [yaxis]="tv.yaxis!" [grid]="tv.grid!" [states]="tv.states!"></apx-chart>
+      } @else {
+      <div class="flex-1 min-h-[13rem] flex items-center justify-center text-sm text-grey-300 text-center px-6">
+        {{ 'Cuando tus clientes abran las fichas de tus productos, aquí verás cuáles miran más.' | transloco }}
+      </div>
+      }
+    </div>
+  </div>
+</div>

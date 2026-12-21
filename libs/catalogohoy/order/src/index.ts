@@ -11,3 +11,5 @@ export * from './infrastructure/order-excel.service';
 export * from './presenter/components/order-detail-modal/order-detail-modal';
 export * from './order.routes';
 export * from './domain/product-sales';
+export * from './infrastructure/order-metrics-period.store';
+export * from './presenter/components/order-metrics/order-metrics';

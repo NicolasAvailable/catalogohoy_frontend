@@ -1,26 +1,6 @@
-<div class="flex flex-col flex-auto w-full overflow-auto bg-grey-25">
-  <div class="flex flex-col w-full max-w-screen-xl mx-auto p-6 gap-6">
-    <!-- HEADER -->
-    <div class="flex items-start justify-between">
-      <div>
-        <h1
-          class="text-2xl font-semibold text-grey-800 tracking-tight leading-tight"
-        >
-          {{ 'Analíticas' | transloco }}
-        </h1>
-        <p class="text-sm text-grey-400 mt-1">
-          {{ 'Monitorea las visitas y actividad de tu catálogo' | transloco }}
-        </p>
-      </div>
-    </div>
-
-    @if (planStore.isFreePlan()) {
-    <ui-premium-upgrade-prompt
-      pose="analytics"
-      [title]="'Entiende el comportamiento de tus clientes' | transloco"
-      [description]="'Mejora tu plan para acceder a métricas de visitas, horarios pico, productos más vistos y analíticas en tiempo real.' | transloco"
-    />
-    } @else if (analyticsStore.isLoading()) {
+<div class="flex flex-col w-full">
+  <div class="flex flex-col w-full gap-6">
+    @if (analyticsStore.isLoading()) {
     <!-- ─── SKELETON ─────────────────────────────────────────── -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       <div
@@ -182,6 +162,48 @@
         />
       </div>
     </div>
+
+    <!-- ─── Origen de las visitas (utm_source / dominio que refirió) ─── -->
+    @if (sources().length > 0) {
+    <div class="flex flex-col bg-white border border-grey-50 rounded-xl p-6 gap-4" data-testid="metrics-visit-sources">
+      <div>
+        <span class="text-lg font-semibold text-grey-800">{{ '¿De dónde llegan tus visitas?' | transloco }}</span>
+        <p class="text-sm text-grey-400 mt-0.5">{{ 'Visitantes únicos por origen · últimos 30 días' | transloco }}</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
+        <div class="h-64">
+          @let so = chartSources();
+          <apx-chart
+            class="block w-full h-full"
+            [chart]="so.chart!"
+            [colors]="so.colors!"
+            [labels]="so.labels!"
+            [plotOptions]="so.plotOptions!"
+            [series]="so.series!"
+            [states]="so.states!"
+            [tooltip]="so.tooltip!"
+            [legend]="so.legend!"
+            [dataLabels]="so.dataLabels!"
+            [stroke]="so.stroke!"
+          />
+        </div>
+        <div class="flex flex-col divide-y divide-grey-50">
+          @for (s of sources(); track s.label) {
+          <div class="flex items-center justify-between py-2.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full" [style.background-color]="s.color"></span>
+              <span class="text-sm font-medium text-grey-700">{{ s.label | transloco }}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-sm font-semibold text-grey-800">{{ s.users | number }}</span>
+              <span class="text-xs text-grey-400 w-10 text-right">{{ s.share | number:'1.0-0' }}%</span>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+    }
 
     <!-- ─── ROW 3: 4 Donut charts ────────────────────────────── -->
     <div>

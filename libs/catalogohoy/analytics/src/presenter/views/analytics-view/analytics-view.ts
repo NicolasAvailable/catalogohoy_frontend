@@ -1,10 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { PlanStore } from '@catalogohoy/plan';
 import { AnalyticsStore } from '../../../infrastructure';
-import { ChartSeries, PageViewsPeriod, TimeSeriesPoint } from '../../../domain';
-import { IconComponent, ModuleEmptyComponent, PremiumUpgradePromptComponent } from '@ui';
+import { ChartSeries, groupVisitSources, localUtcOffsetHours, shiftHourMatrix, PageViewsPeriod, TimeSeriesPoint } from '../../../domain';
+import { IconComponent, ModuleEmptyComponent } from '@ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
 
@@ -15,7 +14,6 @@ import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
     NgApexchartsModule,
     DecimalPipe,
     IconComponent,
-    PremiumUpgradePromptComponent,
     TranslocoPipe,
   ],
   templateUrl: './analytics-view.html',
@@ -23,16 +21,35 @@ import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
 export class AnalyticsViewComponent {
   private readonly router = inject(Router);
   protected readonly analyticsStore = inject(AnalyticsStore);
-  protected readonly planStore = inject(PlanStore);
   protected readonly pageViewsPeriod = signal<PageViewsPeriod>('today');
 
   constructor() {
-    // Free plan users land on the upgrade prompt — don't burn analytics RPCs.
-    if (!this.planStore.isFreePlan()) {
-      this.analyticsStore.load();
-    }
+    // Solo se monta con plan pago (Métricas muestra el mockup bloqueado en
+    // plan gratis), así que acá siempre cargamos.
+    this.analyticsStore.ensureLoaded();
     this._initApexFix();
   }
+
+  /** Origen de las visitas agrupado por canal (Instagram, WhatsApp, Google…). */
+  protected readonly sources = computed(() =>
+    groupVisitSources(this.analyticsStore.data()?.sources)
+  );
+
+  protected readonly chartSources = computed<ApexOptions>(() => {
+    const rows = this.sources();
+    return {
+      chart: { type: 'donut', height: '100%', fontFamily: 'inherit', animations: { speed: 400 } },
+      colors: rows.map((r) => r.color),
+      labels: rows.map((r) => r.label),
+      series: rows.map((r) => r.users),
+      plotOptions: { pie: { expandOnClick: false, donut: { size: '68%' } } },
+      states: { hover: { filter: { type: 'none' } }, active: { filter: { type: 'none' } } },
+      tooltip: { theme: 'dark', y: { formatter: (v: number) => `${v} visitantes` } },
+      legend: { show: false },
+      dataLabels: { enabled: false },
+      stroke: { width: 2, colors: ['#fff'] },
+    };
+  });
 
   /**
    * "Hoy" viene del backend con SOLO las horas que tuvieron visitas
@@ -155,25 +172,6 @@ export class AnalyticsViewComponent {
   // ─── Chart: Active Hours heatmap ─────────────────────────────
   protected readonly activeHoursMode = signal<'unique-users' | 'pageviews'>('unique-users');
 
-  /**
-   * Shifts a UTC 7×24 matrix to America/Caracas (UTC-4, no DST).
-   * Events with utcHour < 4 cross midnight and belong to the previous day.
-   */
-  private _shiftMatrixToCaracas(utcMatrix: number[][]): number[][] {
-    const OFFSET = -4; // America/Caracas = UTC-4
-    const result: number[][] = Array.from({ length: 7 }, () => new Array(24).fill(0));
-    for (let day = 0; day < 7; day++) {
-      for (let hour = 0; hour < 24; hour++) {
-        const value = utcMatrix[day]?.[hour] ?? 0;
-        if (value === 0) continue;
-        const caracasHour = (hour + OFFSET + 24) % 24;
-        const caracasDay = hour + OFFSET < 0 ? (day - 1 + 7) % 7 : day;
-        result[caracasDay][caracasHour] += value;
-      }
-    }
-    return result;
-  }
-
   protected readonly chartActiveHours = computed<ApexOptions>(() => {
     const data = this.analyticsStore.data()?.activeHours;
     const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -182,7 +180,8 @@ export class AnalyticsViewComponent {
         ? data?.byUniqueUsers
         : data?.byPageViews;
 
-    const matrix = rawMatrix ? this._shiftMatrixToCaracas(rawMatrix) : undefined;
+    // PostHog la manda en UTC: se muestra en la hora local de quien mira.
+    const matrix = rawMatrix ? shiftHourMatrix(rawMatrix, localUtcOffsetHours()) : undefined;
 
     // Reverse so Sun (index 0) renders at the top in ApexCharts heatmap
     const series = [...days].reverse().map((day, ri) => {

@@ -19,6 +19,12 @@ export const AnalyticsStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
   withMethods((store, analyticsService = inject(AnalyticsService)) => ({
+    /** Carga solo si todavía no hay datos (Métricas cambia de sub-página sin
+     *  volver a pedirle a PostHog lo mismo). */
+    async ensureLoaded() {
+      if (store.data() || store.isLoading()) return;
+      await this.load();
+    },
     async load() {
       patchState(store, { isLoading: true, error: null });
       const result = await analyticsService.getAnalytics();

@@ -116,6 +116,55 @@ function breakdownQuery(slug: string, prop: string): string {
     LIMIT 5`;
 }
 
+// Métricas → Visión general: mismo conteo que metricsQuery, pero de los 30
+// días ANTERIORES (para la variación "vs. periodo anterior").
+function previousMetricsQuery(slug: string): string {
+  return `
+    SELECT
+      count() AS pageviews,
+      count(DISTINCT $session_id) AS sessions,
+      count(DISTINCT distinct_id) AS unique_users
+    FROM events
+    WHERE event = '$pageview'
+      AND properties.tenant_slug = '${slug}'
+      AND timestamp >= now() - INTERVAL 60 DAY
+      AND timestamp < now() - INTERVAL 30 DAY`;
+}
+
+// Métricas → Productos: fichas más abiertas (evento `product_viewed` del
+// catálogo público, ver PosthogService.captureStorefront).
+function topViewedProductsQuery(slug: string): string {
+  return `
+    SELECT
+      toString(properties.product_id) AS product_id,
+      any(properties.product_name) AS product_name,
+      count() AS views,
+      count(DISTINCT distinct_id) AS unique_users
+    FROM events
+    WHERE event = 'product_viewed'
+      AND properties.tenant_slug = '${slug}'
+      AND timestamp >= now() - INTERVAL 30 DAY
+    GROUP BY product_id
+    ORDER BY views DESC
+    LIMIT 10`;
+}
+
+// Métricas → Visitas: de dónde llegan (utm_source si viene, si no el dominio
+// que refirió; "$direct" = entró directo / app sin referrer).
+function sourcesQuery(slug: string): string {
+  return `
+    SELECT
+      coalesce(nullIf(toString(properties.utm_source), ''), nullIf(toString(properties.$referring_domain), ''), '$direct') AS source,
+      count(DISTINCT distinct_id) AS unique_users
+    FROM events
+    WHERE event = '$pageview'
+      AND properties.tenant_slug = '${slug}'
+      AND timestamp >= now() - INTERVAL 30 DAY
+    GROUP BY source
+    ORDER BY unique_users DESC
+    LIMIT 15`;
+}
+
 // ─── Data transformers ─────────────────────────────────────────
 
 function toTimeSeries(
@@ -185,6 +234,10 @@ Deno.serve(async (req) => {
   // Get slug from body
   const { slug } = (await req.json()) as { slug: string };
   if (!slug) return json({ error: "slug is required" }, 400);
+  // El slug va dentro del HogQL: solo aceptamos el formato de slug de tienda.
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) {
+    return json({ error: "invalid slug" }, 400);
+  }
 
   if (!POSTHOG_KEY) {
     console.error("POSTHOG_PERSONAL_KEY not configured");
@@ -203,6 +256,9 @@ Deno.serve(async (req) => {
       osRows,
       deviceRows,
       languageRows,
+      previousRows,
+      topViewedRows,
+      sourceRows,
     ] = await Promise.all([
       hogql<[string, number][]>(pageViewsTodayQuery(slug)),
       hogql<[string, number][]>(pageViewsMonthQuery(slug)),
@@ -213,7 +269,12 @@ Deno.serve(async (req) => {
       hogql<[string, number][]>(breakdownQuery(slug, "$os")),
       hogql<[string, number][]>(breakdownQuery(slug, "$device_type")),
       hogql<[string, number][]>(breakdownQuery(slug, "$browser_language")),
+      // Extras de Métricas: si alguno falla, el resto del panel sigue.
+      hogql<[number, number, number][]>(previousMetricsQuery(slug)).catch(() => null),
+      hogql<[string, string, number, number][]>(topViewedProductsQuery(slug)).catch(() => null),
+      hogql<[string, number][]>(sourcesQuery(slug)).catch(() => null),
     ]);
+    const [prevPageviews, prevSessions, prevUniqueUsers] = previousRows?.[0] ?? [0, 0, 0];
 
     const [pageviews, sessions, uniqueUsers] = metricsRows[0] ?? [0, 0, 0];
 
@@ -233,6 +294,16 @@ Deno.serve(async (req) => {
       os: buildDonut(osRows),
       device: buildDonut(deviceRows),
       language: buildDonut(languageRows),
+      previous: previousRows
+        ? { pageviews: prevPageviews, sessions: prevSessions, uniqueUsers: prevUniqueUsers }
+        : null,
+      topViewedProducts: (topViewedRows ?? []).map(([productId, name, views, uniqueUsers]) => ({
+        productId,
+        name: name ?? "",
+        views,
+        uniqueUsers,
+      })),
+      sources: (sourceRows ?? []).map(([source, uniqueUsers]) => ({ source, uniqueUsers })),
     };
 
     return json(analyticsData);

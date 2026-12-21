@@ -22,6 +22,23 @@ export const PRODUCTS_MENU: PanelMenuItem[] = [
   },
 ];
 
+/** Métricas (estilo "Estadísticas" de Tiendanube): una entrada con sub-páginas. */
+export const METRICS_MENU: PanelMenuItem[] = [
+  {
+    label: 'Métricas',
+    icon: 'bar-chart-3',
+    iconNext: 'chevron-right',
+    expanded: false,
+    state: { isOpen: false },
+    items: [
+      { label: 'Visión general', routerLink: '/admin/metrics/overview', routerLinkActiveOptions: { exact: true } },
+      { label: 'Ventas y clientes', routerLink: '/admin/metrics/sales', routerLinkActiveOptions: { exact: true } },
+      { label: 'Productos', routerLink: '/admin/metrics/products', routerLinkActiveOptions: { exact: true } },
+      { label: 'Visitas', routerLink: '/admin/metrics/visits', routerLinkActiveOptions: { exact: true } },
+    ],
+  },
+];
+
 // Chat es ahora una sola vista (sin submenú): el ítem del sidebar apunta
 // directo a /admin/chat, que decide entre la landing de configuración, la
 // pantalla de conectar canales o la bandeja según el estado del catálogo.
