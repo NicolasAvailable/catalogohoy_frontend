@@ -3,7 +3,14 @@ import { SupabaseClientProvider } from '@catalogohoy/core';
 import { E } from '@shared/domain';
 import { Either } from '@sweet-monads/either';
 import { PlanCycle, PlanTier } from '../shared/plan-cycle.model';
-import { StripeBilling, Tenant, TenantAddons, TenantDetail } from './tenants.model';
+import {
+  AssignPlanPayload,
+  StripeBilling,
+  Tenant,
+  TenantAddons,
+  TenantDetail,
+  TenantPlanExtras,
+} from './tenants.model';
 
 interface TenantRow {
   id: number;
@@ -304,6 +311,82 @@ export class TenantsService {
     }
 
     return E.right(data as number);
+  }
+
+  /** Adicionales del catálogo (catálogos, miembros, reportes, créditos). */
+  async getPlanExtras(
+    tenantId: number
+  ): Promise<Either<Error, TenantPlanExtras>> {
+    const { data, error } = await this.client.rpc(
+      'admin_get_tenant_plan_extras',
+      { p_tenant_id: tenantId }
+    );
+    if (error) return E.left(new Error(error.message));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const d = (data ?? {}) as any;
+    const planLimits: TenantPlanExtras['planLimits'] = {};
+    for (const [tier, limits] of Object.entries(d.plan_limits ?? {})) {
+      const l = limits as { catalogs: number | null; team_members: number | null };
+      planLimits[tier as PlanTier] = {
+        catalogs: l.catalogs,
+        teamMembers: l.team_members,
+      };
+    }
+    return E.right({
+      catalogs: Number(d.extra_catalogs ?? 0),
+      teamMembers: Number(d.extra_team_members ?? 0),
+      reports: Number(d.extra_reports ?? 0),
+      extrasMrrUsd: Number(d.extras_mrr_usd ?? 0),
+      creditsBalance: Number(d.credits_balance ?? 0),
+      ownedCatalogs: Number(d.owned_catalogs ?? 0),
+      accountExtraCatalogs: Number(d.account_extra_catalogs ?? 0),
+      stripeManaged: Boolean(d.stripe_managed),
+      internalMrrUsd:
+        d.internal_mrr_usd === null || d.internal_mrr_usd === undefined
+          ? null
+          : Number(d.internal_mrr_usd),
+      sharesPlan: Boolean(d.shares_plan),
+      sharesPlanWith: d.shares_plan_with ?? null,
+      planLimits,
+    });
+  }
+
+  /** Guarda lo que devuelve el dialog "Ajustar plan" en cualquiera de sus modos. */
+  async savePlan(payload: AssignPlanPayload): Promise<Either<Error, void>> {
+    const { tenantId, tier, cycle, extras } = payload;
+    if (payload.mode === 'trial') {
+      const res = await this.assignTrial(tenantId, tier, payload.trialDays ?? 0);
+      return res.mapRight(() => undefined);
+    }
+    if (!extras) {
+      if (payload.mode === 'extras') {
+        return E.left(new Error('No se pudieron cargar los adicionales'));
+      }
+      const res = await this.assignPlan(
+        tenantId,
+        tier,
+        cycle,
+        payload.amountUsd,
+        payload.consumeCreditUsd
+      );
+      return res.mapRight(() => undefined);
+    }
+    const isPaid = payload.mode === 'paid';
+    const { error } = await this.client.rpc('admin_save_tenant_plan', {
+      p_tenant_id: tenantId,
+      p_mode: payload.mode,
+      p_extra_catalogs: extras.catalogs,
+      p_extra_team_members: extras.teamMembers,
+      p_extra_reports: extras.reports,
+      p_add_credits: extras.addCredits,
+      p_extras_mrr_usd: extras.monthlyUsd,
+      p_tier: isPaid ? tier : null,
+      p_cycle: isPaid ? cycle : null,
+      p_amount_usd: isPaid ? payload.amountUsd : null,
+      p_consume_credit_usd: isPaid ? payload.consumeCreditUsd : null,
+    });
+    if (error) return E.left(new Error(error.message));
+    return E.right(undefined);
   }
 
   async removePlan(tenantId: number): Promise<Either<Error, void>> {

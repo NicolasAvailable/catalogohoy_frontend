@@ -15,9 +15,8 @@ import { cycleLabel, tierLabel } from '../shared/plan-cycle.model';
 import { countryLabel } from '../shared/country.util';
 import {
   AssignPlanDialog,
-  AssignPlanPayload,
 } from '../tenants/components/assign-plan-dialog/assign-plan-dialog';
-import { Tenant } from '../tenants/tenants.model';
+import { AssignPlanPayload, Tenant } from '../tenants/tenants.model';
 import { TenantsStore } from '../tenants/tenants.store';
 import { ClientDetailDialog } from './components/client-detail-dialog/client-detail-dialog';
 import { WinbackMessageDialog } from './components/winback-message-dialog/winback-message-dialog';
@@ -220,6 +219,15 @@ type StatusFilter = 'all' | PayingClientStatus | 'trial';
           <ui-icon name="refresh-cw" size="14" styleClass="text-grey-500" />
         </button>
       </section>
+
+      @if (tenantsStore.error(); as saveError) {
+        <div
+          class="flex items-center gap-2 px-4 py-3 rounded-md bg-red-50 border border-red-100 shrink-0"
+        >
+          <ui-icon name="circle-alert" size="16" styleClass="text-red-500" />
+          <span class="text-sm text-red-600">No se guardó el plan: {{ saveError }}</span>
+        </div>
+      }
 
       @if (store.error()) {
         <div
@@ -543,7 +551,7 @@ type StatusFilter = 'all' | PayingClientStatus | 'trial';
 export class PayingClients implements OnInit {
   protected readonly store = inject(PayingClientsStore);
   private readonly impersonateService = inject(ImpersonateTenantService);
-  private readonly tenantsStore = inject(TenantsStore);
+  protected readonly tenantsStore = inject(TenantsStore);
   protected readonly origins = inject(OriginStore);
 
   /** Pide el origen (pago + registro) de los catálogos que se muestran. */
@@ -680,22 +688,7 @@ export class PayingClients implements OnInit {
   }
 
   protected async onAssign(payload: AssignPlanPayload): Promise<void> {
-    if (payload.trialDays) {
-      await this.tenantsStore.assignTrial(
-        payload.tenantId,
-        payload.tier,
-        payload.trialDays
-      );
-      await this.store.load();
-      return;
-    }
-    await this.tenantsStore.assignPlan(
-      payload.tenantId,
-      payload.tier,
-      payload.cycle,
-      payload.amountUsd,
-      payload.consumeCreditUsd
-    );
+    await this.tenantsStore.savePlan(payload);
     await this.store.load();
   }
 

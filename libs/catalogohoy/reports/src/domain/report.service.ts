@@ -52,6 +52,9 @@ export abstract class BaseReportService {
     tenantId: number
   ): Promise<E.Either<Error, number>>;
 
+  /** Reportes por mes que el catálogo compró aparte de su plan. */
+  abstract getExtraReports(tenantId: number): Promise<E.Either<Error, number>>;
+
   abstract listTemplates(
     tenantId: number
   ): Promise<E.Either<Error, ReportTemplate[]>>;

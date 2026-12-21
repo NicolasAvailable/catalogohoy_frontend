@@ -14,9 +14,9 @@ import { cycleLabel, tierLabel } from '../../shared/plan-cycle.model';
 import { countryLabel } from '../../shared/country.util';
 import {
   AssignPlanDialog,
-  AssignPlanPayload,
 } from '../components/assign-plan-dialog/assign-plan-dialog';
 import {
+  AssignPlanPayload,
   StripeBilling,
   Tenant,
   TenantAddons,
@@ -1153,19 +1153,7 @@ export class TenantDetail implements OnInit {
 
   protected async onAssign(payload: AssignPlanPayload): Promise<void> {
     this.isMutating.set(true);
-    const result = payload.trialDays
-      ? await this.tenantsService.assignTrial(
-          payload.tenantId,
-          payload.tier,
-          payload.trialDays
-        )
-      : await this.tenantsService.assignPlan(
-          payload.tenantId,
-          payload.tier,
-          payload.cycle,
-          payload.amountUsd,
-          payload.consumeCreditUsd
-        );
+    const result = await this.tenantsService.savePlan(payload);
     this.isMutating.set(false);
     result.fold(
       (err) => this.error.set(err.message),

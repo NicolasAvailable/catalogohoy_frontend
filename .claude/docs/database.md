@@ -752,6 +752,15 @@ y cuántos son dueños de un catálogo que paga o estuvo en `mrr_snapshots`; dí
 en America/Caracas) y `churn_summary_admin()` (churn por catálogo desde
 `mrr_snapshots`: foto del día 1 vs pago vigente hoy + cierre del mes anterior).
 
+**Planes compartidos y adicionales (`20261221210000`)** — `_shared_plan_tenants()`
+(tenant_id, payer_id) dice qué catálogos cubre el plan de otro del mismo dueño; lo usan
+todos los RPC de MRR. `tenant_limits.extra_team_members / extra_reports / extras_mrr_usd`
+guardan los adicionales; `admin_get_tenant_plan_extras(p_tenant_id)` los lee y
+`admin_save_tenant_plan(p_tenant_id, p_mode 'paid'|'extras', …)` guarda plan + adicionales
+en una transacción (cantidades = total final; `p_add_credits` suma al saldo del dueño).
+`admin_extras_mrr_rows()` alimenta la edge `admin-revenue-metrics`: **aplicar la migración
+antes de desplegar la función**, si no responde 500.
+
 **Precio real por catálogo — `tenants.internal_mrr_usd` / `internal_mrr_note`**
 (2026-12-04, migración `20261204013000_internal_real_price.sql`): lo que de verdad
 paga ese catálogo por mes, para las métricas internas. `NULL` = como antes (último

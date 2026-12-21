@@ -14,6 +14,8 @@ type ReportState = {
    * Stays put even after deletions.
    */
   generationsThisMonth: number;
+  /** Reportes por mes comprados aparte del plan. */
+  extraReports: number;
   isLoading: boolean;
   isGenerating: boolean;
 };
@@ -22,6 +24,7 @@ const initialState: ReportState = {
   reports: [],
   templates: [],
   generationsThisMonth: 0,
+  extraReports: 0,
   isLoading: false,
   isGenerating: false,
 };
@@ -59,10 +62,11 @@ export const ReportStore = signalStore(
     return {
       async load(tenantId: number) {
         patchState(store, { isLoading: true });
-        const [listResult, countResult, templatesResult] = await Promise.all([
+        const [listResult, countResult, templatesResult, extraResult] = await Promise.all([
           service.list(tenantId),
           service.countGeneratedThisMonth(tenantId),
           service.listTemplates(tenantId),
+          service.getExtraReports(tenantId),
         ]);
 
         templatesResult.mapRight((templates) =>
@@ -74,6 +78,10 @@ export const ReportStore = signalStore(
             patchState(store, { reports, isLoading: false })
           )
           .mapLeft(() => patchState(store, { isLoading: false }));
+
+        extraResult
+          .mapRight((extraReports) => patchState(store, { extraReports }))
+          .mapLeft(() => patchState(store, { extraReports: 0 }));
 
         countResult.mapRight((count) =>
           patchState(store, { generationsThisMonth: count })

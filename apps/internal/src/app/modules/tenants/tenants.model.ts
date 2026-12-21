@@ -186,3 +186,57 @@ export interface TenantAddons {
   remindersEnabled: boolean;
   remindersSent30d: number;
 }
+
+/** Adicionales de un catálogo y el contexto para cobrarlos
+ *  (RPC `admin_get_tenant_plan_extras`). */
+export interface TenantPlanExtras {
+  catalogs: number;
+  teamMembers: number;
+  /** Reportes extra por mes. */
+  reports: number;
+  /** Lo que ya se cobra por mes por adicionales, aparte del plan. */
+  extrasMrrUsd: number;
+  /** Créditos de IA disponibles del dueño. */
+  creditsBalance: number;
+  ownedCatalogs: number;
+  /** Extras de todos los catálogos del dueño: el cupo es de la cuenta. */
+  accountExtraCatalogs: number;
+  /** Paga con Stripe ⇒ los catálogos extra los define su suscripción. */
+  stripeManaged: boolean;
+  /** Precio real fijado a mano para las métricas (null = automático). */
+  internalMrrUsd: number | null;
+  /** El plan lo cubre otro catálogo del mismo dueño: no suma al MRR. */
+  sharesPlan: boolean;
+  sharesPlanWith: string | null;
+  planLimits: Partial<
+    Record<PlanTier, { catalogs: number | null; teamMembers: number | null }>
+  >;
+}
+
+/** Lo que el operador deja guardado. Las cantidades son el total final;
+ *  `addCredits` se suma al saldo del dueño. */
+export interface PlanExtrasInput {
+  catalogs: number;
+  teamMembers: number;
+  reports: number;
+  addCredits: number;
+  /** Cobro mensual por adicionales; solo cuenta en el modo `extras`. */
+  monthlyUsd: number;
+}
+
+/** - `paid`: registra un pago del plan (y sus adicionales).
+ *  - `extras`: solo cambia los adicionales, no renueva el plan.
+ *  - `trial`: free trial manual de N días. */
+export type AssignMode = 'paid' | 'extras' | 'trial';
+
+export interface AssignPlanPayload {
+  mode: AssignMode;
+  tenantId: number;
+  tier: PlanTier;
+  cycle: PlanCycle;
+  amountUsd: number;
+  consumeCreditUsd: number | null;
+  trialDays: number | null;
+  /** null = no se pudieron cargar los adicionales: no se tocan. */
+  extras: PlanExtrasInput | null;
+}
