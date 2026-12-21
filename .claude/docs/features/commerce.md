@@ -195,7 +195,7 @@
   `scripts/cuba/order-return-stock-modal.e2e.js`.
 - **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
   bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
-- **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de
+- **Ventas por producto (CAT-219)**: Métricas › Productos (antes Órdenes → Métricas), debajo del top 10: selector de
   cualquier producto vendido en el periodo → unidades, ventas, clientes, tabla por cliente e
   historial por orden (mismo periodo y estados que la ganancia). Click en el top 10 lo abre.
 
@@ -218,6 +218,9 @@
   `orders.viewMode`): una columna por estado visible, CDK drag and drop → `updateOrderStatus`
   optimista (revierte si falla), 30 por columna con "Ver más".
 
+- **Dashboard de ventas** (2026-12-21): salió de Órdenes. Vive en `OrderMetricsComponent`
+  (`lib-order-metrics`, input `section: 'sales' | 'products'`) y el periodo elegido se comparte
+  entre pestañas con `OrderMetricsPeriodStore`. Lo monta la sección Métricas (supporting.md).
 - **Métricas → Ingresos por método de pago** (2026-10-21): la RPC `order_metrics` devuelve
   `byPaymentMethod` (solo órdenes `completed`; pagos divididos del POS suman cada parte de
   `payments[]` a su método; agrupa ignorando acentos/mayúsculas). La sección se oculta si la

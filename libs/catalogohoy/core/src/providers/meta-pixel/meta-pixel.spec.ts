@@ -83,3 +83,12 @@ describe('hashAdvancedMatching', () => {
     });
   });
 });
+
+describe('normalizeAdvancedMatching: apellido desde el nombre completo', () => {
+  it('usa la última palabra del nombre si no hay last_name', () => {
+    expect(normalizeAdvancedMatching({ firstName: 'Ana María Pérez' })).toEqual({
+      fn: 'ana',
+      ln: 'pérez',
+    });
+  });
+});

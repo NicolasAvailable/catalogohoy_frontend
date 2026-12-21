@@ -115,8 +115,15 @@ edites a ciegas**; el repo puede estar atrás de prod.
     app nativa y apps viejas que no disparan el evento del navegador.
     Datos del navegador para ese evento: el signup web y el onboarding (`/onboarding`, `/bienvenida`, una vez por
     sesión) llaman `platform-capi` con `eventName: "MatchData"` (+ `fbp`/`fbc`); la fn guarda IP, user agent,
-    fbp, fbc y URL en `auth.users.app_metadata.meta_match` (solo cuentas <24 h). El modo `signup` los usa y, si
+    fbp, fbc y URL en `auth.users.app_metadata.meta_match`. El modo `signup` los usa y, si
     hay user agent, manda `action_source: website`; si no (app nativa), queda `system_generated`.
+    Desde 2026-12-21: el panel manda MatchData una vez por día para CUALQUIER cuenta ("último navegador
+    visto"), y si una cuenta nueva ya tiene catálogo cuando llegan los datos (el trigger casi siempre sale
+    antes: solo ~30% de los registros server-side traían IP), `platform-capi` reenvía el
+    `CompleteRegistration` con el mismo event_id y los datos completos (una vez, flag `meta_match.regResent`).
+    `fetchOwnerMatchData` suma ese navegador + ciudad/estado de `tenant_ecommerce_config` → las compras de
+    Stripe y RevenueCat llegan con IP/UA/fbp/fbc. `buildUserData` saca el apellido de la última palabra de
+    `name` si `last_name` está vacío (casi siempre) y manda `ct`/`st` normalizados (a-z sin acentos).
   - Plan web (`stripe-webhook`): alta nueva = `Purchase` (event_id `plan-<session>`), trial = `StartTrial`,
     primer cobro tras trial = `Purchase` (`trialconv-<sub>`). Cambios de plan/renovaciones no se reportan.
     `create-checkout-session` guarda `_fbp/_fbc`/IP/UA en el metadata de la sesión **y de la suscripción**
