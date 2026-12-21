@@ -24,11 +24,19 @@
 // navegador. Sin esto, los registros por Google llegaban sin IP, navegador ni
 // fbc y Meta los atribuía mal a los anuncios.
 //
+// Desde 2026-12-21 MatchData se guarda para CUALQUIER cuenta (el panel lo manda
+// una vez por día): es "el último navegador visto" del dueño, y
+// fetchOwnerMatchData lo usa en las compras de Stripe y de la app, que llegan
+// por webhook sin navegador. Además, si la cuenta es nueva y ya creó su primer
+// catálogo (el trigger mandó el registro ANTES de tener estos datos: medido,
+// solo ~30% de los registros server-side tenían IP/navegador), reenviamos el
+// CompleteRegistration con el mismo event_id y los datos completos. Una vez.
+//
 // Se despliega con verify_jwt = false: la auth se valida acá adentro (JWT del
 // usuario o secreto del webhook).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { sendPlatformEvent } from "../_shared/meta-platform-capi.ts";
+import { fetchOwnerMatchData, sendPlatformEvent } from "../_shared/meta-platform-capi.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -70,16 +78,17 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   if (eventName === "MatchData" || eventName === "CompleteRegistration") {
-    if (isNewAccount) {
-      await saveMatchData(admin, user, {
-        ip,
-        ua,
-        fbp: str(body?.fbp, 200),
-        fbc: str(body?.fbc, 300),
-        sourceUrl: str(body?.sourceUrl, 1000),
-      });
+    const merged = await saveMatchData(admin, user, {
+      ip,
+      ua,
+      fbp: str(body?.fbp, 200),
+      fbc: str(body?.fbc, 300),
+      sourceUrl: isNewAccount ? str(body?.sourceUrl, 1000) : null,
+    });
+    if (eventName === "MatchData") {
+      const resent = isNewAccount && merged ? await resendRegistration(admin, user, merged) : null;
+      return json({ success: true, saved: !!merged, ...(resent ? { resent } : {}) });
     }
-    if (eventName === "MatchData") return json({ success: true, saved: isNewAccount });
   }
 
   if (!eventName || !ALLOWED.has(eventName) || !eventId) {
@@ -103,6 +112,8 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "bad_value" }, 400);
   }
   const isCheckout = eventName === "InitiateCheckout";
+  // Ciudad/estado del catálogo para pagos y checkout (no para el registro).
+  const place = eventName === "CompleteRegistration" ? {} : await ownerPlace(admin, user.id);
   const result = await sendPlatformEvent({
     eventName: eventName as "CompleteRegistration" | "Purchase" | "InitiateCheckout",
     eventId,
@@ -118,6 +129,7 @@ Deno.serve(async (req) => {
     clientUserAgent: ua,
     fbp: str(body?.fbp, 200),
     fbc: str(body?.fbc, 300),
+    ...place,
     ...(isPurchase
       ? { purchaseSource: "pago_movil_whatsapp", value, currency: (str(body?.currency, 3) ?? "USD").toUpperCase(), contentName: str(body?.contentName, 40) }
       : {}),
@@ -179,6 +191,12 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
     country: u.country_code ?? null,
     externalId: u.auth_user_id,
   });
+  // Ya salió con los datos del navegador: el onboarding no lo reenvía.
+  if (m?.ua && (result as { ok?: boolean })?.ok && au?.user) {
+    await admin.auth.admin.updateUserById(au.user.id, {
+      app_metadata: { ...(au.user.app_metadata ?? {}), meta_match: { ...m, regResent: true } },
+    }).catch(() => undefined);
+  }
   return json({ success: true, mode: "signup", ...result });
 }
 
@@ -188,12 +206,84 @@ interface MatchData {
   fbp: string | null;
   fbc: string | null;
   sourceUrl: string | null;
+  /** El registro ya se reenvió con estos datos (una sola vez por cuenta). */
+  regResent?: boolean;
+}
+
+/** Ciudad/estado del primer catálogo del usuario (dueño). */
+// deno-lint-ignore no-explicit-any
+async function ownerPlace(admin: any, authUserId: string): Promise<{ city?: string | null; state?: string | null }> {
+  try {
+    const { data } = await admin
+      .from("users_tenants")
+      .select("tenant_id, users!inner(auth_user_id)")
+      .eq("users.auth_user_id", authUserId)
+      .eq("role", "owner")
+      .order("tenant_id", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (!data?.tenant_id) return {};
+    const m = await fetchOwnerMatchData(admin, data.tenant_id);
+    return { city: m.city ?? null, state: m.state ?? null };
+  } catch {
+    return {};
+  }
+}
+
+/** Cuenta nueva que ya tiene catálogo: el trigger mandó el registro, casi
+ *  siempre antes de que llegaran estos datos del navegador. Lo reenviamos con
+ *  el MISMO event_id (Meta deduplica y se queda con los datos completos). */
+// deno-lint-ignore no-explicit-any
+async function resendRegistration(admin: any, user: any, m: MatchData): Promise<string | null> {
+  try {
+    if (m.regResent || !m.ua) return null;
+    const { data: u } = await admin
+      .from("users")
+      .select("id, email, phone, name, last_name, country_code")
+      .eq("auth_user_id", user.id)
+      .maybeSingle();
+    if (!u?.id) return null;
+    const { data: owner } = await admin
+      .from("users_tenants")
+      .select("tenant_id")
+      .eq("user_id", u.id)
+      .eq("role", "owner")
+      .limit(1)
+      .maybeSingle();
+    if (!owner?.tenant_id) return null; // aún sin catálogo: el trigger lo mandará con estos datos
+    const result = await sendPlatformEvent({
+      eventName: "CompleteRegistration",
+      eventId: `CompleteRegistration-${user.id}`,
+      actionSource: "website",
+      sourceUrl: m.sourceUrl,
+      email: u.email ?? user.email ?? null,
+      phone: u.phone ?? null,
+      firstName: u.name ?? null,
+      lastName: u.last_name ?? null,
+      country: u.country_code ?? null,
+      externalId: user.id,
+      clientIp: m.ip,
+      clientUserAgent: m.ua,
+      fbp: m.fbp,
+      fbc: m.fbc,
+    });
+    if (result?.ok) {
+      await admin.auth.admin.updateUserById(user.id, {
+        app_metadata: { ...(user.app_metadata ?? {}), meta_match: { ...m, regResent: true } },
+      });
+      return "CompleteRegistration";
+    }
+    return null;
+  } catch (err) {
+    console.warn("[platform-capi] resendRegistration", String(err));
+    return null;
+  }
 }
 
 /** Guarda (o completa) los datos del navegador en app_metadata.meta_match.
  *  Un valor nuevo vacío nunca pisa uno ya guardado. Nunca lanza. */
 // deno-lint-ignore no-explicit-any
-async function saveMatchData(admin: any, user: any, next: MatchData): Promise<void> {
+async function saveMatchData(admin: any, user: any, next: MatchData): Promise<MatchData | null> {
   try {
     const prev = readMatchData(user.app_metadata) ?? ({} as Partial<MatchData>);
     const merged: MatchData = {
@@ -202,12 +292,19 @@ async function saveMatchData(admin: any, user: any, next: MatchData): Promise<vo
       fbp: next.fbp ?? prev.fbp ?? null,
       fbc: next.fbc ?? prev.fbc ?? null,
       sourceUrl: next.sourceUrl ?? prev.sourceUrl ?? null,
+      regResent: prev.regResent === true,
     };
-    await admin.auth.admin.updateUserById(user.id, {
-      app_metadata: { ...(user.app_metadata ?? {}), meta_match: merged },
-    });
+    const same = (["ip", "ua", "fbp", "fbc", "sourceUrl"] as const).every((k) => (prev[k] ?? null) === merged[k]);
+    if (!same) {
+      await admin.auth.admin.updateUserById(user.id, {
+        app_metadata: { ...(user.app_metadata ?? {}), meta_match: merged },
+      });
+      user.app_metadata = { ...(user.app_metadata ?? {}), meta_match: merged };
+    }
+    return merged;
   } catch (err) {
     console.warn("[platform-capi] saveMatchData", String(err));
+    return null;
   }
 }
 
@@ -221,5 +318,6 @@ function readMatchData(appMetadata: any): MatchData | null {
     fbp: str(m.fbp, 200),
     fbc: str(m.fbc, 300),
     sourceUrl: str(m.sourceUrl, 1000),
+    regResent: m.regResent === true,
   };
 }
