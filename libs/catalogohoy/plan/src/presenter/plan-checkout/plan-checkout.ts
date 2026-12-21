@@ -798,7 +798,8 @@ export class PlanCheckout implements OnInit {
       currency: 'USD', // el value es el total en USD (antes decía VES por error)
       value: Number(totalUsd),
     };
-    this.metaPixel.trackEvent('InitiateCheckout', pixelData);
+    // Navegador + Conversions API (con email/teléfono/nombre del dueño).
+    void this.metaPixel.trackPlatformConversion('InitiateCheckout', pixelData);
     // Pago móvil por WhatsApp = compra del plan para el píxel de CatalogoHoy
     // (navegador + Conversions API, mismo eventID). Sin await: window.open
     // tiene que salir en el mismo tick del clic o el navegador lo bloquea.
@@ -851,7 +852,7 @@ export class PlanCheckout implements OnInit {
       let fallBackToCheckout = false;
       changed
         .mapRight(() => {
-          this.metaPixel.trackEvent('InitiateCheckout', {
+          void this.metaPixel.trackPlatformConversion('InitiateCheckout', {
             content_name: this.planId(),
             currency: this.currencyCode(),
             value: this.upgradeTotal(),
@@ -894,12 +895,19 @@ export class PlanCheckout implements OnInit {
     const result = await this.checkoutService.createCheckoutSession(request);
 
     result
-      .mapRight(({ url }) => {
-        this.metaPixel.trackEvent('InitiateCheckout', {
-          content_name: this.planId(),
-          currency: this.currencyCode(),
-          value: this.total(),
-        });
+      .mapRight(async ({ url }) => {
+        // Esperamos un poco el envío server-side (máx 1.5 s) antes de salir a
+        // Stripe: la navegación cortaría el POST.
+        await this.metaPixel.trackPlatformConversion(
+          'InitiateCheckout',
+          {
+            content_name: this.planId(),
+            currency: this.currencyCode(),
+            value: this.total(),
+          },
+          undefined,
+          1500
+        );
         window.location.href = url;
       })
       .mapLeft((err) => {

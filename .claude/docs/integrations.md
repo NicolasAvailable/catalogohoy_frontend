@@ -103,6 +103,11 @@ edites a ciegas**; el repo puede estar atrás de prod.
   Funnel de la plataforma. Browser: `PageView`, `CompleteRegistration`, `InitiateCheckout`, `Purchase`
   (solo pago de plan por Pago Móvil → WhatsApp; también server-side vía `platform-capi`).
   Los pedidos de catálogos públicos NO van a este píxel (decisión de Nicolas 2026-11-15).
+  Advanced matching manual (2026-12-18, para subir la calidad de coincidencia ~6/10): `MetaPixelService` sigue la
+  sesión de Supabase, lee `users` (email, phone E.164, name, last_name, country_code) + auth uuid como `external_id`,
+  normaliza igual que el server, hashea SHA-256 en el navegador y hace `fbq('init', pixel, userData)` (y re-`init`
+  si llega después). Cache solo de hashes en `localStorage.ch_meta_ud` (se borra en SIGNED_OUT). Nunca va a los
+  pixels de las tiendas. `InitiateCheckout` del checkout de planes también sale por `platform-capi` (mismo eventID).
   Los eventos de adquisición `Purchase` incluyen `custom_data.purchase_source`: `stripe`, `app_store`, `google_play`, `revenuecat_other` o `pago_movil_whatsapp` (clic hacia WhatsApp). La CAPI registra el origen y el identificador del evento cuando Meta confirma la recepción.
   Server-side (`_shared/meta-platform-capi.ts`, secret `META_PLATFORM_CAPI_TOKEN`; sin secret = no-op):
   - `CompleteRegistration` → edge fn `platform-capi` (verify_jwt **false**: valida JWT o `x-webhook-secret` adentro).
@@ -112,11 +117,19 @@ edites a ciegas**; el repo puede estar atrás de prod.
     app nativa y apps viejas que no disparan el evento del navegador.
     Datos del navegador para ese evento: el signup web y el onboarding (`/onboarding`, `/bienvenida`, una vez por
     sesión) llaman `platform-capi` con `eventName: "MatchData"` (+ `fbp`/`fbc`); la fn guarda IP, user agent,
-    fbp, fbc y URL en `auth.users.app_metadata.meta_match` (solo cuentas <24 h). El modo `signup` los usa y, si
+    fbp, fbc y URL en `auth.users.app_metadata.meta_match`. El modo `signup` los usa y, si
     hay user agent, manda `action_source: website`; si no (app nativa), queda `system_generated`.
+    Desde 2026-12-21: el panel manda MatchData una vez por día para CUALQUIER cuenta ("último navegador
+    visto"), y si una cuenta nueva ya tiene catálogo cuando llegan los datos (el trigger casi siempre sale
+    antes: solo ~30% de los registros server-side traían IP), `platform-capi` reenvía el
+    `CompleteRegistration` con el mismo event_id y los datos completos (una vez, flag `meta_match.regResent`).
+    `fetchOwnerMatchData` suma ese navegador + ciudad/estado de `tenant_ecommerce_config` → las compras de
+    Stripe y RevenueCat llegan con IP/UA/fbp/fbc. `buildUserData` saca el apellido de la última palabra de
+    `name` si `last_name` está vacío (casi siempre) y manda `ct`/`st` normalizados (a-z sin acentos).
   - Plan web (`stripe-webhook`): alta nueva = `Purchase` (event_id `plan-<session>`), trial = `StartTrial`,
     primer cobro tras trial = `Purchase` (`trialconv-<sub>`). Cambios de plan/renovaciones no se reportan.
-    `create-checkout-session` guarda `_fbp/_fbc`/IP/UA en el metadata para el matching.
+    `create-checkout-session` guarda `_fbp/_fbc`/IP/UA en el metadata de la sesión **y de la suscripción**
+    (`meta_*`), así el `trialconv-` (días después) también sale con datos del navegador.
   - Plan en la app (`revenuecat-webhook`): `StartTrial` / `Purchase` (`rc-<event id>`), action_source `other`.
   - Opcional: `META_PLATFORM_PIXEL_ID`, `META_PLATFORM_TEST_EVENT_CODE` (para probar en "Eventos de prueba").
 - **Píxel de cada tienda** (`tenant_ecommerce_config.meta_pixel_id`): ViewContent/AddToCart/InitiateCheckout/Lead/Purchase
