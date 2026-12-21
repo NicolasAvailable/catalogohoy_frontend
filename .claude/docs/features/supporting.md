@@ -130,6 +130,9 @@
 - Sidebar: los menús con hijos pueden tener `data.defaultRoute` (sidebar.constants.ts). Al abrir
   un menú colapsado que no está activo, `toggle()` navega a esa ruta: Métricas → Visión general,
   Productos → Listado de productos. Productos arranca abierto; Métricas colapsado.
+- Heatmaps día×hora (¿A qué hora te compran?, ¿Cuándo te visitan más?, Horas activas): siempre a
+  ancho completo, dentro de `overflow-x-auto` (`data-testid="heatmap-scroll"`) con `min-w-[720px] h-72`,
+  así en teléfono hacen scroll horizontal en vez de aplastarse. `heatmapOptions(..., '100%')`.
 - Skeletons: `lib-metrics-skeleton` (order lib, `data-testid="metrics-skeleton"`) en Ventas/Productos
   (`showSkeleton` hasta que llegan `order_metrics` + órdenes del periodo, no en recargas silenciosas)
   y en Visión general (mientras cargan órdenes o visitas). Productos más vistos usa `ui-skeleton-list`.

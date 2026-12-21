@@ -124,10 +124,12 @@
       </div>
     </div>
     @if (hasVisitHours()) {
-    <div class="h-72">
+    <div class="overflow-x-auto -mx-2 px-2" data-testid="heatmap-scroll">
+    <div class="h-72 min-w-[720px]">
       @let hc = visitHoursChart();
       <apx-chart class="block w-full h-full" [chart]="hc.chart!" [colors]="hc.colors!" [dataLabels]="hc.dataLabels!" [plotOptions]="hc.plotOptions!" [series]="hc.series!"
         [stroke]="hc.stroke!" [tooltip]="hc.tooltip!" [xaxis]="hc.xaxis!" [yaxis]="hc.yaxis!" [legend]="hc.legend!"></apx-chart>
+    </div>
     </div>
     } @else {
     <div class="h-72 flex items-center justify-center text-sm text-grey-300">{{ 'Sin datos todavía' | transloco }}</div>

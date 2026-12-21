@@ -112,8 +112,9 @@
     <!-- ─── ROW 2: Active Hours heatmap ──────────────────────── -->
     <div
       class="flex flex-col bg-white border border-grey-50 rounded-xl overflow-hidden"
+      data-testid="visits-active-hours"
     >
-      <div class="flex items-center justify-between px-6 pt-5 pb-2">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-6 pt-5 pb-2">
         <div>
           <span class="text-base font-semibold text-grey-700"
             >{{ 'Horas activas' | transloco }}</span
@@ -145,7 +146,8 @@
           </button>
         </div>
       </div>
-      <div class="h-72">
+      <div class="overflow-x-auto px-2" data-testid="heatmap-scroll">
+      <div class="h-72 min-w-[720px]">
         @let ah = $any(chartActiveHours());
         <apx-chart
           class="block w-full h-full"
@@ -160,6 +162,7 @@
           [yaxis]="ah.yaxis"
           [legend]="ah.legend"
         />
+      </div>
       </div>
     </div>
 
