@@ -825,7 +825,7 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
       if (isNaN(d.getTime())) continue;
       matrix[d.getDay()][d.getHours()] += 1;
     }
-    return heatmapOptions(matrix, 'Órdenes');
+    return heatmapOptions(matrix, 'Órdenes', '100%');
   });
 
   // ── Productos: gráfica de los más vendidos (unidades) ────────────────────

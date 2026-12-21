@@ -258,8 +258,8 @@
           <p class="text-2xl font-bold text-emerald-600">{{ customerStats().returning }}</p>
         </div>
       </div>
-      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <div class="lg:col-span-3 bg-white rounded-xl border border-grey-100 shadow-sm overflow-auto">
+      <div class="flex flex-col gap-4">
+        <div class="bg-white rounded-xl border border-grey-100 shadow-sm overflow-auto">
           <p class="px-4 pt-4 pb-2 text-sm font-bold text-grey-600">{{ 'Mejores clientes' | transloco }}</p>
           @if (topCustomers().length === 0) {
           <p class="px-4 pb-6 text-sm text-grey-300">{{ 'Sin órdenes en el periodo' | transloco }}</p>
@@ -294,30 +294,37 @@
           </table>
           }
         </div>
-        <!-- ¿A qué hora te compran? -->
-        <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-grey-100 shadow-sm flex flex-col" data-testid="metrics-purchase-hours">
-          <p class="text-sm font-bold text-grey-600">{{ '¿A qué hora te compran?' | transloco }}</p>
-          <p class="text-xs text-grey-400 mb-1">{{ 'Órdenes por día y hora (tu hora local)' | transloco }}</p>
-          @if (hasPurchaseHours()) {
-          @let ph = purchaseHoursOptions();
-          <apx-chart
-            [chart]="ph.chart!"
-            [colors]="ph.colors!"
-            [dataLabels]="ph.dataLabels!"
-            [plotOptions]="ph.plotOptions!"
-            [series]="ph.series!"
-            [stroke]="ph.stroke!"
-            [tooltip]="ph.tooltip!"
-            [xaxis]="ph.xaxis!"
-            [yaxis]="ph.yaxis!"
-            [legend]="ph.legend!"
-          ></apx-chart>
-          } @else {
-          <div class="flex-1 min-h-[13rem] flex items-center justify-center text-sm text-grey-300">
-            {{ 'Sin datos en el periodo' | transloco }}
-          </div>
-          }
+      </div>
+      <!-- ¿A qué hora te compran? Ancho completo, mismo heatmap que Visitas; en teléfono hace scroll horizontal. -->
+      <div class="bg-white p-6 rounded-2xl border border-grey-100 shadow-sm flex flex-col gap-3" data-testid="metrics-purchase-hours">
+        <div>
+          <h3 class="text-base font-semibold text-grey-800">{{ '¿A qué hora te compran?' | transloco }}</h3>
+          <p class="text-xs text-grey-400 mt-0.5">{{ 'Órdenes por día y hora (tu hora local)' | transloco }}</p>
         </div>
+        @if (hasPurchaseHours()) {
+        @let ph = purchaseHoursOptions();
+        <div class="overflow-x-auto -mx-2 px-2" data-testid="heatmap-scroll">
+          <div class="h-72 min-w-[720px]">
+            <apx-chart
+              class="block w-full h-full"
+              [chart]="ph.chart!"
+              [colors]="ph.colors!"
+              [dataLabels]="ph.dataLabels!"
+              [plotOptions]="ph.plotOptions!"
+              [series]="ph.series!"
+              [stroke]="ph.stroke!"
+              [tooltip]="ph.tooltip!"
+              [xaxis]="ph.xaxis!"
+              [yaxis]="ph.yaxis!"
+              [legend]="ph.legend!"
+            ></apx-chart>
+          </div>
+        </div>
+        } @else {
+        <div class="h-72 flex items-center justify-center text-sm text-grey-300">
+          {{ 'Sin datos en el periodo' | transloco }}
+        </div>
+        }
       </div>
     </div>
 

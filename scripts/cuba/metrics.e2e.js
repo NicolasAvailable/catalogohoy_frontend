@@ -267,7 +267,11 @@ async function run(browser, tag) {
       await c.scrollIntoViewIfNeeded();
       await c.getByText('María Pérez').waitFor({ timeout: 5000 });
       await c.getByText('Carlos Gómez').waitFor({ timeout: 5000 });
-      await page.getByTestId('metrics-purchase-hours').locator('.apexcharts-heatmap-rect').first().waitFor({ timeout: 5000 });
+      const ph = page.getByTestId('metrics-purchase-hours');
+      await ph.locator('.apexcharts-heatmap-rect').first().waitFor({ timeout: 5000 });
+      const phBox = await ph.boundingBox();
+      if (!phBox || phBox.width < 1000) throw new Error(`horario de compra no ocupa el ancho: ${phBox && phBox.width}`);
+      await ph.scrollIntoViewIfNeeded();
       await pause(); await shot('4-ventas-clientes');
     });
     await step('Productos: más vendidos y más vistos', async () => {
@@ -293,6 +297,28 @@ async function run(browser, tag) {
       await s.waitFor({ timeout: 15000 });
       for (const l of ['Directo', 'Instagram', 'WhatsApp']) await s.getByText(l).first().waitFor({ timeout: 5000 });
       await pause(1500); await shot('7-visitas');
+    });
+    await step('Teléfono: los heatmaps hacen scroll horizontal sin deformarse', async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const checkScroll = async (testid, name) => {
+        const card = page.getByTestId(testid);
+        await card.waitFor({ timeout: 15000 });
+        await card.locator('.apexcharts-heatmap-rect').first().waitFor({ state: 'attached', timeout: 15000 });
+        await card.scrollIntoViewIfNeeded(); await pause(800);
+        const sc = card.getByTestId('heatmap-scroll');
+        const m = await sc.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+        if (!(m.sw >= 700 && m.sw > m.cw)) throw new Error(`${testid} sin scroll horizontal ${JSON.stringify(m)}`);
+        await pause(); await shot(name + '-inicio');
+        await sc.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
+        await pause(1200); await shot(name + '-scroll');
+      };
+      await page.goto('http://localhost:4200/admin/metrics/sales');
+      await checkScroll('metrics-purchase-hours', '8-movil-compras');
+      await page.goto('http://localhost:4200/admin/metrics/overview');
+      await checkScroll('overview-visit-hours', '8b-movil-visitas-overview');
+      await page.goto('http://localhost:4200/admin/metrics/visits');
+      await checkScroll('visits-active-hours', '8c-movil-visitas');
+      await page.setViewportSize({ width: 1400, height: 950 });
     });
     await step('Órdenes → tab Métricas lleva a Métricas › Ventas', async () => {
       await page.goto('http://localhost:4200/admin/orders');
