@@ -23,7 +23,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // =============================================================================
 
 const CAMPAIGN = "encuesta_cobros_ve_2026_12";
-const TEMPLATE = "encuesta_cobros_ve";
+// v2: agrega "si lo usarías en tu tienda" (pedido de Nicolas 21-dic). La v1
+// (encuesta_cobros_ve) quedó sin usar.
+const TEMPLATE = "encuesta_cobros_ve_v2";
 const FORM_URL =
   "https://docs.google.com/forms/d/e/1FAIpQLSc0J4xkrB-0gLsIDbzfdjFU_ffmKbjjYHgUTkdC5sREuDHAEg/viewform";
 const TEST_PHONES = new Set(["584144893123", "584124807708"]);
@@ -40,8 +42,8 @@ export const TEMPLATE_HEADER = "Encuesta: cobros en bolívares";
 export const TEMPLATE_BODY =
   "Hola {{1}}, estamos evaluando que los clientes de *{{2}}* puedan pagarte con Pago Móvil, " +
   "débito inmediato o transferencia desde tu catálogo, y que el pedido se confirme solo al recibir el pago.\n\n" +
-  "Antes de construirlo queremos saber qué tipo de cuenta usas para cobrar (personal o jurídica) " +
-  "y qué comisión te parecería justa. Son 6 preguntas y toma menos de 2 minutos.\n\n" +
+  "Antes de construirlo queremos saber si lo usarías en tu tienda, qué tipo de cuenta usas para cobrar " +
+  "(personal o jurídica) y qué comisión te parecería justa. Son pocas preguntas y toma menos de 2 minutos.\n\n" +
   "Si ya la respondiste, ¡gracias! Puedes ignorar este mensaje.";
 export const TEMPLATE_FOOTER = "CatalogoHoy";
 export const BUTTON_TEXT = "Ir al formulario";
