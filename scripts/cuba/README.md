@@ -31,6 +31,8 @@ CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/orde
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-agotados node scripts/cuba/order-out-of-stock.e2e.js
 # Onboarding paso 4 "¿Cómo nos conociste?" (CAT-122)
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/onboarding-source.e2e.js
+# Planes sin la tarjeta Gratis (2026-12-21): solo Básico / Pro / Avanzado en 3 columnas. MODE=antes sobre main la muestra
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-gratis node scripts/cuba/plan-hide-free-card.e2e.js
 ```
 
 - `mock.js`: `setupMock(page, { log, routes })`. Con `log: true` imprime cada request para
