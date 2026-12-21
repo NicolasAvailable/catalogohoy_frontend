@@ -302,10 +302,9 @@
 - **Checkout "Comprando como Ana" → "Salir"**: confirma con una hoja abajo ("¿Dejar de comprar como
   Ana?" / Cerrar sesión / Seguir como Ana). Cerrar sesión borra del pedido solo los campos que se
   llenaron desde la cuenta y deja el aviso para entrar con otra cuenta o crear una nueva.
-- **Íconos de arriba mientras carga** (plantillas no clásicas): con la config aún sin llegar se
-  ven círculos de carga en vez de los íconos, y aparecen todos juntos. La cantidad (3 o 4) sale de
-  la última visita a esa tienda (`localStorage['ch-accounts-<host>[-slug]']`), así "Mi cuenta" no
-  aparece después que los demás.
+- **Íconos de arriba** (plantillas no clásicas): siempre 3. Con "Mi cuenta": compartir, WhatsApp y
+  cuenta; sin ella: corazón, compartir y WhatsApp (Nicolas, 2026-12-21). Mientras llega la config se
+  ven 3 círculos de carga, así ninguno aparece después que los demás.
 - **NO usa Supabase Auth** (auth.users es de los dueños y la vitrina comparte app con el panel):
   edge `buyer-auth` manda/valida el código (SES, remitente con el nombre de la tienda) y emite un
   token opaco de 180 días; en la base solo su sha256 (`customer_sessions`). El front lo guarda en

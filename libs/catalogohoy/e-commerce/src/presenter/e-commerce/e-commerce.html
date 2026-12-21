@@ -15,16 +15,18 @@
     <!-- Top floating action buttons (Fatness-style) -->
     <nav class="ecommerce__top-actions">
       @if (!ecommerceStore.effectiveCatalogInfo()) {
-        <!-- Mientras carga: todos los íconos como círculos de carga, así no
-             aparece uno después que los otros (el de "Mi cuenta" depende de la
-             config). La cantidad sale de la última visita. -->
-        @for (i of topActionSkeletons(); track i) {
+        <!-- Mientras carga: los 3 íconos como círculos de carga, así no
+             aparece uno después que los otros. -->
+        @for (i of topActionSkeletons; track i) {
           <span class="ecommerce__action-btn ecommerce__action-btn--skeleton" aria-hidden="true"></span>
         }
       } @else {
-      <button class="ecommerce__action-btn" [attr.aria-label]="'Favorito' | transloco" type="button">
+      <!-- Siempre 3 íconos: con "Mi cuenta" activo se quita el corazón (Nicolas, 2026-12-21) -->
+      @if (!accountsEnabled()) {
+      <button class="ecommerce__action-btn" [attr.aria-label]="'Favorito' | transloco" type="button" data-testid="favorite-btn">
         <ui-icon name="heart" styleClass="size-5" />
       </button>
+      }
       <button
         class="ecommerce__action-btn"
         [attr.aria-label]="'Compartir' | transloco"

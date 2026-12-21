@@ -33,6 +33,9 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await h.wait(2500);
     const last = await page.evaluate(() => document.querySelector('.ecommerce__top-actions')?.lastElementChild?.getAttribute('data-testid'));
     assert(last === 'buyer-account-btn', 'el ícono de cuenta no es el último');
+    const n = await page.locator('.ecommerce__top-actions .ecommerce__action-btn').count();
+    assert(n === 3, `arriba hay ${n} íconos, no 3`);
+    assert((await page.getByTestId('favorite-btn').count()) === 0, 'sigue el corazón');
     await shot('01-catalogo-mi-cuenta');
   });
 
@@ -90,6 +93,9 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await h.click(page.getByTestId('checkout-buyer-exit'), 900);
     await page.getByTestId('checkout-exit-confirm').waitFor({ timeout: 5000 });
     await h.wait(900);
+    const b = await page.locator('.checkout__exit-sheet').boundingBox();
+    const vh = page.viewportSize().height;
+    assert(Math.abs(b.y + b.height / 2 - vh / 2) < 40, 'el aviso no está centrado en el teléfono');
     await shot('08-salir-confirmacion');
   });
 
@@ -103,6 +109,49 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await h.moveTo(page.getByTestId('checkout-buyer-login'));
     await h.wait(1800);
     await shot('09-sesion-cerrada');
+  });
+
+  await step('En escritorio: "Salir" y su confirmación centrada', async () => {
+    const p3 = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'es-ES' });
+    await setupStorefront(p3, { loggedIn: true, profileComplete: true });
+    await p3.goto(`${BASE}/`);
+    await p3.getByTestId('buyer-account-btn').first().waitFor({ timeout: 90000 });
+    await p3.waitForTimeout(1500);
+    await p3.screenshot({ path: path.join(OUT, '11-escritorio-iconos.png') });
+    await p3.locator('.product-card__title-link').first().click();
+    await p3.getByRole('button', { name: /Agregar al carrito/ }).last().click();
+    await p3.waitForTimeout(800);
+    const goPay = p3.getByRole('button', { name: /Ir a pagar/ });
+    if (!(await goPay.isVisible().catch(() => false))) await p3.getByRole('button', { name: /Ver carrito|Ver Carrito/ }).first().click();
+    await goPay.click();
+    await p3.getByTestId('checkout-buyer-exit').click();
+    const sheet = p3.locator('.checkout__exit-sheet');
+    await sheet.waitFor({ timeout: 5000 });
+    await p3.waitForTimeout(600);
+    const b = await sheet.boundingBox();
+    assert(Math.abs(b.y + b.height / 2 - 400) < 40, 'el aviso no está centrado en escritorio');
+    await p3.screenshot({ path: path.join(OUT, '12-escritorio-salir.png') });
+    await p3.close();
+  });
+
+  await step('Tienda sin registro de clientes: siguen 3 íconos (corazón, compartir, WhatsApp)', async () => {
+    const p2 = await ctx.newPage();
+    await setupStorefront(p2, { loggedIn: false, profileComplete: false });
+    await p2.route(/rpc\/get_public_catalog/, async (route) => {
+      const body = JSON.parse(route.request().postData() || '{}');
+      body.p_slug = 'motorhub';
+      const res = await route.fetch({ postData: JSON.stringify(body) });
+      const text = (await res.text()).replace(/"customerAccounts"\s*:\s*true/g, '"customerAccounts": false');
+      return route.fulfill({ response: res, body: text });
+    });
+    await p2.goto(`${BASE}/`);
+    await p2.getByTestId('favorite-btn').waitFor({ timeout: 90000 });
+    await p2.waitForTimeout(1500);
+    const n = await p2.locator('.ecommerce__top-actions .ecommerce__action-btn').count();
+    assert(n === 3, `arriba hay ${n} íconos, no 3`);
+    assert((await p2.getByTestId('buyer-account-btn').count()) === 0, 'salió Mi cuenta con el registro apagado');
+    await p2.screenshot({ path: path.join(OUT, '10-sin-registro-3-iconos.png') });
+    await p2.close();
   });
 
   await ctx.close();
