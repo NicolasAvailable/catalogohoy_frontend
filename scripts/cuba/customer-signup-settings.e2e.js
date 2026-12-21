@@ -71,14 +71,15 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     return route.continue({ url: req.url().replace('slug=eq.catalogohoy', `slug=eq.${DEMO_SLUG}`), headers });
   });
 
-  const signupBtn = page.getByTestId('clients-signup-settings');
   const banner = page.getByTestId('clients-signup-banner');
 
-  await step('Clientes: botón "Registro de clientes" (Apagado) y aviso para activarlo', async () => {
+  await step('Clientes: arriba solo "Exportar/Importar" y "Añadir cliente"; el aviso invita a activar el registro', async () => {
     await page.goto(`${BASE}/admin/clients`);
     await banner.waitFor({ timeout: 90000 });
     await page.waitForTimeout(1500);
-    assert(/Apagado/.test(await signupBtn.innerText()), 'el botón no dice Apagado');
+    assert((await page.getByTestId('clients-signup-settings').count()) === 0, 'sigue el botón "Registro de clientes" arriba');
+    assert(await page.getByTestId('clients-import-export').isVisible(), 'falta Exportar/Importar');
+    assert((await page.locator('header button:visible').count()) === 2, 'arriba no hay exactamente 2 botones');
     await shot(page, '01-clientes-registro-apagado');
   });
 
@@ -122,34 +123,54 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     const last = writes.at(-1)?.customer_fields ?? {};
     assert(last.customerAccounts === true, 'no guardó customerAccounts=true');
     assert(last.showStock === true && last.creditEnabled === true && last.email?.visible === true, 'perdió otras opciones de customer_fields');
-    assert(/Activo/.test(await signupBtn.innerText()), 'el botón no pasó a Activo');
     assert(!(await banner.isVisible()), 'el aviso sigue visible');
     await shot(page, '05-clientes-registro-activo');
   });
 
-  await step('Después queda solo el switch, con "¿Cómo funciona?" para volver a verlo', async () => {
-    await signupBtn.click();
-    await page.getByTestId('clients-signup-dialog').waitFor({ timeout: 10000 });
-    await page.waitForTimeout(600);
-    assert(!(await tour.isVisible()), 'volvió a salir el paso a paso');
-    assert(await page.getByTestId('clients-signup-toggle').locator('input').isChecked(), 'el switch no está encendido');
-    await shot(page, '06-clientes-solo-switch');
-    await page.getByTestId('clients-signup-how').click();
+  await step('Exportar/Importar abre un solo cuadro con las dos opciones, como en Productos', async () => {
+    await page.getByTestId('clients-import-export').click();
+    await page.getByTestId('clients-import-export-dialog').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(700);
+    assert(await page.getByTestId('clients-export').isVisible(), 'falta Exportar');
+    assert(await page.getByTestId('clients-import').isVisible(), 'falta Importar');
+    await shot(page, '06-clientes-exportar-importar');
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.getByTestId('clients-export').click()]);
+    assert(/\.xlsx$/.test(dl.suggestedFilename()), 'no descargó el Excel');
+    await page.getByTestId('clients-import-export-dialog').waitFor({ state: 'hidden', timeout: 5000 });
+  });
+
+  await step('Clientes en el teléfono: encabezado en una fila, aviso y paso a paso se ven bien', async () => {
+    cfg.customer_fields = { ...cfg.customer_fields, customerAccounts: false };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => localStorage.removeItem('chy_customer_signup_tour_seen'));
+    await page.reload();
+    await banner.waitFor({ timeout: 90000 });
+    await page.waitForTimeout(1500);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert(!overflow, 'la página se sale de ancho en el teléfono');
+    await shot(page, '07-movil-clientes');
+    await banner.getByRole('button', { name: /Activar registro/ }).click();
     await tour.waitFor({ timeout: 10000 });
-    await onStep(/registran en tu catálogo/, '¿Cómo funciona? no abre la pantalla 1');
+    await videoPlays();
+    await page.waitForTimeout(1500);
+    await shot(page, '08-movil-paso-a-paso');
     await page.keyboard.press('Escape');
     await tour.waitFor({ state: 'hidden', timeout: 10000 });
   });
 
-  await step('Clientes → "Ver cómo se ve en mi catálogo" abre Editar catálogo → Registro de clientes', async () => {
-    await signupBtn.click();
-    await page.waitForTimeout(400);
-    await page.getByTestId('clients-signup-dialog').waitFor();
-    await page.getByRole('button', { name: /Ver cómo se ve en mi catálogo/ }).click();
-    await page.waitForURL(/catalog\/edit/, { timeout: 20000 });
+  await step('Ya visto el paso a paso, "Activar registro" del aviso activa directo', async () => {
+    await page.setViewportSize(vp);
+    const n = writes.length;
+    await banner.getByRole('button', { name: /Activar registro/ }).click();
+    await banner.waitFor({ state: 'hidden', timeout: 10000 });
+    assert(!(await tour.isVisible()), 'volvió a salir el paso a paso');
+    assert(writes.length === n + 1 && writes.at(-1).customer_fields.customerAccounts === true, 'no guardó');
+  });
+
+  await step('Editar catálogo → Registro de clientes', async () => {
+    await page.goto(`${BASE}/admin/catalog/edit?seccion=clientes`);
     const card = page.getByTestId('config-customer-accounts');
-    await card.waitFor({ state: 'visible', timeout: 60000 });
-    assert(/seccion=clientes/.test(page.url()), 'no abrió la sección clientes');
+    await card.waitFor({ state: 'visible', timeout: 90000 });
   });
 
   const frame = () => page.frameLocator('iframe').first();
@@ -167,7 +188,7 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     const checked = await page.getByTestId('config-customer-accounts-toggle').locator('input').isChecked();
     assert(checked, 'el interruptor del editor no está encendido');
     assert(!(await tour.isVisible()), 'el editor abrió el paso a paso con el registro ya encendido');
-    await shot(page, '07-editor-registro-encendido');
+    await shot(page, '09-editor-registro-encendido');
   });
 
   await step('Editor: apagar muestra al instante la vista previa sin "Mi cuenta"', async () => {
@@ -175,7 +196,7 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await page.waitForTimeout(1500);
     const n = await frame().getByTestId('buyer-account-btn').count();
     assert(n === 0, 'la vista previa sigue mostrando Mi cuenta');
-    await shot(page, '08-editor-registro-apagado-preview');
+    await shot(page, '10-editor-registro-apagado-preview');
   });
 
   await step('Editor: Envío ya no trae la tarjeta de cuentas', async () => {
@@ -191,7 +212,7 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await tour.waitFor({ timeout: 90000 });
     await videoPlays();
     await page.waitForTimeout(1500);
-    await shot(page, '09-editor-paso-a-paso');
+    await shot(page, '11-editor-paso-a-paso');
     await page.getByTestId('signup-tour-next').click();
     await page.getByTestId('signup-tour-next').click();
     await page.getByTestId('signup-tour-activate').click();
@@ -199,7 +220,7 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     assert(await page.getByTestId('config-customer-accounts-toggle').locator('input').isChecked(), 'no prendió el switch');
     await frame().getByTestId('buyer-account-btn').waitFor({ timeout: 30000 });
     await page.waitForTimeout(1500);
-    await shot(page, '10-editor-activado');
+    await shot(page, '12-editor-activado');
   });
 
   await step('Editor: después ya no se abre solo; "¿Cómo funciona?" lo vuelve a mostrar', async () => {
@@ -208,7 +229,7 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await page.getByTestId('config-customer-accounts').waitFor({ state: 'visible', timeout: 90000 });
     await page.waitForTimeout(4000);
     assert(!(await tour.isVisible()), 'volvió a abrirse solo');
-    await shot(page, '11-editor-solo-switch');
+    await shot(page, '13-editor-solo-switch');
     await page.getByTestId('config-customer-accounts-how').click();
     await tour.waitFor({ timeout: 10000 });
     await page.getByTestId('signup-tour-next').click();

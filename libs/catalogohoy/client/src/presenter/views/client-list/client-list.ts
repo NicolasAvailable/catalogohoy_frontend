@@ -28,7 +28,6 @@ import {
   IconComponent,
   InputSearchComponent,
   SelectComponent,
-  ToggleComponent,
   TooltipDirective, ModuleEmptyComponent } from '@ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
@@ -58,7 +57,6 @@ import { ClientTagCreateRowComponent } from '../../components/client-tag-create-
     DialogComponent,
     ConfirmDialogComponent,
     SelectComponent,
-    ToggleComponent,
     CustomerSignupTourComponent,
     ClientFormDialogComponent,
     ClientTagCreateRowComponent,
@@ -104,11 +102,9 @@ export default class ClientListComponent implements OnInit, OnDestroy {
 
   // ------------------------------- Registro de clientes (CAT-239) ---
   private readonly signupSetting = inject(CustomerSignupSettingService);
-  @ViewChild('signupDialog') private signupDialog!: DialogComponent;
   @ViewChild('signupTour') private signupTour!: CustomerSignupTourComponent;
-  /** null = todavía cargando (no se muestra el aviso ni el estado). */
+  /** null = todavía cargando (no se muestra el aviso). */
   public readonly signupEnabled = signal<boolean | null>(null);
-  public readonly signupDraft = signal(false);
   public readonly signupSaving = signal(false);
   private signupTenantId: number | null = null;
 
@@ -118,56 +114,42 @@ export default class ClientListComponent implements OnInit, OnDestroy {
     if (res.isRight()) this.signupEnabled.set(res.value);
   }
 
-  /** Apagado y sin haber visto el paso a paso → paso a paso; si no, el switch. */
+  /**
+   * "Activar registro" del aviso: la primera vez abre el paso a paso (que
+   * termina en "Activar registro"); después activa directo. Encendido, se
+   * maneja desde Editar catálogo → Registro de clientes.
+   */
   openSignup() {
-    if (this.signupEnabled() === false && !CustomerSignupTourComponent.wasSeen()) {
+    if (!CustomerSignupTourComponent.wasSeen()) {
       this.openSignupTour();
       return;
     }
-    this.signupDraft.set(this.signupEnabled() ?? false);
-    this.signupDialog.show();
+    void this.enableSignup();
   }
 
   openSignupTour() {
-    this.signupDialog.hide();
     this.signupTour.show();
   }
 
-  /** "Activar registro" en la última pantalla del paso a paso. */
-  async activateFromTour() {
-    this.signupDraft.set(true);
-    await this.saveSignup();
-  }
-
-  async saveSignup() {
+  async enableSignup() {
     const tid = this.signupTenantId;
     if (!tid || this.signupSaving()) return;
-    const enabled = this.signupDraft();
-    if (enabled === this.signupEnabled()) {
-      this.signupDialog.hide();
-      this.signupTour.hide();
-      return;
-    }
     this.signupSaving.set(true);
-    const res = await this.signupSetting.setEnabled(tid, enabled);
+    const res = await this.signupSetting.setEnabled(tid, true);
     this.signupSaving.set(false);
     if (res.isLeft()) {
       this.toast.warning('No se pudo guardar. Intenta de nuevo.');
       return;
     }
-    this.signupEnabled.set(enabled);
-    this.signupDialog.hide();
+    this.signupEnabled.set(true);
     this.signupTour.hide();
-    this.toast.success(
-      enabled
-        ? 'Listo: tus clientes ya pueden registrarse en tu catálogo'
-        : 'Registro de clientes apagado'
-    );
+    this.toast.success('Listo: tus clientes ya pueden registrarse en tu catálogo');
   }
 
-  openSignupPreview() {
-    this.signupDialog.hide();
-    this.router.navigate(['/admin/catalog/edit'], { queryParams: { seccion: 'clientes' } });
+  // ------------------------------------- Exportar / Importar (CAT-239) ---
+  @ViewChild('importExportDialog') private importExportDialog!: DialogComponent;
+  openImportExport() {
+    this.importExportDialog.show();
   }
 
   // ---------------------------------------------- Excel (CAT-239) ---
@@ -188,6 +170,7 @@ export default class ClientListComponent implements OnInit, OnDestroy {
   exportExcel() {
     const list = this.filteredClients();
     if (!list.length) return;
+    this.importExportDialog?.hide();
     const res = this.excel.exportClients(list, this.cs());
     if (res.isLeft()) this.toast.warning('No se pudo exportar la lista');
   }

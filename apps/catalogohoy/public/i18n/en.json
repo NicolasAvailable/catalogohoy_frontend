@@ -3708,5 +3708,9 @@
   "Arma tu base de clientes": "Build your customer base",
   "Cada persona que se registra queda en Clientes con su correo y WhatsApp, marcada \"Con cuenta\". Apagado, tu catálogo funciona igual que hoy.": "Everyone who signs up is saved in Customers with their email and WhatsApp, marked \"Has account\". When off, your catalog works just like today.",
   "¿Cómo funciona?": "How does it work?",
-  "Registro activado. Guarda los cambios para publicarlo en tu catálogo.": "Sign-up turned on. Save your changes to publish it in your catalog."
+  "Registro activado. Guarda los cambios para publicarlo en tu catálogo.": "Sign-up turned on. Save your changes to publish it in your catalog.",
+  "Exportar / Importar clientes": "Export / Import customers",
+  "Descarga tu lista de clientes en Excel o trae clientes desde un archivo.": "Download your customer list to Excel or bring customers in from a file.",
+  "Descarga los clientes de la lista en Excel, con sus pedidos y etiquetas.": "Download the customers in the list to Excel, with their orders and tags.",
+  "Sube un Excel o CSV con nombre y teléfono. Los que ya existen se actualizan.": "Upload an Excel or CSV with name and phone. Existing ones get updated."
 }

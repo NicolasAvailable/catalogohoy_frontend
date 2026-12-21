@@ -3708,5 +3708,9 @@
   "Arma tu base de clientes": "Construisez votre base de clients",
   "Cada persona que se registra queda en Clientes con su correo y WhatsApp, marcada \"Con cuenta\". Apagado, tu catálogo funciona igual que hoy.": "Chaque personne inscrite est enregistrée dans Clients avec son e-mail et son WhatsApp, marquée « Avec compte ». Désactivé, votre catalogue fonctionne comme aujourd'hui.",
   "¿Cómo funciona?": "Comment ça marche ?",
-  "Registro activado. Guarda los cambios para publicarlo en tu catálogo.": "Inscription activée. Enregistrez les modifications pour la publier dans votre catalogue."
+  "Registro activado. Guarda los cambios para publicarlo en tu catálogo.": "Inscription activée. Enregistrez les modifications pour la publier dans votre catalogue.",
+  "Exportar / Importar clientes": "Exporter / Importer des clients",
+  "Descarga tu lista de clientes en Excel o trae clientes desde un archivo.": "Téléchargez votre liste de clients en Excel ou importez des clients depuis un fichier.",
+  "Descarga los clientes de la lista en Excel, con sus pedidos y etiquetas.": "Téléchargez les clients de la liste en Excel, avec leurs commandes et étiquettes.",
+  "Sube un Excel o CSV con nombre y teléfono. Los que ya existen se actualizan.": "Importez un Excel ou CSV avec nom et téléphone. Les clients existants sont mis à jour."
 }

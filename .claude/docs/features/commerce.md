@@ -277,10 +277,12 @@
   pedidos" con estado. Opt-in por tienda, "Registro de clientes" (`customer_fields.customerAccounts`,
   default false, sin migración), en DOS lugares que cambian el mismo ajuste (decisión de Nicolas,
   2026-12-18, mirando Take App → Membresía, Tiendanube → Opciones del checkout, Shopify → Cuentas):
-  - **Clientes**: botón "Registro de clientes" con chip Activo/Apagado + aviso "Arma tu base de
-    clientes" cuando está apagado → diálogo con el switch. Guarda con
+  - **Clientes**: solo el aviso "Arma tu base de clientes" cuando está apagado (Nicolas no quiso
+    otro botón arriba, 2026-12-21: el encabezado queda con "Exportar/Importar" —un solo botón con
+    cuadro de dos opciones, igual que Productos— y "Añadir cliente"). "Activar registro" guarda con
     `CustomerSignupSettingService` (lee `customer_fields` y cambia SOLO esa llave: ese jsonb guarda
-    muchas otras opciones del checkout; `updateConfig` con un parcial lo pisaría).
+    muchas otras opciones del checkout; `updateConfig` con un parcial lo pisaría). Encendido, se
+    apaga desde Editar catálogo.
   - **Editar catálogo → Checkout → "Registro de clientes"** (sección propia `clientes`, tab legacy
     `customers`; antes estaba dentro de Envío). La vista previa muestra/oculta "Mi cuenta" en vivo
     (`customerAccounts` va en el `PREVIEW_UPDATE`).
@@ -288,9 +290,9 @@
     `CustomerSignupTourComponent` (`ecommerce-config/presenter/components/customer-signup-tour`,
     exportado para que lo use Clientes) = 3 pantallas con clip (mismo estilo que los modales de
     bienvenida por sección) que terminan en "Activar registro" / "Ahora no". Sale la primera vez
-    que el dueño va a activarlo (en Clientes al tocar el botón/aviso con el registro apagado; en el
-    editor se abre solo al entrar a la sección apagada). Después queda solo el switch, con
-    "¿Cómo funciona?" para volver a verlo. "Visto" = `localStorage['chy_customer_signup_tour_seen']`
+    que el dueño va a activarlo (en Clientes al tocar "Activar registro" del aviso; en el
+    editor se abre solo al entrar a la sección apagada). Después queda solo el switch (en Clientes
+    el aviso activa directo), con "¿Cómo funciona?" para volver a verlo. "Visto" = `localStorage['chy_customer_signup_tour_seen']`
     (cerrar también cuenta). En Clientes "Activar" guarda al instante; en el editor prende el draft
     y se publica con Guardar. Clips: `public/tours/customer-signup/{1,2,3}.mp4`, se regraban con
     `scripts/customer-signup-tour/record-clips.js` (catálogo demo Motorhub en solo lectura,
