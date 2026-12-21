@@ -27,10 +27,12 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
   const h = helpers(page, { x: 195, y: 420 });
   await setupStorefront(page, { loggedIn: false, profileComplete: false });
 
-  await step('Catálogo: botón "Mi cuenta" arriba', async () => {
+  await step('Catálogo: botón "Mi cuenta" arriba, a la derecha de los demás íconos', async () => {
     await page.goto(`${BASE}/`);
     await page.getByTestId('buyer-account-btn').first().waitFor({ timeout: 90000 });
     await h.wait(2500);
+    const last = await page.evaluate(() => document.querySelector('.ecommerce__top-actions')?.lastElementChild?.getAttribute('data-testid'));
+    assert(last === 'buyer-account-btn', 'el ícono de cuenta no es el último');
     await shot('01-catalogo-mi-cuenta');
   });
 
@@ -82,6 +84,25 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await h.moveTo(logged);
     await h.wait(1800);
     await shot('07-checkout-lleno');
+  });
+
+  await step('"Salir" junto a "Comprando como Ana" pide confirmación', async () => {
+    await h.click(page.getByTestId('checkout-buyer-exit'), 900);
+    await page.getByTestId('checkout-exit-confirm').waitFor({ timeout: 5000 });
+    await h.wait(900);
+    await shot('08-salir-confirmacion');
+  });
+
+  await step('"Cerrar sesión" quita sus datos y ofrece entrar con otra cuenta', async () => {
+    await h.click(page.getByTestId('checkout-exit-yes'), 1200);
+    await page.getByTestId('checkout-buyer-login').waitFor({ timeout: 10000 });
+    const name = await page.locator('input').filter({ hasNot: page.locator('[type=hidden]') }).evaluateAll((els) => els.map((e) => e.value));
+    assert(!name.includes('Ana Prueba'), 'el nombre de Ana sigue en el pedido');
+    const tokens = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chy_buyer_')).length);
+    assert(tokens === 0, 'quedó la sesión guardada');
+    await h.moveTo(page.getByTestId('checkout-buyer-login'));
+    await h.wait(1800);
+    await shot('09-sesion-cerrada');
   });
 
   await ctx.close();

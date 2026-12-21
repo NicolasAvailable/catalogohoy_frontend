@@ -22,18 +22,6 @@
           <span class="ecommerce__action-btn ecommerce__action-btn--skeleton" aria-hidden="true"></span>
         }
       } @else {
-      @if (accountsEnabled()) {
-      <button
-        class="ecommerce__action-btn ecommerce__account-btn"
-        [class.is-logged]="buyer.isLoggedIn()"
-        [attr.aria-label]="'Mi cuenta' | transloco"
-        type="button"
-        (click)="openAccount()"
-        data-testid="buyer-account-btn"
-      >
-        <ui-icon name="user-round" styleClass="size-5" />
-      </button>
-      }
       <button class="ecommerce__action-btn" [attr.aria-label]="'Favorito' | transloco" type="button">
         <ui-icon name="heart" styleClass="size-5" />
       </button>
@@ -54,6 +42,19 @@
       >
         <ui-icon name="messageCircle" styleClass="size-5" />
       </a>
+      <!-- "Mi cuenta" va a la derecha de todo (pedido de Nicolas, 2026-12-21) -->
+      @if (accountsEnabled()) {
+      <button
+        class="ecommerce__action-btn ecommerce__account-btn"
+        [class.is-logged]="buyer.isLoggedIn()"
+        [attr.aria-label]="'Mi cuenta' | transloco"
+        type="button"
+        (click)="openAccount()"
+        data-testid="buyer-account-btn"
+      >
+        <ui-icon name="user-round" styleClass="size-5" />
+      </button>
+      }
       }
     </nav>
 

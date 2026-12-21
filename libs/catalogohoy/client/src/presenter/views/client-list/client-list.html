@@ -35,15 +35,15 @@
         />
       } @else {
         <!-- CAT-239: exportar / importar en un solo botón, como en Productos.
-             En el teléfono: solo el ícono y "Añadir", para que quepan junto al título. -->
+             En el teléfono: "Añadir" corto, para que quepan junto al título. -->
         <ui-button
           class="sm:hidden"
+          [label]="'Exportar/Importar' | transloco"
           icon="arrow-up-down"
           variant="outlined"
           severity="contrast"
           size="small"
           [fluid]="false"
-          [attr.aria-label]="'Exportar/Importar' | transloco"
           data-testid="clients-import-export-mobile"
           (click)="openImportExport()"
         />

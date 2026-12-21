@@ -3713,5 +3713,8 @@
   "Descarga tu lista de clientes en Excel o trae clientes desde un archivo.": "Descarga tu lista de clientes en Excel o trae clientes desde un archivo.",
   "Descarga los clientes de la lista en Excel, con sus pedidos y etiquetas.": "Descarga los clientes de la lista en Excel, con sus pedidos y etiquetas.",
   "Sube un Excel o CSV con nombre y teléfono. Los que ya existen se actualizan.": "Sube un Excel o CSV con nombre y teléfono. Los que ya existen se actualizan.",
-  "Añadir": "Añadir"
+  "Añadir": "Añadir",
+  "¿Dejar de comprar como {name}?": "¿Dejar de comprar como {name}?",
+  "Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.": "Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.",
+  "Seguir como {name}": "Seguir como {name}"
 }

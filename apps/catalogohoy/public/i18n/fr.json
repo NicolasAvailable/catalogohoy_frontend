@@ -3713,5 +3713,8 @@
   "Descarga tu lista de clientes en Excel o trae clientes desde un archivo.": "Téléchargez votre liste de clients en Excel ou importez des clients depuis un fichier.",
   "Descarga los clientes de la lista en Excel, con sus pedidos y etiquetas.": "Téléchargez les clients de la liste en Excel, avec leurs commandes et étiquettes.",
   "Sube un Excel o CSV con nombre y teléfono. Los que ya existen se actualizan.": "Importez un Excel ou CSV avec nom et téléphone. Les clients existants sont mis à jour.",
-  "Añadir": "Ajouter"
+  "Añadir": "Ajouter",
+  "¿Dejar de comprar como {name}?": "Arrêter d'acheter en tant que {name} ?",
+  "Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.": "Nous fermons la session et retirons ses données de cette commande. Ensuite, vous pouvez vous connecter avec un autre compte ou en créer un nouveau.",
+  "Seguir como {name}": "Continuer en tant que {name}"
 }

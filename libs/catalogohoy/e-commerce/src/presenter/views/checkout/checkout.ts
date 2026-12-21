@@ -610,6 +610,32 @@ export default class Checkout {
     this.cartStore.removeItem(item.id);
   }
 
+  /** "Salir" de "Comprando como Ana": pide confirmación antes de cerrar la sesión. */
+  public readonly confirmExit = signal(false);
+
+  /**
+   * Cierra la sesión del comprador y borra del pedido los datos que se
+   * llenaron solos desde su cuenta (lo que haya cambiado a mano se queda).
+   * Queda el aviso para entrar con otra cuenta o crear una nueva.
+   */
+  async exitAccount() {
+    const p = this.buyer.profile();
+    this.confirmExit.set(false);
+    if (p) {
+      const clearIf = (field: { (): string; set: (v: string) => void }, value: string | null | undefined) => {
+        if (value && field().trim() === value.trim()) field.set('');
+      };
+      clearIf(this.name, p.name);
+      clearIf(this.email, p.email);
+      clearIf(this.nit, p.document);
+      clearIf(this.customerAddress, p.address);
+      const split = splitBuyerPhone(p.phone, this.countryCodes.map((c) => c.code));
+      clearIf(this.phone, split.number);
+    }
+    this.buyerPrefilled = false;
+    await this.buyer.logout();
+  }
+
   /** "Entrar a mi cuenta" desde el checkout: vuelve acá al terminar. */
   openAccount() {
     if (this.isPreview) return;

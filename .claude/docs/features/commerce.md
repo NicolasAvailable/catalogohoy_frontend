@@ -297,6 +297,11 @@
     y se publica con Guardar. Clips: `public/tours/customer-signup/{1,2,3}.mp4`, se regraban con
     `scripts/customer-signup-tour/record-clips.js` (catálogo demo Motorhub en solo lectura,
     `buyer-auth` falso: no manda correos).
+- **"Mi cuenta" va a la derecha de todo** (después de WhatsApp en las plantillas no clásicas; después
+  del carrito en la clásica). Pedido de Nicolas, 2026-12-21.
+- **Checkout "Comprando como Ana" → "Salir"**: confirma con una hoja abajo ("¿Dejar de comprar como
+  Ana?" / Cerrar sesión / Seguir como Ana). Cerrar sesión borra del pedido solo los campos que se
+  llenaron desde la cuenta y deja el aviso para entrar con otra cuenta o crear una nueva.
 - **Íconos de arriba mientras carga** (plantillas no clásicas): con la config aún sin llegar se
   ven círculos de carga en vez de los íconos, y aparecen todos juntos. La cantidad (3 o 4) sale de
   la última visita a esa tienda (`localStorage['ch-accounts-<host>[-slug]']`), así "Mi cuenta" no

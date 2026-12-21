@@ -34,6 +34,13 @@
 
         <lib-language-selector scope="catalog" />
 
+        <button class="catalog-header__cart" (click)="cartStore.openCart()">
+          <ui-icon name="shoppingCart" styleClass="size-6" />
+          @if (cartStore.totalItems() > 0) {
+            <span class="catalog-header__cart-badge">{{ cartStore.totalItems() }}</span>
+          }
+        </button>
+
         @if (ecommerceStore.effectiveCatalogInfo()?.customerAccounts) {
         <button class="catalog-header__cart catalog-header__account" type="button"
           [class.is-logged]="buyer.isLoggedIn()" (click)="openAccount()"
@@ -41,13 +48,6 @@
           <ui-icon name="user-round" styleClass="size-6" />
         </button>
         }
-
-        <button class="catalog-header__cart" (click)="cartStore.openCart()">
-          <ui-icon name="shoppingCart" styleClass="size-6" />
-          @if (cartStore.totalItems() > 0) {
-            <span class="catalog-header__cart-badge">{{ cartStore.totalItems() }}</span>
-          }
-        </button>
       }
     </div>
   </div>

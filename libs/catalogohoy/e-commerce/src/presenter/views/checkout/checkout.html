@@ -23,7 +23,29 @@
   <div class="checkout__account checkout__account--in" data-testid="checkout-buyer-logged">
     <ui-icon name="badge-check" size="18" />
     <span>{{ 'Comprando como {name}. Tus datos ya están llenos.' | transloco: { name: buyer.firstName() || buyer.profile()?.email } }}</span>
+    <button type="button" class="checkout__account-exit" (click)="confirmExit.set(true)" data-testid="checkout-buyer-exit">
+      {{ 'Salir' | transloco }}
+    </button>
   </div>
+  @if (confirmExit()) {
+  <div class="checkout__exit-backdrop" (click)="confirmExit.set(false)" data-testid="checkout-exit-confirm">
+    <div class="checkout__exit-sheet" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <span class="checkout__exit-icon"><ui-icon name="log-out" size="20" /></span>
+      <h3 class="checkout__exit-title">
+        {{ '¿Dejar de comprar como {name}?' | transloco: { name: buyer.firstName() || buyer.profile()?.email } }}
+      </h3>
+      <p class="checkout__exit-text">
+        {{ 'Cerramos la sesión y quitamos sus datos de este pedido. Después puedes entrar con otra cuenta o crear una nueva.' | transloco }}
+      </p>
+      <button type="button" class="checkout__exit-primary" (click)="exitAccount()" data-testid="checkout-exit-yes">
+        {{ 'Cerrar sesión' | transloco }}
+      </button>
+      <button type="button" class="checkout__exit-secondary" (click)="confirmExit.set(false)">
+        {{ 'Seguir como {name}' | transloco: { name: buyer.firstName() || buyer.profile()?.email } }}
+      </button>
+    </div>
+  </div>
+  }
   } @else {
   <button type="button" class="checkout__account" (click)="openAccount()" data-testid="checkout-buyer-login">
     <ui-icon name="user-round" size="18" />
