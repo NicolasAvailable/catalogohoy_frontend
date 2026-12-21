@@ -18,7 +18,8 @@ const RULES: [RegExp, VisitChannel][] = [
 
 export function classifyVisitSource(raw: string | null | undefined): VisitChannel {
   const s = (raw ?? '').trim().toLowerCase();
-  if (!s || s === '$direct') return 'Directo';
+  // Sin referrer, o navegando dentro de un catálogo (*.catalogohoy.com).
+  if (!s || s === '$direct' || /(^|\.)catalogohoy\.com$/.test(s)) return 'Directo';
   for (const [re, channel] of RULES) if (re.test(s)) return channel;
   return 'Otros';
 }

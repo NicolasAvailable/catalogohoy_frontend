@@ -235,7 +235,7 @@ Deno.serve(async (req) => {
   const { slug } = (await req.json()) as { slug: string };
   if (!slug) return json({ error: "slug is required" }, 400);
   // El slug va dentro del HogQL: solo aceptamos el formato de slug de tienda.
-  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(slug)) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
     return json({ error: "invalid slug" }, 400);
   }
 

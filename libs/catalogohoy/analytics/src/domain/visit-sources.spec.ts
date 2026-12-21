@@ -9,6 +9,7 @@ describe('visit sources', () => {
     expect(classifyVisitSource('www.google.com')).toBe('Google');
     expect(classifyVisitSource('$direct')).toBe('Directo');
     expect(classifyVisitSource('')).toBe('Directo');
+    expect(classifyVisitSource('mi-tienda.catalogohoy.com')).toBe('Directo');
     expect(classifyVisitSource('example.org')).toBe('Otros');
   });
 

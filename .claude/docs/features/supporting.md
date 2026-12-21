@@ -96,7 +96,8 @@
   - `products` **Productos**: `<lib-order-metrics section="products">` (gráfica + top vendidos +
     ventas por producto) + "Productos más vistos" (evento `product_viewed` de PostHog).
   - `visits` **Visitas**: el dashboard viejo de analíticas + donut "¿De dónde llegan tus
-    visitas?" (`classifyVisitSource`: Instagram/Facebook/WhatsApp/TikTok/Google/Directo/Otros).
+    visitas?" (`classifyVisitSource`: Instagram/Facebook/WhatsApp/TikTok/Google/Directo/Otros; los
+    referrers `*.catalogohoy.com` cuentan como Directo: es navegación dentro del catálogo).
 - Redirecciones: `/admin/analytics` → `/admin/metrics/visits`; el tab "Métricas" de Órdenes
   navega a `/admin/metrics/sales` (ya no hay dashboard dentro de Órdenes).
 - **Plan gratuito**: no se carga ningún dato. El shell muestra un banner y
@@ -106,8 +107,9 @@
   (no de localStorage — si no, da analíticas en cero al navegar directo). `AnalyticsStore.ensureLoaded()`
   evita recargar al cambiar de pestaña.
 - La edge function además devuelve `previous` (mismos conteos 30–60 días atrás),
-  `topViewedProducts` y `sources` (utm_source → $referring_domain → `$direct`); valida el slug.
+  `topViewedProducts` y `sources` (utm_source → $referring_domain → `$direct`); valida el slug (solo `a-z0-9-`, sin límite de largo: hay slugs de 270+ caracteres).
   Son opcionales en el front: si la función desplegada es vieja, esos bloques no se muestran.
+  Desplegada en producción como v73 (2026-12-21).
 - Matriz de horas activas: domingo=0…sábado=6, horas 0-23, **en UTC**. Se muestra en la hora
   local del navegador con `shiftHourMatrix(m, localUtcOffsetHours())` (antes Visitas la corría
   fija a Caracas UTC-4).
