@@ -29,6 +29,8 @@ export interface PlatformEvent {
   firstName?: string | null;
   lastName?: string | null;
   country?: string | null; // ISO-2
+  city?: string | null;
+  state?: string | null;
   externalId?: string | null; // auth uuid del dueño (estable entre eventos)
   clientIp?: string | null;
   clientUserAgent?: string | null;
@@ -52,6 +54,25 @@ export function platformCapiConfigured(): boolean {
   return !!Deno.env.get("META_PLATFORM_CAPI_TOKEN");
 }
 
+/** Nombre y apellido para Meta. `users.last_name` casi nunca viene (el
+ *  registro guarda el nombre completo en `name`), así que si falta el apellido
+ *  y el nombre tiene varias palabras, la última es el apellido. */
+export function splitName(
+  first: string | null | undefined,
+  last: string | null | undefined,
+): { fn: string; ln: string } {
+  const words = norm(first).split(/\s+/).filter(Boolean);
+  const fn = words[0] ?? "";
+  let ln = norm(last).split(/\s+/).filter(Boolean)[0] ?? "";
+  if (!ln && words.length >= 2) ln = words[words.length - 1];
+  return { fn, ln };
+}
+
+/** Ciudad / estado como pide Meta: minúsculas a-z, sin acentos, espacios ni puntuación. */
+export function normPlace(v: string | null | undefined): string {
+  return norm(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "");
+}
+
 /** Arma el user_data hasheado como exige Meta. Exportado para tests. */
 export async function buildUserData(e: PlatformEvent): Promise<Record<string, unknown>> {
   const ud: Record<string, unknown> = {};
@@ -59,10 +80,13 @@ export async function buildUserData(e: PlatformEvent): Promise<Record<string, un
   if (email.includes("@")) ud["em"] = [await sha256(email)];
   const phone = (e.phone ?? "").replace(/\D/g, "");
   if (phone.length >= 8) ud["ph"] = [await sha256(phone)];
-  const fn = norm(e.firstName).split(/\s+/)[0];
+  const { fn, ln } = splitName(e.firstName, e.lastName);
   if (fn) ud["fn"] = [await sha256(fn)];
-  const ln = norm(e.lastName).split(/\s+/)[0];
   if (ln) ud["ln"] = [await sha256(ln)];
+  const ct = normPlace(e.city);
+  if (ct) ud["ct"] = [await sha256(ct)];
+  const st = normPlace(e.state);
+  if (st) ud["st"] = [await sha256(st)];
   const country = norm(e.country);
   if (/^[a-z]{2}$/.test(country)) ud["country"] = [await sha256(country)];
   if (e.externalId) ud["external_id"] = [await sha256(String(e.externalId))];
@@ -123,12 +147,22 @@ export async function sendPlatformEvent(e: PlatformEvent): Promise<Record<string
   }
 }
 
-/** Datos del dueño de un tenant para el matching (email, teléfono, nombre, país, auth uuid). */
+export type OwnerMatch = Pick<
+  PlatformEvent,
+  | "email" | "phone" | "firstName" | "lastName" | "country" | "externalId"
+  | "city" | "state" | "clientIp" | "clientUserAgent" | "fbp" | "fbc"
+>;
+
+/** Datos del dueño de un tenant para el matching: email, teléfono, nombre,
+ *  país, auth uuid, ciudad/estado del catálogo y el último navegador visto
+ *  (IP, user agent, _fbp/_fbc que `platform-capi` guarda en
+ *  app_metadata.meta_match cada vez que el dueño entra al panel). Sin esto las
+ *  compras de Stripe y de la app llegaban a Meta sin IP ni navegador. */
 export async function fetchOwnerMatchData(
   // deno-lint-ignore no-explicit-any
   admin: any,
   tenantId: number,
-): Promise<Pick<PlatformEvent, "email" | "phone" | "firstName" | "lastName" | "country" | "externalId">> {
+): Promise<OwnerMatch> {
   try {
     const { data } = await admin
       .from("users_tenants")
@@ -140,6 +174,10 @@ export async function fetchOwnerMatchData(
     // deno-lint-ignore no-explicit-any
     const u = (data as any)?.users ?? null;
     if (!u) return {};
+    const [place, browser] = await Promise.all([
+      fetchTenantPlace(admin, tenantId),
+      u.auth_user_id ? fetchBrowserMatch(admin, u.auth_user_id) : Promise.resolve({}),
+    ]);
     return {
       email: u.email ?? null,
       phone: u.phone ?? null,
@@ -147,7 +185,40 @@ export async function fetchOwnerMatchData(
       lastName: u.last_name ?? null,
       country: u.country_code ?? null,
       externalId: u.auth_user_id ?? null,
+      ...place,
+      ...browser,
     };
+  } catch {
+    return {};
+  }
+}
+
+// deno-lint-ignore no-explicit-any
+async function fetchTenantPlace(admin: any, tenantId: number): Promise<Pick<PlatformEvent, "city" | "state">> {
+  try {
+    const { data } = await admin
+      .from("tenant_ecommerce_config")
+      .select("city, state")
+      .eq("tenant_id", tenantId)
+      .maybeSingle();
+    return { city: data?.city ?? null, state: data?.state ?? null };
+  } catch {
+    return {};
+  }
+}
+
+/** Último navegador del usuario guardado en app_metadata.meta_match. */
+export async function fetchBrowserMatch(
+  // deno-lint-ignore no-explicit-any
+  admin: any,
+  authUserId: string,
+): Promise<Pick<PlatformEvent, "clientIp" | "clientUserAgent" | "fbp" | "fbc">> {
+  try {
+    const { data } = await admin.auth.admin.getUserById(authUserId);
+    const m = data?.user?.app_metadata?.meta_match;
+    if (!m || typeof m !== "object") return {};
+    const s = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+    return { clientIp: s(m.ip, 100), clientUserAgent: s(m.ua, 1000), fbp: s(m.fbp, 200), fbc: s(m.fbc, 300) };
   } catch {
     return {};
   }
