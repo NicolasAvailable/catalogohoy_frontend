@@ -122,7 +122,7 @@
 - La edge function además devuelve `previous` (mismos conteos del periodo anterior),
   `topViewedProducts` y `sources` (utm_source → $referring_domain → `$direct`); valida el slug (solo `a-z0-9-`, sin límite de largo: hay slugs de 270+ caracteres).
   Son opcionales en el front: si la función desplegada es vieja, esos bloques no se muestran.
-  Desplegada en producción como v73 (2026-12-21).
+  Desplegada en producción como v74 (2026-12-21, ya con `from`/`to`).
 - Matriz de horas activas: domingo=0…sábado=6, horas 0-23, **en UTC**. Se muestra en la hora
   local del navegador con `shiftHourMatrix(m, localUtcOffsetHours())` (antes Visitas la corría
   fija a Caracas UTC-4).
