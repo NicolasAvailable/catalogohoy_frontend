@@ -82,6 +82,7 @@ import {
 import { OrderPdfService } from '../../../infrastructure/order-pdf.service';
 import { OrderExcelService } from '../../../infrastructure/order-excel.service';
 import { OrderImportExportHubComponent } from '../order-import-export/order-import-export-hub';
+import { OrderPdfSettingsDialogComponent } from '../../components/order-pdf-settings-dialog/order-pdf-settings-dialog';
 import { OrderRealtimeService } from '../../../infrastructure/order-realtime.service';
 import { OrderStore } from '../../../infrastructure/order.store';
 import { OrderSellerNamesService } from '../../../infrastructure/order-seller-names.service';
@@ -124,6 +125,7 @@ type MetricsPreset = 'today' | 'last_7' | 'last_30' | 'last_90' | 'custom';
     PaginatorModule,
     NgApexchartsModule,
     OrderImportExportHubComponent,
+    OrderPdfSettingsDialogComponent,
     OrderBoardComponent,
   ],
   templateUrl: './order-list.html',
@@ -286,6 +288,14 @@ export class OrderListComponent implements OnInit, OnDestroy {
         command: () => this.sendWhatsAppAction(order, 'notify'),
       });
     }
+    // Qué muestra el PDF de órdenes (fotos, SKU, logo, notas). Se guarda por
+    // tienda; el botón de descarga y la factura por WhatsApp lo respetan
+    // (pedido de Universe Hair Color 2026-12-09).
+    items.push({
+      label: 'Configurar PDF',
+      icon: 'sliders-horizontal',
+      command: () => void this.pdfSettingsDialog()?.show(),
+    });
     items.push({
       label: 'Enviar factura',
       icon: locked && hasPhone ? 'lock' : 'file-text',
@@ -1529,6 +1539,8 @@ export class OrderListComponent implements OnInit, OnDestroy {
   }
 
   public readonly importExportHub = viewChild(OrderImportExportHubComponent);
+  /** Menú ⋯ → "Configurar PDF" (qué muestra el PDF de órdenes de la tienda). */
+  private readonly pdfSettingsDialog = viewChild(OrderPdfSettingsDialogComponent);
 
   /** Abre el hub "Exportar / Importar órdenes". */
   public openImportExport(): void {
