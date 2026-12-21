@@ -317,6 +317,77 @@ const MAX_BAR_REM = 8;
                 <span>Plan anterior: {{ tierLabel(d.plan.previousPlanId) }}</span>
               }
             </div>
+
+            <!-- Precio real para las métricas internas (MRR, churn, pagos) -->
+            <div
+              data-testid="internal-price"
+              class="flex items-center gap-3 flex-wrap text-xs text-grey-500 pt-3 border-t border-grey-50"
+            >
+              @if (!isEditingPrice()) {
+                <span>
+                  Precio real para métricas:
+                  <strong class="text-grey-700" data-testid="internal-price-value">
+                    @if (internalPrice().amount === null) {
+                      Precio de lista / último pago
+                    } @else if (internalPrice().amount === 0) {
+                      $0 · comparte el plan de otro catálogo
+                    } @else {
+                      {{ internalPrice().amount | currency: 'USD' }}/mes
+                    }
+                  </strong>
+                </span>
+                @if (internalPrice().note) {
+                  <span class="italic" data-testid="internal-price-note">{{ internalPrice().note }}</span>
+                }
+                <button
+                  type="button"
+                  data-testid="internal-price-edit"
+                  (click)="startEditPrice()"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-primary-600 hover:bg-primary-50 font-semibold cursor-pointer"
+                >
+                  <ui-icon name="pencil" size="12" />
+                  Editar
+                </button>
+              } @else {
+                <label class="flex items-center gap-1">
+                  <span>Precio real $/mes</span>
+                  <input
+                    #priceInput
+                    data-testid="internal-price-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    [value]="internalPrice().amount ?? ''"
+                    placeholder="vacío = lista"
+                    class="w-24 px-2 py-1 rounded-md border border-grey-100 text-grey-700"
+                  />
+                </label>
+                <input
+                  #noteInput
+                  data-testid="internal-price-note-input"
+                  type="text"
+                  [value]="internalPrice().note ?? ''"
+                  placeholder="Motivo (ej. básico viejo, catálogo adicional)"
+                  class="flex-1 min-w-48 px-2 py-1 rounded-md border border-grey-100 text-grey-700"
+                />
+                <button
+                  type="button"
+                  data-testid="internal-price-save"
+                  [disabled]="isSavingPrice()"
+                  (click)="onSavePrice(priceInput.value, noteInput.value)"
+                  class="px-2 py-1 rounded-md bg-primary-500 text-white font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Guardar
+                </button>
+                <button
+                  type="button"
+                  (click)="isEditingPrice.set(false)"
+                  class="px-2 py-1 rounded-md text-grey-500 hover:bg-grey-50 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              }
+            </div>
           }
         </section>
 
@@ -942,6 +1013,12 @@ export class TenantDetail implements OnInit {
   protected readonly isDemo = signal(false);
   protected readonly isSavingDemo = signal(false);
   protected readonly addons = signal<TenantAddons | null>(null);
+  protected readonly internalPrice = signal<{ amount: number | null; note: string | null }>({
+    amount: null,
+    note: null,
+  });
+  protected readonly isEditingPrice = signal(false);
+  protected readonly isSavingPrice = signal(false);
   protected readonly isSavingAddon = signal(false);
 
   /** Historial real de Stripe — se carga lazy solo si el tenant tiene
@@ -988,6 +1065,33 @@ export class TenantDetail implements OnInit {
     demo.mapRight((v) => this.isDemo.set(v));
     const addons = await this.tenantsService.getAddons(id);
     addons.mapRight((a) => this.addons.set(a));
+    const price = await this.tenantsService.getInternalPrice(id);
+    price.mapRight((p) => this.internalPrice.set(p));
+  }
+
+  protected startEditPrice(): void {
+    this.isEditingPrice.set(true);
+  }
+
+  /** Guarda el precio real (vacío = vuelve a lista/último pago; 0 = comparte plan). */
+  protected async onSavePrice(rawAmount: string, rawNote: string): Promise<void> {
+    const trimmed = rawAmount.trim();
+    const amount = trimmed === '' ? null : Number(trimmed.replace(',', '.'));
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
+      window.alert('Ingresá un monto válido (0 o más), o dejalo vacío para usar el precio de lista.');
+      return;
+    }
+    const note = rawNote.trim() || null;
+    this.isSavingPrice.set(true);
+    const res = await this.tenantsService.setInternalPrice(this.tenantId(), amount, note);
+    this.isSavingPrice.set(false);
+    res.fold(
+      (err) => window.alert(`No se pudo guardar: ${err.message}`),
+      () => {
+        this.internalPrice.set({ amount, note: amount === null ? null : note });
+        this.isEditingPrice.set(false);
+      }
+    );
   }
 
   /** Cobranza automática: suma meses (pago manual) o la apaga (months = 0). */
