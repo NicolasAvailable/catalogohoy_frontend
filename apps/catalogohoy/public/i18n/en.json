@@ -3712,5 +3712,6 @@
   "Exportar / Importar clientes": "Export / Import customers",
   "Descarga tu lista de clientes en Excel o trae clientes desde un archivo.": "Download your customer list to Excel or bring customers in from a file.",
   "Descarga los clientes de la lista en Excel, con sus pedidos y etiquetas.": "Download the customers in the list to Excel, with their orders and tags.",
-  "Sube un Excel o CSV con nombre y teléfono. Los que ya existen se actualizan.": "Upload an Excel or CSV with name and phone. Existing ones get updated."
+  "Sube un Excel o CSV con nombre y teléfono. Los que ya existen se actualizan.": "Upload an Excel or CSV with name and phone. Existing ones get updated.",
+  "Añadir": "Add"
 }

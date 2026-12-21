@@ -148,6 +148,10 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await page.waitForTimeout(1500);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert(!overflow, 'la página se sale de ancho en el teléfono');
+    const t = await page.locator('header h1').boundingBox();
+    const a = await page.getByTestId('clients-header-actions').boundingBox();
+    assert(a.y < t.y + t.height && a.y + a.height > t.y, 'los botones no quedan en la línea del título');
+    assert(await page.getByTestId('clients-import-export-mobile').isVisible(), 'falta Exportar/Importar en el teléfono');
     await shot(page, '07-movil-clientes');
     await banner.getByRole('button', { name: /Activar registro/ }).click();
     await tour.waitFor({ timeout: 10000 });
@@ -165,6 +169,22 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await banner.waitFor({ state: 'hidden', timeout: 10000 });
     assert(!(await tour.isVisible()), 'volvió a salir el paso a paso');
     assert(writes.length === n + 1 && writes.at(-1).customer_fields.customerAccounts === true, 'no guardó');
+  });
+
+  await step('El aviso se puede cerrar con la X y no vuelve a salir', async () => {
+    cfg.customer_fields = { ...cfg.customer_fields, customerAccounts: false };
+    await page.reload();
+    await banner.waitFor({ timeout: 90000 });
+    await page.waitForTimeout(800);
+    await shot(page, '07b-aviso-con-x');
+    await page.getByTestId('clients-signup-banner-close').click();
+    await banner.waitFor({ state: 'hidden', timeout: 5000 });
+    await page.reload();
+    await page.getByTestId('clients-import-export').waitFor({ timeout: 90000 });
+    await page.waitForTimeout(2500);
+    assert(!(await banner.isVisible()), 'el aviso volvió a salir');
+    await shot(page, '07c-sin-aviso');
+    cfg.customer_fields = { ...cfg.customer_fields, customerAccounts: true };
   });
 
   await step('Editar catálogo → Registro de clientes', async () => {

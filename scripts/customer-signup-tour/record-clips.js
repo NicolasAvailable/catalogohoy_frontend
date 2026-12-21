@@ -46,8 +46,8 @@ const CURSOR = () => {
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', add); else add();
 };
 
-const helpers = (page) => {
-  let pos = { x: 320, y: 200 };
+const helpers = (page, start = { x: 320, y: 200 }) => {
+  let pos = { ...start };
   const moveTo = async (loc, dx = 0, dy = 0) => {
     await loc.waitFor({ state: 'visible', timeout: 30000 });
     await loc.scrollIntoViewIfNeeded();
@@ -222,7 +222,9 @@ async function record(browser, id) {
   console.log(`✅ clip ${id} → ${path.relative(process.cwd(), out)} (${dur.toFixed(1)} s, ${(fs.statSync(out).size / 1024).toFixed(0)} KB)`);
 }
 
-(async () => {
+module.exports = { setupStorefront, CURSOR, helpers };
+
+if (require.main === module) (async () => {
   const only = process.argv.slice(2);
   const ids = only.length ? only : Object.keys(CLIPS);
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] });

@@ -1,13 +1,9 @@
 <div class="flex flex-col gap-4 sm:gap-6 px-4 sm:px-6 pb-6 mt-4 sm:h-full">
   <!-- Header -->
-  <header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-    <div>
-      <h1 class="text-2xl sm:text-3xl font-bold text-grey-800 mb-1">{{ 'Clientes' | transloco }}</h1>
-      <p class="text-sm sm:text-base text-grey-400">
-        {{ 'Gestiona tus clientes: etiquétalos, edítalos o créalos manualmente' | transloco }}
-      </p>
-    </div>
-    <div class="flex items-center gap-2 flex-wrap sm:justify-end">
+  <!-- Título y botones en la misma línea, también en el teléfono -->
+  <header class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
+    <h1 class="text-2xl sm:text-3xl font-bold text-grey-800">{{ 'Clientes' | transloco }}</h1>
+    <div class="flex items-center gap-2 flex-wrap justify-end" data-testid="clients-header-actions">
       @if (selectedCount() > 0) {
         <span class="text-sm font-semibold text-primary-700 mr-1">
           {{ (selectedCount() === 1 ? '{n} seleccionado' : '{n} seleccionados') | transloco: { n: selectedCount() } }}
@@ -38,8 +34,21 @@
           (click)="clearSelection()"
         />
       } @else {
-        <!-- CAT-239: exportar / importar en un solo botón, como en Productos -->
+        <!-- CAT-239: exportar / importar en un solo botón, como en Productos.
+             En el teléfono: solo el ícono y "Añadir", para que quepan junto al título. -->
         <ui-button
+          class="sm:hidden"
+          icon="arrow-up-down"
+          variant="outlined"
+          severity="contrast"
+          size="small"
+          [fluid]="false"
+          [attr.aria-label]="'Exportar/Importar' | transloco"
+          data-testid="clients-import-export-mobile"
+          (click)="openImportExport()"
+        />
+        <ui-button
+          class="hidden sm:block"
           [label]="'Exportar/Importar' | transloco"
           icon="arrow-up-down"
           variant="outlined"
@@ -50,6 +59,15 @@
           (click)="openImportExport()"
         />
         <ui-button
+          class="sm:hidden"
+          [label]="'Añadir' | transloco"
+          icon="user-plus"
+          size="small"
+          [fluid]="false"
+          (click)="openAdd()"
+        />
+        <ui-button
+          class="hidden sm:block"
           label="Añadir cliente"
           icon="user-plus"
           size="small"
@@ -58,14 +76,26 @@
         />
       }
     </div>
+    <p class="col-span-2 text-sm sm:text-base text-grey-400">
+      {{ 'Gestiona tus clientes: etiquétalos, edítalos o créalos manualmente' | transloco }}
+    </p>
   </header>
 
-  @if (signupEnabled() === false) {
-    <!-- CAT-239: invitación a activar el registro de clientes -->
+  @if (signupEnabled() === false && !signupBannerDismissed()) {
+    <!-- CAT-239: invitación a activar el registro de clientes (se puede cerrar con la X) -->
     <div
-      class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/60 px-4 py-3"
+      class="relative flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/60 pl-4 pr-10 py-3"
       data-testid="clients-signup-banner"
     >
+      <button
+        type="button"
+        class="absolute top-2 right-2 rounded-lg p-1.5 text-grey-400 hover:bg-white hover:text-grey-700 cursor-pointer"
+        [attr.aria-label]="'Cerrar' | transloco"
+        data-testid="clients-signup-banner-close"
+        (click)="dismissSignupBanner()"
+      >
+        <ui-icon name="x" styleClass="size-4" />
+      </button>
       <div class="flex items-start sm:items-center gap-3 flex-1">
         <div class="size-9 rounded-full bg-white text-sky-600 flex items-center justify-center shrink-0 shadow-sm">
           <ui-icon name="user-round" styleClass="size-4.5" />

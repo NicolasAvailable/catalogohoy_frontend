@@ -108,8 +108,28 @@ export default class ClientListComponent implements OnInit, OnDestroy {
   public readonly signupSaving = signal(false);
   private signupTenantId: number | null = null;
 
+  /** El dueño cerró el aviso con la X (por tienda, en este navegador). */
+  public readonly signupBannerDismissed = signal(false);
+  private signupBannerKey = (tid: number) => `chy_clients_signup_banner_closed_${tid}`;
+
+  dismissSignupBanner() {
+    this.signupBannerDismissed.set(true);
+    const tid = this.signupTenantId;
+    if (!tid) return;
+    try {
+      localStorage.setItem(this.signupBannerKey(tid), '1');
+    } catch {
+      /* modo privado: se vuelve a mostrar la próxima vez */
+    }
+  }
+
   private async loadSignupSetting(tenantId: number) {
     this.signupTenantId = tenantId;
+    try {
+      this.signupBannerDismissed.set(localStorage.getItem(this.signupBannerKey(tenantId)) === '1');
+    } catch {
+      /* sin localStorage: se muestra */
+    }
     const res = await this.signupSetting.isEnabled(tenantId);
     if (res.isRight()) this.signupEnabled.set(res.value);
   }
