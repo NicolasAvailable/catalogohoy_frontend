@@ -3633,6 +3633,10 @@
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Each commission is released after {days} days and you withdraw it in bolívares via Pago Móvil (from ${min}).",
   "Saldo para pagar tus planes": "Balance for your plans",
   "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "It's deducted from your CatalogoHoy plan. It can't be withdrawn as cash.",
+  "{count} productos distintos": "{count} different products",
+  "{units} unidades en {count} productos sin ventas": "{units} units in {count} products with no sales",
+  "Ver los {count}": "See all {count}",
+  "Actividad por día y hora en el periodo": "Activity by day and hour in the period",
   "Crea tus productos en segundos": "Create your products in seconds",
   "Toca \"Crear producto\", sube las fotos y ponle precio y stock. Aparece en tu catálogo al guardar.": "Tap \"Create product\", upload the photos and set the price and stock. It shows up in your catalog when you save.",
   "Edita muchos productos a la vez": "Edit many products at once",
@@ -3657,8 +3661,6 @@
   "Tomamos el dólar y el euro del BCV cada día para mostrar tus precios en bolívares sin que hagas nada.": "We take the BCV dollar and euro rates every day to show your prices in bolívares without you doing anything.",
   "O fija tu propia tasa": "Or set your own rate",
   "Si vendes a otra tasa, escríbela en \"Tasa personalizada\", guárdala y márcala como la activa.": "If you sell at a different rate, type it in \"Custom rate\", save it and mark it as the active one.",
-  "Saber más": "Learn more",
-  "Entendido": "Got it",
   "Elige el estilo de tu catálogo": "Choose your catalog style",
   "En \"Tema\" escoges una plantilla y tu color principal. La vista previa de la derecha cambia al instante.": "In \"Theme\" you pick a template and your main color. The preview on the right updates instantly.",
   "Míralo como lo ven tus clientes": "See it the way your customers do",
@@ -3711,5 +3713,7 @@
   "Tu cuenta": "Your account",
   "En \"General\" cambias tus datos y tu contraseña. En \"Suscripción\" ves tu plan y tus pagos.": "In \"General\" you change your details and password. In \"Subscription\" you see your plan and payments.",
   "Avisos, dominio y API": "Notices, domain and API",
-  "En \"Notificaciones\" eliges qué correos recibir, en \"Dominio\" usas tu propio dominio y en \"API\" conectas otras apps.": "In \"Notifications\" you choose which emails to get, in \"Domain\" you use your own domain and in \"API\" you connect other apps."
+  "En \"Notificaciones\" eliges qué correos recibir, en \"Dominio\" usas tu propio dominio y en \"API\" conectas otras apps.": "In \"Notifications\" you choose which emails to get, in \"Domain\" you use your own domain and in \"API\" you connect other apps.",
+  "Saber más": "Learn more",
+  "Entendido": "Got it"
 }

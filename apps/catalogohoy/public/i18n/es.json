@@ -3633,6 +3633,10 @@
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).",
   "Saldo para pagar tus planes": "Saldo para pagar tus planes",
   "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.",
+  "{count} productos distintos": "{count} productos distintos",
+  "{units} unidades en {count} productos sin ventas": "{units} unidades en {count} productos sin ventas",
+  "Ver los {count}": "Ver los {count}",
+  "Actividad por día y hora en el periodo": "Actividad por día y hora en el periodo",
   "Crea tus productos en segundos": "Crea tus productos en segundos",
   "Toca \"Crear producto\", sube las fotos y ponle precio y stock. Aparece en tu catálogo al guardar.": "Toca \"Crear producto\", sube las fotos y ponle precio y stock. Aparece en tu catálogo al guardar.",
   "Edita muchos productos a la vez": "Edita muchos productos a la vez",
@@ -3657,8 +3661,6 @@
   "Tomamos el dólar y el euro del BCV cada día para mostrar tus precios en bolívares sin que hagas nada.": "Tomamos el dólar y el euro del BCV cada día para mostrar tus precios en bolívares sin que hagas nada.",
   "O fija tu propia tasa": "O fija tu propia tasa",
   "Si vendes a otra tasa, escríbela en \"Tasa personalizada\", guárdala y márcala como la activa.": "Si vendes a otra tasa, escríbela en \"Tasa personalizada\", guárdala y márcala como la activa.",
-  "Saber más": "Saber más",
-  "Entendido": "Entendido",
   "Elige el estilo de tu catálogo": "Elige el estilo de tu catálogo",
   "En \"Tema\" escoges una plantilla y tu color principal. La vista previa de la derecha cambia al instante.": "En \"Tema\" escoges una plantilla y tu color principal. La vista previa de la derecha cambia al instante.",
   "Míralo como lo ven tus clientes": "Míralo como lo ven tus clientes",
@@ -3711,5 +3713,7 @@
   "Tu cuenta": "Tu cuenta",
   "En \"General\" cambias tus datos y tu contraseña. En \"Suscripción\" ves tu plan y tus pagos.": "En \"General\" cambias tus datos y tu contraseña. En \"Suscripción\" ves tu plan y tus pagos.",
   "Avisos, dominio y API": "Avisos, dominio y API",
-  "En \"Notificaciones\" eliges qué correos recibir, en \"Dominio\" usas tu propio dominio y en \"API\" conectas otras apps.": "En \"Notificaciones\" eliges qué correos recibir, en \"Dominio\" usas tu propio dominio y en \"API\" conectas otras apps."
+  "En \"Notificaciones\" eliges qué correos recibir, en \"Dominio\" usas tu propio dominio y en \"API\" conectas otras apps.": "En \"Notificaciones\" eliges qué correos recibir, en \"Dominio\" usas tu propio dominio y en \"API\" conectas otras apps.",
+  "Saber más": "Saber más",
+  "Entendido": "Entendido"
 }

@@ -82,13 +82,60 @@
 - Totales separados por moneda (USD y Bs no se suman). Pendiente: balance mensual
   gastos vs. ventas / ganancia (siguiente paso).
 
-## analytics (`@catalogohoy/analytics`)
+## analytics (`@catalogohoy/analytics`) — sección **Métricas** (2026-12-21)
 
-- **Rol**: dashboard de analíticas con PostHog (pageviews, sesiones, usuarios, horas activas,
-  navegador/OS/device/idioma). Ruta `/admin/analytics`.
+- **Rol**: sección **Métricas** del panel (`/admin/metrics`, permiso de equipo `analiticas`/view,
+  etiqueta "Métricas"). Junta lo que antes eran Órdenes → tab Métricas y Analíticas. Pestañas
+  (`METRICS_ROUTES`, shell `MetricsShellComponent`):
+  - `overview` **Visión general**: KPIs últimos 30 días vs 30 anteriores (visitantes únicos,
+    órdenes, facturación, ticket, conversión = órdenes/visitantes), visitas por día, ventas por
+    día, heatmap "¿Cuándo te visitan más?" con frase del pico y productos más vistos.
+  - `sales` **Ventas y clientes**: `<lib-order-metrics section="sales">` (vive en
+    `@catalogohoy/order`, ver commerce.md) + bloque Clientes (únicos/una vez/recurrentes,
+    mejores clientes, heatmap "¿A qué hora te compran?" por hora local).
+  - `products` **Productos**: `<lib-order-metrics section="products">` (gráfica + top vendidos +
+    ventas por producto) + "Productos más vistos" (evento `product_viewed` de PostHog).
+  - `visits` **Visitas**: el dashboard viejo de analíticas + donut "¿De dónde llegan tus
+    visitas?" (`classifyVisitSource`: Instagram/Facebook/WhatsApp/TikTok/Google/Directo/Otros; los
+    referrers `*.catalogohoy.com` cuentan como Directo: es navegación dentro del catálogo).
+- Redirecciones: `/admin/analytics` → `/admin/metrics/visits`; el tab "Métricas" de Órdenes
+  navega a `/admin/metrics/sales` (ya no hay dashboard dentro de Órdenes).
+- **Acceso por plan** (`metricsPageLock`, decisión de Nicolas 2026-12-21): **gratis** = todo
+  bloqueado; **básico** = Ventas y Visitas abiertas, Visión general y Productos piden **Pro**
+  (badge Pro en la pestaña); **pro/avanzado/enterprise** = todo. En una pestaña bloqueada no se
+  carga ningún dato: el shell muestra un banner y `lib-metrics-locked` (mockup borroso con
+  candados) que abre `MetricsUpgradeDialogComponent` (`requires: 'paid' | 'pro'`) →
+  `/admin/plans`. En el sidebar, Métricas lleva badge Pro en plan gratis.
+- **Periodo**: un solo selector (`lib-metrics-period-picker`, en el shell) escribe en
+  `OrderMetricsPeriodStore` (Hoy/7/30/90 días/rango); todas las pestañas recargan con un
+  `effect` sobre `period.current()`. La variación compara contra `previousRange()` (periodo
+  anterior del mismo largo). Las visitas también se filtran: el front manda `from`/`to`.
+- **Productos**: KPIs del periodo (unidades, ventas, **ganancia total**, **stock parado**) y
+  tabla de stock parado (`idleStock`: productos con stock que no se vendieron en el periodo,
+  cualquier estado menos cancelada; valor = stock × costo, o × precio si no tiene costo).
 - `AnalyticsService` invoca la edge function `posthog-analytics` con el **slug de la URL**
-  (no de localStorage — si no, da analíticas en cero al navegar directo).
-- Matriz de horas activas: domingo=0…sábado=6, horas 0-23.
+  (no de localStorage — si no, da analíticas en cero al navegar directo). `AnalyticsStore.ensureLoaded()`
+  evita recargar al cambiar de pestaña.
+- La edge function acepta `from`/`to` opcionales (ISO, máx. 400 días; sin ellos, últimos 30
+  días) y devuelve `range` (lo que usó) y `rangeDays` (visitas por día del periodo). Si la
+  función desplegada no devuelve `range`, Visión general avisa que las visitas son de 30 días.
+- La edge function además devuelve `previous` (mismos conteos del periodo anterior),
+  `topViewedProducts` y `sources` (utm_source → $referring_domain → `$direct`); valida el slug (solo `a-z0-9-`, sin límite de largo: hay slugs de 270+ caracteres).
+  Son opcionales en el front: si la función desplegada es vieja, esos bloques no se muestran.
+  Desplegada en producción como v74 (2026-12-21, ya con `from`/`to`).
+- Matriz de horas activas: domingo=0…sábado=6, horas 0-23, **en UTC**. Se muestra en la hora
+  local del navegador con `shiftHourMatrix(m, localUtcOffsetHours())` (antes Visitas la corría
+  fija a Caracas UTC-4).
+- E2E: `scripts/cuba/metrics.e2e.js` (planes avanzado, básico y gratis; video y capturas).
+- Sidebar: los menús con hijos pueden tener `data.defaultRoute` (sidebar.constants.ts). Al abrir
+  un menú colapsado que no está activo, `toggle()` navega a esa ruta: Métricas → Visión general,
+  Productos → Listado de productos. Productos arranca abierto; Métricas colapsado.
+- Skeletons: `lib-metrics-skeleton` (order lib, `data-testid="metrics-skeleton"`) en Ventas/Productos
+  (`showSkeleton` hasta que llegan `order_metrics` + órdenes del periodo, no en recargas silenciosas)
+  y en Visión general (mientras cargan órdenes o visitas). Productos más vistos usa `ui-skeleton-list`.
+  En el E2E, tras cambiar el periodo el KPI desaparece por el skeleton: esperar la petición, no el texto.
+- Parámetros de transloco (`{count}`): la clave TIENE que existir en es/en/fr/pt.json, si no
+  se muestra el texto crudo con las llaves.
 
 ## home (`@catalogohoy/home`)
 

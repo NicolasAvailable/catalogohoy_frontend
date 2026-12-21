@@ -3633,6 +3633,10 @@
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Chaque commission est débloquée après {days} jours et vous la retirez en bolivars via Pago Móvil (à partir de ${min}).",
   "Saldo para pagar tus planes": "Solde pour payer vos forfaits",
   "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "Il est déduit de votre forfait CatalogoHoy. Il ne peut pas être retiré en espèces.",
+  "{count} productos distintos": "{count} produits différents",
+  "{units} unidades en {count} productos sin ventas": "{units} unités dans {count} produits sans ventes",
+  "Ver los {count}": "Voir les {count}",
+  "Actividad por día y hora en el periodo": "Activité par jour et heure sur la période",
   "Crea tus productos en segundos": "Créez vos produits en quelques secondes",
   "Toca \"Crear producto\", sube las fotos y ponle precio y stock. Aparece en tu catálogo al guardar.": "Touchez « Créer un produit », ajoutez les photos, le prix et le stock. Il apparaît dans votre catalogue dès l'enregistrement.",
   "Edita muchos productos a la vez": "Modifiez plusieurs produits à la fois",
@@ -3657,8 +3661,6 @@
   "Tomamos el dólar y el euro del BCV cada día para mostrar tus precios en bolívares sin que hagas nada.": "Nous prenons chaque jour le dollar et l'euro de la BCV pour afficher vos prix en bolivars sans rien faire.",
   "O fija tu propia tasa": "Ou fixez votre propre taux",
   "Si vendes a otra tasa, escríbela en \"Tasa personalizada\", guárdala y márcala como la activa.": "Si vous vendez à un autre taux, saisissez-le dans « Taux personnalisé », enregistrez-le et sélectionnez-le comme actif.",
-  "Saber más": "En savoir plus",
-  "Entendido": "Compris",
   "Elige el estilo de tu catálogo": "Choisissez le style de votre catalogue",
   "En \"Tema\" escoges una plantilla y tu color principal. La vista previa de la derecha cambia al instante.": "Dans « Thème », choisissez un modèle et votre couleur principale. L'aperçu à droite change instantanément.",
   "Míralo como lo ven tus clientes": "Voyez-le comme vos clients",
@@ -3711,5 +3713,7 @@
   "Tu cuenta": "Votre compte",
   "En \"General\" cambias tus datos y tu contraseña. En \"Suscripción\" ves tu plan y tus pagos.": "Dans « Général », modifiez vos informations et votre mot de passe. Dans « Abonnement », voyez votre plan et vos paiements.",
   "Avisos, dominio y API": "Avis, domaine et API",
-  "En \"Notificaciones\" eliges qué correos recibir, en \"Dominio\" usas tu propio dominio y en \"API\" conectas otras apps.": "Dans « Notifications », choisissez les e-mails à recevoir, dans « Domaine » utilisez votre propre domaine et dans « API » connectez d'autres applis."
+  "En \"Notificaciones\" eliges qué correos recibir, en \"Dominio\" usas tu propio dominio y en \"API\" conectas otras apps.": "Dans « Notifications », choisissez les e-mails à recevoir, dans « Domaine » utilisez votre propre domaine et dans « API » connectez d'autres applis.",
+  "Saber más": "En savoir plus",
+  "Entendido": "Compris"
 }
