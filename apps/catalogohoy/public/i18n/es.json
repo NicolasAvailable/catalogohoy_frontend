@@ -3632,5 +3632,9 @@
   "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.": "Listo, recibimos tu solicitud de retiro. En Tus retiros ves el día en que te pagamos.",
   "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).": "Cada comisión se libera a los {days} días y la retiras en bolívares por Pago Móvil (desde ${min}).",
   "Saldo para pagar tus planes": "Saldo para pagar tus planes",
-  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo."
+  "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.": "Se descuenta de tu plan de CatalogoHoy. No se retira en efectivo.",
+  "{count} productos distintos": "{count} productos distintos",
+  "{units} unidades en {count} productos sin ventas": "{units} unidades en {count} productos sin ventas",
+  "Ver los {count}": "Ver los {count}",
+  "Actividad por día y hora en el periodo": "Actividad por día y hora en el periodo"
 }
