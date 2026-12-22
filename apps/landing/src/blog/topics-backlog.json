@@ -1,6 +1,16 @@
 {
   "_doc": "Backlog de temas del blog para la rutina diaria de contenido. La rutina toma SIEMPRE el primer tema de 'queue', escribe el artículo siguiendo src/blog/PLAYBOOK.md, lo registra y lo mueve a 'published' con la fecha. Orden = prioridad (intención de lead primero).",
-  "queue": [],
+  "queue": [
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-el-salvador-2026", "category": "por-pais", "keyword": "distribuidoras en El Salvador" },
+    { "slug": "catalogo-digital-para-distribuidoras-de-dulces-y-golosinas-2026", "category": "por-rubro", "keyword": "distribuidora de dulces y golosinas" },
+    { "slug": "como-hacer-una-cotizacion-por-whatsapp-para-clientes-mayoristas-2026", "category": "ventas-por-whatsapp", "keyword": "cotización por WhatsApp" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-paraguay-2026", "category": "por-pais", "keyword": "distribuidoras en Paraguay" },
+    { "slug": "catalogo-digital-para-distribuidoras-de-cosmeticos-al-por-mayor-2026", "category": "por-rubro", "keyword": "cosméticos al por mayor" },
+    { "slug": "como-cobrar-a-clientes-morosos-por-whatsapp-2026", "category": "ventas-por-whatsapp", "keyword": "cobrar a clientes morosos por WhatsApp" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-uruguay-2026", "category": "por-pais", "keyword": "distribuidoras en Uruguay" },
+    { "slug": "catalogo-digital-para-distribuidoras-de-carnes-y-embutidos-2026", "category": "por-rubro", "keyword": "distribuidora de carnes y embutidos" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-nicaragua-2026", "category": "por-pais", "keyword": "distribuidoras en Nicaragua" }
+  ],
   "published": [
     { "slug": "catalogo-digital-para-tiendas-de-ropa-2026", "date": "2026-10-09" },
     { "slug": "catalogo-digital-para-zapaterias-2026", "date": "2026-10-09" },
@@ -64,6 +74,7 @@
     { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-bolivia-2026", "date": "2026-12-18" },
     { "slug": "como-vender-a-bodegas-y-tiendas-de-barrio-por-whatsapp-2026", "date": "2026-12-19" },
     { "slug": "como-controlar-el-inventario-de-una-distribuidora-2026", "date": "2026-12-20" },
-    { "slug": "lista-de-precios-por-volumen-plantilla-para-mayoristas-2026", "date": "2026-12-21" }
+    { "slug": "lista-de-precios-por-volumen-plantilla-para-mayoristas-2026", "date": "2026-12-21" },
+    { "slug": "comisiones-para-vendedores-de-una-distribuidora-2026", "date": "2026-12-22" }
   ]
 }
