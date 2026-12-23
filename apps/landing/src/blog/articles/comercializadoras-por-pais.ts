@@ -1038,6 +1038,84 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── El Salvador ─────────────────────────────
+  {
+    name: "El Salvador",
+    slug: "el-salvador",
+    demonymF: "salvadoreñas",
+    metaWord: "distribuidoras",
+    currency: "dólares",
+    date: "2026-12-23",
+    coverImage: "/blog/equipo-trabajando.jpg",
+    bodyImage: "/blog/cliente-compras.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en El Salvador: tiendas de colonia, pupuserías, precios en dólares, cobro con Transfer365, crédito, rutas y factura DTE.",
+    excerpt:
+      "Tiendas de colonia, pupuserías, rutas semanales y cobro con Transfer365: así venden al mayor las distribuidoras en El Salvador y cómo ordenar sus pedidos.",
+    keyPoints: [
+      "Las distribuidoras en El Salvador abastecen sobre todo a tiendas de colonia, puestos de mercado, pupuserías, comedores y minisúper, y la reposición entre visitas del vendedor se pide por WhatsApp.",
+      "Los precios van en dólares y sin conversiones, pero el margen se juega en centavos: conviene publicar la escala por fardo, caja o quintal y aclarar si incluye el IVA del 13 %.",
+      "Transfer365 permite cobrar al instante entre bancos distintos, a cualquier hora, y convive con el efectivo contra entrega, que sigue mandando en la tienda pequeña.",
+      "El país es compacto: con una bodega en el área metropolitana y rutas fijas a occidente y oriente se puede atender a los 14 departamentos.",
+      "El cliente que es contribuyente pide Comprobante de Crédito Fiscal con su NIT y NRC: el catálogo ordena el pedido y tu sistema de facturación emite el DTE.",
+    ],
+    intro: [
+      "Las <strong>distribuidoras en El Salvador</strong> tienen una ventaja que pocos mercados de la región ofrecen: un país compacto, con una sola moneda de uso diario, el dólar, y con decenas de miles de tiendas de colonia repartidas por todos los municipios. Esas tiendas trabajan con poco inventario y poca caja, así que compran seguido y en cantidades pequeñas: hoy un fardo de agua, mañana media caja de aceite, el viernes los churros y las gaseosas del fin de semana. Entre el fabricante o el importador y ese mostrador están las comercializadoras y distribuidoras salvadoreñas que compran por volumen y venden por fardo, por caja, por docena o por quintal.",
+      "En esta guía vemos a quién le venden las distribuidoras y comercializadoras en El Salvador, cómo arman sus precios en dólares, cómo cobran con Transfer365 y dan crédito, cómo organizan las rutas a Santa Ana, Sonsonate, San Miguel o Usulután, qué piden los documentos electrónicos de Hacienda y qué cambia cuando la lista de precios deja de ser una foto reenviada y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "El comercio mayorista salvadoreño se concentra en el área metropolitana de San Salvador. El Mercado Central y sus alrededores son punto de compra para comerciantes de todo el país, y La Tiendona es la referencia en frutas, verduras y granos al por mayor. Las bodegas de distribuidoras e importadores se reparten entre San Salvador, Soyapango, Ilopango y Antiguo Cuscatlán, cerca de las carreteras por donde sale la carga. Fuera de la capital hay dos polos claros: Santa Ana, que abastece al occidente junto con Sonsonate y Ahuachapán, y San Miguel, que hace lo mismo con el oriente, hacia Usulután, Morazán y La Unión.",
+      "Un día típico se repite en casi todos los rubros: vendedores que visitan tiendas y puestos por ruta, casi siempre una vez por semana, con la lista en el teléfono; un WhatsApp del negocio que recibe pedidos de reposición desde temprano; alguien en la bodega que consolida, revisa existencias y arma la carga; y un camión o un pick-up que sale a repartir. Entre una visita y otra, el tendero que se quedó sin producto le escribe al primero que le contesta.",
+      "Ahí está el detalle que decide muchas ventas: muchas tiendas de colonia las atiende una sola persona, que hace su pedido entre un cliente y otro. Por eso manda audios cortos (\"mándeme lo de siempre y dos fardos de la grande\") y no tiene tiempo de responder cinco preguntas. Un catálogo que ya muestra presentaciones, precios y existencias le permite armar el pedido en un par de minutos, a la hora que cierre la tienda.",
+    ],
+    buyers: [
+      ["Tiendas de colonia y puestos de mercado", "Pedidos semanales de muchas referencias en pocas unidades; compran por fardo, caja o docena, pagan con lo que vendieron en el día y valoran el crédito corto."],
+      ["Pupuserías, comedores y restaurantes", "Reposición frecuente de harina, frijol, queso, aceite, bebidas y desechables, muchas veces con entrega el mismo día o el siguiente."],
+      ["Minisúper, farmacias y supermercados independientes", "Pedidos más grandes; piden Comprobante de Crédito Fiscal y suelen negociar crédito a 15 o 30 días."],
+      ["Revendedores por Facebook, Instagram, TikTok y WhatsApp", "Compran por docena o por paquete y quieren fotos y precios que puedan reenviar a sus propios clientes."],
+    ],
+    pains: [
+      "<strong>La lista en foto que nadie actualiza:</strong> el proveedor sube unos centavos por unidad, ajustas precios y la tienda sigue pidiendo con la imagen de hace tres semanas. En productos de margen corto, esa diferencia se come la ganancia del fardo.",
+      "<strong>El pedido dictado por audio:</strong> \"lo de siempre\" obliga a buscar en el chat qué pidió la semana pasada, y a adivinar marca, tamaño y sabor.",
+      "<strong>Comprobantes por cuadrar:</strong> capturas de transferencias de distintos bancos que llegan por el chat y hay que verificar en la cuenta antes de despachar.",
+      "<strong>El cliente que queda fuera de la ruta:</strong> tiendas de Chalatenango, Cabañas o Morazán que el vendedor visita poco y que dependen de fotos sueltas para pedir.",
+      "<strong>Datos fiscales a medias:</strong> el pedido ya salió y todavía falta el NRC o el correo del cliente para emitirle su comprobante.",
+    ],
+    currencyNote:
+      "En El Salvador todo se cotiza y se cobra en dólares, así que no hay tasa de cambio que explicar. Bitcoin dejó de ser de aceptación obligatoria para los comercios con la reforma de 2025: recibirlo es decisión de cada negocio. La dificultad está en otra parte, en los centavos. Cuando un producto se revende en una cora o en cincuenta centavos, el tendero calcula al detalle cuánto le queda por unidad y cambia de proveedor por muy poco. Por eso conviene publicar el precio por presentación (unidad, docena, fardo, caja, quintal) y la escala por cantidad, para que vea de inmediato cuánto baja su costo si completa el fardo. Aclara también si tus precios incluyen el IVA del 13 %: la tienda que no es contribuyente mira el precio final, mientras que el minisúper que pide crédito fiscal compara el precio sin IVA.",
+    payments: [
+      ["Transfer365", "El sistema de transferencias inmediatas del Banco Central de Reserva: mueve dinero entre bancos distintos las 24 horas, y con Transfer365 Móvil se envía con el número de teléfono. Es el cobro natural para un pedido por WhatsApp."],
+      ["Transferencia en el mismo banco", "Muy usada con clientes fijos; por eso muchas distribuidoras publican cuentas en más de un banco, como Banco Agrícola, Cuscatlán, BAC o Davivienda."],
+      ["Efectivo contra entrega", "El método de confianza en la ruta, en el primer pedido y con la tienda que paga con la venta del día."],
+      ["Tarjeta y enlace de pago", "Útil en mostrador y con restaurantes o empresas; considera la comisión del banco antes de fijar tu precio de mayoreo."],
+    ],
+    credit:
+      "El crédito de una semana, de visita a visita, es el más común con la tienda de colonia: el vendedor entrega hoy y cobra cuando vuelve. Con minisúper, restaurantes y empresas formales se estira a 15 o 30 días. Como la mayoría de las tiendas tiene poco acceso a financiamiento bancario, el crédito del proveedor pesa mucho en la decisión de compra, y también es donde más dinero se pierde si la cartera vive en un cuaderno. Las distribuidoras que mejor cobran dan crédito solo después de varias compras de contado, fijan un límite por cliente, no entregan un pedido nuevo si el anterior sigue pendiente y cobran por Transfer365 en el momento de la visita.",
+    logistics:
+      "La distancia juega a favor: desde San Salvador se llega por carretera a casi cualquier cabecera departamental en la misma jornada. Lo habitual es repartir con camión o pick-up propio por zonas fijas (\"los martes, Soyapango e Ilopango; los jueves, Santa Ana y Sonsonate\") y dejar un día a la semana para el oriente. Para pedidos pequeños fuera de ruta se usan couriers nacionales, varios con cobro contra entrega, y en la ciudad, mensajería en moto o un punto de encuentro acordado con el revendedor. Como el flete de un pedido chico puede costar más que su margen, publica un monto mínimo para entrega gratis y tus días de despacho por departamento. Pide además un punto de referencia y la ubicación por WhatsApp, porque en muchas colonias y cantones la dirección escrita no alcanza para llegar.",
+    fiscal:
+      "En El Salvador el Ministerio de Hacienda está llevando la facturación a los Documentos Tributarios Electrónicos (DTE), que son válidos cuando reciben el sello de recepción de Hacienda. A cada contribuyente se le asigna una fecha de incorporación, que se consulta con el NIT en el portal de facturación electrónica. Para una distribuidora la diferencia clave está en dos documentos: la <strong>Factura</strong>, para el consumidor final o la tienda que no está inscrita en IVA, y el <strong>Comprobante de Crédito Fiscal</strong>, para el cliente contribuyente, que necesita el IVA del 13 % separado y te dará su NIT y su NRC. Confirma con tu contador qué te corresponde y desde cuándo. El catálogo digital ordena pedidos y cobros, pero <strong>no emite el DTE</strong>: el flujo sano es recibir el pedido completo por el catálogo, pedir los datos fiscales al confirmarlo y emitir el documento en tu sistema de facturación.",
+    tips: [
+      "<strong>Muestra el ahorro por fardo en centavos.</strong> Publica el precio por unidad y el precio al completar fardo o caja. El tendero que ve cuánto le baja el costo por unidad redondea su pedido sin que el vendedor insista.",
+      "<strong>Manda el enlace un día antes de la ruta.</strong> Un mensaje corto (\"mañana pasamos por su colonia, aquí puede armar su pedido\") hace que el camión salga con pedidos ya confirmados y no a ver quién compra.",
+      "<strong>Pregunta desde el inicio si el cliente quiere crédito fiscal.</strong> Guarda su NIT, NRC, razón social y correo desde el primer pedido y no tendrás que perseguirlo cuando la mercancía ya salió.",
+      "<strong>Publica tus cuentas y pide el comprobante de Transfer365.</strong> Verifica siempre que el dinero esté en tu cuenta antes de despachar: la captura es un aviso, no la confirmación.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en El Salvador a las tiendas de colonia?",
+        a: "Con vendedores que visitan las tiendas por ruta, por lo general una vez por semana, más pedidos de reposición por WhatsApp entre visitas. La entrega se hace en camión o pick-up propio por zonas fijas, y con courier para pedidos pequeños fuera de ruta. Un catálogo digital hace que el pedido de WhatsApp llegue escrito, con presentaciones, cantidades, total y datos de entrega.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en El Salvador?",
+        a: "Los más prácticos son la transferencia inmediata por Transfer365, que funciona entre bancos distintos las 24 horas, y el efectivo contra entrega. También se usan la transferencia dentro del mismo banco y la tarjeta en mostrador. Aceptar bitcoin es voluntario para los comercios desde la reforma de 2025. Conviene publicar los métodos en el catálogo y verificar cada pago en la cuenta antes de despachar.",
+      },
+      {
+        q: "¿Qué documento fiscal entrega una distribuidora en El Salvador?",
+        a: "Al consumidor final o a la tienda no inscrita en IVA se le entrega Factura; al cliente contribuyente, Comprobante de Crédito Fiscal con su NIT y NRC. Hacienda está incorporando a los contribuyentes a los Documentos Tributarios Electrónicos (DTE) según una fecha asignada a cada uno, que se consulta con el NIT. Un catálogo digital no emite estos documentos: ordena el pedido para que lo factures en tu sistema.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [
