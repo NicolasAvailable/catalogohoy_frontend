@@ -972,7 +972,7 @@ export class Onboarding implements OnInit {
         null;
       if (match) consumed.add(match.id);
 
-      const fields = paymentMethodFields(preset.name, this.isVenezuela()).slice(
+      const fields = paymentMethodFields(preset.name, this.countryIso()).slice(
         0,
         3
       );

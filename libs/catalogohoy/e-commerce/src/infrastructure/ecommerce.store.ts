@@ -137,6 +137,15 @@ export const EcommerceStore = signalStore(
       }
       return store.catalogInfo()?.countryCode === 'VE';
     }),
+    /** Código ISO del país del catálogo (o su override en la preview). Define,
+     *  entre otras cosas, qué datos de transferencia se muestran por país. */
+    countryCode: computed<string | null>(() => {
+      const overrides = store.previewOverrides();
+      if (store.isPreviewMode() && overrides?.countryCode !== undefined) {
+        return overrides.countryCode ?? null;
+      }
+      return store.catalogInfo()?.countryCode ?? null;
+    }),
   })),
   withMethods((store, ecommerceService = inject(EcommerceService)) => {
   /** "Orden alfabético" del catálogo (o su override en la preview). */

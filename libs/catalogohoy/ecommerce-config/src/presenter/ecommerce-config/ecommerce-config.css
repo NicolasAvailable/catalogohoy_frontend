@@ -782,6 +782,34 @@
   color: var(--text-color-secondary);
 }
 
+.payment-method-field-req {
+  margin-left: 0.15rem;
+  color: var(--p-red-500, #ef4444);
+}
+
+.payment-method-field-opt {
+  margin-left: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text-color-secondary);
+  opacity: 0.75;
+}
+
+.payment-method-field--error :is(input, textarea) {
+  border-color: var(--p-red-500, #ef4444) !important;
+}
+
+.payment-method-field-error {
+  font-size: 0.72rem;
+  color: var(--p-red-500, #ef4444);
+}
+
+.payment-method-country-hint {
+  font-size: 0.75rem;
+  color: var(--text-color-secondary);
+  margin: -0.25rem 0 0.25rem;
+}
+
 .payment-method-details-actions {
   display: flex;
   justify-content: flex-end;
@@ -2347,3 +2375,29 @@ button.de-color:hover { background: #f6f7fb; }
 .de-premium__actions { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
 .de-premium__actions > ui-button { width: 100%; }
 .de-premium__actions > ui-button ::ng-deep .p-button { width: 100%; justify-content: center; }
+
+/* Campos propios de un método de pago (nombre + dato). */
+.payment-method-custom-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.payment-method-add-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--p-primary-color, #3b82f6);
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+
+.payment-method-add-field:hover {
+  text-decoration: underline;
+}
