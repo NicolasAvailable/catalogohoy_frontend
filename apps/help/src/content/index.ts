@@ -11,6 +11,14 @@ import { equipo } from "./categories/equipo";
 import { referidos } from "./categories/referidos";
 import { catalogo } from "./categories/catalogo";
 import { cuenta } from "./categories/cuenta";
+import { chats } from "./categories/chats";
+import { cobranza } from "./categories/cobranza";
+import { puntoDeVenta } from "./categories/punto-de-venta";
+import { vendedores } from "./categories/vendedores";
+import { reportes } from "./categories/reportes";
+import { gastos } from "./categories/gastos";
+import { inteligenciaArtificial } from "./categories/inteligencia-artificial";
+import { clientes } from "./categories/clientes";
 
 export type { Article, Category, ArticleBlock, StepItem } from "./types";
 
@@ -20,6 +28,14 @@ export const categories: Category[] = [
   productos,
   categorias,
   pedidos,
+  cobranza,
+  chats,
+  clientes,
+  puntoDeVenta,
+  vendedores,
+  reportes,
+  gastos,
+  inteligenciaArtificial,
   tasas,
   pagos,
   envios,

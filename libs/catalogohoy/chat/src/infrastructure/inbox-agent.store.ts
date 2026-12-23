@@ -52,6 +52,11 @@ export const InboxAgentStore = signalStore(
       return !!store.agent()?.enabled && !!store.agent()?.onboardedAt;
     }),
     onboarded: computed(() => !!store.agent()?.onboardedAt),
+    /** El agente existe pero está pausado en todos los chats (⋮ de la bandeja). */
+    pausedEverywhere: computed(() => {
+      if (!store.beta() || !store.rowExists() || store.agent()?.enabled) return false;
+      return store.isSupport() || !!store.agent()?.onboardedAt;
+    }),
     /** Canales donde responde. Otto (soporte) atiende WhatsApp, Instagram y TikTok. */
     activeChannels: computed<string[]>(() =>
       store.isSupport() ? [...SUPPORT_CHANNELS] : store.agent()?.channels ?? []
