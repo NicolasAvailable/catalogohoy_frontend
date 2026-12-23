@@ -578,6 +578,9 @@ export class ProductService implements BaseProductService {
       variants?: ExcelVariant[];
       addons?: ExcelAddon[];
       wholesaleTiers?: WholesaleTier[];
+      /** URLs del Excel: solo se usan si el producto NO tiene fotos (nunca
+       *  pisan las que ya cargó la tienda). */
+      photos?: string[];
     }
   ): Promise<E.Either<Error, void>> {
     const payload: Record<string, unknown> = {
@@ -604,6 +607,17 @@ export class ProductService implements BaseProductService {
     const rich = await this.richImportPayload(id, input);
     if (rich.isLeft()) return E.left(rich.value);
     Object.assign(payload, rich.value);
+
+    if (input.photos?.length) {
+      const { data: current } = await this.client
+        .from('products')
+        .select('photos')
+        .eq('id', id)
+        .maybeSingle();
+      if (!(current?.photos as string[] | null)?.length) {
+        payload['photos'] = input.photos;
+      }
+    }
 
     const { error } = await this.client
       .from('products')

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { E } from '@shared/domain';
 import * as XLSX from 'xlsx';
 import {
@@ -6,8 +6,10 @@ import {
   OrderExcelClient,
   OrderExcelLine,
   OrderExcelParseResult,
+  OrderItem,
   OrderStatus,
 } from '../domain';
+import { OrderService } from './order.service';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Pendiente',
@@ -16,13 +18,61 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   credit: 'A crédito',
 };
 
+/** URL http(s) válida o null (snapshots viejos traen '' o rutas sueltas). */
+const asUrl = (u: unknown): string | null =>
+  typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : null;
+
+const isCatalogLine = (item: OrderItem): boolean =>
+  !item.isCustom && item.productId !== '__custom__' && item.productId != null;
+
+/** Ancho de columna acotado para que un valor largo no explote la hoja. */
+function fitColumns(
+  rows: Record<string, unknown>[],
+  max: number
+): XLSX.ColInfo[] {
+  return Object.keys(rows[0] ?? {}).map((key) => ({
+    wch: Math.min(
+      max,
+      Math.max(key.length, ...rows.map((r) => String(r[key] ?? '').length)) + 2
+    ),
+  }));
+}
+
+/** Convierte en link clickeable cada celda con URL de la columna `header`. */
+function linkColumn(
+  sheet: XLSX.WorkSheet,
+  rows: Record<string, unknown>[],
+  header: string
+): void {
+  const col = Object.keys(rows[0] ?? {}).indexOf(header);
+  if (col < 0) return;
+  rows.forEach((r, i) => {
+    const url = asUrl(r[header]);
+    const cell = sheet[XLSX.utils.encode_cell({ r: i + 1, c: col })];
+    if (url && cell) cell.l = { Target: url };
+  });
+}
+
 @Injectable({ providedIn: 'root' })
 export class OrderExcelService {
-  /** Exporta una lista de órdenes a un `.xlsx` (una fila por orden). Los
-   *  productos se concatenan como "2x Nombre | 1x Otro". `currencySymbol` es la
-   *  moneda de referencia del catálogo (encabezado de la columna Total). */
-  exportOrders(orders: Order[], currencySymbol: string): E.Either<Error, void> {
+  private readonly orderService = inject(OrderService);
+
+  /** Exporta órdenes a un `.xlsx` con tres hojas:
+   *  - "Órdenes": una fila por orden (productos como "2x Nombre | 1x Otro").
+   *  - "Detalle": una fila por producto de cada orden, con el link de su imagen.
+   *  - "Productos": un producto por fila con las columnas del importador de
+   *    productos (nombre, precio, sku, imagenes) → se puede subir tal cual en
+   *    otro catálogo y los productos se crean con sus fotos.
+   *  La imagen es la foto guardada en la orden; si la línea no la tiene, se usa
+   *  la foto actual del producto en el catálogo. Sin foto → celda vacía.
+   *  `currencySymbol` es la moneda de referencia (encabezado de los totales). */
+  async exportOrders(
+    orders: Order[],
+    currencySymbol: string
+  ): Promise<E.Either<Error, void>> {
     try {
+      const photoOf = await this.resolvePhotos(orders);
+
       const rows = orders.map((o) => ({
         'N°': o.orderNumber ?? o.id,
         Fecha: o.createdAt
@@ -31,29 +81,71 @@ export class OrderExcelService {
         Cliente: o.name,
         Teléfono: o.phone ?? '',
         Estado: STATUS_LABELS[o.status] ?? o.status,
-        Productos: o.products.map((p) => `${p.quantity}x ${p.name}`).join(' | '),
+        Productos: o.products
+          .map((p) => `${p.quantity}x ${p.name}`)
+          .join(' | '),
         'Método de pago': o.paymentMethod ?? '',
         Envío: o.shippingMethod?.name ?? '',
         [`Total (${currencySymbol})`]: o.totalUsd,
         'Total Bs': o.totalBs ?? '',
       }));
 
-      const worksheet = XLSX.utils.json_to_sheet(rows);
-      // Ancho de columnas acotado para que "Productos" largo no explote la hoja.
-      worksheet['!cols'] = Object.keys(rows[0] ?? {}).map((key) => ({
-        wch: Math.min(
-          50,
-          Math.max(
-            key.length,
-            ...rows.map(
-              (r) => String((r as Record<string, unknown>)[key] ?? '').length
-            )
-          ) + 2
-        ),
-      }));
+      const detail: Record<string, unknown>[] = orders.flatMap((o) =>
+        o.products.map((p) => ({
+          'N° orden': o.orderNumber ?? o.id,
+          Fecha: o.createdAt
+            ? new Date(o.createdAt).toLocaleDateString('es-VE')
+            : '',
+          Cliente: o.name,
+          Producto: p.name,
+          Variante: p.variantName ?? '',
+          Talla: p.size ?? '',
+          SKU: p.sku ?? '',
+          Cantidad: p.quantity,
+          [`Precio (${currencySymbol})`]: p.price,
+          [`Total (${currencySymbol})`]: p.total,
+          Imagen: photoOf(p) ?? '',
+        }))
+      );
+
+      // Un producto por fila (la primera aparición manda el precio).
+      const unique = new Map<string, Record<string, unknown>>();
+      for (const o of orders) {
+        for (const p of o.products) {
+          const key = isCatalogLine(p)
+            ? `p:${p.productId}`
+            : `c:${String(p.name ?? '')
+                .trim()
+                .toLowerCase()}`;
+          const photo = photoOf(p);
+          const prev = unique.get(key);
+          if (prev) {
+            if (!prev['imagenes'] && photo) prev['imagenes'] = photo;
+            continue;
+          }
+          unique.set(key, {
+            nombre: p.name,
+            precio: p.price,
+            sku: p.sku ?? '',
+            imagenes: photo ?? '',
+          });
+        }
+      }
+      const products = [...unique.values()];
+
+      const ordersSheet = XLSX.utils.json_to_sheet(rows);
+      ordersSheet['!cols'] = fitColumns(rows, 50);
+      const detailSheet = XLSX.utils.json_to_sheet(detail);
+      detailSheet['!cols'] = fitColumns(detail, 50);
+      linkColumn(detailSheet, detail, 'Imagen');
+      const productsSheet = XLSX.utils.json_to_sheet(products);
+      productsSheet['!cols'] = fitColumns(products, 60);
+      linkColumn(productsSheet, products, 'imagenes');
 
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Órdenes');
+      XLSX.utils.book_append_sheet(workbook, ordersSheet, 'Órdenes');
+      XLSX.utils.book_append_sheet(workbook, detailSheet, 'Detalle');
+      XLSX.utils.book_append_sheet(workbook, productsSheet, 'Productos');
       XLSX.writeFile(
         workbook,
         `ordenes_${new Date().toISOString().slice(0, 10)}.xlsx`
@@ -62,6 +154,29 @@ export class OrderExcelService {
     } catch {
       return E.left(new Error('Error al exportar las órdenes'));
     }
+  }
+
+  /** Foto de cada línea: la del snapshot de la orden o, si falta, la primera
+   *  foto actual del producto (si la consulta falla, solo snapshot). */
+  private async resolvePhotos(
+    orders: Order[]
+  ): Promise<(item: OrderItem) => string | null> {
+    const missing = orders.flatMap((o) =>
+      o.products
+        .filter((p) => isCatalogLine(p) && !asUrl(p.photo))
+        .map((p) => String(p.productId))
+    );
+    const catalog = missing.length
+      ? (await this.orderService.getProductPhotos(missing)).fold(
+          () => new Map<string, string>(),
+          (m) => m
+        )
+      : new Map<string, string>();
+    return (item) =>
+      asUrl(item.photo) ??
+      (isCatalogLine(item)
+        ? catalog.get(String(item.productId)) ?? null
+        : null);
   }
 
   // ── Import de pedido desde Excel ─────────────────────────────────────────
