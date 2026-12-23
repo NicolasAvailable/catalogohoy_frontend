@@ -54,7 +54,24 @@ function digits(s) {
   ].map((b)=>b.toString(16).padStart(2, "0")).join("");
   return hex === expected;
 }
-/** Texto a mostrar en el inbox para mensajes que no son de texto plano. */ function describeMessage(m) {
+/** Busca el primer texto útil dentro de un objeto desconocido (p.ej. tipos
+ *  nuevos de Meta que no conocemos). Evita perder un código de verificación. */ function firstText(obj, depth = 0) {
+  if (obj == null || depth > 4) return "";
+  if (typeof obj === "string") return obj.trim();
+  if (typeof obj !== "object") return "";
+  for (const k of ["body", "text", "caption", "title", "description", "payload"]) {
+    const v = obj[k];
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  for (const v of Object.values(obj)) {
+    const t = firstText(v, depth + 1);
+    if (t) return t;
+  }
+  return "";
+}
+/** Texto a mostrar en el inbox para mensajes que no son de texto plano.
+ *  Nunca devuelve "" para un mensaje real: si el tipo es desconocido o Meta lo
+ *  marca como no soportado, deja un aviso en vez de botarlo en silencio. */ function describeMessage(m) {
   if (m.text?.body) return m.text.body;
   switch(m.type){
     case "image":
@@ -71,13 +88,31 @@ function digits(s) {
       return "📍 Ubicación";
     case "contacts":
       return "👤 Contacto";
+    case "reaction":
+      // Las reacciones no son mensajes nuevos: no ensucian la bandeja.
+      return "";
     default:
       break;
   }
-  const btn = m.button?.text;
+  const btn = m.button?.text || m.button?.payload;
   if (btn) return btn;
   const interactive = m.interactive;
-  return interactive?.button_reply?.title ?? interactive?.list_reply?.title ?? "";
+  const pick = interactive?.button_reply?.title ?? interactive?.list_reply?.title ?? interactive?.nfm_reply?.body;
+  if (pick) return pick;
+  if (interactive?.nfm_reply?.response_json) return `📝 Formulario: ${interactive.nfm_reply.response_json}`;
+  if (m.type === "order") return "🛒 Pedido desde el catálogo de WhatsApp";
+  if (m.type === "system") return `ℹ️ ${m.system?.body ?? "Aviso del sistema de WhatsApp"}`;
+  if (m.type === "unsupported" || (m.errors ?? []).length > 0) {
+    // Meta NO manda el contenido (error 131051, unsupported.type "unknown"):
+    // pasa con los códigos de verificación (plantillas de autenticación) que
+    // otras empresas mandan a un número conectado por API. No hay forma de
+    // recuperarlo; dejamos un aviso claro en vez de "unknown".
+    return "⚠️ WhatsApp no entregó el contenido de este mensaje (Meta no lo permite en números conectados por API). " + "Suele pasar con códigos de verificación de otras empresas (TikTok, Google…): pide el código por SMS o a otro número.";
+  }
+  // Tipo nuevo/desconocido: intentamos sacar cualquier texto que traiga.
+  const found = firstText(m[m.type]);
+  if (found) return found;
+  return m.type ? `⚠️ Mensaje de tipo «${m.type}» que la bandeja aún no muestra.` : "";
 }
 // ── Workflow del número de AVISOS de la plataforma ──────────────────────────
 // Cuando un cliente RESPONDE al número que manda las notificaciones (no está
@@ -100,11 +135,21 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
     const peer = waIdentity(first ?? {}, value.contacts);
     const from = peer.phone ?? peer.id;
     if (!from) return;
-    // 2) Auto-respuesta con dedupe de 24h por teléfono.
-    const { data: dedupe } = await admin.from("wa_notify_autoreplies").select("last_replied_at").eq("customer_phone", from).maybeSingle();
-    const last = dedupe?.last_replied_at ? new Date(dedupe.last_replied_at).getTime() : 0;
-    if (Date.now() - last < 24 * 3600 * 1000) return;
-    if (notifyToken) {
+    // Remitentes automáticos (códigos de verificación de otras empresas,
+    // avisos del sistema): no tiene sentido auto-responderles.
+    const automated = (value.messages ?? []).every((m)=>m.type === "unsupported" || m.type === "system" || m.type === "reaction");
+    if (automated || !notifyToken) return;
+    // 2) Auto-respuesta con dedupe de 24h por teléfono. El reclamo es ATÓMICO
+    //    (RPC): si Meta manda dos webhooks a la vez, solo uno responde y deja
+    //    la nota (antes salían dos auto-respuestas y dos notas iguales).
+    const { data: claim, error: claimErr } = await admin.rpc("wa_notify_claim_autoreply", { p_phone: from });
+    if (claimErr) {
+      console.error("[wa-webhook] claim autoreply", claimErr.message);
+      return;
+    }
+    if (!claim?.[0]?.claimed) return;
+    const prevReplied = claim[0].prev_replied_at ?? null;
+    {
       const res = await fetch(`https://graph.facebook.com/v23.0/${notifyPnid}/messages`, {
         method: "POST",
         headers: {
@@ -123,16 +168,11 @@ async function handleNotifyNumberInbound(value, notifyToken, notifyPnid) {
       if (!res.ok) {
         console.error("[wa-webhook] auto-reply avisos fallo", res.status, (await res.text()).slice(0, 300));
       }
-      // Solo marcamos el dedupe si el envío SALIÓ bien. Si Meta falla
-      // (throttle/timeout), NO lo marcamos → el próximo mensaje reintenta
-      // (antes un fallo transitorio bloqueaba la respuesta por 24h).
-      if (res.ok) {
-        await admin.from("wa_notify_autoreplies").upsert({
-          customer_phone: from,
-          last_replied_at: new Date().toISOString()
-        }, {
-          onConflict: "customer_phone"
-        });
+      // Si Meta falla (throttle/timeout) devolvemos el dedupe a como estaba →
+      // el próximo mensaje reintenta (un fallo no bloquea la respuesta 24h).
+      if (!res.ok) {
+        await admin.rpc("wa_notify_release_autoreply", { p_phone: from, p_prev: prevReplied });
+        return;
       }
     }
     // 3) Nota interna en el chat de soporte para dar contexto al equipo.
@@ -454,6 +494,21 @@ const PLAN_PRICES_USD = {
   }
   return wamid;
 }
+/** ¿El asistente de IA del soporte (CAT-221) atiende a este número?
+ *  Config en wa_support_ai_settings (mode off / allowlist / on). Ante error,
+ *  false: sigue el triaje de siempre. */ async function supportAiEnabled(phone) {
+  try {
+    const { data } = await admin.from("wa_support_ai_settings").select("mode, allowlist").eq("id", 1).maybeSingle();
+    if (!data || data.mode === "off") return false;
+    if (data.mode === "allowlist") return (data.allowlist ?? []).map((p)=>digits(p)).includes(digits(phone));
+    // mode on: todo va al asistente y ya no sale el menú. Si en la bandeja
+    // pausan el agente (inbox_agents.enabled=false), el asistente no responde
+    // y el chat queda para el equipo.
+    return true;
+  } catch  {
+    return false;
+  }
+}
 /** Corre DESPUÉS de que processCustomerMessages ingirió el mensaje. Nunca
  *  lanza: un fallo del bot no puede afectar la ingesta del CRM. */ async function handleSupportBot(account, pnid, value) {
   try {
@@ -466,7 +521,8 @@ const PLAN_PRICES_USD = {
     if (!chat) return;
     // 1a) ¿Eligió un método de pago (flujo VE "adquirir plan")? → datos + monto.
     const btnId = first.interactive?.button_reply?.id ?? "";
-    if (btnId === "bot_pm" || btnId === "bot_transf") {
+    const aiOn = await supportAiEnabled(from);
+    if ((btnId === "bot_pm" || btnId === "bot_transf") && !aiOn) {
       const intent = await findPlanIntentInChat(chat.id);
       const rate = await bcvUsdRate();
       const details = vePaymentDetails(btnId, intent, rate);
@@ -488,6 +544,33 @@ const PLAN_PRICES_USD = {
         message_type: "text"
       });
       return;
+    }
+    // 1a') Asistente de IA (CAT-221): si está encendido para este número, él
+    //     atiende el resto (cotiza, datos de pago, paso a humano) en vez del
+    //     menú de triaje. Responde en background (202 inmediato).
+    //     Los botones Pago móvil / Transferencia también van al asistente: él
+    //     sabe qué plan ofreció (compra pendiente) y manda los datos.
+    if (aiOn) {
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-internal-secret": SERVICE_ROLE_KEY
+        },
+        body: JSON.stringify({
+          chatId: chat.id,
+          from,
+          wamid: first?.id ?? null,
+          profileName: peer.name ?? null,
+          button: btnId || null
+        })
+      }).catch((e)=>{
+        console.error("[wa-webhook] wa-support-agent error", e instanceof Error ? e.message : String(e));
+        return null;
+      });
+      if (res && res.ok) return;
+      // Si el asistente no está disponible, sigue el triaje de siempre.
+      if (res) console.error("[wa-webhook] wa-support-agent", res.status, (await res.text()).slice(0, 200));
     }
     // 1b) Botón "Pagar o renovar": para clientes VE (+58) mostramos los métodos
     //    de pago locales (pago móvil / transferencia), igual que el flujo
@@ -905,6 +988,24 @@ async function processStatuses(value) {
     if (error) console.error("[wa-webhook] notif status update", error.message);
   }
 }
+async function logNotifyInboundRaw(pnid, value) {
+  try {
+    const rows = (value.messages ?? []).map((m)=>({
+      phone_number_id: pnid,
+      wamid: m.id ?? null,
+      sender: m.from ?? m.from_user_id ?? null,
+      message_type: m.type ?? null,
+      payload: { message: m, contacts: value.contacts ?? [] }
+    }));
+    for (const r of rows) console.log("[wa-webhook] avisos inbound", JSON.stringify(r));
+    if (rows.length) {
+      const { error } = await admin.from("wa_notify_inbound_raw").upsert(rows, { onConflict: "wamid", ignoreDuplicates: true });
+      if (error) console.error("[wa-webhook] avisos raw log", error.message);
+    }
+  } catch (e) {
+    console.error("[wa-webhook] avisos raw log", e instanceof Error ? e.message : String(e));
+  }
+}
 async function handleIncoming(body) {
   // Meta payload: entry[].changes[].{ field, value }. El field decide el flujo:
   // messages (cliente) · smb_message_echoes / history / smb_app_state_sync
@@ -939,6 +1040,10 @@ async function handleIncoming(body) {
         const notifyPnid = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID")?.trim();
         const inbound = value.messages ?? [];
         if (notifyPnid && phoneNumberId === notifyPnid && inbound.length > 0) {
+          // Copia cruda de TODO lo que entra al número de avisos (códigos de
+          // verificación, plantillas, botones…): si la bandeja no lo sabe
+          // mostrar, el contenido igual queda guardado y en los logs.
+          await logNotifyInboundRaw(phoneNumberId, value);
           const notifyToken = Deno.env.get("WHATSAPP_TOKEN")?.trim() ?? null;
           // Botón de baja de la cobranza automática: antes que nada.
           const isStopButton = String(inbound[0]?.button?.payload ?? "").startsWith(STOP_CR_PREFIX);
