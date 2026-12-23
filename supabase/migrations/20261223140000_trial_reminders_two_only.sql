@@ -1,8 +1,8 @@
 -- Fin de la prueba gratis: de 4 avisos a 2 (pedido de Nicolas, 2026-12-23).
--- Quedan "termina mañana" (d1) y "ya terminó" (ended). Se dejan de mandar el de
--- 3 días antes (d3) y el del último día (d0), en los tres canales (email,
+-- Quedan el de 3 días antes (d3) y "termina mañana" (d1). Se dejan de mandar el del
+-- último día (d0) y el de "ya terminó" (ended), en los tres canales (email,
 -- WhatsApp y push), porque salen todos de esta lista de candidatos.
--- p_force_stage sigue aceptando d3/d0 para pruebas manuales con un catálogo puntual.
+-- p_force_stage sigue aceptando d0/ended para pruebas manuales con un catálogo puntual.
 
 CREATE OR REPLACE FUNCTION public.trial_reminder_candidates(
   p_tenant_id bigint DEFAULT NULL,
@@ -18,16 +18,15 @@ AS $function$
   WITH base AS (
     SELECT
       t.id, t.name, t.slug, t.custom_domain,
-      -- En "ended" el catálogo ya está en Gratis: el plan probado es el anterior.
+      -- Al forzar "ended" el catálogo ya está en Gratis: el plan probado es el anterior.
       CASE WHEN t.plan_id = 'gratis' THEN COALESCE(t.previous_plan_id, 'avanzado') ELSE t.plan_id END AS plan_id,
       COALESCE(t.manual_trial_ends_at, t.manual_trial_ended_at, now()) AS trial_ends_at,
       CASE
         WHEN t.manual_trial_ends_at IS NOT NULL AND t.plan_id IS DISTINCT FROM 'gratis' THEN
           CASE ((t.manual_trial_ends_at AT TIME ZONE 'America/Caracas')::date
                 - (now() AT TIME ZONE 'America/Caracas')::date)
-            WHEN 1 THEN 'd1'
+            WHEN 3 THEN 'd3' WHEN 1 THEN 'd1'
           END
-        WHEN t.plan_id = 'gratis' AND t.manual_trial_ended_at > now() - interval '36 hours' THEN 'ended'
       END AS stage
     FROM public.tenants t
     WHERE (p_tenant_id IS NULL OR t.id = p_tenant_id)
