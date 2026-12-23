@@ -29,6 +29,8 @@ CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/orde
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/order-discount-profit.e2e.js
 # Agotados en Crear/Editar orden (Motofox): se ven con "Agotado" pero no se pueden elegir (productos y variantes). MODE=antes sobre main muestra el bug
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-agotados node scripts/cuba/order-out-of-stock.e2e.js
+# Modal "¿Quieres que Otto retome la conversación?" al prender el Agente IA (Sí / No / cerrar, y sin modal si el cliente no espera). Video + capturas
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-resume node scripts/cuba/agent-resume-modal.e2e.js
 # Onboarding paso 4 "¿Cómo nos conociste?" (CAT-122)
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/onboarding-source.e2e.js
 ```

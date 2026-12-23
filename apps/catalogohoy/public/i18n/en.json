@@ -3636,5 +3636,11 @@
   "{count} productos distintos": "{count} different products",
   "{units} unidades en {count} productos sin ventas": "{units} units in {count} products with no sales",
   "Ver los {count}": "See all {count}",
-  "Actividad por día y hora en el periodo": "Activity by day and hour in the period"
+  "Actividad por día y hora en el periodo": "Activity by day and hour in the period",
+  "Sí, que responda": "Yes, reply",
+  "No, solo encender": "No, just turn on",
+  "¿Quieres que Otto retome la conversación?": "Do you want Otto to pick up the conversation?",
+  "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.": "The customer is waiting for a reply. If you choose <b>Yes</b>, Otto reads the conversation and answers their last message. If you choose <b>No</b>, Otto stays on and replies from the customer's next message.",
+  "Otto retomó la conversación y le va a responder al cliente.": "Otto picked up the conversation and will reply to the customer.",
+  "Otto quedó encendido. Responde desde el próximo mensaje del cliente.": "Otto is on. It replies from the customer's next message."
 }

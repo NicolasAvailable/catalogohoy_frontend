@@ -3636,5 +3636,11 @@
   "{count} productos distintos": "{count} produtos diferentes",
   "{units} unidades en {count} productos sin ventas": "{units} unidades em {count} produtos sem vendas",
   "Ver los {count}": "Ver os {count}",
-  "Actividad por día y hora en el periodo": "Atividade por dia e hora no período"
+  "Actividad por día y hora en el periodo": "Atividade por dia e hora no período",
+  "Sí, que responda": "Sim, responder",
+  "No, solo encender": "Não, só ligar",
+  "¿Quieres que Otto retome la conversación?": "Quer que o Otto retome a conversa?",
+  "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.": "O cliente está esperando resposta. Se você escolher <b>Sim</b>, o Otto lê a conversa e responde à última mensagem dele. Se escolher <b>Não</b>, o Otto fica ligado e responde a partir da próxima mensagem do cliente.",
+  "Otto retomó la conversación y le va a responder al cliente.": "O Otto retomou a conversa e vai responder ao cliente.",
+  "Otto quedó encendido. Responde desde el próximo mensaje del cliente.": "O Otto está ligado. Responde a partir da próxima mensagem do cliente."
 }
