@@ -176,6 +176,15 @@ export interface StripeBilling {
 }
 
 /** Complementos pagos de un catálogo (panel interno → detalle). */
+/** Cupos del equipo: los del plan + miembros adicionales comprados. */
+export interface TenantTeamSeats {
+  planMax: number;
+  extra: number;
+  total: number;
+  accepted: number;
+  pending: number;
+}
+
 export interface TenantAddons {
   creditReminders: {
     active: boolean;
