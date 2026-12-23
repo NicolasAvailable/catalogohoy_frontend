@@ -18,13 +18,21 @@ interface Area {
   label: string;
   hint: string;
   canWrite: boolean;
+  /** Texto de la opción de escritura (default "Ver y editar"). */
+  writeLabel?: string;
 }
 
 const AREAS: Area[] = [
   { key: 'products', label: 'Productos y categorías', hint: 'Crear, editar, precios, stock, fotos', canWrite: true },
   { key: 'orders', label: 'Órdenes y métricas', hint: 'Crear, editar y cambiar estado de órdenes', canWrite: true },
   { key: 'customers', label: 'Clientes', hint: 'Solo lectura', canWrite: false },
-  { key: 'chats', label: 'Chats', hint: 'Leer conversaciones (solo lectura, no envía mensajes)', canWrite: false },
+  {
+    key: 'chats',
+    label: 'Chats',
+    hint: 'Leer conversaciones. Con "Ver y responder" también envía mensajes por WhatsApp',
+    canWrite: true,
+    writeLabel: 'Ver y responder',
+  },
   { key: 'settings', label: 'Configuración de la tienda', hint: 'Horario, pagos, envíos, tasa de cambio', canWrite: true },
   { key: 'expenses', label: 'Gastos y facturas', hint: 'Registrar y editar gastos', canWrite: true },
 ];
@@ -155,7 +163,7 @@ interface ApiLogRow {
                     <option value="none">{{ 'Sin acceso' | transloco }}</option>
                     <option value="read">{{ 'Ver' | transloco }}</option>
                     @if (area.canWrite) {
-                      <option value="write">{{ 'Ver y editar' | transloco }}</option>
+                      <option value="write">{{ area.writeLabel ?? 'Ver y editar' | transloco }}</option>
                     }
                   </select>
                 </div>
@@ -392,7 +400,7 @@ export class ApiAccessComponent implements OnInit {
 
   public scopeSummary(scopes: string[]): string {
     return AREAS.map((a) => {
-      if (scopes.includes(`${a.key}:write`)) return `${a.label}: ver y editar`;
+      if (scopes.includes(`${a.key}:write`)) return `${a.label}: ${(a.writeLabel ?? 'Ver y editar').toLowerCase()}`;
       if (scopes.includes(`${a.key}:read`)) return `${a.label}: ver`;
       return null;
     })

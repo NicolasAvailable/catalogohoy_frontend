@@ -1,14 +1,21 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { pickWhatsappAccount } from "../_shared/inbox-accounts.ts";
+import { waDestination } from "../_shared/whatsapp-identity.ts";
 
 // =============================================================================
-// Herramientas de chats de la API pública (2026-12-04) — SOLO LECTURA.
+// Herramientas de chats de la API pública.
 //
-// Permiten que un agente (p. ej. Claude con el conector MCP) lea la bandeja de
-// la tienda: WhatsApp, Instagram, TikTok, Messenger. No existe ninguna
-// herramienta para enviar mensajes ni para marcar como leído: leer por la API
-// no cambia unread_count ni nada del chat.
+// Lectura (2026-12-04, scope chats:read): un agente (p. ej. Claude con el
+// conector MCP) lee la bandeja de la tienda: WhatsApp, Instagram, TikTok,
+// Messenger. Leer no cambia unread_count ni nada del chat.
 //
-// Scope: chats:read. El tenant sale del token; toda consulta filtra por él.
+// Envío (2026-12-11, scope chats:write): send_chat_message responde un chat de
+// WhatsApp igual que el botón Enviar de la bandeja (wa-send): por el número
+// donde llegó el chat, texto libre dentro de la ventana de 24 h, y el mensaje
+// queda en chat_messages. Solo con tokens que tengan chats:write (permiso
+// aparte). Instagram/TikTok/Messenger todavía no.
+//
+// El tenant sale del token; toda consulta filtra por él.
 // =============================================================================
 
 // deno-lint-ignore no-explicit-any
@@ -53,6 +60,30 @@ export const CHAT_TOOLS: ChatTool[] = [
     },
   },
 ];
+
+export const CHAT_WRITE_TOOLS: ChatTool[] = [
+  {
+    name: "send_chat_message",
+    description:
+      "Envía un mensaje de texto al cliente en UNA conversación de WhatsApp de la bandeja (chat_id de list_chats), " +
+      "igual que el botón Enviar: sale por el número de la tienda donde llegó el chat y queda guardado en la conversación. " +
+      "Es un mensaje REAL al cliente y no se puede deshacer: envíalo solo si el usuario aprobó ese texto exacto para ese chat. " +
+      "WhatsApp solo acepta texto libre dentro de las 24 h desde el último mensaje del cliente; fuera de esa ventana falla. " +
+      "reply_to_message_id (opcional) cita un mensaje del chat. Por ahora solo WhatsApp.",
+    input_schema: {
+      type: "object",
+      properties: {
+        chat_id: { type: "integer", description: "id del chat (de list_chats)" },
+        text: { type: "string", description: "Texto del mensaje (máx. 4096 caracteres)" },
+        reply_to_message_id: { type: "integer", description: "id de un mensaje del mismo chat para citarlo (opcional)" },
+      },
+      required: ["chat_id", "text"],
+    },
+  },
+];
+
+const WHATSAPP_API_VERSION = Deno.env.get("WHATSAPP_API_VERSION") ?? "v21.0";
+const MAX_TEXT = 4096;
 
 const digits = (s: unknown) => String(s ?? "").replace(/\D/g, "");
 const clampInt = (v: unknown, min: number, max: number, def: number) => {
@@ -165,8 +196,92 @@ async function getChatMessages(db: SupabaseClient, tenantId: number, a: Args) {
   };
 }
 
+async function sendChatMessage(db: SupabaseClient, tenantId: number, a: Args) {
+  const chatId = Number(a.chat_id);
+  const text = String(a.text ?? "").trim();
+  if (!Number.isInteger(chatId) || chatId <= 0) return { error: "Indica chat_id (de list_chats)." };
+  if (!text) return { error: "El texto está vacío." };
+  if (text.length > MAX_TEXT) return { error: `El texto pasa de ${MAX_TEXT} caracteres.` };
+
+  const { data: chat, error } = await db.from("chats")
+    .select("id, tenant_id, channel, channel_account_id, customer_phone, external_user_id, customer_name")
+    .eq("tenant_id", tenantId).eq("id", chatId).maybeSingle();
+  if (error) return { error: `No pude leer el chat: ${error.message}` };
+  if (!chat) return { error: "No encontré ese chat en esta tienda." };
+  const channel = chat.channel ?? "whatsapp";
+  if (channel !== "whatsapp") return { error: `Por ahora solo se puede enviar por WhatsApp (este chat es de ${channel}).` };
+  const destination = waDestination(chat.customer_phone, chat.external_user_id);
+  if (!destination) return { error: "El chat no tiene un destinatario de WhatsApp válido." };
+
+  const account = await pickWhatsappAccount<{ phone_number_id: string; access_token: string }>(
+    db, tenantId, chat.channel_account_id,
+  );
+  if (!account?.phone_number_id || !account?.access_token) {
+    return { error: "La tienda no tiene un número de WhatsApp conectado." };
+  }
+
+  // Cita: solo mensajes del mismo chat.
+  let replyToId: number | null = null;
+  let contextWamid: string | null = null;
+  if (a.reply_to_message_id !== undefined && a.reply_to_message_id !== null && a.reply_to_message_id !== "") {
+    const { data: quoted } = await db.from("chat_messages").select("id, wa_message_id")
+      .eq("chat_id", chatId).eq("id", Number(a.reply_to_message_id)).maybeSingle();
+    if (!quoted) return { error: "El mensaje a citar no es de este chat." };
+    replyToId = quoted.id;
+    contextWamid = quoted.wa_message_id ?? null;
+  }
+
+  const res = await fetch(`https://graph.facebook.com/${WHATSAPP_API_VERSION}/${account.phone_number_id}/messages`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${account.access_token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      ...destination,
+      ...(contextWamid ? { context: { message_id: contextWamid } } : {}),
+      type: "text",
+      text: { body: text },
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  // deno-lint-ignore no-explicit-any
+  const result: any = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const code = result?.error?.code;
+    console.error("[public-api] send_chat_message Meta error", res.status, JSON.stringify(result).slice(0, 500));
+    if (code === 131047) {
+      return { error: "WhatsApp no deja enviar texto libre: pasaron más de 24 h desde el último mensaje del cliente." };
+    }
+    return { error: `WhatsApp rechazó el mensaje: ${result?.error?.message ?? `HTTP ${res.status}`}` };
+  }
+  const wamid: string | null = result?.messages?.[0]?.id ?? null;
+
+  const now = new Date().toISOString();
+  const { data: inserted, error: insErr } = await db.from("chat_messages").insert({
+    chat_id: chatId,
+    content: text,
+    is_mine: true,
+    message_type: "text",
+    wa_message_id: wamid,
+    reply_to_message_id: replyToId,
+    delivery_status: "sent",
+  }).select("id, created_at").single();
+  await db.from("chats").update({ last_message: text, last_message_at: now, last_message_is_mine: true }).eq("id", chatId);
+  if (insErr) console.error("[public-api] send_chat_message insert", insErr.message);
+
+  return {
+    sent: true,
+    chat_id: chatId,
+    to: chat.customer_name ?? (chat.customer_phone ? `+${digits(chat.customer_phone)}` : null),
+    message_id: inserted?.id ?? null,
+    at: inserted?.created_at ?? now,
+    ...(insErr ? { warning: "Se envió, pero no pude guardarlo en la conversación." } : {}),
+  };
+}
+
 export async function runChatTool(db: SupabaseClient, tenantId: number, name: string, args: Args): Promise<unknown> {
   if (name === "list_chats") return await listChats(db, tenantId, args);
   if (name === "get_chat_messages") return await getChatMessages(db, tenantId, args);
+  if (name === "send_chat_message") return await sendChatMessage(db, tenantId, args);
   return { error: `No existe la herramienta ${name}.` };
 }

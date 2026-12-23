@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { uploadToS3 } from "../_shared/s3.ts";
 import { type Ctx, type Link, runTool, TOOLS } from "../_shared/catalog-tools.ts";
-import { CHAT_TOOLS, runChatTool } from "./chat-tools.ts";
+import { CHAT_TOOLS, CHAT_WRITE_TOOLS, runChatTool } from "./chat-tools.ts";
 import { DOCS_MD } from "./docs.ts";
 
 // =============================================================================
@@ -18,7 +18,8 @@ import { DOCS_MD } from "./docs.ts";
 //   GET  /v1/tools              → herramientas permitidas (JSON Schema)
 //   POST /v1/tools/{name}       → ejecuta una herramienta (body = argumentos)
 //   GET  /v1/products[/{id}] · /v1/orders[/{id}] · /v1/categories · /v1/customers · /v1/store
-//   GET  /v1/chats · /v1/chats/{id}/messages   (solo lectura, scope chats:read)
+//   GET  /v1/chats · /v1/chats/{id}/messages   (scope chats:read)
+//   send_chat_message (tool, scope chats:write): responde un chat de WhatsApp
 //   POST /mcp                   → servidor MCP (JSON-RPC 2.0, Streamable HTTP sin SSE)
 //
 // Seguridad:
@@ -76,6 +77,7 @@ const TOOL_SCOPES: Record<string, string> = {
   list_customers: "customers:read",
   list_chats: "chats:read",
   get_chat_messages: "chats:read",
+  send_chat_message: "chats:write",
   get_store_settings: "settings:read",
   get_exchange_rate: "settings:read",
   update_store_settings: "settings:write",
@@ -124,7 +126,7 @@ const DESCRIPTION_OVERRIDES: Record<string, string> = {
 type Schema = Record<string, any>;
 interface ApiTool { name: string; description: string; inputSchema: Schema; scope: string }
 
-const API_TOOLS: ApiTool[] = [...TOOLS, ...CHAT_TOOLS].filter((t) => TOOL_SCOPES[t.name]).map((t) => {
+const API_TOOLS: ApiTool[] = [...TOOLS, ...CHAT_TOOLS, ...CHAT_WRITE_TOOLS].filter((t) => TOOL_SCOPES[t.name]).map((t) => {
   const schema: Schema = structuredClone(t.input_schema);
   const props: Schema = schema.properties ?? {};
   for (const k of ["photo_numbers", "use_pending_photos", "add_pending_photos", "attach_pending_photos",
@@ -332,8 +334,8 @@ async function callTool(auth: Auth, name: string, input: Record<string, any>): P
   } catch (e) {
     return { ok: false, status: 400, code: "invalid_file", message: e instanceof Error ? e.message : String(e) };
   }
-  // Chats: solo lectura, propias de la API (el bot de WhatsApp no las tiene).
-  if (tool.scope === "chats:read") {
+  // Chats: propias de la API (el bot de WhatsApp no las tiene).
+  if (tool.scope === "chats:read" || tool.scope === "chats:write") {
     try {
       const out = await runChatTool(admin, auth.token.tenant_id, name, input ?? {});
       if (out && typeof out === "object" && "error" in out && Object.keys(out).length === 1) {
@@ -384,7 +386,9 @@ async function handleRpc(auth: Auth, req: Request, msg: Rpc, started: number): P
         instructions:
           `Gestionas la tienda "${auth.storeName}" en CatalogoHoy (${auth.shopUrl}). Precios en USD salvo que se indique. ` +
           "Usa list_* para buscar ids antes de editar. Pide confirmación al usuario antes de borrar. " +
-          "Los chats (list_chats, get_chat_messages) son solo lectura: no hay forma de enviar mensajes a clientes desde aquí.",
+          (auth.token.scopes.includes("chats:write")
+            ? "send_chat_message envía un mensaje REAL a un cliente por WhatsApp: úsalo solo con el texto exacto que el usuario aprobó."
+            : "Los chats (list_chats, get_chat_messages) son solo lectura: este token no puede enviar mensajes a clientes."),
       });
     case "ping":
       return reply({});
