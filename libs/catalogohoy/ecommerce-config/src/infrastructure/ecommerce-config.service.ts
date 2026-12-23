@@ -10,6 +10,7 @@ import {
   CustomerFieldsConfig,
   DEFAULT_BUSINESS_HOURS_WEEK,
   DEFAULT_CREDIT_MIN_PURCHASES,
+  parsePaymentProofConfig,
   DEFAULT_CUSTOMER_FIELDS,
   DEFAULT_DELIVERY_BLOCKED_WEEKDAYS,
   DEFAULT_SOCIAL_LINKS,
@@ -124,6 +125,10 @@ export class EcommerceConfigService {
             : DEFAULT_CREDIT_MIN_PURCHASES;
         })(),
         // "Mostrar stock" en el catálogo público (dentro de customer_fields).
+        // CAT-192: comprobante de pago en el checkout (customer_fields).
+        paymentProof: parsePaymentProofConfig(
+          (config?.customer_fields as { paymentProof?: unknown })?.paymentProof
+        ),
         showStock:
           (config?.customer_fields as { showStock?: boolean })?.showStock ??
           false,
@@ -370,7 +375,8 @@ export class EcommerceConfigService {
         config.creditNote !== undefined ||
         config.showStock !== undefined ||
         config.hideSoldOut !== undefined ||
-        config.sortAlphabetically !== undefined
+        config.sortAlphabetically !== undefined ||
+        config.paymentProof !== undefined
       ) {
         const base =
           config.customerFields ??
@@ -403,6 +409,9 @@ export class EcommerceConfigService {
             : {}),
           ...(config.sortAlphabetically !== undefined
             ? { sortAlphabetically: config.sortAlphabetically }
+            : {}),
+          ...(config.paymentProof !== undefined
+            ? { paymentProof: config.paymentProof }
             : {}),
         };
       }
