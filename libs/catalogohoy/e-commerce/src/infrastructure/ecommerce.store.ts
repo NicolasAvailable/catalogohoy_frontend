@@ -8,7 +8,15 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { CatalogInfo, PublicOrderAdjustment, PublicSeller } from '../domain';
+import {
+  CatalogInfo,
+  OFFERS_CATEGORY_ID,
+  PublicOrderAdjustment,
+  PublicSeller,
+  CouponCheck,
+  CouponQuoteItem,
+  PublicAutoDiscount,
+} from '../domain';
 import { EcommerceService } from './ecommerce.service';
 
 const PAGE_SIZE = 20;
@@ -38,6 +46,12 @@ type EcommerceState = {
   /** Vendedor atribuido (CAT-87): el visitante entró por /v/<slug>. Las
    *  órdenes quedan a su nombre y el pedido por WhatsApp le llega a él. */
   seller: PublicSeller | null;
+  /** Hay productos en oferta → se muestra la pestaña "Ofertas". */
+  hasOffers: boolean;
+  /** Slug con el que se cargó el catálogo (lo usa la validación de cupones). */
+  catalogSlug: string | null;
+  /** Descuentos automáticos del checkout (valor del pedido, envío gratis). */
+  autoDiscounts: PublicAutoDiscount[];
 };
 
 const initialState: EcommerceState = {
@@ -61,6 +75,9 @@ const initialState: EcommerceState = {
   isInfoModalOpen: false,
   productCap: null,
   seller: null,
+  hasOffers: false,
+  catalogSlug: null,
+  autoDiscounts: [],
 };
 
 export const EcommerceStore = signalStore(
@@ -153,7 +170,8 @@ export const EcommerceStore = signalStore(
     store.orderBy() ?? (isAlphabetical() ? 'name' : undefined);
 
   return {
-    async loadCatalog(slug: string) {
+    /** `opts.offers`: abrir en la pestaña "Ofertas" (link `?category=__offers__`). */
+    async loadCatalog(slug: string, opts: { offers?: boolean } = {}) {
       patchState(store, () => ({ isLoading: true }));
 
       try {
@@ -165,7 +183,7 @@ export const EcommerceStore = signalStore(
           return catalogResult;
         }
 
-        const { catalogInfo, categories, viewAllHidden, exchangeRate, planExpired, isFreePlan } =
+        const { catalogInfo, categories, viewAllHidden, exchangeRate, planExpired, isFreePlan, discounts } =
           catalogResult.value;
 
         // Free (incl. auto-downgraded) tenants only expose their first N products
@@ -175,19 +193,40 @@ export const EcommerceStore = signalStore(
           ? await ecommerceService.getFreePlanMaxProducts()
           : null;
 
+        // Pestaña "Ofertas": `?category=__offers__` (link de Productos →
+        // Descuentos) abre el catálogo directo en ella; si ya no hay ofertas,
+        // cae a "Ver todos". Sin pestaña en plan gratis con
+        // tope de productos (el tope se calcula por posición, no por ofertas).
+        const offersPromise = productCap
+          ? Promise.resolve(false)
+          : ecommerceService.hasOffers(String(catalogInfo.id), catalogInfo.hideSoldOut);
+        const wantsOffers =
+          !!opts.offers || store.selectedCategoryId() === OFFERS_CATEGORY_ID;
+        const hasOffers = wantsOffers ? await offersPromise : false;
+
         patchState(store, () => ({
+          catalogSlug: slug,
+          autoDiscounts: discounts ?? [],
           catalogInfo,
           categories,
           viewAllHidden,
           exchangeRate,
           productCap,
+          ...(wantsOffers
+            ? hasOffers
+              ? { hasOffers: true, selectedCategoryId: OFFERS_CATEGORY_ID }
+              : { hasOffers: false, selectedCategoryId: null }
+            : {}),
         }));
+        if (!wantsOffers) {
+          void offersPromise.then((v) => patchState(store, { hasOffers: v }));
+        }
 
         // 2. Products query using tenant_id from RPC (no extra tenant lookup)
         const productsResult = await ecommerceService.getProducts(
           slug,
           undefined,
-          undefined,
+          store.selectedCategoryId() === OFFERS_CATEGORY_ID ? OFFERS_CATEGORY_ID : undefined,
           resolveOrderBy(),
           1,
           PAGE_SIZE,
@@ -223,8 +262,9 @@ export const EcommerceStore = signalStore(
       try {
         const result = await ecommerceService.getPublicCatalog(slug);
         result.mapRight(
-          ({ catalogInfo, categories, viewAllHidden, exchangeRate }) =>
+          ({ catalogInfo, categories, viewAllHidden, exchangeRate, discounts }) =>
             patchState(store, () => ({
+              autoDiscounts: discounts ?? [],
               catalogInfo,
               categories,
               viewAllHidden,
@@ -375,6 +415,10 @@ export const EcommerceStore = signalStore(
       payment_adjustment?: PublicOrderAdjustment | null;
       /** Condición elegida por el cliente ('cash' | 'credit'). Opcional. */
       payment_condition?: 'cash' | 'credit';
+      /** Cupón aplicado en el checkout. */
+      discount_code?: string;
+      discount_amount?: number;
+      discount_label?: string;
     }) {
       const catalogInfo = store.catalogInfo();
       if (!catalogInfo) return;
@@ -398,6 +442,9 @@ export const EcommerceStore = signalStore(
         payment_adjustment: order.payment_adjustment,
         payment_condition: order.payment_condition,
         seller_id: store.seller()?.id,
+        discount_code: order.discount_code,
+        discount_amount: order.discount_amount,
+        discount_label: order.discount_label,
       });
 
       patchState(store, () => ({ isLoading: false }));
@@ -414,6 +461,25 @@ export const EcommerceStore = signalStore(
         Number(catalogInfo.id),
         phone
       );
+    },
+
+    /** ¿La tienda tiene cupones activos? (muestra el campo en el checkout). */
+    async hasCoupons(): Promise<boolean> {
+      const catalogInfo = store.catalogInfo();
+      if (!catalogInfo) return false;
+      return ecommerceService.hasCoupons(Number(catalogInfo.id));
+    },
+
+    /** Cotiza un cupón para el carrito (ítems y teléfono del cliente). */
+    async validateCoupon(
+      code: string,
+      subtotal: number,
+      items: CouponQuoteItem[] = [],
+      phone: string | null = null
+    ): Promise<CouponCheck> {
+      const slug = store.catalogSlug();
+      if (!slug) return { ok: false, reason: 'error' };
+      return ecommerceService.validateCoupon(slug, code, subtotal, items, phone);
     },
 
     setSeller(seller: PublicSeller | null) {

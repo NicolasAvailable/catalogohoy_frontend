@@ -20,6 +20,11 @@ export const PRODUCTS_MENU: PanelMenuItem[] = [
         routerLink: '/admin/categories',
         routerLinkActiveOptions: { exact: true },
       },
+      {
+        label: 'Descuentos',
+        routerLink: '/admin/products/discounts',
+        routerLinkActiveOptions: { exact: true },
+      },
     ],
   },
 ];

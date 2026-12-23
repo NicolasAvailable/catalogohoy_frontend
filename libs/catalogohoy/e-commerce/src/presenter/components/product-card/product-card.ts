@@ -7,7 +7,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { Product, publicStockOf, variantStock } from '@catalogohoy/product';
+import { offerPercentOf, Product, publicStockOf, variantStock } from '@catalogohoy/product';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstImageUrl, isVideoUrl } from '@shared/domain';
 import { StripHtmlPipe } from '@shared/presenter';
@@ -120,6 +120,10 @@ export class ProductCard {
 
   /** Products with variants need the buyer to pick one in the modal (each
    *  variant has its own price), so the card delegates to "Ver más". */
+  /** Etiqueta "-20%" (Productos → Descuentos): mayor % de descuento del
+   *  producto o de sus variantes visibles. 0 = sin etiqueta. */
+  public readonly offerPercent = computed(() => offerPercentOf(this.product()));
+
   public readonly isVariant = computed(
     () => this.product().isVariant && this.product().variants.length > 0
   );

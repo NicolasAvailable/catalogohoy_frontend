@@ -13,3 +13,5 @@ export * from './product.store';
 export * from './import-hub-launcher.service';
 export * from './import-job.service';
 export * from './import-job.store';
+export * from './store-coupon.service';
+export * from './store-discount.service';

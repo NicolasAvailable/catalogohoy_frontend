@@ -320,3 +320,11 @@ manejar los tipos `edit`/`revoke` en wa-webhook y actualizar el mensaje original
 Lo manda `inbox_agents.personality` / `use_emojis` del tenant 6 (Otto lo lee con caché de 60 s y
 tiene prioridad sobre su prompt base). Desde 2026-12-11, por pedido de Nicolas: sin ¡ ni ¿ de
 apertura (solo el signo de cierre), sin emojis, tono un poco más informal.
+
+## `orders.discount_amount` es NOT NULL (incidente 2026-12-14)
+`orders.discount_amount` es `NOT NULL DEFAULT 0`. Un trigger BEFORE INSERT que lo ponga en
+`null` (la primera versión de `orders_check_coupon` lo hacía para los pedidos públicos sin
+cupón) rompe TODOS los checkouts públicos de todas las tiendas: entre 18:24 y 18:53 UTC fallaron
+54 pedidos. Se arregló en prod con la migración `orders_check_coupon_discount_zero` (`:= 0` y
+`v_max` con `coalesce`). Las validaciones con ROLLBACK no lo detectaron porque probaban pedidos
+CON cupón: al tocar un trigger de `orders`, prueba también un INSERT público sin cupón.

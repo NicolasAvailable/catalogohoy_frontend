@@ -30,7 +30,9 @@
         <span class="tile-ico"><ui-icon name="percent" styleClass="size-6" /></span>
         <span class="tile-label">
           @if (cart.discountAmount() > 0) {
-            @if (cart.discountMode() === 'amount') {
+            @if (cart.coupon(); as c) {
+              {{ 'Cupón' | transloco }} {{ c.code }}
+            } @else if (cart.discountMode() === 'amount') {
               {{ cs() }}{{ cart.discountAmount() | number: '1.2-2' }} {{ 'de descuento' | transloco }}
             } @else {
               {{ cart.discountPercent() }}{{ '% de descuento' | transloco }}
@@ -137,7 +139,13 @@
         <div class="foot-lines">
           @if (cart.discountAmount() > 0) {
             <div class="foot-row discount">
-              <span>{{ cart.discountMode() === 'amount' ? ('Descuento' | transloco) : ('Descuento ({percent}%)' | transloco: { percent: cart.discountPercent() }) }}</span>
+              <span>
+                @if (cart.coupon(); as c) {
+                  {{ 'Cupón' | transloco }} {{ c.code }}
+                } @else {
+                  {{ cart.discountMode() === 'amount' ? ('Descuento' | transloco) : ('Descuento ({percent}%)' | transloco: { percent: cart.discountPercent() }) }}
+                }
+              </span>
               <span>−{{ cs() }}{{ cart.discountAmount() | number: '1.2-2' }}</span>
             </div>
           }
@@ -375,11 +383,21 @@
         <button type="button" class="disc-tab" [class.active]="discountTab() === 'amount'" (click)="discountTab.set('amount')">
           <ui-icon name="dollar-sign" styleClass="size-4" /> {{ 'Monto fijo' | transloco }}
         </button>
-        <button type="button" class="disc-tab" disabled>
+        <button type="button" class="disc-tab" data-testid="pos-coupon-tab" [class.active]="discountTab() === 'coupon'" (click)="discountTab.set('coupon')">
           <ui-icon name="ticket" styleClass="size-4" /> {{ 'Cupón' | transloco }}
         </button>
       </div>
-      @if (discountTab() === 'amount') {
+      @if (discountTab() === 'coupon') {
+        <label class="field">
+          <span>{{ 'Código del cupón' | transloco }}</span>
+          <input type="text" class="coupon-input" data-testid="pos-coupon-input" maxlength="30" autocomplete="off"
+            [ngModel]="couponDraft()" (ngModelChange)="couponDraft.set($event); couponError.set(null)"
+            (keydown.enter)="applyCoupon()" />
+          @if (couponError()) {
+            <em class="coupon-error" data-testid="pos-coupon-error">{{ couponError() }}</em>
+          }
+        </label>
+      } @else if (discountTab() === 'amount') {
         <label class="field">
           <span>{{ 'Monto a descontar' | transloco }}</span>
           <div class="pct-row">
@@ -405,7 +423,7 @@
       }
       <div class="modal-actions between">
         <button type="button" class="btn-ghost" (click)="clearDiscountDraft()">{{ 'Sin descuento' | transloco }}</button>
-        <button type="button" class="btn-blue" (click)="saveDiscount()">{{ 'Aplicar descuento' | transloco }}</button>
+        <button type="button" class="btn-blue" data-testid="pos-discount-save" [disabled]="isCheckingCoupon()" (click)="saveDiscount()">{{ (discountTab() === 'coupon' ? 'Aplicar cupón' : 'Aplicar descuento') | transloco }}</button>
       </div>
     </div>
   </div>

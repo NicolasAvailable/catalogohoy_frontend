@@ -22,11 +22,15 @@ import {
   OrderStore,
 } from '@catalogohoy/order';
 import {
+  couponDiscountOf,
+  couponStatus,
   Product,
   ProductList,
   ProductSize,
   ProductStore,
   ProductVariant,
+  StoreCouponService,
+  StoreDiscountService,
 } from '@catalogohoy/product';
 import { ExchangeRate, RateStore } from '@catalogohoy/rate';
 import { TenantStore } from '@catalogohoy/tenant';
@@ -120,6 +124,8 @@ export default class PosVenta implements OnInit {
   readonly caja = inject(PosCajaStore);
   private readonly settings = inject(PosSettingsStore);
   private readonly orderStore = inject(OrderStore);
+  private readonly couponService = inject(StoreCouponService);
+  private readonly discountService = inject(StoreDiscountService);
   private readonly rateStore = inject(RateStore);
   private readonly tenantStore = inject(TenantStore);
   private readonly tenantCurrency = inject(TenantCurrencyStore);
@@ -240,7 +246,11 @@ export default class PosVenta implements OnInit {
   readonly noteDraft = signal('');
   readonly discountDraft = signal(0);
   /** Pestaña activa del modal de descuento: porcentaje o monto fijo. */
-  readonly discountTab = signal<'percent' | 'amount'>('percent');
+  readonly discountTab = signal<'percent' | 'amount' | 'coupon'>('percent');
+  /** Pestaña Cupón del modal de descuento: código escrito y su validación. */
+  readonly couponDraft = signal('');
+  readonly couponError = signal<string | null>(null);
+  readonly isCheckingCoupon = signal(false);
   /** Borrador del descuento por monto fijo (en la moneda de la venta). */
   readonly discountFixedDraft = signal<number | null>(null);
   readonly newProductName = signal('');
@@ -825,7 +835,9 @@ export default class PosVenta implements OnInit {
   }
 
   openDiscount(): void {
-    this.discountTab.set(this.cart.discountMode());
+    this.discountTab.set(this.cart.coupon() ? 'coupon' : this.cart.discountMode());
+    this.couponDraft.set(this.cart.coupon()?.code ?? '');
+    this.couponError.set(null);
     this.discountDraft.set(this.cart.discountPercent());
     this.discountFixedDraft.set(this.cart.discountFixed() || null);
     this.showDiscount.set(true);
@@ -842,7 +854,113 @@ export default class PosVenta implements OnInit {
     this.discountFixedDraft.set(null);
   }
 
+  /** Pestaña Cupón: cotiza el código para el carrito con las mismas reglas
+   *  que la orden (productos / categorías, mínimos, límite por cliente, tope)
+   *  y lo aplica como descuento global. */
+  async applyCoupon(): Promise<void> {
+    const code = this.couponDraft().trim();
+    if (!code || this.isCheckingCoupon()) return;
+    const t = (k: string, p?: Record<string, unknown>) => this.transloco.translate(k, p);
+    this.isCheckingCoupon.set(true);
+    this.couponError.set(null);
+    const items = this.toOrderItems().map((i) => ({
+      productId: i.productId ?? null,
+      quantity: Number(i.quantity) || 0,
+      total: Number(i.total) || 0,
+    }));
+    const phone = (this.cart.customerPhone() || '').replace(/\D/g, '') || null;
+    const res = await this.discountService.quoteAdmin(code, items, phone);
+    this.isCheckingCoupon.set(false);
+    if (res.isLeft()) {
+      if (/Could not find the function|PGRST202/i.test(res.value.message)) {
+        return this.applyCouponLegacy(code);
+      }
+      this.couponError.set(t('No pudimos validar el cupón. Intenta de nuevo.'));
+      return;
+    }
+    const q = res.value;
+    if (!q.valid) {
+      const messages: Record<string, string> = {
+        expired: 'Este cupón ya venció.',
+        not_started: 'Este cupón todavía no está activo.',
+        usage_limit: 'Este cupón ya alcanzó su límite de usos.',
+        not_applicable: 'Este cupón no aplica a los productos de tu carrito.',
+        customer_limit: 'Este cliente ya usó este cupón el máximo de veces permitido.',
+      };
+      if (q.error === 'min_order') {
+        this.couponError.set(
+          t('Este cupón requiere una compra mínima de {amount}.', {
+            amount: `${this.cs()}${Number(q.minOrder ?? 0).toFixed(2)}`,
+          })
+        );
+      } else if (q.error === 'min_items') {
+        this.couponError.set(t('Este cupón requiere al menos {n} artículos en el pedido.', { n: q.minItems ?? 0 }));
+      } else {
+        this.couponError.set(t(messages[q.error ?? ''] ?? 'Cupón no válido.'));
+      }
+      return;
+    }
+    const discount = q.discount ?? 0;
+    const sub = this.cart.subtotal();
+    // Cupón a todo el pedido sin tope: queda como % / monto (se recalcula si
+    // cambia el carrito). Si aplica a algunos productos o lo recortó el tope,
+    // queda el monto cotizado.
+    const whole =
+      q.appliesTo === 'order' &&
+      Math.abs(couponDiscountOf(q.valueType ?? 'percent', q.value ?? 0, sub) - discount) < 0.01;
+    this.cart.setCoupon(
+      { code: q.code ?? code, label: q.name || `Cupón ${q.code ?? code}`, minOrder: q.minOrder ?? 0 },
+      whole ? q.valueType ?? 'percent' : 'fixed',
+      whole ? q.value ?? 0 : discount
+    );
+    this.showDiscount.set(false);
+    this.toast.success(`${t('Cupón')} ${q.code ?? code}: -${this.cs()}${discount.toFixed(2)}`);
+  }
+
+  /** Validación vieja (sin quote_discount_code_admin en la base): solo
+   *  estado y compra mínima, descuento sobre todo el subtotal. */
+  private async applyCouponLegacy(code: string): Promise<void> {
+    const t = (k: string, p?: Record<string, unknown>) => this.transloco.translate(k, p);
+    this.isCheckingCoupon.set(true);
+    const res = await this.couponService.findByCode(code);
+    this.isCheckingCoupon.set(false);
+    if (res.isLeft()) {
+      this.couponError.set(t('No pudimos validar el cupón. Intenta de nuevo.'));
+      return;
+    }
+    const c = res.value;
+    const status = c ? couponStatus(c) : null;
+    if (!c || status === 'paused') {
+      this.couponError.set(t('Cupón no válido.'));
+      return;
+    }
+    if (status === 'expired') return void this.couponError.set(t('Este cupón ya venció.'));
+    if (status === 'scheduled') return void this.couponError.set(t('Este cupón todavía no está activo.'));
+    if (status === 'used_up') return void this.couponError.set(t('Este cupón ya alcanzó su límite de usos.'));
+    if (this.cart.subtotal() < c.minOrder) {
+      this.couponError.set(
+        t('Este cupón requiere una compra mínima de {amount}.', {
+          amount: `${this.cs()}${c.minOrder.toFixed(2)}`,
+        })
+      );
+      return;
+    }
+    this.cart.setCoupon(
+      { code: c.code, label: c.name || `Cupón ${c.code}`, minOrder: c.minOrder },
+      c.valueType,
+      c.value
+    );
+    this.showDiscount.set(false);
+    this.toast.success(
+      `${t('Cupón')} ${c.code}: -${this.cs()}${couponDiscountOf(c.valueType, c.value, this.cart.subtotal()).toFixed(2)}`
+    );
+  }
+
   saveDiscount(): void {
+    if (this.discountTab() === 'coupon') {
+      void this.applyCoupon();
+      return;
+    }
     if (this.discountTab() === 'amount') {
       this.cart.setDiscountFixed(this.discountFixedDraft() ?? 0);
     } else {
@@ -1062,6 +1180,14 @@ export default class PosVenta implements OnInit {
       // la caja abierta (si la hay) para el arqueo.
       source: 'pos',
       posCashSessionId: this.caja.openSessionId(),
+      // Cupón aplicado: la DB lo valida, recorta el monto y suma el uso.
+      ...(this.cart.coupon() && this.cart.discountAmount() > 0
+        ? {
+            discountCode: this.cart.coupon()!.code,
+            discountAmount: Math.round(this.cart.discountAmount() * 100) / 100,
+            discountLabel: this.cart.coupon()!.label,
+          }
+        : {}),
     };
 
     // F2 (CAT-85): sin conexión, la venta va a la cola local y se sincroniza

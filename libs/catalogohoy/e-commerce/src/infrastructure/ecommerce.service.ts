@@ -30,9 +30,14 @@ import {
   CategoryStats,
   PaginatedProductList,
   PublicCatalogData,
+  PublicAutoDiscount,
+  CouponQuoteItem,
   PublicOrder,
   PublicOrderAdjustment,
   PublicSeller,
+  OFFERS_CATEGORY_ID,
+  CouponCheck,
+  PublicCoupon,
 } from '../domain';
 
 /** "Ocultar agotados" en el servidor: stock sin control, con unidades, o
@@ -341,6 +346,18 @@ export class EcommerceService implements BaseEcommerceService {
       exchangeRate,
       planExpired: data.plan?.plan_expired ?? false,
       isFreePlan: data.plan?.is_free ?? true,
+      discounts: (Array.isArray(data.discounts) ? data.discounts : []).map(
+        (r: Record<string, unknown>): PublicAutoDiscount => ({
+          id: Number(r['id']),
+          name: String(r['name'] ?? ''),
+          type: String(r['type'] ?? ''),
+          valueType: r['value_type'] === 'fixed' ? 'fixed' : 'percent',
+          value: Number(r['value']) || 0,
+          minOrder: Number(r['min_order']) || 0,
+          minItems: Number(r['min_items']) || 0,
+          freeShipping: !!r['free_shipping'] || r['type'] === 'free_shipping',
+        })
+      ),
     });
   }
 
@@ -349,6 +366,22 @@ export class EcommerceService implements BaseEcommerceService {
   ): Promise<E.Either<Error, CatalogInfo>> {
     const result = await this.getPublicCatalog(slug);
     return result.mapRight((d) => d.catalogInfo);
+  }
+
+  /** ¿El catálogo tiene algún producto visible en oferta? Decide si se
+   *  muestra la pestaña "Ofertas". Falla cerrado (sin pestaña). */
+  public async hasOffers(tenantId: string, hideSoldOut = false): Promise<boolean> {
+    let query = this.client
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId)
+      .eq('is_hidden', false)
+      .eq('has_offer', true);
+    if (hideSoldOut) {
+      query = query.eq('is_sold_out', false).or(HIDE_SOLD_OUT_FILTER);
+    }
+    const { count, error } = await query.limit(1);
+    return !error && (count ?? 0) > 0;
   }
 
   public async getProducts(
@@ -368,6 +401,11 @@ export class EcommerceService implements BaseEcommerceService {
     // don't reach the storefront (inventory untouched).
     hideSoldOut = false
   ): Promise<E.Either<Error, PaginatedProductList>> {
+    // Pestaña "Ofertas": categoría sintética → todos los productos en oferta
+    // (campo calculado `has_offer`), con el orden normal del catálogo.
+    const offersOnly = categoryId === OFFERS_CATEGORY_ID;
+    if (offersOnly) categoryId = undefined;
+
     // Use provided tenantId or look it up by slug
     let resolvedTenantId = tenantId;
     if (!resolvedTenantId) {
@@ -422,6 +460,8 @@ export class EcommerceService implements BaseEcommerceService {
       .select(selectQuery, { count: 'exact' })
       .eq('tenant_id', resolvedTenantId)
       .eq('is_hidden', false);
+
+    if (offersOnly) query = query.eq('has_offer', true);
 
     if (hideSoldOut) {
       // Filtro en el servidor para que el conteo y el "cargar más" cuadren.
@@ -783,6 +823,11 @@ export class EcommerceService implements BaseEcommerceService {
     /** Vendedor atribuido por su link /v/<slug> (CAT-87). La DB valida que
      *  sea de esta tienda y copia su % de comisión. */
     seller_id?: string;
+    /** Cupón aplicado (Productos → Descuentos → Cupones). La DB lo vuelve a
+     *  validar y recorta el monto al que da el cupón (trg_orders_check_coupon). */
+    discount_code?: string;
+    discount_amount?: number;
+    discount_label?: string;
   }): Promise<E.Either<Error, { id: number }>> {
     const exchangeRate = await this.getExchangeRate(order.tenant_id);
     const totalBs = order.total_usd * exchangeRate;
@@ -816,6 +861,13 @@ export class EcommerceService implements BaseEcommerceService {
             ? { payment_condition: order.payment_condition }
             : {}),
           ...(order.seller_id ? { seller_id: order.seller_id } : {}),
+          ...(order.discount_code
+            ? {
+                discount_code: order.discount_code,
+                discount_amount: order.discount_amount ?? null,
+                discount_label: order.discount_label ?? null,
+              }
+            : {}),
           status: 'pending',
           // Orden del catálogo público: sí dispara notificaciones (WhatsApp/email).
           source: 'public',
@@ -834,6 +886,72 @@ export class EcommerceService implements BaseEcommerceService {
     // inventario y evitamos restaurar stock por cada cancelación.
 
     return E.right({ id: data.id as number });
+  }
+
+  /** ¿La tienda tiene cupones activos? Decide si el checkout muestra el
+   *  campo "¿Tienes un cupón?". Falla cerrado (sin campo). */
+  public async hasCoupons(tenantId: number): Promise<boolean> {
+    const { data, error } = await this.client.rpc('store_has_coupons', {
+      p_tenant_id: tenantId,
+    });
+    return !error && data === true;
+  }
+
+  /** Cotiza un cupón para el carrito (`quote_discount_code`: productos,
+   *  categorías, mínimos, límite por cliente y tope total — las mismas reglas
+   *  que valida la orden). Si la base todavía no tiene esa función cae a
+   *  `validate_discount_code` (solo subtotal). */
+  public async validateCoupon(
+    slug: string,
+    code: string,
+    subtotal: number,
+    items: CouponQuoteItem[] = [],
+    phone: string | null = null
+  ): Promise<CouponCheck> {
+    let res = await this.client.rpc('quote_discount_code', {
+      p_slug: slug,
+      p_code: code,
+      p_items: items,
+      p_phone: phone,
+    });
+    let quoted = true;
+    if (res.error && /PGRST202|Could not find the function|does not exist/i.test(`${res.error.code} ${res.error.message}`)) {
+      quoted = false;
+      res = await this.client.rpc('validate_discount_code', {
+        p_slug: slug,
+        p_code: code,
+        p_subtotal: subtotal,
+      });
+    }
+    const { data, error } = res;
+    if (error || !data) return { ok: false, reason: 'error' };
+    const d = data as Record<string, unknown>;
+    if (!d['valid']) {
+      const reason = String(d['error'] ?? 'not_found');
+      const known = ['not_found', 'expired', 'not_started', 'usage_limit', 'min_order', 'min_items', 'not_applicable', 'customer_limit'];
+      return {
+        ok: false,
+        reason: (known.includes(reason) ? reason : 'not_found') as 'not_found',
+        minOrder: d['min_order'] != null ? Number(d['min_order']) : undefined,
+        minItems: d['min_items'] != null ? Number(d['min_items']) : undefined,
+      };
+    }
+    return {
+      ok: true,
+      coupon: {
+        code: String(d['code'] ?? code).toUpperCase(),
+        label: String(d['name'] ?? `Cupón ${code}`),
+        valueType: d['value_type'] === 'fixed' ? 'fixed' : 'percent',
+        value: Number(d['value']) || 0,
+        minOrder: Number(d['min_order']) || 0,
+        ...(quoted
+          ? {
+              discount: Number(d['discount']) || 0,
+              appliesTo: (d['applies_to'] as PublicCoupon['appliesTo']) ?? 'order',
+            }
+          : {}),
+      },
+    };
   }
 
   /** Vendedor activo de la tienda por el slug de su link (/v/<slug>).
