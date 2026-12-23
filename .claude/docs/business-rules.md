@@ -150,8 +150,8 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   `manual_trial_ends_at` (llega `stripe_subscription_id`, `iap_subscription_status='active'` o cambia
   `plan_expires_at`), así `expire_manual_trials()` no lo baja a Gratis. El primer pago después de la
   prueba cuenta para referidos (`is_trial` no cuenta como pago previo).
-- **Avisos** (`send-trial-ending-reminders`, cron `send-trial-ending-reminders-daily` 13:00 UTC): a 3 días,
-  1 día, el último día y al terminar, por email (SES), WhatsApp (plantillas UTILITY `trial_ending` /
+- **Avisos** (`send-trial-ending-reminders`, cron `send-trial-ending-reminders-daily` 13:00 UTC): **solo dos**
+  desde 2026-12-23 (antes cuatro): **un día antes** (`d1`) y **al terminar** (`ended`), por email (SES), WhatsApp (plantillas UTILITY `trial_ending` /
   `trial_ended`) y push a la app. Idempotente por `trial_reminders`. Respeta `notify_plan_expiry`.
 
 ## Programa de referidos con retiro en efectivo (2026-12-14)
