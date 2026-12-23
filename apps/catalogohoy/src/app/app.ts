@@ -61,6 +61,12 @@ export class App implements OnInit {
     // pagados no aparecen hasta la reconciliación.
     'credits_session',
     'credits',
+    // Retorno del Checkout de Stripe Connect (pago con tarjeta de una orden del
+    // catálogo, CAT-163) y del onboarding de la tienda: el checkout y la card
+    // de Stripe los leen de la URL al cargar y después los limpian ellos.
+    'stripe_order',
+    'stripe_result',
+    'stripe_connect',
   ]);
 
   private captureQueryParametersToLocalStorage(): void {
