@@ -658,6 +658,20 @@ el stock neto, y omite las que quedan en cero. `get_tenant_audit_actors(p_tenant
 para el filtro "Persona". Desde Productos, menú ⋯ → "Ver historial" abre
 `/admin/teams?tab=bitacora&tipo=products&id=<id>&nombre=<nombre>`.
 
+### Cuentas de compradores (CAT-239, migración `20261209190000_customer_accounts.sql`)
+
+Cuatro tablas con **RLS ON sin políticas** (solo service role y RPCs SECURITY DEFINER):
+`customer_accounts` (tenant_id, email único por tienda en `lower(email)`, name/phone/address/document,
+`customer_id` → `customers`, last_login_at), `customer_login_codes` (código hasheado
+`sha256(id:code)`, 10 min, 5 intentos, máx. 6/hora y 1/min por correo — lo aplica la edge),
+`customer_sessions` (`token_hash` = sha256 hex del token, 180 días) y `customer_account_orders`
+(account_id, order_id único).
+RPCs anon: `buyer_account_me(p_token)` → `{account, orders[]}` (orders con `stageLabel` de
+`order_stages` si no está oculta), `buyer_account_update(p_token, name, phone, address, document)`
+(upsert en `customers`), `buyer_claim_order(p_token, p_order_id)`, `buyer_logout(p_token)`.
+Admin: `get_customer_accounts_by_tenant(p_tenant_id)` (`_is_service_or_member`).
+Helper interno `_buyer_account_from_token` (sin grant). Hash con `extensions.digest` (pgcrypto).
+
 ## RLS Summary
 
 | Table | RLS | Public SELECT | Auth INSERT | Auth UPDATE | Auth DELETE | Notes |

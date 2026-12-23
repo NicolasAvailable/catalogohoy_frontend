@@ -34,6 +34,8 @@ export interface Client {
   avgOrderUsd: number;
   firstOrderAt: string | null;
   lastOrderAt: string | null;
+  /** Tiene cuenta en el catálogo (CAT-239: entra con código al correo). */
+  hasAccount?: boolean;
 }
 
 export interface ClientList {
