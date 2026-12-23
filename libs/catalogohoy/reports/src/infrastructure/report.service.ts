@@ -133,6 +133,18 @@ export class ReportService implements BaseReportService {
     return E.right(Number(data ?? 0));
   }
 
+  public async getExtraReports(
+    tenantId: number
+  ): Promise<E.Either<Error, number>> {
+    const { data, error } = await this.client
+      .from('tenant_limits')
+      .select('extra_reports')
+      .eq('tenant_id', tenantId)
+      .maybeSingle();
+    if (error) return E.left(new Error(error.message));
+    return E.right(Number(data?.['extra_reports'] ?? 0));
+  }
+
   public async getById(id: number): Promise<E.Either<Error, Report>> {
     const { data, error } = await this.client
       .from('reports')

@@ -100,6 +100,25 @@ export const TIER_MONTHLY_PRICE_USD: Record<Exclude<PlanTier, 'gratis'>, number>
   enterprise: 99.99,
 };
 
+/** Precio mensual (USD) de un catálogo adicional y de un miembro de equipo
+ *  adicional. No llevan el descuento trimestral/anual del plan. */
+export const EXTRA_CATALOG_MONTHLY_USD = 4.99;
+export const EXTRA_TEAM_MEMBER_MONTHLY_USD = 4.99;
+/** Precio base de un crédito de IA (USD), el mismo de la recarga de la app. */
+export const CREDIT_PRICE_USD = 0.019;
+
+/** Lo que suman por mes los adicionales que tienen precio. */
+export const extrasMonthlyUsd = (catalogs: number, teamMembers: number): number =>
+  Math.round(
+    (catalogs * EXTRA_CATALOG_MONTHLY_USD +
+      teamMembers * EXTRA_TEAM_MEMBER_MONTHLY_USD) *
+      100
+  ) / 100;
+
+/** Meses que cubre un ciclo. */
+export const cycleMonths = (cycle: PlanCycle): number =>
+  PLAN_CYCLES.find((c) => c.cycle === cycle)?.months ?? 1;
+
 /** Discount applied to the list price for each billing cycle. */
 const CYCLE_DISCOUNT: Record<PlanCycle, number> = {
   monthly: 0,
@@ -124,7 +143,7 @@ export const defaultAmountUsd = (tier: PlanTier, cycle: PlanCycle): number => {
   if (tier === 'gratis') return 0;
   const fixed = cycle === 'quarterly' ? QUARTERLY_PRICE_USD[tier] : undefined;
   if (fixed !== undefined) return fixed;
-  const months = PLAN_CYCLES.find((c) => c.cycle === cycle)?.months ?? 1;
+  const months = cycleMonths(cycle);
   const gross = TIER_MONTHLY_PRICE_USD[tier] * months;
   const net = gross * (1 - CYCLE_DISCOUNT[cycle]);
   return Math.round(net * 100) / 100;

@@ -25,7 +25,7 @@
 //   collectedThisMonthUsd: number,// cobrado real del mes (Stripe + manual)
 //   newSubsThisMonth: number,     // altas nuevas del mes (Stripe + manual)
 //   stripe:  { mrrUsd, activeCount, collectedThisMonthUsd, newThisMonth, skippedNonUsd },
-//   manual:  { mrrUsd, activeCount, collectedThisMonthUsd, newThisMonth, missingAmount },
+//   manual:  { mrrUsd, activeCount, collectedThisMonthUsd, newThisMonth, missingAmount, extrasMrrUsd },
 //   topPayers: [{ tenantId, name, slug, planId, source, mrrUsd }],  // top 10 por MRR real
 //   demoExcluded: number,         // catálogos marcados demo (tenants.is_demo) que se excluyen
 // }
@@ -33,6 +33,11 @@
 // Cuentas demo (2026-11-10): los catálogos con `tenants.is_demo = true` no
 // cuentan en NADA (MRR, cobrado, activos, top). En Stripe se excluyen por su
 // subscription/customer id; los manuales ya vienen filtrados por el RPC.
+//
+// Un plan = un pago (2026-12-21): los catálogos cubiertos por el plan de otro del
+// mismo dueño no salen de admin_manual_paying_rows (ver _shared_plan_tenants()).
+// Los adicionales sí suman: en Stripe son otro ítem de la suscripción; los
+// manuales van en el monto del plan o en tenant_limits.extras_mrr_usd.
 //
 // ⚠️ Adaptive Pricing: los cobros pueden presentarse en moneda local, pero el
 // balance_transaction liquida en USD (currency='usd'); ESE es "cuánto entró".
@@ -244,10 +249,15 @@ Deno.serve(async (req) => {
       const created = Number(s.created ?? 0);
       if (created >= monthStartUnix) stripeNewThisMonth++;
       if (!currentStatuses.has(s.status)) continue;
-      const item = s.items?.data?.[0];
-      const price = item?.price;
-      if (price && price.currency !== 'usd') stripeSkippedNonUsd++;
-      const subMrr = monthlyUsdFromPrice(price);
+      // Todos los ítems: el plan + los catálogos adicionales (ítem aparte con
+      // cantidad). Antes solo se leía el primero y los adicionales no sumaban.
+      let subMrr = 0;
+      let hasNonUsd = false;
+      for (const item of s.items?.data ?? []) {
+        if (item.price && item.price.currency !== 'usd') hasNonUsd = true;
+        subMrr += monthlyUsdFromPrice(item.price) * Number(item.quantity ?? 1);
+      }
+      if (hasNonUsd) stripeSkippedNonUsd++;
       stripeMrrUsd += subMrr;
       if (cust) activeCustomers.add(cust);
 
@@ -348,6 +358,37 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Adicionales cobrados aparte del plan (catálogos, miembros…), con o sin Stripe.
+    const { data: extrasRows, error: extrasErr } = await admin.rpc('admin_extras_mrr_rows');
+    if (extrasErr) return json({ error: `extras rpc: ${extrasErr.message}` }, 500);
+    const extraIds = (extrasRows ?? []).map((r: { tenant_id: number }) => r.tenant_id);
+    const extraTenants = new Map<number, TenantRef>();
+    if (extraIds.length) {
+      const { data: et } = await admin
+        .from('tenants')
+        .select('id, name, slug, plan_id, iap_store, stripe_subscription_id, stripe_customer_id')
+        .in('id', extraIds);
+      for (const t of (et ?? []) as TenantRef[]) extraTenants.set(t.id, t);
+    }
+    let extrasMrrUsd = 0;
+    for (const r of extrasRows ?? []) {
+      const amount = Number(r.extras_mrr_usd);
+      extrasMrrUsd += amount;
+      const t = extraTenants.get(Number(r.tenant_id));
+      addPayer(
+        `t:${r.tenant_id}`,
+        {
+          tenantId: Number(r.tenant_id),
+          name: t?.name ?? t?.slug ?? `#${r.tenant_id}`,
+          slug: t?.slug ?? null,
+          planId: t?.plan_id ?? null,
+          source: 'manual',
+        },
+        amount
+      );
+    }
+    manualMrrUsd += extrasMrrUsd;
+
     const topPayers = [...payers.values()]
       .map((p) => ({ ...p, mrrUsd: round2(p.mrrUsd) }))
       .filter((p) => p.mrrUsd > 0)
@@ -386,6 +427,7 @@ Deno.serve(async (req) => {
         collectedThisMonthUsd: round2(manualCollectedUsd),
         newThisMonth: manualNewThisMonth,
         missingAmount: manualMissingAmount,
+        extrasMrrUsd: round2(extrasMrrUsd),
       },
       topPayers,
       demoExcluded,
