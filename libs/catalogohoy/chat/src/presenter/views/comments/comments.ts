@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent } from '@ui';
 import { CommentsStore } from '../../../infrastructure/comments.store';
 import { SocialCommentChannel } from '../../../domain';
+import { InboxTabsComponent } from '../../components/inbox-tabs/inbox-tabs';
 
 // Bandeja de comentarios de posts (IG + FB), estilo chat: lista de hilos a la
 // izquierda; a la derecha la conversación con el POST anclado arriba (como el
@@ -12,7 +13,7 @@ import { SocialCommentChannel } from '../../../domain';
 @Component({
   selector: 'lib-comments',
   standalone: true,
-  imports: [RouterLink, IconComponent, TranslocoPipe],
+  imports: [RouterLink, IconComponent, TranslocoPipe, InboxTabsComponent],
   host: { class: 'flex-1 flex min-h-0 overflow-hidden -m-4' },
   template: `
     @if (store.isLoading() && !store.comments().length) {
@@ -39,6 +40,7 @@ import { SocialCommentChannel } from '../../../domain';
         <p class="text-base text-grey-400 max-w-lg leading-relaxed">
           {{ 'Los comentarios de tus posts de Instagram y Facebook van a aparecer acá como un chat, para que los respondas.' | transloco }}
         </p>
+        <div class="w-full max-w-xs"><lib-inbox-tabs active="comments" /></div>
         <a
           routerLink="/admin/chat/connect"
           class="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-primary-500 text-white text-base font-semibold hover:bg-primary-600 transition-colors"
@@ -54,7 +56,19 @@ import { SocialCommentChannel } from '../../../domain';
         [class.max-lg:hidden]="selectedId() !== null"
       >
         <div class="shrink-0 px-4 pt-5 pb-3 border-b border-grey-50">
-          <h1 class="text-xl font-bold text-grey-800 mb-3">{{ 'Comentarios' | transloco }}</h1>
+          <div class="flex items-center justify-between mb-3">
+            <h1 class="text-2xl font-extrabold text-grey-800 leading-none">{{ 'Comentarios' | transloco }}</h1>
+            <button
+              type="button"
+              (click)="store.loadComments()"
+              data-testid="comments-refresh"
+              class="flex items-center justify-center w-7 h-7 rounded-lg text-grey-400 hover:bg-grey-50 hover:text-grey-600 transition-colors cursor-pointer"
+              [title]="'Actualizar' | transloco"
+            >
+              <ui-icon name="refresh-cw" size="16" />
+            </button>
+          </div>
+          <lib-inbox-tabs active="comments" class="block mb-3" />
           <div class="flex items-center gap-1.5">
             @for (f of filters; track f.key) {
               <button
@@ -130,7 +144,9 @@ import { SocialCommentChannel } from '../../../domain';
               <p class="text-sm font-bold text-grey-800 truncate">
                 {{ c.authorName || c.authorUsername || ('Alguien' | transloco) }}
               </p>
-              <p class="text-xs text-grey-400">{{ 'Comentario en tu publicación' | transloco }}</p>
+              <p class="text-xs text-grey-400">
+                {{ 'Comentario en tu publicación' | transloco }}
+              </p>
             </div>
           </div>
 
@@ -183,24 +199,29 @@ import { SocialCommentChannel } from '../../../domain';
               [value]="replyDraft()"
               (input)="replyDraft.set($any($event.target).value)"
               [placeholder]="'Responder el comentario…' | transloco"
+              data-testid="comment-reply-input"
               class="flex-1 resize-none rounded-xl border border-grey-100 px-4 py-2.5 text-sm max-h-32 focus:outline-none focus:border-primary-400"
             ></textarea>
             <button
               type="button"
               (click)="send()"
+              data-testid="comment-reply-send"
               [disabled]="store.replyingId() === c.id || !replyDraft().trim()"
               class="shrink-0 h-11 px-5 rounded-xl bg-primary-500 text-white text-sm font-semibold hover:bg-primary-600 disabled:opacity-50"
             >
               {{ (store.replyingId() === c.id ? 'Enviando…' : 'Responder') | transloco }}
             </button>
           </div>
+          <p class="shrink-0 bg-white px-4 pb-2 text-[0.7rem] text-grey-400">
+            {{ 'Tu respuesta se publica en Instagram como respuesta pública a este comentario.' | transloco }}
+          </p>
           @if (store.error()) {
             <p class="text-center text-red-500 text-xs pb-2">{{ store.error() }}</p>
           }
         } @else {
           <div class="flex-1 hidden lg:flex flex-col items-center justify-center gap-2 text-grey-400">
             <span class="text-4xl">💬</span>
-            <p>{{ 'Elegí un comentario para responder' | transloco }}</p>
+            <p>{{ 'Elige un comentario para responder' | transloco }}</p>
           </div>
         }
       </div>
