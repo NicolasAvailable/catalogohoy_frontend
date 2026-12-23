@@ -27,6 +27,8 @@ CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/orde
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/order-custom-product-cost.e2e.js
 # Descuento en la orden (CAT-228, Vania): sale de la ganancia, no del costo. MODE=antes sobre main muestra el bug
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/order-discount-profit.e2e.js
+# Catálogo público: variante agotada se oculta con "Ocultar agotados" (Sajamax); apagado se ve "Agotado" deshabilitada. MODE=antes sobre main muestra el bug
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-variante node scripts/cuba/storefront-hide-sold-out-variant.e2e.js
 # Agotados en Crear/Editar orden (Motofox): se ven con "Agotado" pero no se pueden elegir (productos y variantes). MODE=antes sobre main muestra el bug
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-agotados node scripts/cuba/order-out-of-stock.e2e.js
 # Onboarding paso 4 "¿Cómo nos conociste?" (CAT-122)
