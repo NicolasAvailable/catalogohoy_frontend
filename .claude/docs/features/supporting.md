@@ -130,6 +130,11 @@
 - Sidebar: los menús con hijos pueden tener `data.defaultRoute` (sidebar.constants.ts). Al abrir
   un menú colapsado que no está activo, `toggle()` navega a esa ruta: Métricas → Visión general,
   Productos → Listado de productos. Productos arranca abierto; Métricas colapsado.
+- Ganancia total vive en **Ventas y clientes** (`data-testid="metrics-sales-profit"`), siempre visible:
+  sin costos cargados muestra "—" y "Carga el costo de tus productos para verla". Productos ya no la repite.
+- KPIs de Productos (unidades, ventas, productos distintos) suman `soldProducts` (todos los vendidos
+  del periodo); `topProducts` es solo el top 10 de la gráfica/tabla. Antes sumaban solo el top 10
+  (Librería Tauro: $10.687 vs $62.602 facturados).
 - Heatmaps día×hora (¿A qué hora te compran?, ¿Cuándo te visitan más?, Horas activas): siempre a
   ancho completo, dentro de `overflow-x-auto` (`data-testid="heatmap-scroll"`) con `min-w-[720px] h-72`,
   así en teléfono hacen scroll horizontal en vez de aplastarse. `heatmapOptions(..., '100%')`.

@@ -406,12 +406,12 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
 
   /** KPIs de la pestaña Productos. */
   protected readonly productKpis = computed(() => {
-    const top = this.topProducts();
+    const sold = this.soldProducts();
     const idle = this.idleStockRows();
     return {
-      units: top.reduce((n, r) => n + r.quantity, 0),
-      revenue: top.reduce((n, r) => n + r.revenue, 0),
-      profit: this.metricsProfit(),
+      units: sold.reduce((n, r) => n + r.quantity, 0),
+      revenue: sold.reduce((n, r) => n + r.revenue, 0),
+      distinct: sold.length,
       idleProducts: idle.length,
       idleUnits: idle.reduce((n, r) => n + r.stock, 0),
       idleValue: idle.reduce((n, r) => n + r.value, 0),
@@ -479,7 +479,11 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
   /** Productos más vendidos del periodo (estados de la ganancia): unidades, ventas y
    *  ganancia estimada (ventas − costo actual × unidades). `profit` es null si
    *  el producto no tiene costo registrado o es una línea manual. */
-  public readonly topProducts = computed(() => {
+  public readonly topProducts = computed(() => this.soldProducts().slice(0, 10));
+
+  /** Todos los productos vendidos del periodo (los KPIs de Productos suman
+   *  sobre esta lista; la gráfica y la tabla muestran solo los 10 primeros). */
+  public readonly soldProducts = computed(() => {
     const costs = this.productCosts();
     const byKey = new Map<
       string,
@@ -511,8 +515,7 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
       }
     }
     return [...byKey.values()]
-      .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue)
-      .slice(0, 10);
+      .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue);
   });
 
   // ── Ventas por producto (CAT-219, pedido Motofox) ──────────────────────
