@@ -335,6 +335,18 @@ export class ConversationPanelComponent {
 
   /** Mantiene `chats.agent_hold_until` del chat donde estás escribiendo
    *  (null = nadie): libera el anterior y renueva el actual cada pocos segundos. */
+  /** "Reanudar IA": le devuelve el chat al agente. Lo que el equipo escribió
+   *  antes queda como visto, y si el cliente quedó esperando el agente lee la
+   *  conversación y responde (trigger chats_agent_resume_reply, WhatsApp). */
+  protected async resumeAgent(): Promise<void> {
+    const chat = this.chatStore.selectedChat();
+    if (!chat || chat.agentEnabled) return;
+    await this.chatStore.setAgentEnabled(chat.id, true);
+    if (this.chatStore.chats().find((c) => c.id === chat.id)?.agentEnabled) {
+      this.toast.success('El agente IA retomó la conversación. Si el cliente está esperando, le responde.');
+    }
+  }
+
   private syncAgentHold(chatId: number | null): void {
     if (chatId === this.agentHoldChatId) return;
     if (this.agentHoldTimer) clearInterval(this.agentHoldTimer);
