@@ -147,6 +147,10 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   catálogos/créditos extra y con ≥ 48 h de margen (regla de Stripe); si no, se cobra de una. Pago Móvil:
   `assign_tenant_plan_admin` del mismo plan ya extiende desde el fin de la prueba. IAP (App Store/Play):
   la tienda cobra al comprar.
+  `revenuecat-webhook` activa el plan pagado aunque la prueba siga vigente: el guard de "plan manual"
+  ignora las filas `is_trial` de `tenant_subscriptions`, y al activar cierra la prueba (`status='expired'`).
+  (Bug 2026-12-17: la prueba contaba como plan manual y la compra se descartaba → mr-jeaa-oficial,
+  morales-joyeria y rico-mas-club pagaron en la app y quedaron sin plan.)
 - **Al pagar, la prueba se convierte:** trigger `tenants_convert_manual_trial` limpia
   `manual_trial_ends_at` (llega `stripe_subscription_id`, `iap_subscription_status='active'` o cambia
   `plan_expires_at`), así `expire_manual_trials()` no lo baja a Gratis. El primer pago después de la
