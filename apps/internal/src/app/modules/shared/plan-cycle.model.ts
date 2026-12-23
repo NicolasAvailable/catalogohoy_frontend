@@ -20,7 +20,7 @@ export const PLAN_CYCLES: PlanCycleOption[] = [
     label: 'Trimestral',
     description: 'Cobro cada 3 meses',
     months: 3,
-    badge: '5% OFF',
+    badge: '10% OFF',
   },
   {
     cycle: 'annual',
@@ -122,16 +122,27 @@ export const cycleMonths = (cycle: PlanCycle): number =>
 /** Discount applied to the list price for each billing cycle. */
 const CYCLE_DISCOUNT: Record<PlanCycle, number> = {
   monthly: 0,
-  quarterly: 0.05,
+  quarterly: 0.1,
   annual: 0.5,
 };
 
 /**
+ * Trimestral con precio propio en Stripe: el de Avanzado se mantiene en $80.97
+ * (2026-12-11), no 3×34.99−10%. Debe coincidir con el checkout de la app.
+ */
+const QUARTERLY_PRICE_USD: Partial<Record<PlanTier, number>> = {
+  avanzado: 80.97,
+};
+
+/**
  * Suggested total amount charged for a full billing cycle — list price ×
- * months × (1 − discount), rounded to 2 decimals.
+ * months × (1 − discount), rounded to 2 decimals, unless the cycle has its
+ * own fixed price.
  */
 export const defaultAmountUsd = (tier: PlanTier, cycle: PlanCycle): number => {
   if (tier === 'gratis') return 0;
+  const fixed = cycle === 'quarterly' ? QUARTERLY_PRICE_USD[tier] : undefined;
+  if (fixed !== undefined) return fixed;
   const months = cycleMonths(cycle);
   const gross = TIER_MONTHLY_PRICE_USD[tier] * months;
   const net = gross * (1 - CYCLE_DISCOUNT[cycle]);
