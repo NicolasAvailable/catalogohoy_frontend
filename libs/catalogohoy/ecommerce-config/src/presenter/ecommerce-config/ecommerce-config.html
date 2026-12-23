@@ -2370,6 +2370,64 @@
 
       </div> <!-- /TAB SHIPPING -->
 
+      <!-- ===== TAB: REGISTRO DE CLIENTES (CAT-239) — customer_fields.customerAccounts ===== -->
+      <div [hidden]="!isTabVisible('customers')">
+      <ui-card styleClass="config-card" data-testid="config-customer-accounts">
+        <div class="card-header-custom">
+          <div class="card-header-left">
+            <div class="card-icon signup-icon">
+              <ui-icon name="user-round" styleClass="size-5"></ui-icon>
+            </div>
+            <div>
+              <h2 class="card-title">{{ 'Permitir que tus clientes se registren' | transloco }}</h2>
+              <small class="card-subtitle">
+                {{ 'Arma tu base de clientes: cada persona que se registre queda guardada en Clientes con su correo y WhatsApp.' | transloco }}
+              </small>
+            </div>
+          </div>
+          <ui-toggle
+            data-testid="config-customer-accounts-toggle"
+            [ngModel]="draftCustomerAccounts()"
+            (ngModelChange)="draftCustomerAccounts.set($event)"
+          ></ui-toggle>
+        </div>
+
+        @if (draftCustomerAccounts()) {
+        <!-- Verificación del correo (CAT-239, Nicolas 2026-12-21). Por defecto prendida. -->
+        <div class="signup-verify" data-testid="config-email-verification">
+          <div class="signup-verify__row">
+            <span class="signup-verify__icon"><ui-icon name="shield-check" styleClass="size-4" /></span>
+            <div class="signup-verify__text">
+              <strong>{{ 'Verificar el correo con un código' | transloco }}</strong>
+              <small>{{ 'Al registrarse, tu cliente recibe un código de 6 números en su correo. Así confirmas que el correo es suyo.' | transloco }}</small>
+            </div>
+            <ui-toggle
+              data-testid="config-email-verification-toggle"
+              [ngModel]="draftCustomerEmailVerification()"
+              (ngModelChange)="draftCustomerEmailVerification.set($event)"
+            ></ui-toggle>
+          </div>
+          @if (!draftCustomerEmailVerification()) {
+          <p class="signup-verify__note" data-testid="config-email-verification-off">
+            <ui-icon name="info" styleClass="size-3.5 shrink-0 mt-0.5" />
+            <span>{{ 'Apagado, tu cliente se registra al instante con su correo, nombre y WhatsApp, sin código. En Clientes lo verás como "Sin confirmar". Si alguien usa un correo que ya tiene cuenta, o entra desde otro teléfono, igual le pedimos el código.' | transloco }}</span>
+          </p>
+          }
+        </div>
+        }
+        <div class="signup-foot">
+          <small class="signup-steps__note">
+            {{ 'Apagado, tu catálogo funciona igual que hoy: se puede comprar sin registrarse.' | transloco }}
+          </small>
+          <button type="button" class="signup-how" data-testid="config-customer-accounts-how" (click)="signupTour.show()">
+            <ui-icon name="play" styleClass="size-3.5" />
+            {{ '¿Cómo funciona?' | transloco }}
+          </button>
+        </div>
+      </ui-card>
+      <app-customer-signup-tour #signupTour (activate)="activateCustomerAccounts(signupTour)" />
+      </div> <!-- /TAB CUSTOMERS -->
+
       <!-- ===== TAB: PAYMENTS (block 2) ===== -->
       <div [hidden]="!isTabVisible('payments')">
       <!-- Card: Monedas -->

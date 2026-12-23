@@ -34,6 +34,10 @@ export interface Client {
   avgOrderUsd: number;
   firstOrderAt: string | null;
   lastOrderAt: string | null;
+  /** Tiene cuenta en el catálogo (CAT-239: entra con código al correo). */
+  hasAccount?: boolean;
+  /** Su correo se confirmó con el código (false = se registró sin código). */
+  accountEmailVerified?: boolean;
 }
 
 export interface ClientList {

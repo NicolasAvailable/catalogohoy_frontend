@@ -262,6 +262,76 @@
 - **Reglas**: clientes se crean manual o se auto-backfillean desde órdenes (nombre/teléfono).
   Tags tenant-scoped para segmentar. Stats son agregados point-in-time (se actualizan al refetch).
   Realtime sobre `customers`.
+- **Importar / exportar Excel (CAT-239, 2026-12-09)**: botones en el header de Clientes.
+  Exportar = lo filtrado (`ClientExcelService.exportClients`, columnas `CLIENT_EXPORT_HEADERS`, sirve
+  de plantilla). Importar = `planClientImport()` (domain, puro y testeado): detecta columnas por
+  sinónimos en español, normaliza el teléfono al formato del checkout (`"+58 4121234567"`, usa el
+  país de la tienda; "0412…" → "+58 412…") y matchea contra los existentes por los últimos 10
+  dígitos. Muestra resumen (nuevos / ya estaban / omitidos) antes de aplicar. Nuevos → upsert
+  `ignoreDuplicates`; existentes → **solo llena campos vacíos** (nunca pisa datos del comerciante).
+- **"Con cuenta"**: insignia + filtro para los clientes que se registraron en el catálogo (ver
+  "Cuentas de compradores" abajo). Sale de `get_customer_accounts_by_tenant` (2º RPC en paralelo;
+  si falla, la lista sale igual).
+
+## Cuentas de compradores en el catálogo (CAT-239, 2026-12-09)
+
+- **Qué es**: el comprador entra al catálogo con un **código de 6 dígitos al correo** (sin
+  contraseña), guarda nombre/WhatsApp/dirección/cédula, el checkout se autocompleta y ve "Mis
+  pedidos" con estado. Opt-in por tienda, "Registro de clientes" (`customer_fields.customerAccounts`,
+  default false, sin migración), en DOS lugares que cambian el mismo ajuste (decisión de Nicolas,
+  2026-12-18, mirando Take App → Membresía, Tiendanube → Opciones del checkout, Shopify → Cuentas):
+  - **Clientes**: solo el aviso "Arma tu base de clientes" cuando está apagado (Nicolas no quiso
+    otro botón arriba, 2026-12-21: el encabezado queda con "Exportar/Importar" —un solo botón con
+    cuadro de dos opciones, igual que Productos— y "Añadir cliente"). "Activar registro" guarda con
+    `CustomerSignupSettingService` (lee `customer_fields` y cambia SOLO esa llave: ese jsonb guarda
+    muchas otras opciones del checkout; `updateConfig` con un parcial lo pisaría). Encendido, se
+    apaga desde Editar catálogo.
+  - **Editar catálogo → Checkout → "Registro de clientes"** (sección propia `clientes`, tab legacy
+    `customers`; antes estaba dentro de Envío). La vista previa muestra/oculta "Mi cuenta" en vivo
+    (`customerAccounts` va en el `PREVIEW_UPDATE`).
+  - **Paso a paso para activarlo** (decisión de Nicolas, 2026-12-18: "Paso a paso tipo onboarding"):
+    `CustomerSignupTourComponent` (`ecommerce-config/presenter/components/customer-signup-tour`,
+    exportado para que lo use Clientes) = 3 pantallas con clip (mismo estilo que los modales de
+    bienvenida por sección) que terminan en "Activar registro" / "Ahora no". Sale la primera vez
+    que el dueño va a activarlo (en Clientes al tocar "Activar registro" del aviso; en el
+    editor se abre solo al entrar a la sección apagada). Después queda solo el switch (en Clientes
+    el aviso activa directo), con "¿Cómo funciona?" para volver a verlo. "Visto" = `localStorage['chy_customer_signup_tour_seen']`
+    (cerrar también cuenta). En Clientes "Activar" guarda al instante; en el editor prende el draft
+    y se publica con Guardar. Clips: `public/tours/customer-signup/{1,2,3}.mp4`, se regraban con
+    `scripts/customer-signup-tour/record-clips.js` (catálogo demo Motorhub en solo lectura,
+    `buyer-auth` falso: no manda correos).
+- **"Mi cuenta" va a la derecha de todo** (después de WhatsApp en las plantillas no clásicas; después
+  del carrito en la clásica). Pedido de Nicolas, 2026-12-21.
+- **Checkout "Comprando como Ana" → "Salir"**: confirma con una hoja abajo ("¿Dejar de comprar como
+  Ana?" / Cerrar sesión / Seguir como Ana). Cerrar sesión borra del pedido solo los campos que se
+  llenaron desde la cuenta y deja el aviso para entrar con otra cuenta o crear una nueva.
+- **Íconos de arriba** (plantillas no clásicas): siempre 3. Con "Mi cuenta": compartir, WhatsApp y
+  cuenta; sin ella: corazón, compartir y WhatsApp (Nicolas, 2026-12-21). Mientras llega la config se
+  ven 3 círculos de carga, así ninguno aparece después que los demás.
+- **NO usa Supabase Auth** (auth.users es de los dueños y la vitrina comparte app con el panel):
+  edge `buyer-auth` manda/valida el código (SES, remitente con el nombre de la tienda) y emite un
+  token opaco de 180 días; en la base solo su sha256 (`customer_sessions`). El front lo guarda en
+  `localStorage['chy_buyer_<tenantId>']` (`BuyerAccountStore`, lo inicializa el shell `ECommerce`).
+- **Ruta** `/cuenta` (standalone como checkout/factura). Desde el checkout: banner "¿Ya compraste
+  aquí?" → `/cuenta?volver=checkout` → vuelve al checkout ya lleno. En dev, abrir `/cuenta` directo
+  redirige a la portada (como cualquier ruta del catálogo): se entra con el botón.
+- **Pedidos de la cuenta**: tabla aparte `customer_account_orders`; el checkout llama
+  `buyer_claim_order(token, orderId)` justo después de crear la orden (misma tienda, < 30 min, no
+  ligada a otra cuenta). No es columna en `orders` porque anon inserta órdenes y podría colgar un
+  pedido a otra cuenta.
+- **Clientes (CRM)**: al guardar datos con teléfono, `buyer_account_update` hace upsert en
+  `customers` por (tenant, phone) y liga `customer_accounts.customer_id`. Una cuenta nueva se
+  precarga con la ficha de Clientes que tenga ese correo.
+- **Verificar el correo** (`customer_fields.emailVerification`, default true; solo `false` explícito
+  lo apaga). Se configura en Editar catálogo → Registro de clientes, debajo de "Mi cuenta"
+  (`config-email-verification`). Apagado: el catálogo ofrece "Crear mi cuenta" con correo, nombre y
+  WhatsApp sin código (`buyer-auth` acción `register`, cuenta con `email_verified=false`). Si el
+  correo ya tiene cuenta → `needs_code` y se pide el código igual (no se puede entrar a una cuenta
+  ajena sin código); otro dispositivo también entra con código. `register` NO precarga desde
+  `customers` por correo (filtraría datos). Al entrar con código la cuenta pasa a
+  `email_verified=true`. Clientes muestra "Correo confirmado" / "Sin confirmar" y el Excel lo dice
+  en "Con cuenta" (Nicolas, 2026-12-21).
+- Esquema/RPCs: `database.md` → "Cuentas de compradores".
 
 ## Vendedores con comisión (`@catalogohoy/sellers`, ruta `/admin/sellers`) — CAT-87 (2026-11-15)
 

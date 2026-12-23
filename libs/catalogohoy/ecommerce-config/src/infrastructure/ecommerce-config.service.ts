@@ -131,6 +131,13 @@ export class EcommerceConfigService {
         hideSoldOut:
           (config?.customer_fields as { hideSoldOut?: boolean })?.hideSoldOut ??
           false,
+        // "Cuentas de clientes" (CAT-239), dentro de customer_fields.
+        customerAccounts:
+          (config?.customer_fields as { customerAccounts?: boolean })
+            ?.customerAccounts === true,
+        customerEmailVerification:
+          (config?.customer_fields as { emailVerification?: boolean })
+            ?.emailVerification !== false,
         // "Orden alfabético" del catálogo público (dentro de customer_fields).
         sortAlphabetically:
           (config?.customer_fields as { sortAlphabetically?: boolean })
@@ -370,6 +377,8 @@ export class EcommerceConfigService {
         config.creditNote !== undefined ||
         config.showStock !== undefined ||
         config.hideSoldOut !== undefined ||
+        config.customerAccounts !== undefined ||
+        config.customerEmailVerification !== undefined ||
         config.sortAlphabetically !== undefined
       ) {
         const base =
@@ -400,6 +409,12 @@ export class EcommerceConfigService {
             : {}),
           ...(config.hideSoldOut !== undefined
             ? { hideSoldOut: config.hideSoldOut }
+            : {}),
+          ...(config.customerAccounts !== undefined
+            ? { customerAccounts: config.customerAccounts }
+            : {}),
+          ...(config.customerEmailVerification !== undefined
+            ? { emailVerification: config.customerEmailVerification }
             : {}),
           ...(config.sortAlphabetically !== undefined
             ? { sortAlphabetically: config.sortAlphabetically }

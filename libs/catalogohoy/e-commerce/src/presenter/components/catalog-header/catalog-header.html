@@ -40,6 +40,14 @@
             <span class="catalog-header__cart-badge">{{ cartStore.totalItems() }}</span>
           }
         </button>
+
+        @if (ecommerceStore.effectiveCatalogInfo()?.customerAccounts) {
+        <button class="catalog-header__cart catalog-header__account" type="button"
+          [class.is-logged]="buyer.isLoggedIn()" (click)="openAccount()"
+          [attr.aria-label]="'Mi cuenta' | transloco" data-testid="buyer-account-btn">
+          <ui-icon name="user-round" styleClass="size-6" />
+        </button>
+        }
       }
     </div>
   </div>

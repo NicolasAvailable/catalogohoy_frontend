@@ -90,17 +90,28 @@ export class ClientService {
   async getCustomersByTenant(
     tenantId: number
   ): Promise<E.Either<Error, ClientList>> {
-    const { data, error } = await this.client.rpc('get_customers_by_tenant', {
-      p_tenant_id: tenantId,
-    });
+    const [{ data, error }, accounts] = await Promise.all([
+      this.client.rpc('get_customers_by_tenant', { p_tenant_id: tenantId }),
+      // Quién tiene cuenta en el catálogo (CAT-239). Si falla, la lista sale igual.
+      this.client.rpc('get_customer_accounts_by_tenant', { p_tenant_id: tenantId }),
+    ]);
 
     if (error) {
       return E.left(new Error(error.message));
     }
 
-    const items: Client[] = ((data as RpcCustomerRow[]) ?? []).map((row) =>
-      this.mapRow(row)
-    );
+    // customer_id → correo confirmado (las cuentas viejas no traen la columna: confirmado).
+    const withAccount = new Map<number, boolean>();
+    for (const a of (accounts.data as { customer_id: number | null; email_verified?: boolean | null }[] | null) ?? []) {
+      const id = Number(a.customer_id);
+      if (!Number.isFinite(id)) continue;
+      withAccount.set(id, (withAccount.get(id) ?? false) || a.email_verified !== false);
+    }
+    const items: Client[] = ((data as RpcCustomerRow[]) ?? []).map((row) => ({
+      ...this.mapRow(row),
+      hasAccount: withAccount.has(Number(row.id)),
+      accountEmailVerified: withAccount.get(Number(row.id)),
+    }));
 
     return E.right({ items });
   }
