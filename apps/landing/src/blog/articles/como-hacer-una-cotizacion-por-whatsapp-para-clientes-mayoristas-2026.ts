@@ -149,7 +149,7 @@ export const comoHacerCotizacionPorWhatsappMayoristas2026: BlogArticle = {
     {
       type: "img",
       src: "/blog/catalogo-laptop.jpg",
-      alt: "Vendedora de una distribuidora preparando una cotización por WhatsApp desde su computadora",
+      alt: "Catálogo en línea abierto en una laptop, con precios por cantidad que ahorran cotizaciones por WhatsApp",
       caption: "Con precios, presentaciones y stock en un solo lugar, cotizar deja de depender de la memoria de una persona.",
     },
 
