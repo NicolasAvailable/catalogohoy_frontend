@@ -104,7 +104,7 @@ export const listaDePreciosWhatsappDistribuidoras2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Tienes más ejemplos de mensajes en las <a href=\"/blog/ventas-por-whatsapp/plantillas-de-mensajes-para-vender-por-whatsapp-2026\">plantillas para vender por WhatsApp</a>.",
+      html: "Tienes más ejemplos de mensajes en las <a href=\"/blog/ventas-por-whatsapp/plantillas-de-mensajes-para-vender-por-whatsapp-2026\">plantillas para vender por WhatsApp</a>. Y si el cliente ya te dijo qué quiere y cuánto, lo que toca es una <a href=\"/blog/ventas-por-whatsapp/como-hacer-una-cotizacion-por-whatsapp-para-clientes-mayoristas-2026\">cotización por WhatsApp</a> con total y vigencia.",
     },
 
     { type: "h2", id: "actualizar", text: "Cómo actualizar precios sin reenviar nada" },
