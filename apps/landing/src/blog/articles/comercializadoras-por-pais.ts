@@ -1116,6 +1116,84 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── Paraguay ─────────────────────────────
+  {
+    name: "Paraguay",
+    slug: "paraguay",
+    demonymF: "paraguayas",
+    metaWord: "distribuidoras",
+    currency: "guaraníes",
+    date: "2026-12-26",
+    coverImage: "/blog/tienda-abierta.jpg",
+    bodyImage: "/blog/vendedor-mostrador.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en Paraguay: despensas de barrio, precios en guaraníes, transferencias con alias, QR, crédito, rutas y factura electrónica.",
+    excerpt:
+      "Despensas, autoservicios, rutas al interior y cobro con alias o QR: así venden al mayor las distribuidoras en Paraguay y cómo ordenar sus pedidos.",
+    keyPoints: [
+      "Las distribuidoras en Paraguay venden sobre todo a despensas, almacenes y autoservicios de barrio: el Ministerio de Industria y Comercio calcula unos 55.000 en todo el país.",
+      "Los precios van en guaraníes, sin decimales y con muchos ceros: conviene escribirlos con punto de miles y separar el precio por unidad del precio por caja o fardo.",
+      "La transferencia instantánea funciona las 24 horas, acepta un alias en lugar del número de cuenta y permite hasta ₲ 10.000.000 por operación.",
+      "El interior se atiende con rutas fijas por zona y con transportadoras o encomiendas para los pedidos chicos: publicar días y mínimo de compra evita viajes a pérdida.",
+      "La factura electrónica se amplía por grupos hasta septiembre de 2027: el catálogo ordena el pedido y tu sistema de facturación emite el documento.",
+    ],
+    intro: [
+      "Las <strong>distribuidoras en Paraguay</strong> trabajan para un comercio que está en casi todas las cuadras: la despensa. Según el Ministerio de Industria y Comercio, en el país operan alrededor de 55.000 despensas y almacenes, y por ellos pasa la mayor parte del consumo masivo de los hogares. Son negocios familiares, con poco depósito y poca caja, que compran seguido y de a poco: unos fardos de gaseosa, una bolsa de azúcar, media caja de aceite. Entre el fabricante o el importador y ese mostrador están las comercializadoras y distribuidoras paraguayas que compran por volumen y venden por caja, por fardo, por docena o por bolsa.",
+      "En esta guía vemos a quién le venden, cómo arman sus precios en guaraníes, cómo cobran con transferencia por alias o QR y dan crédito, cómo organizan el reparto desde Gran Asunción hacia Coronel Oviedo, Ciudad del Este o Encarnación, qué pasa con la factura electrónica y qué cambia cuando la lista de precios deja de ser un PDF reenviado y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "El comercio mayorista paraguayo tiene su centro en Asunción y su área metropolitana. El Mercado de Abasto es la referencia en frutas, verduras y hortalizas, el Mercado 4 reúne a comerciantes de casi cualquier rubro, y muchos depósitos de distribuidoras e importadoras están en ciudades vecinas como San Lorenzo, Fernando de la Mora, Luque o Mariano Roque Alonso. Fuera de la capital hay dos polos claros: Ciudad del Este, que abastece al Alto Paraná y sus alrededores, y Encarnación, que hace lo mismo con Itapúa y el sur. Coronel Oviedo y Caaguazú, sobre la ruta que une Asunción con Ciudad del Este, son paradas naturales del reparto.",
+      "La jornada se parece en casi todos los rubros. Un vendedor recorre su zona con la lista en el teléfono y visita cada despensa en un día fijo; el WhatsApp del negocio recibe reposiciones desde temprano; en el depósito alguien junta los pedidos, revisa existencias y arma la carga; y el camión o la camioneta sale a repartir al día siguiente. Entre visita y visita, la despensa que se quedó sin producto le escribe al proveedor que contesta primero.",
+      "Esa rapidez compite además con los supermercados mayoristas, donde el despensero puede ir a buscar la mercadería por su cuenta y ver todos los precios en la góndola. La ventaja de la distribuidora es llevar el pedido hasta la puerta y dar crédito, pero solo pesa si el cliente también puede ver precios y disponibilidad sin tener que preguntar. Ahí es donde un catálogo hace la diferencia: la despensa arma su pedido en unos minutos, cuando baja el movimiento o después de cerrar.",
+    ],
+    buyers: [
+      ["Despensas y almacenes de barrio", "Pedidos semanales de muchas referencias en pocas unidades; compran por fardo, caja o docena y valoran la entrega en la puerta y el crédito corto."],
+      ["Autoservicios, farmacias y minimercados", "Pedidos más grandes y planificados; piden factura con RUC y suelen negociar plazo."],
+      ["Copetines, lomiterías y restaurantes", "Reposición frecuente de bebidas, aceite, harina, carnes y desechables, con entrega rápida y a primera hora."],
+      ["Revendedores por WhatsApp, Instagram, Facebook y TikTok", "Compran por docena o surtido y necesitan fotos y precios que puedan reenviar a sus propios clientes."],
+    ],
+    pains: [
+      "<strong>El cero de más o de menos:</strong> entre ₲ 15.000 y ₲ 150.000 hay una sola tecla. En una lista escrita a mano o dictada por audio, ese error se descubre recién al cobrar.",
+      "<strong>\"¿Ese precio es por unidad o por caja?\":</strong> la pregunta que más se repite cuando la lista no separa las presentaciones.",
+      "<strong>El precio que cambió con el dólar:</strong> si vendes productos importados, tu costo se mueve y la despensa sigue pidiendo con el PDF del mes pasado.",
+      "<strong>Transferencias por identificar:</strong> comprobantes que llegan por el chat a nombre de un familiar del cliente y que hay que cruzar con la cuenta antes de cargar el camión.",
+      "<strong>El interior que pide a ciegas:</strong> clientes de San Pedro, Concepción o Misiones que el vendedor visita poco y que dependen de fotos sueltas para saber qué hay.",
+    ],
+    currencyNote:
+      "En Paraguay se cotiza y se cobra en guaraníes, una moneda sin centavos en la práctica y con cifras largas. Por eso la claridad vale más que cualquier diseño: escribe siempre el punto de miles (₲ 85.000, no 85000 ni \"85 mil\"), usa precios redondos y publica por separado la unidad, la docena, el fardo y la caja. Si importas o compras en dólares, define cada cuánto revisas tu lista y ajusta por categoría, en lugar de corregir producto por producto; en zonas de frontera, donde también circulan reales y dólares, aclara qué moneda recibes y a qué cotización. Ten en cuenta el IVA: la tasa general es del 10 % y algunos productos de la canasta básica, como harina, arroz y leche, llevan 5 %. El precio que ve el consumidor final debe incluir el impuesto, así que indica en tu lista que tus precios ya son con IVA incluido y evita la discusión al facturar.",
+    payments: [
+      ["Transferencia instantánea con alias", "El cobro natural para un pedido por WhatsApp. Funciona las 24 horas entre bancos, financieras, cooperativas y billeteras, hasta ₲ 10.000.000 por operación. El alias puede ser la cédula, el RUC, el celular o el correo."],
+      ["Pago con QR", "Útil en mostrador y en la entrega. Desde 2026 el Banco Central impulsa un QR interoperable, que se lee desde la aplicación de distintas entidades; consulta con tu operadora si el tuyo ya lo es."],
+      ["Efectivo contra entrega", "Sigue siendo el método de confianza en la ruta, en el primer pedido y con la despensa que paga con la venta del día."],
+      ["Cheque a fecha", "Aparece en pedidos grandes con clientes formales y conocidos; acéptalo solo con historial y registra la fecha de cobro."],
+    ],
+    credit:
+      "Con la despensa, el crédito más común va de visita a visita: el vendedor entrega hoy y cobra cuando vuelve, a los siete o quince días. Con autoservicios, farmacias y restaurantes formales el plazo suele estirarse a 30 días. El riesgo está en que muchas despensas también le fían a sus vecinos, así que un mal mes del barrio termina en la cartera de la distribuidora. Las que mejor cobran siguen reglas simples: primero varias compras de contado, después un límite por cliente que sube con el buen pago, y ningún pedido nuevo a crédito si el anterior está vencido. Si das plazo, anota la fecha exacta de vencimiento en el mismo pedido y avisa uno o dos días antes, no una semana después. La guía para <a href=\"/blog/emprender/como-vender-a-credito-a-clientes-mayoristas-2026\">vender a crédito a clientes mayoristas</a> desarrolla estas reglas.",
+    logistics:
+      "En Gran Asunción lo habitual es repartir con camión o camioneta propia por zonas fijas (\"los martes, San Lorenzo y Capiatá; los jueves, Luque y Limpio\"). Hacia el interior, las rutas siguen los grandes ejes: uno al este, por Coronel Oviedo y Caaguazú hasta Ciudad del Este, y otro al sur, por Misiones hasta Encarnación. Muchas distribuidoras hacen esos recorridos una vez por semana o cada quince días y dejan los pedidos chicos en manos de couriers, transportadoras o las encomiendas de los buses. El Chaco es un caso aparte: las distancias son largas y conviene cotizar cada envío y consolidar carga. Publica tus días de reparto por ciudad, el monto mínimo para entrega gratis y quién paga el flete por encomienda. Pide también la ubicación por WhatsApp, porque en muchos barrios y compañías la dirección escrita no alcanza para llegar.",
+    fiscal:
+      "En Paraguay la Dirección Nacional de Ingresos Tributarios (DNIT) está extendiendo la <strong>factura electrónica</strong> por etapas a través del sistema SIFEN. La Resolución General N.° 52 de 2026 sumó unos 3.000 contribuyentes en seis grupos, con fechas de inicio entre el 1 de junio de 2026 y el 1 de septiembre de 2027; además, las empresas que se inscriben como personas jurídicas nuevas en el RUC ya deben emitir solo en formato electrónico desde abril de 2025. Quien tiene pocas operaciones puede usar e-Kuatia'i, la solución gratuita de la DNIT. Revisa con tu contador en qué grupo estás, porque al llegar la fecha tus talonarios preimpresos dejan de servir. Para una distribuidora, lo práctico es pedir el <strong>RUC con su dígito verificador</strong> y la razón social desde el primer pedido, y saber si la venta es al contado o a crédito, porque la factura lo indica. El catálogo digital ordena pedidos y cobros, pero <strong>no emite la factura</strong>: recibes el pedido completo y emites el documento en tu sistema de facturación.",
+    tips: [
+      "<strong>Muestra cuánto se ahorra por caja.</strong> Publica el precio por unidad y el precio al completar el fardo o la caja. El despensero que ve cuánto baja su costo redondea el pedido sin que el vendedor insista.",
+      "<strong>Pon tu alias en el catálogo.</strong> Un RUC o un celular se copia sin errores, a diferencia de un número de cuenta largo. Verifica siempre el dinero en tu cuenta antes de despachar: la captura es un aviso, no la confirmación.",
+      "<strong>Manda el enlace el día antes de la ruta.</strong> Un mensaje corto (\"mañana pasamos por Capiatá, aquí puedes armar tu pedido\") hace que el camión salga con pedidos confirmados.",
+      "<strong>Publica las ciudades del interior con su día y su mínimo.</strong> El cliente de Caaguazú o de Encarnación que sabe cuándo pasas junta su compra para ese día y el flete rinde.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Paraguay a las despensas?",
+        a: "Con vendedores que visitan cada despensa por ruta en un día fijo, más pedidos de reposición por WhatsApp entre visitas. La entrega se hace en camión o camioneta propia por zonas, y con transportadoras o encomiendas para pedidos chicos del interior. Con un catálogo digital, el pedido de WhatsApp llega escrito, con presentaciones, cantidades, total y datos de entrega.",
+      },
+      {
+        q: "¿Qué métodos de pago usan los mayoristas en Paraguay?",
+        a: "Los más prácticos son la transferencia instantánea, que funciona las 24 horas, admite alias y permite hasta ₲ 10.000.000 por operación, y el efectivo contra entrega. También se usan el pago con QR en mostrador y el cheque a fecha con clientes conocidos. Conviene publicar los métodos en el catálogo y verificar cada pago en la cuenta antes de despachar.",
+      },
+      {
+        q: "¿Una distribuidora en Paraguay está obligada a emitir factura electrónica?",
+        a: "Depende del grupo que le asignó la DNIT. La obligación avanza por etapas: la Resolución General N.° 52 fijó inicios entre junio de 2026 y septiembre de 2027 para unos 3.000 contribuyentes, y las personas jurídicas nuevas emiten en formato electrónico desde abril de 2025. Un catálogo digital no emite facturas: ordena el pedido para que lo factures en tu sistema.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [
