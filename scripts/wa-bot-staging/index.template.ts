@@ -3,7 +3,6 @@ import "https://cdn.jsdelivr.net/gh/NicolasAvailable/catalogohoy_frontend@__COMM
 // deno-lint-ignore no-explicit-any
 const g = globalThis as any;
 const SECRET = "__STAGING_SECRET__"; // generar uno nuevo en cada prueba (openssl rand -hex 24); nunca commitearlo
-g.__stagingSecret = SECRET;
 const PHONE = "999000001997";
 const realFetch: typeof fetch = g.__realFetch;
 // deno-lint-ignore no-explicit-any
@@ -24,12 +23,6 @@ async function lastAssistant(afterId: number) {
 g.__realServe(async (req: Request) => {
   if (req.headers.get("x-staging-secret") !== SECRET) return new Response("Forbidden", { status: 403 });
   const body = await req.json().catch(() => ({}));
-  // Tanda de miniaturas que el propio bot pide (send_catalog_pdf): directo al handler real.
-  if (body.action === "thumbs") {
-    return await g.__handler(new Request(req.url, {
-      method: "POST", headers: { "x-internal-secret": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body),
-    }));
-  }
   captured.length = 0;
   const top = await (await realFetch(`${SUPABASE_URL}/rest/v1/wa_bot_messages?select=id&order=id.desc&limit=1`, { headers: { apikey: KEY, Authorization: "Bearer " + KEY } })).json();
   const started = Number(top?.[0]?.id) || 0;

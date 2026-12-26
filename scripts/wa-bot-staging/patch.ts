@@ -30,13 +30,8 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (inbound.has(id)) return ok({ url: "https://staging.invalid/" + id, mime_type: inbound.get(id)!.mime });
     return ok({});
   }
-  // Llamadas del bot a sí mismo (tandas de miniaturas): se quedan en el staging, no van a producción.
-  if (url.endsWith("/functions/v1/wa-store-bot")) {
-    const headers = new Headers(init?.headers);
-    // deno-lint-ignore no-explicit-any
-    headers.set("x-staging-secret", (globalThis as any).__stagingSecret);
-    return realFetch(url + "-staging", { ...init, headers });
-  }
+  // Las miniaturas del catálogo en PDF también salen del código de la rama.
+  if (url.endsWith("/functions/v1/wa-catalog-thumbs")) return realFetch(url + "-staging", init);
   return realFetch(input, init);
 }) as typeof fetch;
 

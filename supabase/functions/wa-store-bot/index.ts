@@ -9,7 +9,7 @@ import { INVOICE_ORDER_FIELDS, loadInvoiceStore, orderRate, renderInvoice } from
 import {
   CATALOG_PDF_MAX, CATALOG_PRODUCT_FIELDS, type CatalogProduct, coverPhoto, groupByCategory, isSoldOut, loadCatalogStore, renderCatalogPdf,
 } from "./catalog-pdf.ts";
-import { makeThumbs, requestThumbs } from "./thumbs.ts";
+import { requestThumbs } from "./thumbs.ts";
 import { uploadToS3 } from "../_shared/s3.ts";
 
 // =============================================================================
@@ -2068,7 +2068,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
 
       const covers = page.map(coverPhoto).filter((u): u is string => !!u);
       const thumbs = await requestThumbs(
-        [...(store.logo ? [store.logo] : []), ...covers], `${SUPABASE_URL}/functions/v1/wa-store-bot`, SERVICE_ROLE_KEY,
+        [...(store.logo ? [store.logo] : []), ...covers], `${SUPABASE_URL}/functions/v1/wa-catalog-thumbs`, SERVICE_ROLE_KEY,
       );
       const failedPhotos = covers.filter((u) => !thumbs.has(u)).length;
       if (covers.length && failedPhotos === covers.length) return { error: "No pude preparar las fotos del catálogo. Intenta de nuevo en un momento." };
@@ -4290,8 +4290,6 @@ Deno.serve(async (req) => {
   if (req.headers.get("x-internal-secret")) {
     if (req.headers.get("x-internal-secret") !== SERVICE_ROLE_KEY) return json({ error: "Forbidden" }, 403);
     const body = await req.json().catch(() => ({}));
-    // Llamada de esta misma función (send_catalog_pdf): una tanda de fotos en miniatura.
-    if (body?.action === "thumbs") return json({ thumbs: await makeThumbs(body.urls) });
     const task = handleInbound(body?.message ?? {}).catch((e) =>
       console.error("[wa-store-bot] inbound", e instanceof Error ? e.message : String(e))
     );

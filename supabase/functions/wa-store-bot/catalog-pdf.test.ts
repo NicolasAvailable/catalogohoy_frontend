@@ -2,7 +2,7 @@
 import {
   cardPrice, type CatalogProduct, type CatalogStore, formatPrice, groupByCategory, isSoldOut, pdfText, renderCatalogPdf,
 } from "./catalog-pdf.ts";
-import { imageKind, shrink } from "./thumbs.ts";
+import { imageKind, shrink } from "../wa-catalog-thumbs/thumbs.ts";
 
 const eq = (a: unknown, b: unknown) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw Error(`${JSON.stringify(a)} !== ${JSON.stringify(b)}`);
