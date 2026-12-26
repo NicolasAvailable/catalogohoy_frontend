@@ -469,6 +469,18 @@ export interface EcommerceConfig {
    *  again once they get stock. Persisted inside `customer_fields` jsonb.
    *  Default false. */
   hideSoldOut: boolean;
+  /** "Cuentas de clientes" (CAT-239): los compradores pueden entrar al catálogo
+   *  con un código al correo, guardar sus datos y ver sus pedidos. Persisted
+   *  inside `customer_fields` jsonb. Default false. */
+  customerAccounts: boolean;
+  /** Pedir el código del correo para registrarse (`customer_fields.emailVerification`).
+   *  Default true; en false el cliente se registra sin código (entrar a una
+   *  cuenta que ya existe siempre pide código). */
+  customerEmailVerification: boolean;
+  /** Registro de clientes: cédula / dirección obligatorias al crear la cuenta
+   *  (`customer_fields.signupRequireDocument` / `signupRequireAddress`, default false). */
+  customerSignupRequireDocument: boolean;
+  customerSignupRequireAddress: boolean;
   /** When true, the public catalog lists products A→Z by name instead of the
    *  manual (drag & drop) order. Persisted inside `customer_fields` jsonb.
    *  Default false. */
