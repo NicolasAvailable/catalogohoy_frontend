@@ -3739,5 +3739,10 @@
   "Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.": "Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.",
   "Cédula o documento": "Cédula o documento",
   "Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.": "Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.",
-  "Documento de identidad": "Documento de identidad"
+  "Documento de identidad": "Documento de identidad",
+  "Inicia sesión para finalizar tu compra": "Inicia sesión para finalizar tu compra",
+  "Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.": "Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.",
+  "Iniciar sesión": "Iniciar sesión",
+  "Continuar sin cuenta": "Continuar sin cuenta",
+  "Ir a pagar ({n})": "Ir a pagar ({n})"
 }

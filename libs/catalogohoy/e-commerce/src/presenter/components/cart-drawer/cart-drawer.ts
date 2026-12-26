@@ -1,12 +1,12 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MetaPixelService } from '@catalogohoy/core';
 import { StripHtmlPipe } from '@shared/presenter';
 import { IconComponent } from '@ui';
 import { CartItem } from '../../../domain';
-import { CartStore, EcommerceStore } from '../../../infrastructure';
+import { BuyerAccountStore, CartStore, EcommerceStore } from '../../../infrastructure';
 import { parseQuantityInput } from '../../utils/quantity-input';
 import { TenantPricePipe } from '../../pipes/tenant-price.pipe';
 import { CartChangesNotice } from '../cart-changes-notice/cart-changes-notice';
@@ -31,6 +31,16 @@ export class CartDrawer {
   public readonly cs = this.ecommerceStore.currencySymbol;
   private readonly router = inject(Router);
   private readonly metaPixel = inject(MetaPixelService);
+  public readonly buyer = inject(BuyerAccountStore);
+
+  /** "Inicia sesión para finalizar tu compra" (CAT-239, como Dobelu): sale al
+   *  ir a pagar si la tienda tiene "Mi cuenta" y el cliente no entró. */
+  public readonly loginGate = signal(false);
+  private readonly isPreview =
+    new URLSearchParams(window.location.search).get('preview') === 'true';
+  private readonly accountsEnabled = computed(
+    () => this.ecommerceStore.effectiveCatalogInfo()?.customerAccounts === true && !this.isPreview
+  );
 
   onClose() {
     this.cartStore.closeCart();
@@ -75,6 +85,25 @@ export class CartDrawer {
       num_items: this.cartStore.totalItems(),
       currency: 'USD',
     });
+    if (this.accountsEnabled() && this.buyer.ready() && !this.buyer.isLoggedIn()) {
+      this.loginGate.set(true);
+      return;
+    }
+    this.goToCheckout();
+  }
+
+  /** Del aviso: entrar o crear la cuenta y volver al checkout con el carrito. */
+  openAccount(mode: 'entrar' | 'crear') {
+    this.loginGate.set(false);
+    this.cartStore.closeCart();
+    this.router.navigate(['/cuenta'], {
+      queryParams: { volver: 'checkout', modo: mode },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  goToCheckout() {
+    this.loginGate.set(false);
     this.cartStore.closeCart();
     this.router.navigate(['/checkout'], { queryParamsHandling: 'preserve' });
   }

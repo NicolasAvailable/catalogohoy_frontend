@@ -3739,5 +3739,10 @@
   "Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.": "Name, email and WhatsApp are always asked. Turn on what else you want to require: without it, your customer can't finish signing up.",
   "Cédula o documento": "ID number",
   "Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.": "This is only for the account. What each order asks for is set in Shipping → Customer details.",
-  "Documento de identidad": "ID number"
+  "Documento de identidad": "ID number",
+  "Inicia sesión para finalizar tu compra": "Sign in to finish your purchase",
+  "Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.": "Your details fill in automatically and you can see your orders. Your cart stays as it is.",
+  "Iniciar sesión": "Sign in",
+  "Continuar sin cuenta": "Continue without an account",
+  "Ir a pagar ({n})": "Go to checkout ({n})"
 }
