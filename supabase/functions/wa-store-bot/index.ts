@@ -6,6 +6,10 @@ import QRCode from "npm:qrcode@1.5.4";
 import { notifySupport } from "./support-feedback.ts";
 import { buildReport, createSheet, inventoryFields, renderReport } from "./reports.ts";
 import { INVOICE_ORDER_FIELDS, loadInvoiceStore, orderRate, renderInvoice } from "./invoice.ts";
+import {
+  CATALOG_PDF_MAX, CATALOG_PRODUCT_FIELDS, type CatalogProduct, coverPhoto, groupByCategory, isSoldOut, loadCatalogStore, renderCatalogPdf,
+} from "./catalog-pdf.ts";
+import { makeThumbs, requestThumbs } from "./thumbs.ts";
 import { uploadToS3 } from "../_shared/s3.ts";
 
 // =============================================================================
@@ -414,6 +418,22 @@ const TOOLS: Anthropic.Tool[] = [
       from: { type: "string", description: "AAAA-MM-DD, inicio de ventas" },
       to: { type: "string", description: "AAAA-MM-DD, fin de ventas" },
     }, required: ["kind", "format"], additionalProperties: false },
+  },
+  {
+    name: "send_catalog_pdf",
+    description: "Genera el catálogo en PDF CON FOTOS (diseño tipo página web: foto, nombre, precio y oferta, tallas/opciones y descripción, " +
+      "agrupado por categoría, cada producto con link a su ficha) y lo envía como documento a este chat, para que el dueño lo comparta con sus clientes. " +
+      "Solo incluye lo que se ve en el catálogo (sin ocultos). Sin filtros = catálogo completo. " +
+      `Máximo ${CATALOG_PDF_MAX} productos por archivo: si hay más, devuelve next_offset para mandar la parte siguiente.`,
+    input_schema: { type: "object", properties: {
+      category_id: { type: "number", description: "Solo una categoría" },
+      product_ids: { type: "array", items: { type: "number" }, description: "Solo estos productos" },
+      search: { type: "string", description: "Solo los que coincidan con el texto" },
+      on_sale: { type: "boolean", description: "true = solo productos en oferta" },
+      in_stock: { type: "boolean", description: "true = sin los agotados" },
+      show_prices: { type: "boolean", description: "Por defecto, igual que el catálogo web. false = PDF sin precios; true = con precios aunque la web los oculte." },
+      offset: { type: "number", description: "Para la parte siguiente (next_offset)" },
+    }, additionalProperties: false },
   },
   {
     name: "list_products",
@@ -2000,6 +2020,77 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       ctx.reports.set(key, result);
       return result;
     }
+    case "send_catalog_pdf": {
+      if (!(await hasPerm(ctx.link.user_id, tenantId, "productos", "view"))) return { error: "No tienes permiso para exportar los productos." };
+      const key = JSON.stringify(["catalog", a.category_id, a.product_ids, a.search, a.on_sale, a.in_stock, a.show_prices, a.offset]);
+      const previous = ctx.reports.get(key);
+      if (previous) return previous;
+      const [store, all, { data: cats }] = await Promise.all([
+        dualRate(tenantId).then((rate) => loadCatalogStore(admin, tenantId, ctx.shopName || "Catálogo", ctx.shopUrl, rate)),
+        allProducts(tenantId, `${CATALOG_PRODUCT_FIELDS}, is_hidden`),
+        admin.from("categories").select("id, name, position").eq("tenant_id", tenantId).eq("is_view_all", false).eq("is_visible", true)
+          .order("position", { ascending: true, nullsFirst: false }).order("id"),
+      ]);
+      if ("error" in all) return all;
+      let rows = all.rows.filter((p) => !p.is_hidden) as CatalogProduct[];
+      if (store.hideSoldOut || a.in_stock === true) rows = rows.filter((p) => !isSoldOut(p));
+      const planLimit = store.maxProducts && rows.length > store.maxProducts ? store.maxProducts : null;
+      if (planLimit) rows = rows.slice(0, planLimit);
+      let categories = cats ?? [];
+      let subtitle = "Catálogo de productos";
+      if (a.category_id) {
+        const { data: only } = await admin.from("categories").select("id, name, position").eq("tenant_id", tenantId).eq("id", Number(a.category_id)).maybeSingle();
+        if (!only) return { error: "Categoría no encontrada" };
+        categories = [only];
+        rows = rows.filter((p) => p.product_categories.some((pc) => pc.category_id === only.id));
+      } else if (store.categoriesAz) {
+        categories = [...categories].sort((x, y) => x.name.localeCompare(y.name, "es", { sensitivity: "base" }));
+      }
+      if (a.search?.trim() || a.on_sale === true) {
+        const found = await findProducts(tenantId, { search: a.search, on_sale: a.on_sale, hidden: false });
+        if ("error" in found) return found;
+        const ids = new Set(found.rows.map((p) => p.id));
+        rows = rows.filter((p) => ids.has(p.id));
+        if (a.on_sale === true) subtitle = "Productos en oferta";
+      }
+      if (Array.isArray(a.product_ids) && a.product_ids.length) {
+        const ids = new Set(a.product_ids.map(Number));
+        rows = rows.filter((p) => ids.has(p.id));
+      }
+      // Se ordena por categoría ANTES de cortar en partes: así ninguna parte repite ni salta productos.
+      const ordered = groupByCategory(rows, categories).flatMap((s) => s.products);
+      const offset = Math.max(Math.floor(Number(a.offset) || 0), 0);
+      const page = ordered.slice(offset, offset + CATALOG_PDF_MAX);
+      if (!page.length) return { error: "No hay productos visibles en el catálogo con esos filtros." };
+      const parts = Math.ceil(ordered.length / CATALOG_PDF_MAX);
+      const part = Math.floor(offset / CATALOG_PDF_MAX) + 1;
+      if (parts > 1) subtitle += ` · Parte ${part} de ${parts}`;
+
+      const covers = page.map(coverPhoto).filter((u): u is string => !!u);
+      const thumbs = await requestThumbs(
+        [...(store.logo ? [store.logo] : []), ...covers], `${SUPABASE_URL}/functions/v1/wa-store-bot`, SERVICE_ROLE_KEY,
+      );
+      const failedPhotos = covers.filter((u) => !thumbs.has(u)).length;
+      if (covers.length && failedPhotos === covers.length) return { error: "No pude preparar las fotos del catálogo. Intenta de nuevo en un momento." };
+      const showPrices = typeof a.show_prices === "boolean" ? a.show_prices : store.showPrices;
+      const date = new Date().toLocaleDateString("es-VE", { timeZone: "America/Caracas", day: "numeric", month: "long", year: "numeric" });
+      const plain = (html: string) => htmlToWa(html.replace(/<\/?(?:strong|b|em|i|s|del|strike)(?:\s[^>]*)?>/gi, ""));
+      const file = renderCatalogPdf(store, groupByCategory(page, categories), thumbs, plain, { showPrices, subtitle, date });
+      const title = a.category_id ? `Catálogo ${ctx.shopName} - ${categories[0].name}` : `Catálogo ${ctx.shopName}`;
+      const filename = title.replace(/[\\/:*?"<>|#]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) + (parts > 1 ? ` (${part} de ${parts})` : "") + ".pdf";
+      const failed = await sendDocument(ctx.link.phone, file, filename);
+      if (failed) return failed;
+      const next = offset + page.length;
+      const result = {
+        sent: true as const, filename, products: page.length, total: ordered.length, with_prices: showPrices,
+        next_offset: next < ordered.length ? next : null,
+        without_photo: page.length - covers.length,
+        ...(failedPhotos ? { photos_failed: failedPhotos } : {}),
+        ...(planLimit ? { plan_note: `En el plan gratis el catálogo muestra los primeros ${planLimit} productos; el PDF también.` } : {}),
+      };
+      ctx.reports.set(key, result);
+      return result;
+    }
     case "send_order_invoice": {
       if (!a.order_number && !a.id) return { error: "Indica el número de orden" };
       if (!(await hasPerm(ctx.link.user_id, tenantId, "ordenes", "view"))) return { error: "No tienes permiso para ver las órdenes." };
@@ -3532,6 +3623,7 @@ Reglas:
 - Cuando el comerciante sugiera una mejora concreta del asistente o pida algo que tus herramientas actuales no cubren, usa suggest_assistant_improvement una vez y agrupa las ideas del turno. Comprueba primero las capacidades disponibles. Las operaciones habituales, errores temporales, falta de permisos, saldo o datos para continuar no son sugerencias. Si el pedido es parcialmente posible, haz la parte disponible y reporta la limitación. Evita repetir sugerencias ya notificadas en esta conversación. Si Slack falla, continúa atendiendo el pedido. No prometas una fecha de implementación.
 - Si pide la factura, recibo o nota de entrega de una orden, usa send_order_invoice (se envía a este chat como PDF; el dueño la reenvía a su cliente). Si da el nombre del cliente, busca la orden con list_orders; si hay varias, pregunta cuál. "En bolívares" o "en Bs" = currency bs (por defecto con la tasa guardada en la orden; usa bs_rate current solo si pide la tasa de hoy). Confirma la tasa usada.
 - Si pide un archivo de ventas o inventario, usa send_report. Si pide agregar o quitar columnas del inventario anterior (por ejemplo variantes y adicionales), regenera el archivo en el mismo formato con fields actualizado. Menciona las columnas entregadas. Si un campo no está disponible, identifícalo sin inventar datos. Excel = xlsx. Si pide un reporte sin formato, usa PDF. Para ventas sin período, pregúntalo. Si Sheets devuelve una URL porque falló el mensaje con el enlace, inclúyela en tu respuesta. Confirma el envío solo si la herramienta tuvo éxito.
+- Catálogo en PDF ("mándame el catálogo en PDF", "un PDF con las fotos", "catálogo para compartir o imprimir"): send_catalog_pdf, no send_report (que es una tabla sin fotos para control interno). Si hay next_offset, manda también las partes siguientes hasta 3 archivos por mensaje; si faltan más, dilo y ofrece seguir o hacerlo por categoría. Responde en 1-2 líneas: cuántos productos lleva y, si hay without_photo o photos_failed, cuántos salieron sin foto.
 - Métricas ("¿cuánto vendí?", "lo más vendido", "ventas de la semana"): usa get_metrics y resume en 3-5 líneas. Para "cuánto vendí de X categoría" o comparar categorías usa by_category (o category_id); para un mes exacto, from_date/to_date.
 - Inventario: "¿cuánto vale mi inventario?" → get_inventory_value (da el valor a precio de venta y, si hay costos, a costo). Sus totales son exactos (unidades × precio de cada producto; pocos productos con mucho stock pueden sumar mucho): no los pongas en duda ni digas que pueden estar mal. "¿Cuánto stock tenía al principio?", "¿por qué bajó el stock de X?", "historial de X" → get_stock_history (si el stock inicial es estimado, dilo). Para cargar el stock de muchos productos (una planilla de inventario, una lista) usa update_stock en UNA llamada: primero confirmed=false, muéstrale cuántos coinciden y cuáles no se encontraron, y aplica con confirmed=true cuando confirme. Stock ilimitado o "sin control de stock" en un producto → update_product con unlimited_stock=true.
 - Categorías: renombrar u ocultar → update_category; eliminar → delete_category (solo con confirmación; los productos no se borran). Productos sin categoría → list_products con no_category=true (y bulk_edit_products con no_category + add_category_ids para asignarles una).
@@ -3637,6 +3729,8 @@ function actionLabel(name: string, a: Record<string, any>, out: any, shopUrl: st
       return { tool: name, label: `Eliminó la orden #${order}` };
     case "send_report":
       return out?.sent ? { tool: name, label: "Envió " + out.filename } : null;
+    case "send_catalog_pdf":
+      return out?.sent ? { tool: name, label: `Envió el catálogo en PDF (${out.products} productos)` } : null;
     case "send_order_invoice":
       return out?.sent ? { tool: name, label: `Envió la factura de la orden #${out.order_number ?? order} (${out.filename})`, url: ordersUrl } : null;
     case "send_products":
@@ -4196,6 +4290,8 @@ Deno.serve(async (req) => {
   if (req.headers.get("x-internal-secret")) {
     if (req.headers.get("x-internal-secret") !== SERVICE_ROLE_KEY) return json({ error: "Forbidden" }, 403);
     const body = await req.json().catch(() => ({}));
+    // Llamada de esta misma función (send_catalog_pdf): una tanda de fotos en miniatura.
+    if (body?.action === "thumbs") return json({ thumbs: await makeThumbs(body.urls) });
     const task = handleInbound(body?.message ?? {}).catch((e) =>
       console.error("[wa-store-bot] inbound", e instanceof Error ? e.message : String(e))
     );
