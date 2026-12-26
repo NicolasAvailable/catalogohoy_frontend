@@ -711,6 +711,8 @@ export class EcommerceConfigComponent implements OnInit {
   public readonly draftShowStock = signal<boolean>(false);
   /** Hide products with no stock from the public catalog (General tab). */
   public readonly draftHideSoldOut = signal<boolean>(false);
+  /** "Cuentas de clientes" en el catálogo público (Envío → Datos del cliente). */
+  public readonly draftCustomerAccounts = signal<boolean>(false);
   /** List the public catalog A→Z instead of the manual order (General tab). */
   public readonly draftSortAlphabetically = signal<boolean>(false);
 
@@ -1204,6 +1206,7 @@ export class EcommerceConfigComponent implements OnInit {
       syncField(this.draftCreditNote, prev?.creditNote ?? null, config.creditNote ?? null);
       syncField(this.draftShowStock, prev?.showStock ?? false, config.showStock ?? false);
       syncField(this.draftHideSoldOut, prev?.hideSoldOut ?? false, config.hideSoldOut ?? false);
+      syncField(this.draftCustomerAccounts, prev?.customerAccounts ?? false, config.customerAccounts ?? false);
       syncField(this.draftSortAlphabetically, prev?.sortAlphabetically ?? false, config.sortAlphabetically ?? false);
       syncField(this.draftMetaPixelId, prev?.metaPixelId ?? null, config.metaPixelId ?? null);
       syncField(this.draftTaxRate, prev?.taxRate ?? null, config.taxRate ?? null);
@@ -1814,6 +1817,11 @@ export class EcommerceConfigComponent implements OnInit {
     if (hideSoldOutChanged) {
       changes.hideSoldOut = this.draftHideSoldOut();
     }
+    const customerAccountsChanged =
+      this.draftCustomerAccounts() !== (config.customerAccounts ?? false);
+    if (customerAccountsChanged) {
+      changes.customerAccounts = this.draftCustomerAccounts();
+    }
     const sortAlphabeticallyChanged =
       this.draftSortAlphabetically() !== (config.sortAlphabetically ?? false);
     if (sortAlphabeticallyChanged) {
@@ -1830,6 +1838,7 @@ export class EcommerceConfigComponent implements OnInit {
       creditNoteChanged ||
       showStockChanged ||
       hideSoldOutChanged ||
+      customerAccountsChanged ||
       sortAlphabeticallyChanged
     ) {
       changes.customerFields = this.draftCustomerFields();

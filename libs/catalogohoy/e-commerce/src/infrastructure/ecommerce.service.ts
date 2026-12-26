@@ -316,6 +316,10 @@ export class EcommerceService implements BaseEcommerceService {
       sortAlphabetically:
         (config?.customer_fields as { sortAlphabetically?: boolean })
           ?.sortAlphabetically ?? false,
+      // "Cuentas de clientes" (CAT-239) — también dentro de `customer_fields`.
+      customerAccounts:
+        (config?.customer_fields as { customerAccounts?: boolean })
+          ?.customerAccounts === true,
     };
 
     // El RPC devuelve solo categorías visibles, EXCEPTO la fila "Ver todos"

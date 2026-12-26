@@ -17,6 +17,21 @@
 
   @if (phase() === 'form') {
   <lib-cart-changes-notice />
+  @if (accountsEnabled() && buyer.ready()) {
+  <!-- Cuenta del comprador (CAT-239) -->
+  @if (buyer.isLoggedIn()) {
+  <div class="checkout__account checkout__account--in" data-testid="checkout-buyer-logged">
+    <ui-icon name="badge-check" size="18" />
+    <span>{{ 'Comprando como {name}. Tus datos ya están llenos.' | transloco: { name: buyer.firstName() || buyer.profile()?.email } }}</span>
+  </div>
+  } @else {
+  <button type="button" class="checkout__account" (click)="openAccount()" data-testid="checkout-buyer-login">
+    <ui-icon name="user-round" size="18" />
+    <span>{{ '¿Ya compraste aquí? Entra a tu cuenta y llenamos tus datos.' | transloco }}</span>
+    <ui-icon name="chevron-right" size="16" />
+  </button>
+  }
+  }
   <!-- ===== Cliente ===== -->
   <section class="checkout__card">
     <h2 class="checkout__card-title">{{ 'Cliente' | transloco }}</h2>
