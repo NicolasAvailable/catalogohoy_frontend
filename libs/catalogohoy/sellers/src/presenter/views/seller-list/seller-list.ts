@@ -13,7 +13,6 @@ import {
   PremiumUpgradePromptComponent,
 } from '@ui';
 import { TooltipModule } from 'primeng/tooltip';
-import * as XLSX from 'xlsx';
 import {
   currentMonth,
   Seller,
@@ -186,7 +185,8 @@ export default class SellerListComponent implements OnInit {
   }
 
   /** Excel del mes: una hoja con el resumen por vendedor. */
-  public exportExcel(): void {
+  public async exportExcel(): Promise<void> {
+    const XLSX = await import('xlsx');
     const symbol = this.symbol();
     const rows = this.store.report().map((r) => ({
       Vendedor: r.name,

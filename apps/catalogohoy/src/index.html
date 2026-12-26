@@ -30,7 +30,10 @@
         }
         window.addEventListener('error', function (e) {
           var t = e && e.target;
-          if (t && t.tagName === 'SCRIPT' && t.src && /\.(?:m?js)(?:\?|$)/.test(t.src)) { reloadOnce(); return; }
+          // Solo archivos NUESTROS: si falla un script de terceros (PostHog,
+          // Facebook, bloqueador de anuncios, DNS) recargar no arregla nada y el
+          // visitante esperaba la carga completa dos veces.
+          if (t && t.tagName === 'SCRIPT' && t.src && t.src.indexOf(location.origin + '/') === 0 && /\.(?:m?js)(?:\?|$)/.test(t.src)) { reloadOnce(); return; }
           var m = e && (e.message || (e.error && e.error.message));
           if (m && RX.test(String(m))) reloadOnce();
         }, true);

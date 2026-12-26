@@ -31,6 +31,8 @@ CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/orde
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-agotados node scripts/cuba/order-out-of-stock.e2e.js
 # Onboarding paso 4 "¿Cómo nos conociste?" (CAT-122)
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/onboarding-source.e2e.js
+# Peso del catálogo (Evania): xlsx/jsPDF no bajan al inicio y QR, recibo y Excel de órdenes siguen funcionando. Contra el build de producción servido en BASE
+BASE=http://localhost:8081 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/lazy-exports.e2e.js
 ```
 
 - `mock.js`: `setupMock(page, { log, routes })`. Con `log: true` imprime cada request para

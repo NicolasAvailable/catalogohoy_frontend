@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
 import { E } from '@shared/domain';
-import * as XLSX from 'xlsx';
 import {
   Order,
   OrderExcelClient,
@@ -21,8 +20,13 @@ export class OrderExcelService {
   /** Exporta una lista de órdenes a un `.xlsx` (una fila por orden). Los
    *  productos se concatenan como "2x Nombre | 1x Otro". `currencySymbol` es la
    *  moneda de referencia del catálogo (encabezado de la columna Total). */
-  exportOrders(orders: Order[], currencySymbol: string): E.Either<Error, void> {
+  async exportOrders(
+    orders: Order[],
+    currencySymbol: string
+  ): Promise<E.Either<Error, void>> {
     try {
+      // Bajo demanda: ~140 KB que solo hacen falta al exportar/importar.
+      const XLSX = await import('xlsx');
       const rows = orders.map((o) => ({
         'N°': o.orderNumber ?? o.id,
         Fecha: o.createdAt
@@ -78,8 +82,9 @@ export class OrderExcelService {
   parseOrderExcel(file: File): Promise<E.Either<Error, OrderExcelParseResult>> {
     return new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
+          const XLSX = await import('xlsx');
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const wb = XLSX.read(data, { type: 'array' });
           const sheet = wb.Sheets[wb.SheetNames[0]];
