@@ -93,7 +93,7 @@ export const catalogoParaReposterias2026: BlogArticle = {
     { type: "h2", id: "dulces-por-mayor", text: "Dulces de fiesta y galletas: precios por cantidad" },
     {
       type: "p",
-      html: "Una dulcería no solo vende tortas: vende bombones, alfajores, besitos de coco, brigadeiros, galletas y dulces para mesas de fiesta, casi siempre por cantidad. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas (por ejemplo, de 1 a 49 unidades a un precio, de 50 en adelante a otro más bajo) y el catálogo aplica el precio que corresponde según cuántas unidades pide el cliente. Así puedes atender al cliente que quiere una docena de alfajores y al que encarga 200 dulces para un bautizo con la misma página.",
+      html: "Una dulcería no solo vende tortas: vende bombones, alfajores, besitos de coco, brigadeiros, galletas y dulces para mesas de fiesta, casi siempre por cantidad. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas (por ejemplo, de 1 a 49 unidades a un precio, de 50 en adelante a otro más bajo) y el catálogo aplica el precio que corresponde según cuántas unidades pide el cliente. Así puedes atender al cliente que quiere una docena de alfajores y al que encarga 200 dulces para un bautizo con la misma página. Si lo tuyo es revender golosinas empacadas al por mayor, mira la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-dulces-y-golosinas-2026\">catálogo para distribuidoras de dulces y golosinas</a>.",
     },
     {
       type: "p",
