@@ -244,6 +244,25 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     await page.waitForTimeout(1500);
   });
 
+  await step('Editor: "Datos obligatorios al registrarse" (cédula y dirección) vienen apagados y se guardan', async () => {
+    const box = page.getByTestId('config-signup-required');
+    await box.waitFor({ timeout: 10000 });
+    const doc = page.getByTestId('config-signup-require-document');
+    const addr = page.getByTestId('config-signup-require-address');
+    assert(!(await doc.locator('input').isChecked()) && !(await addr.locator('input').isChecked()), 'no vienen apagados');
+    await doc.locator('.p-toggleswitch').click();
+    await addr.locator('.p-toggleswitch').click();
+    await box.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    await shot(page, '09c-editor-datos-obligatorios');
+    const n = writes.length;
+    await page.getByRole('button', { name: /Guardar cambios/ }).filter({ visible: true }).first().click();
+    await page.waitForTimeout(2000);
+    const w = writes.slice(n).map((r) => r.customer_fields).filter(Boolean).at(-1) ?? {};
+    assert(w.signupRequireDocument === true && w.signupRequireAddress === true, 'no guardó los obligatorios');
+    assert(w.customerAccounts === true && w.showStock === true && w.emailVerification !== false, 'perdió otras opciones');
+  });
+
   await step('Editor: apagar muestra al instante la vista previa sin "Mi cuenta"', async () => {
     await page.getByTestId('config-customer-accounts-toggle').locator('.p-toggleswitch').click();
     await page.waitForTimeout(1500);

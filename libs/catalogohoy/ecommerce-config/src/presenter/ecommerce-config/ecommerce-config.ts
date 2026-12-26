@@ -718,6 +718,9 @@ export class EcommerceConfigComponent implements OnInit {
   public readonly draftCustomerAccounts = signal<boolean>(false);
   /** Pedir código del correo al registrarse (por defecto sí). */
   public readonly draftCustomerEmailVerification = signal<boolean>(true);
+  /** Registro de clientes: cédula / dirección obligatorias al crear la cuenta. */
+  public readonly draftSignupRequireDocument = signal<boolean>(false);
+  public readonly draftSignupRequireAddress = signal<boolean>(false);
   private readonly signupTour = viewChild<CustomerSignupTourComponent>('signupTour');
   /** La primera vez que se abre la sección con el registro apagado sale el paso a paso. */
   private signupTourAutoShown = false;
@@ -1231,6 +1234,8 @@ export class EcommerceConfigComponent implements OnInit {
       syncField(this.draftHideSoldOut, prev?.hideSoldOut ?? false, config.hideSoldOut ?? false);
       syncField(this.draftCustomerAccounts, prev?.customerAccounts ?? false, config.customerAccounts ?? false);
       syncField(this.draftCustomerEmailVerification, prev?.customerEmailVerification ?? true, config.customerEmailVerification ?? true);
+      syncField(this.draftSignupRequireDocument, prev?.customerSignupRequireDocument ?? false, config.customerSignupRequireDocument ?? false);
+      syncField(this.draftSignupRequireAddress, prev?.customerSignupRequireAddress ?? false, config.customerSignupRequireAddress ?? false);
       syncField(this.draftSortAlphabetically, prev?.sortAlphabetically ?? false, config.sortAlphabetically ?? false);
       syncField(this.draftMetaPixelId, prev?.metaPixelId ?? null, config.metaPixelId ?? null);
       syncField(this.draftTaxRate, prev?.taxRate ?? null, config.taxRate ?? null);
@@ -1853,6 +1858,16 @@ export class EcommerceConfigComponent implements OnInit {
     if (emailVerificationChanged) {
       changes.customerEmailVerification = this.draftCustomerEmailVerification();
     }
+    const requireDocumentChanged =
+      this.draftSignupRequireDocument() !== (config.customerSignupRequireDocument ?? false);
+    if (requireDocumentChanged) {
+      changes.customerSignupRequireDocument = this.draftSignupRequireDocument();
+    }
+    const requireAddressChanged =
+      this.draftSignupRequireAddress() !== (config.customerSignupRequireAddress ?? false);
+    if (requireAddressChanged) {
+      changes.customerSignupRequireAddress = this.draftSignupRequireAddress();
+    }
     const sortAlphabeticallyChanged =
       this.draftSortAlphabetically() !== (config.sortAlphabetically ?? false);
     if (sortAlphabeticallyChanged) {
@@ -1871,6 +1886,8 @@ export class EcommerceConfigComponent implements OnInit {
       hideSoldOutChanged ||
       customerAccountsChanged ||
       emailVerificationChanged ||
+      requireDocumentChanged ||
+      requireAddressChanged ||
       sortAlphabeticallyChanged
     ) {
       changes.customerFields = this.draftCustomerFields();

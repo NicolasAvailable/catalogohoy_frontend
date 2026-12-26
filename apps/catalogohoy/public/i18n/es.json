@@ -3734,5 +3734,10 @@
   "Crear mi cuenta": "Crear mi cuenta",
   "¿Ya tienes cuenta? Entra con un código": "¿Ya tienes cuenta? Entra con un código",
   "¿No tienes cuenta? Créala sin código": "¿No tienes cuenta? Créala sin código",
-  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos."
+  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.",
+  "Datos obligatorios al registrarse": "Datos obligatorios al registrarse",
+  "Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.": "Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.",
+  "Cédula o documento": "Cédula o documento",
+  "Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.": "Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.",
+  "Documento de identidad": "Documento de identidad"
 }

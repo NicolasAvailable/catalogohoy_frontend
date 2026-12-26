@@ -3734,5 +3734,10 @@
   "Crear mi cuenta": "Create my account",
   "¿Ya tienes cuenta? Entra con un código": "Already have an account? Sign in with a code",
   "¿No tienes cuenta? Créala sin código": "No account? Create one without a code",
-  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "This email already has an account. To sign in, enter the code we sent you."
+  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "This email already has an account. To sign in, enter the code we sent you.",
+  "Datos obligatorios al registrarse": "Required at sign-up",
+  "Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.": "Name, email and WhatsApp are always asked. Turn on what else you want to require: without it, your customer can't finish signing up.",
+  "Cédula o documento": "ID number",
+  "Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.": "This is only for the account. What each order asks for is set in Shipping → Customer details.",
+  "Documento de identidad": "ID number"
 }

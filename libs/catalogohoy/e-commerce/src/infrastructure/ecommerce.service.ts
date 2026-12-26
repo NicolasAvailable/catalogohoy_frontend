@@ -323,6 +323,12 @@ export class EcommerceService implements BaseEcommerceService {
       customerEmailVerification:
         (config?.customer_fields as { emailVerification?: boolean })
           ?.emailVerification !== false,
+      customerSignupRequireDocument:
+        (config?.customer_fields as { signupRequireDocument?: boolean })
+          ?.signupRequireDocument === true,
+      customerSignupRequireAddress:
+        (config?.customer_fields as { signupRequireAddress?: boolean })
+          ?.signupRequireAddress === true,
     };
 
     // El RPC devuelve solo categorías visibles, EXCEPTO la fila "Ver todos"

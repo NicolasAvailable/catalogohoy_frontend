@@ -3734,5 +3734,10 @@
   "Crear mi cuenta": "Créer mon compte",
   "¿Ya tienes cuenta? Entra con un código": "Vous avez déjà un compte ? Connectez-vous avec un code",
   "¿No tienes cuenta? Créala sin código": "Pas de compte ? Créez-en un sans code",
-  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "Cet e-mail a déjà un compte. Pour vous connecter, saisissez le code envoyé."
+  "Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.": "Cet e-mail a déjà un compte. Pour vous connecter, saisissez le code envoyé.",
+  "Datos obligatorios al registrarse": "Obligatoire à l'inscription",
+  "Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.": "Le nom, l'e-mail et le WhatsApp sont toujours demandés. Activez ce que vous voulez exiger en plus : sans cela, votre client ne peut pas finir son inscription.",
+  "Cédula o documento": "Pièce d'identité",
+  "Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.": "Ceci concerne uniquement le compte. Ce qui est demandé à chaque commande se règle dans Livraison → Données du client.",
+  "Documento de identidad": "Pièce d'identité"
 }

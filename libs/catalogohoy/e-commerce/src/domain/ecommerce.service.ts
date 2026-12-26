@@ -96,6 +96,9 @@ export interface CatalogInfo {
   customerAccounts: boolean;
   /** false = el cliente se registra sin código (CAT-239). Default true. */
   customerEmailVerification: boolean;
+  /** Cédula / dirección obligatorias al registrarse en "Mi cuenta". Default false. */
+  customerSignupRequireDocument: boolean;
+  customerSignupRequireAddress: boolean;
 }
 
 /** Snapshot of the payment adjustment applied to an order at checkout. Same

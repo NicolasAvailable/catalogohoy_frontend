@@ -2414,6 +2414,37 @@
           </p>
           }
         </div>
+        <!-- Datos obligatorios al registrarse (pedido de Saúl/Motofox, 2026-12-26). -->
+        <div class="signup-verify" data-testid="config-signup-required">
+          <div class="signup-verify__row">
+            <span class="signup-verify__icon"><ui-icon name="clipboard-list" styleClass="size-4" /></span>
+            <div class="signup-verify__text">
+              <strong>{{ 'Datos obligatorios al registrarse' | transloco }}</strong>
+              <small>{{ 'Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.' | transloco }}</small>
+            </div>
+          </div>
+          <div class="signup-required">
+            <label class="signup-required__item">
+              <span>{{ 'Cédula o documento' | transloco }}</span>
+              <ui-toggle
+                data-testid="config-signup-require-document"
+                [ngModel]="draftSignupRequireDocument()"
+                (ngModelChange)="draftSignupRequireDocument.set($event)"
+              ></ui-toggle>
+            </label>
+            <label class="signup-required__item">
+              <span>{{ 'Dirección' | transloco }}</span>
+              <ui-toggle
+                data-testid="config-signup-require-address"
+                [ngModel]="draftSignupRequireAddress()"
+                (ngModelChange)="draftSignupRequireAddress.set($event)"
+              ></ui-toggle>
+            </label>
+          </div>
+          <p class="signup-verify__hint">
+            {{ 'Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.' | transloco }}
+          </p>
+        </div>
         }
         <div class="signup-foot">
           <small class="signup-steps__note">

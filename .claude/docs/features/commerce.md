@@ -331,6 +331,14 @@
   `customers` por correo (filtraría datos). Al entrar con código la cuenta pasa a
   `email_verified=true`. Clientes muestra "Correo confirmado" / "Sin confirmar" y el Excel lo dice
   en "Con cuenta" (Nicolas, 2026-12-21).
+- **Datos obligatorios al registrarse** (`customer_fields.signupRequireDocument` /
+  `signupRequireAddress`, default false; pedido de Saúl/Motofox 2026-12-26). Editar catálogo →
+  Registro de clientes (`config-signup-required`). Con la opción prendida, el registro sin código
+  pide cédula/dirección en el mismo formulario (se guardan con `buyer_account_update` justo después
+  de `register`), "Completa tus datos" no deja guardar sin ellas, y una cuenta vieja a la que le
+  falten va a "Completa tus datos" al abrir Mi cuenta (`accountComplete` en `account.ts`). Solo
+  front: no hay chequeo en el servidor. Es independiente de lo que exige cada pedido (Envío →
+  Datos del cliente → "Obligatorio").
 - Esquema/RPCs: `database.md` → "Cuentas de compradores".
 
 ## Vendedores con comisión (`@catalogohoy/sellers`, ruta `/admin/sellers`) — CAT-87 (2026-11-15)

@@ -477,6 +477,10 @@ export interface EcommerceConfig {
    *  Default true; en false el cliente se registra sin código (entrar a una
    *  cuenta que ya existe siempre pide código). */
   customerEmailVerification: boolean;
+  /** Registro de clientes: cédula / dirección obligatorias al crear la cuenta
+   *  (`customer_fields.signupRequireDocument` / `signupRequireAddress`, default false). */
+  customerSignupRequireDocument: boolean;
+  customerSignupRequireAddress: boolean;
   /** When true, the public catalog lists products A→Z by name instead of the
    *  manual (drag & drop) order. Persisted inside `customer_fields` jsonb.
    *  Default false. */

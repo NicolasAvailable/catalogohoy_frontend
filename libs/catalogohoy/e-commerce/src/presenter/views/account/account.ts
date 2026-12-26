@@ -98,19 +98,37 @@ export default class BuyerAccount {
   public readonly selectedCountry = computed(
     () => this.countryCodes.find((c) => c.iso === this.countryIso()) ?? this.countryCodes[0]
   );
-  /** Cédula/RIF (VE) o NIT (GT), igual que el checkout. */
+  /** La tienda pide cédula / dirección obligatorias al registrarse (Registro de clientes). */
+  public readonly requireDocument = computed(() => this.info()?.customerSignupRequireDocument === true);
+  public readonly requireAddress = computed(() => this.info()?.customerSignupRequireAddress === true);
+
+  /** Cédula/RIF (VE) o NIT (GT), igual que el checkout. Si la tienda la exige, siempre se pide. */
   public readonly docLabel = computed(() => {
     const info = this.info();
     if (!info) return null;
     if (isNitFeatureEnabled(Number(info.id))) return 'NIT';
-    if (this.ecommerceStore.isVenezuela() && info.customerFields?.document?.visible)
+    if (this.ecommerceStore.isVenezuela() && (info.customerFields?.document?.visible || this.requireDocument()))
       return 'Cédula / RIF';
+    if (this.requireDocument()) return 'Documento de identidad';
     return null;
   });
 
   public readonly profileValid = computed(
-    () => this.name().trim().length > 1 && this.phone().replace(/\D/g, '').length >= 7
+    () =>
+      this.name().trim().length > 1 &&
+      this.phone().replace(/\D/g, '').length >= 7 &&
+      (!this.requireDocument() || this.document().trim().length >= 4) &&
+      (!this.requireAddress() || this.address().trim().length >= 5)
   );
+
+  /** Cuenta con todo lo que pide la tienda (nombre, WhatsApp y lo obligatorio). */
+  public readonly accountComplete = computed(() => {
+    const p = this.buyer.profile();
+    if (!this.buyer.profileComplete() || !p) return false;
+    if (this.requireDocument() && !(p.document ?? '').trim()) return false;
+    if (this.requireAddress() && !(p.address ?? '').trim()) return false;
+    return true;
+  });
   public readonly emailValid = computed(() =>
     /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(this.email().trim())
   );
@@ -127,8 +145,10 @@ export default class BuyerAccount {
     effect(() => {
       if (!this.buyer.ready()) return;
       const logged = this.buyer.isLoggedIn();
-      const complete = this.buyer.profileComplete();
+      const complete = this.accountComplete();
       untracked(() => {
+        // register() decide solo a dónde ir cuando termina de guardar todo.
+        if (this.registering) return;
         const s = this.step();
         if (!logged) {
           if (s === 'home' || s === 'profile') this.step.set('email');
@@ -161,7 +181,7 @@ export default class BuyerAccount {
       this.notice.set(null);
       return;
     }
-    if (this.step() === 'profile' && this.buyer.profileComplete()) {
+    if (this.step() === 'profile' && this.accountComplete()) {
       this.step.set('home');
       return;
     }
@@ -186,19 +206,31 @@ export default class BuyerAccount {
     );
   }
 
+  private registering = false;
+
   /** Registro sin código. Si el correo ya tiene cuenta, se le manda el código para entrar. */
   async register() {
     if (!this.emailValid() || !this.profileValid() || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
     const email = this.email().trim().toLowerCase();
-    const res = await this.buyer.register(
-      email,
-      this.name().trim(),
-      `${this.countryCode()} ${this.phone().replace(/\D/g, '')}`
-    );
+    const name = this.name().trim();
+    const phone = `${this.countryCode()} ${this.phone().replace(/\D/g, '')}`;
+    const address = this.address().trim();
+    const document = this.document().trim();
+    this.registering = true;
+    const res = await this.buyer.register(email, name, phone);
+    if (res.isRight()) {
+      // Cédula / dirección del registro: se guardan con la sesión recién creada.
+      if (address || document) await this.buyer.updateProfile({ name, phone, address, document });
+      this.registering = false;
+      this.busy.set(false);
+      if (this.accountComplete()) this.finishLogin();
+      else this.openProfile();
+      return;
+    }
+    this.registering = false;
     this.busy.set(false);
-    if (res.isRight()) return; // el effect de sesión lleva a "home" o vuelve al checkout
     if (res.value.message === 'needs_code') {
       await this.sendCode();
       if (this.step() === 'code') this.notice.set('Este correo ya tiene una cuenta. Para entrar, escribe el código que te enviamos.');
@@ -247,7 +279,7 @@ export default class BuyerAccount {
 
   async saveProfile() {
     if (!this.profileValid() || this.busy()) return;
-    const wasComplete = this.buyer.profileComplete();
+    const wasComplete = this.accountComplete();
     this.busy.set(true);
     this.error.set(null);
     const ok = await this.buyer.updateProfile({

@@ -2391,6 +2391,17 @@ button.de-color:hover { background: #f6f7fb; }
 .signup-verify__text { flex: 1; display: flex; flex-direction: column; gap: 0.125rem; }
 .signup-verify__text strong { font-size: 0.875rem; font-weight: 600; color: var(--text-color, #1a1a1a); }
 .signup-verify__text small { font-size: 0.75rem; line-height: 1.4; color: #6b7280; }
+.signup-required {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.75rem 0 0 2.75rem;
+}
+@media (max-width: 640px) { .signup-required { grid-template-columns: 1fr; margin-left: 0; } }
+.signup-required__item {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.5rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.625rem;
+  font-size: 0.8125rem; color: var(--text-color, #1a1a1a); cursor: pointer;
+}
+.signup-verify__hint { margin: 0.5rem 0 0 2.75rem; font-size: 0.75rem; color: #9ca3af; line-height: 1.4; }
+@media (max-width: 640px) { .signup-verify__hint { margin-left: 0; } }
 .signup-verify__note {
   display: flex; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0.625rem 0.75rem;
   border-radius: 0.625rem; background: #fffbeb; color: #92400e;

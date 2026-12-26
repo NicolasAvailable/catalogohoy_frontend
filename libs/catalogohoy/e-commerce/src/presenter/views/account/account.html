@@ -72,6 +72,21 @@
             </div>
           </div>
         </label>
+        @if (requireDocument() && docLabel(); as label) {
+        <label class="checkout__field">
+          <span class="checkout__label">{{ label | transloco }} <span class="checkout__req">*</span></span>
+          <ui-input-text [ngModel]="document()" (ngModelChange)="document.set($event)"
+            [placeholder]="label === 'NIT' ? 'Tu NIT' : 'Ej: V-12345678'" styleClass="w-full"
+            data-testid="buyer-signup-document"></ui-input-text>
+        </label>
+        }
+        @if (requireAddress()) {
+        <label class="checkout__field">
+          <span class="checkout__label">{{ 'Dirección de entrega' | transloco }} <span class="checkout__req">*</span></span>
+          <ui-textarea [ngModel]="address()" (ngModelChange)="address.set($event)" [rows]="2"
+            placeholder="Calle, número, referencia" styleClass="w-full" data-testid="buyer-signup-address"></ui-textarea>
+        </label>
+        }
         @if (error(); as err) { <p class="account__error">{{ err | transloco }}</p> }
         <button type="button" class="checkout__submit" [disabled]="!emailValid() || !profileValid() || busy()"
           (click)="register()" data-testid="buyer-register">
@@ -144,9 +159,9 @@
       @case ('profile') {
       <section class="checkout__card" data-testid="buyer-step-profile">
         <h2 class="checkout__card-title">
-          {{ (buyer.profileComplete() ? 'Mis datos' : 'Completa tus datos') | transloco }}
+          {{ (accountComplete() ? 'Mis datos' : 'Completa tus datos') | transloco }}
         </h2>
-        @if (!buyer.profileComplete()) {
+        @if (!accountComplete()) {
         <p class="account__muted">{{ 'Los usaremos para llenar tu pedido automáticamente.' | transloco }}</p>
         }
         <label class="checkout__field">
@@ -181,13 +196,13 @@
         </label>
         @if (docLabel(); as label) {
         <label class="checkout__field">
-          <span class="checkout__label">{{ label | transloco }}</span>
+          <span class="checkout__label">{{ label | transloco }} @if (requireDocument()) { <span class="checkout__req">*</span> }</span>
           <ui-input-text [ngModel]="document()" (ngModelChange)="document.set($event)"
-            [placeholder]="label === 'NIT' ? 'Tu NIT' : 'Ej: V-12345678'" styleClass="w-full"></ui-input-text>
+            [placeholder]="label === 'NIT' ? 'Tu NIT' : 'Ej: V-12345678'" styleClass="w-full" data-testid="buyer-document"></ui-input-text>
         </label>
         }
         <label class="checkout__field">
-          <span class="checkout__label">{{ 'Dirección de entrega' | transloco }}</span>
+          <span class="checkout__label">{{ 'Dirección de entrega' | transloco }} @if (requireAddress()) { <span class="checkout__req">*</span> }</span>
           <ui-textarea [ngModel]="address()" (ngModelChange)="address.set($event)" [rows]="2"
             placeholder="Calle, número, referencia" styleClass="w-full" data-testid="buyer-address"></ui-textarea>
         </label>
