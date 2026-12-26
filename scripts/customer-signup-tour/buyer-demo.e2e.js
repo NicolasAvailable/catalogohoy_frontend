@@ -25,7 +25,7 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
   await page.addInitScript(CURSOR);
   const shot = (n) => page.screenshot({ path: path.join(OUT, `${n}.png`) });
   const h = helpers(page, { x: 195, y: 420 });
-  await setupStorefront(page, { loggedIn: false, profileComplete: false });
+  await setupStorefront(page, { loggedIn: false, profileComplete: false, guest: true });
 
   await step('Catálogo: botón "Mi cuenta" arriba, a la derecha de los demás íconos', async () => {
     await page.goto(`${BASE}/`);

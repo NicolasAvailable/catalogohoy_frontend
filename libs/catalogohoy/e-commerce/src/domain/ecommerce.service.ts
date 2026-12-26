@@ -99,6 +99,9 @@ export interface CatalogInfo {
   /** Cédula / dirección obligatorias al registrarse en "Mi cuenta". Default false. */
   customerSignupRequireDocument: boolean;
   customerSignupRequireAddress: boolean;
+  /** Con "Mi cuenta" activo, la cuenta es obligatoria para pedir salvo que la
+   *  tienda permita comprar sin cuenta (`customer_fields.guestCheckout`). Default false. */
+  customerGuestCheckout: boolean;
 }
 
 /** Snapshot of the payment adjustment applied to an order at checkout. Same

@@ -144,6 +144,9 @@ export class EcommerceConfigService {
         customerSignupRequireAddress:
           (config?.customer_fields as { signupRequireAddress?: boolean })
             ?.signupRequireAddress === true,
+        customerGuestCheckout:
+          (config?.customer_fields as { guestCheckout?: boolean })
+            ?.guestCheckout === true,
         // "Orden alfabético" del catálogo público (dentro de customer_fields).
         sortAlphabetically:
           (config?.customer_fields as { sortAlphabetically?: boolean })
@@ -387,6 +390,7 @@ export class EcommerceConfigService {
         config.customerEmailVerification !== undefined ||
         config.customerSignupRequireDocument !== undefined ||
         config.customerSignupRequireAddress !== undefined ||
+        config.customerGuestCheckout !== undefined ||
         config.sortAlphabetically !== undefined
       ) {
         const base =
@@ -429,6 +433,9 @@ export class EcommerceConfigService {
             : {}),
           ...(config.customerSignupRequireAddress !== undefined
             ? { signupRequireAddress: config.customerSignupRequireAddress }
+            : {}),
+          ...(config.customerGuestCheckout !== undefined
+            ? { guestCheckout: config.customerGuestCheckout }
             : {}),
           ...(config.sortAlphabetically !== undefined
             ? { sortAlphabetically: config.sortAlphabetically }

@@ -3744,5 +3744,9 @@
   "Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.": "Vos données se remplissent toutes seules et vous pourrez voir vos commandes. Votre panier reste tel quel.",
   "Iniciar sesión": "Se connecter",
   "Continuar sin cuenta": "Continuer sans compte",
-  "Ir a pagar ({n})": "Passer au paiement ({n})"
+  "Ir a pagar ({n})": "Passer au paiement ({n})",
+  "Permitir comprar sin cuenta": "Autoriser l'achat sans compte",
+  "Apagado, tu cliente tiene que entrar o crear su cuenta para hacer el pedido. Así todos quedan en Clientes.": "Désactivé : votre client doit se connecter ou créer son compte pour passer commande. Ainsi, tout le monde apparaît dans Clients.",
+  "Encendido, al ir a pagar le ofrecemos entrar o crear su cuenta, pero también puede seguir sin cuenta.": "Activé : au paiement, nous lui proposons de se connecter ou de créer un compte, mais il peut aussi continuer sans compte.",
+  "Para hacer tu pedido necesitas una cuenta. Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.": "Il vous faut un compte pour passer commande. Vos données se remplissent toutes seules et vous pourrez voir vos commandes. Votre panier reste tel quel."
 }

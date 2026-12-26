@@ -2445,6 +2445,27 @@
             {{ 'Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.' | transloco }}
           </p>
         </div>
+        <!-- Cuenta obligatoria para pedir (Nicolas, 2026-12-26). Por defecto sí. -->
+        <div class="signup-verify" data-testid="config-guest-checkout">
+          <div class="signup-verify__row">
+            <span class="signup-verify__icon"><ui-icon name="shopping-bag" styleClass="size-4" /></span>
+            <div class="signup-verify__text">
+              <strong>{{ 'Permitir comprar sin cuenta' | transloco }}</strong>
+              <small>{{ 'Apagado, tu cliente tiene que entrar o crear su cuenta para hacer el pedido. Así todos quedan en Clientes.' | transloco }}</small>
+            </div>
+            <ui-toggle
+              data-testid="config-guest-checkout-toggle"
+              [ngModel]="draftGuestCheckout()"
+              (ngModelChange)="draftGuestCheckout.set($event)"
+            ></ui-toggle>
+          </div>
+          @if (draftGuestCheckout()) {
+          <p class="signup-verify__note" data-testid="config-guest-checkout-on">
+            <ui-icon name="info" styleClass="size-3.5 shrink-0 mt-0.5" />
+            <span>{{ 'Encendido, al ir a pagar le ofrecemos entrar o crear su cuenta, pero también puede seguir sin cuenta.' | transloco }}</span>
+          </p>
+          }
+        </div>
         }
         <div class="signup-foot">
           <small class="signup-steps__note">

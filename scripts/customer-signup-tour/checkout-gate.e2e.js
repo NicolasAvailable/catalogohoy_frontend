@@ -51,6 +51,8 @@ async function addToCartAndOpen(page, h) {
     await h.click(goPay, 1200);
     await page.getByTestId('cart-login-gate').waitFor({ timeout: 10000 });
     assert(!page.url().includes('/checkout'), 'se fue al checkout sin preguntar');
+    // Por defecto la cuenta es obligatoria: no hay "Continuar sin cuenta".
+    assert((await page.getByTestId('cart-gate-guest').count()) === 0, 'ofrece seguir sin cuenta');
     await shot(page, '01-aviso-inicia-sesion');
   });
 
@@ -110,13 +112,29 @@ async function addToCartAndOpen(page, h) {
     await c.close();
   });
 
-  await step('"Continuar sin cuenta" lleva al checkout sin sesión, como hoy', async () => {
+  await step('Cuenta obligatoria: abrir el checkout directo sin sesión lleva a entrar o crear la cuenta', async () => {
     const c = await browser.newContext(phone);
     const p = await c.newPage();
     await p.addInitScript(CURSOR);
     await setupStorefront(p, { loggedIn: false, profileComplete: false });
+    await addToCartAndOpen(p, helpers(p, { x: 195, y: 420 }));
+    await p.goto(`${BASE}/checkout`);
+    await p.waitForURL(/\/cuenta/, { timeout: 20000 });
+    await p.getByTestId('buyer-step-email').waitFor({ timeout: 10000 });
+    assert(p.url().includes('volver=checkout'), 'no vuelve al checkout al terminar');
+    await shot(p, '03b-checkout-directo-pide-cuenta');
+    await c.close();
+  });
+
+  await step('Si la tienda permite comprar sin cuenta, sale "Continuar sin cuenta" y lleva al checkout', async () => {
+    const c = await browser.newContext(phone);
+    const p = await c.newPage();
+    await p.addInitScript(CURSOR);
+    await setupStorefront(p, { loggedIn: false, profileComplete: false, guest: true });
     const goPay = await addToCartAndOpen(p, helpers(p, { x: 195, y: 420 }));
     await goPay.click();
+    await p.getByTestId('cart-gate-guest').waitFor({ timeout: 10000 });
+    await shot(p, '03c-aviso-con-continuar-sin-cuenta');
     await p.getByTestId('cart-gate-guest').click();
     await p.getByTestId('checkout-buyer-login').waitFor({ timeout: 15000 });
     assert(p.url().includes('/checkout'), 'no llegó al checkout');

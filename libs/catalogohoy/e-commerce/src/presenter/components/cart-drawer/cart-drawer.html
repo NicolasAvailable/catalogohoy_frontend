@@ -157,7 +157,7 @@
       <span class="cart-gate__icon"><ui-icon name="user-round" size="22" /></span>
       <h3 class="cart-gate__title">{{ 'Inicia sesión para finalizar tu compra' | transloco }}</h3>
       <p class="cart-gate__text">
-        {{ 'Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.' | transloco }}
+        {{ (guestAllowed() ? 'Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.' : 'Para hacer tu pedido necesitas una cuenta. Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.') | transloco }}
       </p>
       <button type="button" class="cart-gate__primary" (click)="openAccount('entrar')" data-testid="cart-gate-login">
         {{ 'Iniciar sesión' | transloco }}
@@ -165,9 +165,11 @@
       <button type="button" class="cart-gate__secondary" (click)="openAccount('crear')" data-testid="cart-gate-signup">
         {{ 'Crear mi cuenta' | transloco }}
       </button>
+      @if (guestAllowed()) {
       <button type="button" class="cart-gate__guest" (click)="goToCheckout()" data-testid="cart-gate-guest">
         {{ 'Continuar sin cuenta' | transloco }}
       </button>
+      }
     </div>
   </div>
   }

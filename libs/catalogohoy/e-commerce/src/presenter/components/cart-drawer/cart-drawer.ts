@@ -41,6 +41,10 @@ export class CartDrawer {
   private readonly accountsEnabled = computed(
     () => this.ecommerceStore.effectiveCatalogInfo()?.customerAccounts === true && !this.isPreview
   );
+  /** La tienda deja comprar sin cuenta; si no, la cuenta es obligatoria. */
+  public readonly guestAllowed = computed(
+    () => this.ecommerceStore.effectiveCatalogInfo()?.customerGuestCheckout === true
+  );
 
   onClose() {
     this.cartStore.closeCart();

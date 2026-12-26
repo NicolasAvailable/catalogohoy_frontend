@@ -329,6 +329,9 @@ export class EcommerceService implements BaseEcommerceService {
       customerSignupRequireAddress:
         (config?.customer_fields as { signupRequireAddress?: boolean })
           ?.signupRequireAddress === true,
+      customerGuestCheckout:
+        (config?.customer_fields as { guestCheckout?: boolean })
+          ?.guestCheckout === true,
     };
 
     // El RPC devuelve solo categorías visibles, EXCEPTO la fila "Ver todos"

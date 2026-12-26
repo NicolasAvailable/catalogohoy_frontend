@@ -70,7 +70,7 @@ const helpers = (page, start = { x: 320, y: 200 }) => {
 const ACCOUNT = { id: 77, tenantId: DEMO_TENANT, email: 'ana.prueba@example.com', name: 'Ana Prueba', phone: '+58 4141234567', address: 'Av. Principal, Torre Demo, piso 3', document: null, createdAt: '2026-12-01T00:00:00Z' };
 
 /** Catálogo demo en solo lectura + cuenta del comprador falsa. */
-async function setupStorefront(page, { loggedIn, profileComplete, noVerify = false, required = null, account: startAccount = null }) {
+async function setupStorefront(page, { loggedIn, profileComplete, noVerify = false, required = null, guest = false, account: startAccount = null }) {
   let account = loggedIn ? { ...ACCOUNT, ...(startAccount ?? {}) } : null;
   // Logo y portada de la demo (placehold.co) dibujados aquí, sin pedirlos afuera.
   await page.route(/^https:\/\/placehold\.co\//, (r) => {
@@ -117,11 +117,12 @@ async function setupStorefront(page, { loggedIn, profileComplete, noVerify = fal
       const body = JSON.parse(req.postData() || '{}');
       body.p_slug = DEMO_SLUG;
       const res = await route.fetch({ postData: JSON.stringify(body) });
-      if (!noVerify && !required) return route.fulfill({ response: res });
+      if (!noVerify && !required && !guest) return route.fulfill({ response: res });
       // Tienda que apagó la verificación del correo y/o exige cédula y dirección.
       const extra = [noVerify ? '"emailVerification": false' : null,
         required?.document ? '"signupRequireDocument": true' : null,
-        required?.address ? '"signupRequireAddress": true' : null].filter(Boolean).join(', ');
+        required?.address ? '"signupRequireAddress": true' : null,
+        guest ? '"guestCheckout": true' : null].filter(Boolean).join(', ');
       const text = (await res.text()).replace(/"customerAccounts"\s*:\s*true/, `"customerAccounts": true, ${extra}`);
       return route.fulfill({ response: res, body: text });
     }
