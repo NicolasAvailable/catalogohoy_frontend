@@ -205,6 +205,22 @@
   animation: catalog-header-skeleton 1.5s ease-in-out infinite;
 }
 
+/* Botón "Mi cuenta" (CAT-239): punto verde con la sesión abierta. */
+.catalog-header__account {
+  position: relative;
+}
+.catalog-header__account.is-logged::after {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #22c55e;
+  border: 2px solid white;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .catalog-header__container {
