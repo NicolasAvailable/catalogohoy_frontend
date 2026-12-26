@@ -4,7 +4,8 @@ import { getTenantSlugFromUrl } from '@catalogohoy/tenant';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent, InputSearchComponent } from '@ui';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
-import { CartStore, EcommerceStore } from '../../../infrastructure';
+import { Router } from '@angular/router';
+import { BuyerAccountStore, CartStore, EcommerceStore } from '../../../infrastructure';
 
 @Component({
   selector: 'lib-catalog-header',
@@ -20,6 +21,8 @@ import { CartStore, EcommerceStore } from '../../../infrastructure';
 export class CatalogHeader implements OnInit, OnDestroy {
   public readonly ecommerceStore = inject(EcommerceStore);
   public readonly cartStore = inject(CartStore);
+  public readonly buyer = inject(BuyerAccountStore);
+  private readonly router = inject(Router);
   public readonly searchValue = signal('');
 
   private readonly searchSubject = new Subject<string>();
@@ -54,6 +57,10 @@ export class CatalogHeader implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  openAccount() {
+    this.router.navigate(['/cuenta'], { queryParamsHandling: 'preserve' });
   }
 
   onSearch(value: string) {
