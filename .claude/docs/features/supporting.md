@@ -24,6 +24,8 @@
 - Rutas admin: `/` (list), `/new` (guard `teamPermissionGuard('reportes','create')`), `/:id`.
   Ruta pública: `public/report/:token` (sin auth, RPC `get_public_report`).
 - **Borrado lógico** (`deleted_at`) para mantener el quota honesto (límite por plan).
+- **Límite mensual** = el del plan (`REPORTS_LIMIT_BY_PLAN` en `list.ts`) + `tenant_limits.extra_reports`
+  (adicionales comprados o regalados a esa tienda; se repiten cada mes hasta ponerlos en 0).
 - El email de reporte semanal lo manda `send-weekly-report` (cron, ver `business-rules.md`).
 - **Plantillas** (tabla `report_templates`, RLS por miembro): título + métricas + periodo
   relativo (`last_7/30/90_days`, `previous_week`, `previous_month`, `current_month`; nunca
