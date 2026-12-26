@@ -67,8 +67,8 @@
           <p class="text-xs text-grey-400">{{ 'por orden' | transloco }}</p>
         </div>
       </div>
-      @if (hasCostData()) {
       <div
+        data-testid="metrics-sales-profit"
         class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4"
         [title]="'Ganancia = ventas − descuentos − costo de cada producto − comisión. Los descuentos salen de la ganancia; el costo no cambia. Los productos adicionales restan el costo que les pusiste en la orden. Estimada: los productos sin costo registrado no se descuentan.' | transloco"
       >
@@ -76,12 +76,16 @@
           <ui-icon name="hand-coins" styleClass="size-6" />
         </div>
         <div class="min-w-0">
-          <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Ganancia' | transloco }}</p>
+          <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Ganancia total' | transloco }}</p>
+          @if (hasCostData()) {
           <p class="text-2xl font-bold" [class.text-emerald-600]="metricsProfit() >= 0" [class.text-red-500]="metricsProfit() < 0">{{ metricSymbol() }}{{ metricsProfit() | number:'1.2-2' }}</p>
           <p class="text-xs text-grey-400">{{ '{count} órdenes' | transloco: { count: profitOrders().length } }} · {{ 'ventas' | transloco }} {{ cs() }}{{ profitSales() | number:'1.2-2' }}</p>
+          } @else {
+          <p class="text-2xl font-bold text-grey-300">—</p>
+          <p class="text-xs text-grey-400">{{ 'Carga el costo de tus productos para verla' | transloco }}</p>
+          }
         </div>
       </div>
-      }
     </div>
 
     <!-- Gráficas -->
@@ -258,8 +262,8 @@
           <p class="text-2xl font-bold text-emerald-600">{{ customerStats().returning }}</p>
         </div>
       </div>
-      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <div class="lg:col-span-3 bg-white rounded-xl border border-grey-100 shadow-sm overflow-auto">
+      <div class="flex flex-col gap-4">
+        <div class="bg-white rounded-xl border border-grey-100 shadow-sm overflow-auto">
           <p class="px-4 pt-4 pb-2 text-sm font-bold text-grey-600">{{ 'Mejores clientes' | transloco }}</p>
           @if (topCustomers().length === 0) {
           <p class="px-4 pb-6 text-sm text-grey-300">{{ 'Sin órdenes en el periodo' | transloco }}</p>
@@ -294,30 +298,37 @@
           </table>
           }
         </div>
-        <!-- ¿A qué hora te compran? -->
-        <div class="lg:col-span-2 bg-white p-4 rounded-xl border border-grey-100 shadow-sm flex flex-col" data-testid="metrics-purchase-hours">
-          <p class="text-sm font-bold text-grey-600">{{ '¿A qué hora te compran?' | transloco }}</p>
-          <p class="text-xs text-grey-400 mb-1">{{ 'Órdenes por día y hora (tu hora local)' | transloco }}</p>
-          @if (hasPurchaseHours()) {
-          @let ph = purchaseHoursOptions();
-          <apx-chart
-            [chart]="ph.chart!"
-            [colors]="ph.colors!"
-            [dataLabels]="ph.dataLabels!"
-            [plotOptions]="ph.plotOptions!"
-            [series]="ph.series!"
-            [stroke]="ph.stroke!"
-            [tooltip]="ph.tooltip!"
-            [xaxis]="ph.xaxis!"
-            [yaxis]="ph.yaxis!"
-            [legend]="ph.legend!"
-          ></apx-chart>
-          } @else {
-          <div class="flex-1 min-h-[13rem] flex items-center justify-center text-sm text-grey-300">
-            {{ 'Sin datos en el periodo' | transloco }}
-          </div>
-          }
+      </div>
+      <!-- ¿A qué hora te compran? Ancho completo, mismo heatmap que Visitas; en teléfono hace scroll horizontal. -->
+      <div class="bg-white p-6 rounded-2xl border border-grey-100 shadow-sm flex flex-col gap-3" data-testid="metrics-purchase-hours">
+        <div>
+          <h3 class="text-base font-semibold text-grey-800">{{ '¿A qué hora te compran?' | transloco }}</h3>
+          <p class="text-xs text-grey-400 mt-0.5">{{ 'Órdenes por día y hora (tu hora local)' | transloco }}</p>
         </div>
+        @if (hasPurchaseHours()) {
+        @let ph = purchaseHoursOptions();
+        <div class="overflow-x-auto -mx-2 px-2" data-testid="heatmap-scroll">
+          <div class="h-72 min-w-[720px]">
+            <apx-chart
+              class="block w-full h-full"
+              [chart]="ph.chart!"
+              [colors]="ph.colors!"
+              [dataLabels]="ph.dataLabels!"
+              [plotOptions]="ph.plotOptions!"
+              [series]="ph.series!"
+              [stroke]="ph.stroke!"
+              [tooltip]="ph.tooltip!"
+              [xaxis]="ph.xaxis!"
+              [yaxis]="ph.yaxis!"
+              [legend]="ph.legend!"
+            ></apx-chart>
+          </div>
+        </div>
+        } @else {
+        <div class="h-72 flex items-center justify-center text-sm text-grey-300">
+          {{ 'Sin datos en el periodo' | transloco }}
+        </div>
+        }
       </div>
     </div>
 
@@ -430,7 +441,7 @@
 
     <!-- Resumen de productos del periodo -->
     @let pk = productKpis();
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="metrics-product-kpis">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" data-testid="metrics-product-kpis">
       <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4">
         <div class="w-12 h-12 bg-primary-50 rounded-lg flex items-center justify-center text-primary-500 shrink-0">
           <ui-icon name="shopping-bag" styleClass="size-6" />
@@ -438,7 +449,7 @@
         <div class="min-w-0">
           <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Unidades vendidas' | transloco }}</p>
           <p class="text-2xl font-bold text-grey-800">{{ pk.units | number }}</p>
-          <p class="text-xs text-grey-400">{{ '{count} productos distintos' | transloco: { count: topProducts().length } }}</p>
+          <p class="text-xs text-grey-400">{{ '{count} productos distintos' | transloco: { count: pk.distinct } }}</p>
         </div>
       </div>
       <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4">
@@ -449,21 +460,6 @@
           <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Ventas de productos' | transloco }}</p>
           <p class="text-2xl font-bold text-grey-800">{{ cs() }}{{ pk.revenue | number:'1.2-2' }}</p>
           <p class="text-xs text-grey-400">{{ 'estados que cuentan en la ganancia' | transloco }}</p>
-        </div>
-      </div>
-      <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4" data-testid="metrics-product-profit">
-        <div class="w-12 h-12 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600 shrink-0">
-          <ui-icon name="hand-coins" styleClass="size-6" />
-        </div>
-        <div class="min-w-0">
-          <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Ganancia total' | transloco }}</p>
-          @if (hasCostData()) {
-          <p class="text-2xl font-bold" [class.text-emerald-600]="pk.profit >= 0" [class.text-red-500]="pk.profit < 0">{{ cs() }}{{ pk.profit | number:'1.2-2' }}</p>
-          <p class="text-xs text-grey-400">{{ 'ventas − costo − comisión' | transloco }}</p>
-          } @else {
-          <p class="text-2xl font-bold text-grey-300">—</p>
-          <p class="text-xs text-grey-400">{{ 'Carga el costo de tus productos para verla' | transloco }}</p>
-          }
         </div>
       </div>
       <div class="bg-white p-5 rounded-xl border border-grey-100 shadow-sm flex items-center gap-4" data-testid="metrics-idle-kpi">
