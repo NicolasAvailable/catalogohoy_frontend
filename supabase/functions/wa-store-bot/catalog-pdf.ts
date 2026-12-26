@@ -6,8 +6,8 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { fmtBs } from "./invoice.ts";
 import type { Thumb } from "./thumbs.ts";
 
-/** Productos por archivo: más que esto se manda en partes (offset). */
-export const CATALOG_PDF_MAX = 150;
+/** Productos por archivo: más que esto se manda en partes (offset). Ver el límite de llamadas en thumbs.ts. */
+export const CATALOG_PDF_MAX = 100;
 const NO_SYMBOL = "​";
 
 interface Variant { name: string; price: number; originalPrice?: number; stock?: number | null; sizes?: Size[]; isHidden?: boolean }

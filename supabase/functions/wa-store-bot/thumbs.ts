@@ -1,6 +1,8 @@
 // Fotos en miniatura para el catálogo en PDF: las prepara la función wa-catalog-thumbs.
-const BATCH = 5;
-const PARALLEL = 6;
+// Supabase corta las llamadas entre funciones de un mismo pedido a unas 25-30 por minuto:
+// con CATALOG_PDF_MAX productos son 13 tandas y sobra margen para los reintentos.
+const BATCH = 8;
+const PARALLEL = 3;
 const ATTEMPTS = 3;
 
 export interface Thumb { jpeg: string; width: number; height: number }

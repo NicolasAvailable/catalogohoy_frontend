@@ -20,6 +20,10 @@ const MAX_SOURCE_BYTES = 6_000_000;
 /** Solo fotos de nuestro CDN: es donde quedan todas las que se suben a la plataforma. */
 const CDN = "https://cdn.catalogohoy.com/";
 const MAX_BATCH = 10;
+/** El tope de CPU es de 2 s por instancia: antes de llegar deja de aceptar fotos y las devuelve
+ *  en null (el bot las vuelve a pedir y caen en otra instancia) en vez de perder la tanda entera. */
+const CPU_BUDGET_MS = 1400;
+let cpuMs = 0;
 
 export interface Thumb { jpeg: string; width: number; height: number }
 
@@ -82,6 +86,7 @@ const toBase64 = (b: Uint8Array) => {
 };
 
 async function makeThumb(url: string): Promise<Thumb | null> {
+  if (cpuMs > CPU_BUDGET_MS) return null;
   if (!url.startsWith(CDN) && !url.startsWith("data:image/")) return null;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
@@ -90,11 +95,15 @@ async function makeThumb(url: string): Promise<Thumb | null> {
     const kind = imageKind(new Uint8Array(buffer));
     if (!kind || buffer.byteLength > MAX_SOURCE_BYTES) return null;
     await Promise.all([jpegEnc(), { jpeg: jpegDec, png: pngDec, webp: webpDec }[kind]()]);
+    // Desde aquí no hay esperas de red: el tiempo que pasa es CPU.
+    const start = performance.now();
     const raw = kind === "jpeg" ? await decodeJpeg(buffer, { preserveOrientation: true })
       : kind === "png" ? await decodePng(buffer) : await decodeWebp(buffer);
     const small = shrink(raw as Raw, THUMB_PX);
     const jpeg = await encodeJpeg(small as unknown as ImageData, { quality: 78, progressive: false });
-    return { jpeg: toBase64(new Uint8Array(jpeg)), width: small.width, height: small.height };
+    const thumb = { jpeg: toBase64(new Uint8Array(jpeg)), width: small.width, height: small.height };
+    cpuMs += performance.now() - start;
+    return thumb;
   } catch (e) {
     console.error("[wa-catalog-thumbs]", url.slice(0, 120), e instanceof Error ? e.message : String(e));
     return null;
