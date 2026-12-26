@@ -91,6 +91,15 @@ export interface CatalogInfo {
   /** Order the public catalog A→Z by product name instead of the manual
    *  (`position`) order. Lives in `customer_fields`. Default false. */
   sortAlphabetically: boolean;
+  /** "Cuentas de clientes" (CAT-239): el comprador puede entrar con un código
+   *  al correo, guardar sus datos y ver sus pedidos. Lives in `customer_fields`.
+   *  Default false. */
+  customerAccounts: boolean;
+  /** false = el cliente se registra sin código (CAT-239). Default true. */
+  customerEmailVerification: boolean;
+  /** Cédula / dirección obligatorias al registrarse en "Mi cuenta". Default false. */
+  customerSignupRequireDocument: boolean;
+  customerSignupRequireAddress: boolean;
   /** CAT-192: pedir comprobante de pago después de "Realizar pedido". */
   paymentProof: PaymentProofConfig;
 }

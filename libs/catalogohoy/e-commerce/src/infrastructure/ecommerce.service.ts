@@ -323,6 +323,19 @@ export class EcommerceService implements BaseEcommerceService {
       sortAlphabetically:
         (config?.customer_fields as { sortAlphabetically?: boolean })
           ?.sortAlphabetically ?? false,
+      // "Cuentas de clientes" (CAT-239) — también dentro de `customer_fields`.
+      customerAccounts:
+        (config?.customer_fields as { customerAccounts?: boolean })
+          ?.customerAccounts === true,
+      customerEmailVerification:
+        (config?.customer_fields as { emailVerification?: boolean })
+          ?.emailVerification !== false,
+      customerSignupRequireDocument:
+        (config?.customer_fields as { signupRequireDocument?: boolean })
+          ?.signupRequireDocument === true,
+      customerSignupRequireAddress:
+        (config?.customer_fields as { signupRequireAddress?: boolean })
+          ?.signupRequireAddress === true,
       // CAT-192: comprobante de pago — también dentro de `customer_fields`.
       paymentProof: parsePaymentProofConfig(
         (config?.customer_fields as { paymentProof?: unknown })?.paymentProof

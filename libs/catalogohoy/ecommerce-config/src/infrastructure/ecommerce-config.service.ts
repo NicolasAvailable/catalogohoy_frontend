@@ -136,6 +136,19 @@ export class EcommerceConfigService {
         hideSoldOut:
           (config?.customer_fields as { hideSoldOut?: boolean })?.hideSoldOut ??
           false,
+        // "Cuentas de clientes" (CAT-239), dentro de customer_fields.
+        customerAccounts:
+          (config?.customer_fields as { customerAccounts?: boolean })
+            ?.customerAccounts === true,
+        customerEmailVerification:
+          (config?.customer_fields as { emailVerification?: boolean })
+            ?.emailVerification !== false,
+        customerSignupRequireDocument:
+          (config?.customer_fields as { signupRequireDocument?: boolean })
+            ?.signupRequireDocument === true,
+        customerSignupRequireAddress:
+          (config?.customer_fields as { signupRequireAddress?: boolean })
+            ?.signupRequireAddress === true,
         // "Orden alfabético" del catálogo público (dentro de customer_fields).
         sortAlphabetically:
           (config?.customer_fields as { sortAlphabetically?: boolean })
@@ -375,6 +388,10 @@ export class EcommerceConfigService {
         config.creditNote !== undefined ||
         config.showStock !== undefined ||
         config.hideSoldOut !== undefined ||
+        config.customerAccounts !== undefined ||
+        config.customerEmailVerification !== undefined ||
+        config.customerSignupRequireDocument !== undefined ||
+        config.customerSignupRequireAddress !== undefined ||
         config.sortAlphabetically !== undefined ||
         config.paymentProof !== undefined
       ) {
@@ -406,6 +423,18 @@ export class EcommerceConfigService {
             : {}),
           ...(config.hideSoldOut !== undefined
             ? { hideSoldOut: config.hideSoldOut }
+            : {}),
+          ...(config.customerAccounts !== undefined
+            ? { customerAccounts: config.customerAccounts }
+            : {}),
+          ...(config.customerEmailVerification !== undefined
+            ? { emailVerification: config.customerEmailVerification }
+            : {}),
+          ...(config.customerSignupRequireDocument !== undefined
+            ? { signupRequireDocument: config.customerSignupRequireDocument }
+            : {}),
+          ...(config.customerSignupRequireAddress !== undefined
+            ? { signupRequireAddress: config.customerSignupRequireAddress }
             : {}),
           ...(config.sortAlphabetically !== undefined
             ? { sortAlphabetically: config.sortAlphabetically }
