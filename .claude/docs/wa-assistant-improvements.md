@@ -46,14 +46,16 @@ Pasos (plantilla en `scripts/wa-bot-staging/`):
 1. Pushear la rama (el repo es público: jsDelivr la sirve por commit).
 2. Generar un secreto nuevo (`openssl rand -hex 24`), reemplazar `__STAGING_SECRET__` y
    `__COMMIT_SHA__` en `index.template.ts` y desplegar `patch.ts` + `index.ts` con
-   `deploy_edge_function` (verify_jwt false). **No commitear el secreto.**
+   `deploy_edge_function` (verify_jwt false). **No commitear el secreto.** Si la prueba usa
+   `send_catalog_pdf`, desplegar también `wa-catalog-thumbs-staging`: un `index.ts` de una línea que
+   importa `supabase/functions/wa-catalog-thumbs/index.ts` del mismo commit.
 3. Crear el vínculo de prueba:
    `insert into wa_bot_links (tenant_id, user_id, auth_user_id, phone) select 1997, u.id, u.auth_user_id, '999000001997' from users_tenants ut join users u on u.id = ut.user_id where ut.tenant_id = 1997 and ut.role = 'owner';`
 4. Respaldar lo que la prueba vaya a cambiar en la tienda 1997 (posiciones, stock, diseño…).
 5. `WA_STAGING_SECRET=… scripts/wa-bot-staging/say.sh "mensaje" out.json` (multi-turno: la
    sesión queda en `wa_bot_sessions` del teléfono falso). Planillas: `doc.sh archivo.xlsx "texto" out.json`.
 6. Al terminar: restaurar la tienda 1997, borrar el vínculo y la sesión del teléfono falso,
-   y volver a desplegar el stub que responde 410.
+   y volver a desplegar el stub que responde 410 (en las dos funciones de staging).
 
 Los créditos de IA se descuentan del dueño de la tienda demo (cuenta de prueba).
 El catálogo público se ve con el dev server (`DEV_TENANT_SLUG='autorepuestos-rodriguez'`,
@@ -102,6 +104,28 @@ tachado) de las variantes, como el ajuste por categoría del panel.
 Solicitudes de ese día: #25 (ventas perfumes vs decants por categoría) y #26 (oferta en variantes)
 implementadas; #27 (catálogo a precio normal y descuento automático por unidad al facturar) quedó en
 `needs_review` porque cambia el checkout y los totales.
+
+## Herramientas agregadas el 2026-12-26
+
+`send_catalog_pdf` (`catalog-pdf.ts`): el catálogo en PDF **con fotos**, estilo página web (foto, nombre,
+precio y oferta, equivalente en Bs si la tienda lo muestra, tallas/opciones, descripción, link a la ficha),
+agrupado por categoría en el orden del catálogo. Filtros: `category_id`, `product_ids`, `search`, `on_sale`,
+`in_stock`, `show_prices`. Solo productos visibles; respeta "ocultar agotados", "ocultar precios" y el tope de
+productos del plan gratis. Un producto en varias categorías sale una sola vez. Máximo 100 productos por archivo
+y un archivo por mensaje (`next_offset` para la parte siguiente). `send_report` sigue siendo la tabla sin fotos.
+
+Las fotos las reduce otra edge function, **`wa-catalog-thumbs`** (WEBP/JPG/PNG → JPEG de 420 px, códecs WASM
+`@jsquash` que se bajan de jsDelivr con versión fija). Va aparte por dos límites de Supabase medidos en staging:
+
+- **CPU: 2 s por instancia, no por pedido.** Reducir fotos dentro de `wa-store-bot` apagaba la instancia, con las
+  conversaciones que estuviera atendiendo.
+- **Unas 25-30 llamadas por minuto entre funciones de un mismo pedido** (`Rate limit exceeded for trace`). Por eso
+  100 productos por archivo en tandas de 8.
+
+⚠️ Deploy: primero `wa-catalog-thumbs` (verify_jwt false, auth `x-internal-secret`), después `wa-store-bot`. En
+staging hay que desplegar también `wa-catalog-thumbs-staging` con el mismo commit (`patch.ts` redirige las llamadas).
+
+Solicitud de ese día: #32 (PDF del catálogo con imágenes).
 
 ## Cómo está desplegado (desde v42, 2026-12-07; v43 = `b4902d38`, 2026-12-10)
 
