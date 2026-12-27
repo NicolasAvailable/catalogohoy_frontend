@@ -78,7 +78,7 @@ export const catalogoParaPerfumerias2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Y si eres distribuidora con equipo de revendedoras, el mismo esquema escala: cada una crea su catálogo gratis con su enlace y su clientela, y tú mantienes el tuyo al mayor. Cada quien atiende sus pedidos en su WhatsApp, sin cruces.",
+      html: "Y si eres distribuidora con equipo de revendedoras, el mismo esquema escala: cada una crea su catálogo gratis con su enlace y su clientela, y tú mantienes el tuyo al mayor. Cada quien atiende sus pedidos en su WhatsApp, sin cruces. El detalle para mayoristas está en la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-cosmeticos-al-por-mayor-2026\">cosméticos al por mayor</a>.",
     },
     { type: "h2", id: "redes", text: "Instagram, TikTok y WhatsApp: el link en la bio que cierra ventas" },
     {
