@@ -45,6 +45,13 @@
           <ng-container [ngTemplateOutlet]="appBar" />
           <div class="title"><h3>{{ 'Crear producto' | transloco }}</h3><span class="btn btn--line">{{ 'Cancelar' | transloco }}</span><span class="btn">{{ 'Guardar' | transloco }}</span></div>
           <div class="card">
+            <h4>{{ 'Venta normal' | transloco }}</h4>
+            <div class="tier tier--normal">
+              <img src="/images/bienvenida/producto-1.webp" alt="" />
+              <div><label>{{ 'Precio de venta' | transloco }}<em>*</em></label><span class="field">$ {{ 15 | number: '1.2-2' }}</span></div>
+            </div>
+          </div>
+          <div class="card">
             <div class="switch"><h4>{{ 'Venta al mayor' | transloco }}</h4><i></i></div>
             <p class="hint">{{ 'Activa esta opción si vendes este producto por cantidades.' | transloco }}</p>
             @for (t of tiers; track t.price) {
@@ -55,18 +62,6 @@
             </div>
             }
             <span class="btn"><ui-icon name="circle-plus" styleClass="ico" />{{ 'Agregar escala de precio' | transloco }}</span>
-          </div>
-          <div class="card">
-            <h4>{{ 'Fotos y multimedia' | transloco }}</h4>
-            <div class="photos">
-              @for (n of [1, 2, 3]; track n) {
-              <div class="photo">
-                <img [src]="'/images/bienvenida/producto-' + n + '.webp'" alt="" />
-                @if ($first) {<b class="cover">{{ 'Portada' | transloco }}</b>}
-                <span class="trash"><ui-icon name="trash" styleClass="ico" /></span>
-              </div>
-              }
-            </div>
           </div>
         </div>
         }

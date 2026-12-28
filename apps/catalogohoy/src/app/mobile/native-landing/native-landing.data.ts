@@ -33,7 +33,7 @@ export const ORDERS = [
 
 /** Precio por unidad según la cantidad (venta al mayor). */
 export const TIERS = [
-  { label: 'Por unidad', price: 15 },
+  { label: 'Desde 6 unidades', price: 13 },
   { label: 'Desde 12 unidades', price: 11 },
 ];
 

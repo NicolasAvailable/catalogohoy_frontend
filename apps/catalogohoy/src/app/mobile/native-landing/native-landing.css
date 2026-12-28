@@ -74,17 +74,15 @@ h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -0
 .card .btn { justify-self: start; gap: 0.6em; padding: 0.65em 1em; font-size: 0.95em; }
 .switch { display: flex; align-items: center; justify-content: space-between; }
 .switch i { width: 3.05em; height: 1.75em; border-radius: 1em; background: radial-gradient(circle at calc(100% - 0.87em), #fff 0.55em, transparent 0.58em) var(--color-primary-500); }
-.hint { padding-bottom: 0.9em; border-bottom: 1px solid var(--color-grey-50); font-size: 0.875em; color: var(--color-grey-300); }
+.hint { font-size: 0.875em; color: var(--color-grey-300); }
+@container (max-height: 18rem) { .hint { display: none; } }
 .tier { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 1.25em; align-items: end; gap: 0.7em; white-space: nowrap; }
+.tier--normal { grid-template-columns: 4em minmax(0, 1fr); }
+.tier--normal img { width: 4em; height: 4em; border-radius: 0.7em; object-fit: cover; }
 .tier label { display: block; margin-bottom: 0.45em; font-size: 0.85em; font-weight: 600; color: var(--color-grey-400); }
 .tier em { margin-left: 0.15em; font-style: normal; color: #ef4444; }
 .tier .field { padding: 0.5em 0.6em; border-color: var(--color-grey-200); border-radius: 0.7em; color: var(--color-grey-800); }
 .tier ui-icon { padding-bottom: 0.6em; color: var(--color-grey-400); }
-.photos { display: flex; gap: 0.8em; overflow: hidden; }
-.photo { position: relative; flex: none; width: 9.4em; overflow: hidden; border: 1px solid var(--color-grey-200); border-radius: 0.75em; }
-.photo img { width: 100%; height: 7.4em; object-fit: cover; }
-.cover { position: absolute; top: 0.6em; left: 0.6em; padding: 0.2em 0.7em; border-radius: 1em; background: var(--color-primary-500); color: #fff; font-size: 0.72em; }
-.trash { position: absolute; top: 0.35em; right: 0.35em; padding: 0.35em; border-radius: 0.5em; background: #fff; font-size: 0.85em; }
 
 /* Punto de venta */
 .app--pos .bar .grow { font-size: 1.15em; }
