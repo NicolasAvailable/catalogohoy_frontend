@@ -2407,12 +2407,25 @@
           </div>
           <ui-toggle
             data-testid="config-customer-accounts-toggle"
-            [ngModel]="draftCustomerAccounts()"
+            [ngModel]="customerAccountsOn()"
+            [disabled]="customerAccountsLocked()"
             (ngModelChange)="draftCustomerAccounts.set($event)"
           ></ui-toggle>
         </div>
 
-        @if (draftCustomerAccounts()) {
+        @if (customerAccountsLocked()) {
+        <div class="signup-verify" data-testid="config-customer-accounts-locked">
+          <div class="signup-verify__row">
+            <span class="signup-verify__icon"><ui-icon name="crown" styleClass="size-4" /></span>
+            <div class="signup-verify__text">
+              <strong>{{ 'Disponible en los planes Pro y Avanzado' | transloco }}</strong>
+              <small>{{ 'Mejora tu plan para que tus clientes se registren en tu catálogo.' | transloco }}</small>
+            </div>
+            <ui-button label="Mejorar plan" size="small" [fluid]="false" routerLink="/admin/plans" />
+          </div>
+        </div>
+        }
+        @if (customerAccountsOn()) {
         <!-- Verificación del correo (CAT-239, Nicolas 2026-12-21). Por defecto prendida. -->
         <div class="signup-verify" data-testid="config-email-verification">
           <div class="signup-verify__row">
@@ -2476,7 +2489,7 @@
           </button>
         </div>
       </ui-card>
-      <app-customer-signup-tour #signupTour (activate)="activateCustomerAccounts(signupTour)" />
+      <app-customer-signup-tour #signupTour [locked]="customerAccountsLocked()" (activate)="activateCustomerAccounts(signupTour)" />
       </div> <!-- /TAB CUSTOMERS -->
 
       <!-- ===== TAB: PAYMENTS (block 2) ===== -->

@@ -1,3 +1,4 @@
+import { isCustomerToolsLocked } from '@catalogohoy/plan';
 import { Injectable } from '@angular/core';
 import { SupabaseClientProvider } from '@catalogohoy/core';
 import {
@@ -318,9 +319,11 @@ export class EcommerceService implements BaseEcommerceService {
         (config?.customer_fields as { sortAlphabetically?: boolean })
           ?.sortAlphabetically ?? false,
       // "Cuentas de clientes" (CAT-239) — también dentro de `customer_fields`.
+      // Solo Pro/Avanzado/Enterprise: al bajar de plan se apaga sin borrar el ajuste.
       customerAccounts:
         (config?.customer_fields as { customerAccounts?: boolean })
-          ?.customerAccounts === true,
+          ?.customerAccounts === true &&
+        !isCustomerToolsLocked(data.plan?.id),
       customerEmailVerification:
         (config?.customer_fields as { emailVerification?: boolean })
           ?.emailVerification !== false,
