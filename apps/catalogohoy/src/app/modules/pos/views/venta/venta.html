@@ -22,6 +22,10 @@
     </div>
 
     <div class="action-tiles">
+      <button type="button" class="tile tile-main" (click)="openProductSearch()">
+        <span class="tile-ico"><ui-icon name="plus" styleClass="size-6" /></span>
+        <span class="tile-label">{{ 'Agregar productos' | transloco }}</span>
+      </button>
       <button type="button" class="tile" (click)="openCustomer()">
         <span class="tile-ico"><ui-icon name="user" styleClass="size-6" /></span>
         <span class="tile-label">{{ cart.customerName() || ('Agregar cliente' | transloco) }}</span>
@@ -209,6 +213,9 @@
                 @if (p.isVariant || p.isSized) {
                   <span class="ps-badge">{{ 'Opciones' | transloco }}</span>
                 }
+                @if (inCart()[p.id]; as qty) {
+                  <span class="ps-qty" [attr.aria-label]="'En el carrito' | transloco">{{ qty }}</span>
+                }
               </div>
               <div class="ps-body">
                 <span class="ps-name">{{ p.name }}</span>
@@ -219,6 +226,57 @@
           }
         </div>
       }
+
+      @if (added(); as name) {
+        <div class="added-bar" role="status">
+        <div class="added-info">
+          <span class="added-check"><ui-icon name="check" styleClass="size-5" /></span>
+          <div>
+            <strong>{{ name }}</strong>
+            <p>
+              {{ cart.count() === 1
+                ? ('Agregado. Tienes 1 producto en el carrito' | transloco)
+                : ('Agregado. Tienes {count} productos en el carrito' | transloco: { count: cart.count() }) }}
+            </p>
+          </div>
+        </div>
+        <div class="added-actions">
+          <button type="button" class="btn-outline" (click)="keepAdding()">{{ 'Seguir agregando' | transloco }}</button>
+          <button type="button" class="btn-blue" (click)="goToCharge()">{{ 'Ir a cobrar' | transloco }}</button>
+        </div>
+        </div>
+      } @else if (!cart.isEmpty()) {
+        <div class="added-bar slim">
+          <button type="button" class="added-cart" (click)="closeProductSearch()">
+            <ui-icon name="shopping-cart" styleClass="size-5" />
+            <span>{{ 'Ver carrito' | transloco }} ({{ cart.count() }}) · {{ cs() }}{{ displayTotal() | number: '1.2-2' }}</span>
+          </button>
+          <button type="button" class="btn-blue" (click)="goToCharge()">{{ 'Ir a cobrar' | transloco }}</button>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- ══ Aviso: producto agregado con la cámara ══ -->
+@if (!showProductSearch() && !showScanner() && added(); as name) {
+  <div class="modal-backdrop" (click)="added.set(null)">
+    <div class="modal-card sm added-modal" role="status" (click)="$event.stopPropagation()">
+        <div class="added-info">
+          <span class="added-check"><ui-icon name="check" styleClass="size-5" /></span>
+          <div>
+            <strong>{{ name }}</strong>
+            <p>
+              {{ cart.count() === 1
+                ? ('Agregado. Tienes 1 producto en el carrito' | transloco)
+                : ('Agregado. Tienes {count} productos en el carrito' | transloco: { count: cart.count() }) }}
+            </p>
+          </div>
+        </div>
+        <div class="added-actions">
+          <button type="button" class="btn-outline" (click)="keepAdding()">{{ 'Escanear otro' | transloco }}</button>
+          <button type="button" class="btn-blue" (click)="goToCharge()">{{ 'Ir a cobrar' | transloco }}</button>
+        </div>
     </div>
   </div>
 }
@@ -710,5 +768,5 @@
 
 <!-- ══ Escáner de código de barras ══ -->
 @if (showScanner()) {
-  <pos-scanner (detected)="onScan($event)" (closed)="closeScanner()" />
+  <pos-scanner (detected)="onCameraScan($event)" (closed)="closeScanner()" />
 }

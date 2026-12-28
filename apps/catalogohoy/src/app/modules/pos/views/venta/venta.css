@@ -577,6 +577,79 @@
 }
 
 /* ══ Modales genéricos ══ */
+/* Aviso de agregado: qué se agregó, cuánto lleva y a dónde seguir. */
+.ps-qty {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  min-width: 1.75rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  background: var(--ok);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+.added-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.added-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.added-info strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.added-info p {
+  margin: 0.1rem 0 0;
+  color: var(--text-soft);
+}
+.added-check {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+.added-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.6rem;
+}
+.added-modal .added-actions {
+  margin-top: 1.25rem;
+}
+.added-modal .added-actions > button {
+  flex: 1;
+  padding-inline: 0.75rem;
+}
+.added-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.75rem 0;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1269,8 +1342,32 @@
     border-radius: 0;
     padding-top: var(--safe-area-top, 0px);
   }
-  .ps-grid {
-    padding-bottom: calc(1.25rem + var(--safe-area-bottom, 0px));
+  .added-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1rem 1rem calc(1rem + var(--safe-area-bottom, 0px));
+    box-shadow: 0 -0.5rem 1.5rem rgba(20, 24, 33, 0.1);
+  }
+  .added-bar.slim {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 0.75rem;
+  }
+  .added-bar.slim .btn-blue {
+    flex-shrink: 0;
+    padding: 0.8rem 1.1rem;
+  }
+  .added-actions > button {
+    flex: 1;
+    padding-inline: 0.75rem;
+  }
+  .tile-main {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: #fff;
+  }
+  .tile-main .tile-ico {
+    color: inherit;
   }
 
   .modal-backdrop {

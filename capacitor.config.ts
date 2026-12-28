@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+import { dependencies } from './package.json';
 
 /**
  * Capacitor envuelve la app Angular `catalogohoy` como app nativa iOS/Android.
@@ -20,6 +21,12 @@ const config: CapacitorConfig = {
     // (viewport-fit=cover + env(safe-area-inset-*), ver styles.css + navbar).
     // Con `always` el scroll rebotaba y metía el contenido bajo la status bar.
     contentInset: 'never',
+  },
+  android: {
+    // Todos los plugins menos el lector de códigos: exige Android 8 (minSdk 26)
+    // y dejaría fuera a Android 7. En Android el POS escanea con la cámara de la
+    // página, que trae detector propio.
+    includePlugins: Object.keys(dependencies).filter((d) => d !== '@capacitor/barcode-scanner'),
   },
   plugins: {
     SplashScreen: {

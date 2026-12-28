@@ -18,13 +18,36 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, get
   await page.waitForTimeout(1500);
   step('Punto de venta abre en la misma pantalla', at('/pos'));
   await shot('2-venta-vacia'); await noOverflow('Venta vacía');
-  await tap(page.locator('.search-field'));
+  step('Primer chip: Agregar productos', (await page.locator('.tile').first().innerText()).trim() === 'Agregar productos');
+  await tap(page.locator('.tile').first());
   await shot('3-buscar'); await noOverflow('Buscar productos');
   for (const i of [0, 1, 2, 3]) { if (!(await page.locator('.ps-card').count())) await tap(page.locator('.search-field')); await tap(page.locator('.ps-card').nth(i)); }
-  if (await page.locator('.ps-modal .modal-x').count()) await tap(page.locator('.ps-modal .modal-x'));
+  const bar = page.locator('.added-bar');
+  step('Al agregar avisa cuántos lleva', /Correa|Filtro/.test(await bar.innerText()) && /Tienes 4 productos en el carrito/.test(await bar.innerText()), (await bar.innerText()).replace(/\n/g, ' '));
+  step('Los agregados quedan marcados en la lista', (await page.locator('.ps-qty').count()) === 4);
+  await shot('3b-agregado'); await noOverflow('Aviso de agregado');
+  await tap(bar.getByText('Seguir agregando'));
+  step('Seguir agregando deja el buscador abierto con el total a la vista', (await page.locator('.ps-card').count()) > 0 && /Ver carrito \(4\)/.test(await bar.innerText()));
+  await shot('3c-seguir'); await noOverflow('Seguir agregando');
+  await tap(bar.getByText('Ir a cobrar'));
+  step('Ir a cobrar abre el cobro', await page.locator('.pay-method').first().isVisible() && !(await page.locator('.ps-modal').count()));
+  await tap(page.locator('.modal-x'));
+
+  // Escáner del iPhone: lee, avisa, permite escanear otro; cancelar y sin permiso.
+  const scanWith = (v) => page.evaluate((x) => (window.__scan = x), v);
+  await scanWith('SKU-5'); await tap(page.locator('.scan-btn'));
+  const modal = page.locator('.added-modal');
+  step('Escanear usa el lector del iPhone y agrega el producto', /Batería[\s\S]*Tienes 5 productos/.test(await modal.innerText()));
+  await shot('3d-escaneado'); await noOverflow('Producto escaneado');
+  await scanWith('OS-PLUG-BARC-0006'); await tap(modal.getByText('Escanear otro'));
+  step('Cancelar el lector vuelve a la venta', !(await page.locator('pos-scanner').count()) && !(await modal.count()));
+  await scanWith('OS-PLUG-BARC-0007'); await tap(page.locator('.scan-btn'));
+  step('Sin permiso de cámara ofrece Ajustes y escribir el código', await page.getByText('Abrir Ajustes').isVisible() && await page.locator('.scanner-manual input').isVisible());
+  await shot('3e-sin-permiso'); await noOverflow('Sin permiso');
+  await tap(page.locator('.scanner-close'));
   const cobrar = page.locator('.cobrar-btn');
   const b = await cobrar.boundingBox(); const nav = await page.locator('.pos-rail').boundingBox();
-  step('Cobrar siempre visible con 4 productos', b.y + b.height <= nav.y && b.y > 0, `y=${Math.round(b.y)}`);
+  step('Cobrar siempre visible con 5 productos', b.y + b.height <= nav.y && b.y > 0, `y=${Math.round(b.y)}`);
   await shot('4-carrito'); await noOverflow('Carrito');
   for (const [n, t] of [['cliente', 'Agregar cliente'], ['descuento', 'Aplicar descuento'], ['nota', 'Agregar nota']]) {
     await tap(page.locator('.tile', { hasText: t })); await shot(`5-${n}`); await noOverflow(n);

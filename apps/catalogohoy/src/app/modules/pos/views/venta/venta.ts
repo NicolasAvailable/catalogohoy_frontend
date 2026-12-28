@@ -475,6 +475,7 @@ export default class PosVenta implements OnInit {
       // Un código real: ráfaga veloz de ≥3 caracteres.
       if (fast && code.length >= 3) {
         e.preventDefault(); // evita el salto de foco del Tab
+        this.cameraFlow = false;
         this.onScan(code);
       }
       return;
@@ -551,12 +552,37 @@ export default class PosVenta implements OnInit {
    *  la unidad, avisa en vez de confirmar (CAT-164). */
   private notifyAdded(added: boolean, label: string): void {
     if (added) {
-      this.toast.success(`${label} agregado`);
+      // Buscando o escaneando no se ve el carrito: se muestra cuánto lleva y
+      // las dos salidas (seguir o cobrar). Con lector USB basta el aviso corto.
+      if (this.showProductSearch() || this.cameraFlow) this.added.set(label);
+      else this.toast.success(`${label} agregado`);
       return;
     }
     this.toast.warning(
       `Llegaste al límite de stock de ${label}: no hay más unidades disponibles.`
     );
+  }
+
+  /** Último producto agregado desde el buscador o la cámara (null = sin aviso). */
+  readonly added = signal<string | null>(null);
+  /** El próximo agregado viene de la cámara (puede pasar antes por opciones). */
+  private cameraFlow = false;
+
+  /** Unidades en el carrito por producto, para marcarlas en el buscador. */
+  readonly inCart = computed(() => {
+    const qty: Record<string, number> = {};
+    for (const l of this.cart.lines()) qty[l.productId] = (qty[l.productId] ?? 0) + l.quantity;
+    return qty;
+  });
+
+  keepAdding(): void {
+    this.added.set(null);
+    if (!this.showProductSearch()) this.openScanner();
+  }
+
+  goToCharge(): void {
+    this.closeProductSearch();
+    this.openCobrar();
   }
 
   /** +1 desde el carrito; con stock limitado no pasa de lo disponible. */
@@ -709,11 +735,17 @@ export default class PosVenta implements OnInit {
 
   // ── Escáner ────────────────────────────────────────────────────────────────
   openScanner(): void {
+    this.added.set(null);
     this.showScanner.set(true);
   }
 
   closeScanner(): void {
     this.showScanner.set(false);
+  }
+
+  onCameraScan(code: string): void {
+    this.cameraFlow = true;
+    this.onScan(code);
   }
 
   /** Un código detectado (o SKU ingresado): busca el producto/variante/talla y
@@ -889,10 +921,13 @@ export default class PosVenta implements OnInit {
   // ── Buscar en el catálogo (modal) ──────────────────────────────────────────
   openProductSearch(): void {
     this.search.set('');
+    this.added.set(null);
+    this.cameraFlow = false;
     this.showProductSearch.set(true);
   }
 
   closeProductSearch(): void {
+    this.added.set(null);
     this.showProductSearch.set(false);
   }
 

@@ -36,8 +36,16 @@ const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Coroll
       sessionStorage.setItem('__native', JSON.stringify(window.__native));
     };
     window.Capacitor = {
-      PluginHeaders: [{ name: 'Browser', methods: [{ name: 'open', rtype: 'promise' }, { name: 'close', rtype: 'promise' }, { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }] }],
-      nativePromise: async (p, m, o) => { save(p, m, o); return {}; },
+      PluginHeaders: [{ name: 'Browser', methods: [{ name: 'open', rtype: 'promise' }, { name: 'close', rtype: 'promise' }, { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }] }, { name: 'CapacitorBarcodeScanner', methods: [{ name: 'scanBarcode', rtype: 'promise' }] }],
+      nativePromise: async (p, m, o) => {
+        save(p, m, o);
+        // Lector del iPhone: window.__scan = código leído, o el código de error del plugin.
+        if (p === 'CapacitorBarcodeScanner') {
+          if (/^OS-PLUG/.test(window.__scan)) throw { code: window.__scan, message: 'scan' };
+          return { ScanResult: window.__scan, format: 9 };
+        }
+        return {};
+      },
       nativeCallback: (p, m, o, cb) => { save(p, m, o); (window.__cb ??= {})[o?.eventName] = cb; return '1'; },
     };
     localStorage.setItem('slug', 'catalogohoy');

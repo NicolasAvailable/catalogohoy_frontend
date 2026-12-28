@@ -3,14 +3,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  inject,
   OnDestroy,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { IconComponent } from '@ui';
+import { hasNativeScanner, nativeScan } from './native-scanner';
 
 /** Forma mínima de la API `BarcodeDetector` (no tipada en el lib DOM). */
 interface BarcodeResult {
@@ -82,6 +84,11 @@ type BarcodeDetectorCtor = new (opts?: {
                     : ('Tu navegador no soporta el escaneo por cámara. Ingresá el código a mano.' | transloco)
                 }}
               </p>
+              @if (native && phase() === 'denied') {
+                <button type="button" class="scanner-manual-btn scanner-settings" (click)="openSettings()">
+                  {{ 'Abrir Ajustes' | transloco }}
+                </button>
+              }
             </div>
           }
         </div>
@@ -282,6 +289,9 @@ type BarcodeDetectorCtor = new (opts?: {
         font-weight: 600;
         cursor: pointer;
       }
+      .scanner-settings {
+        padding: 0.7rem 1.1rem;
+      }
       .scanner-manual-btn:disabled {
         opacity: 0.5;
         cursor: default;
@@ -300,6 +310,9 @@ export class PosScanner implements AfterViewInit, OnDestroy {
   readonly phase = signal<'init' | 'live' | 'denied' | 'unsupported'>('init');
   readonly manualCode = signal('');
 
+  protected readonly native = hasNativeScanner();
+  private readonly transloco = inject(TranslocoService);
+
   private stream: MediaStream | null = null;
   private detector: BarcodeDetectorLike | null = null;
   private raf = 0;
@@ -313,7 +326,23 @@ export class PosScanner implements AfterViewInit, OnDestroy {
     this.stop();
   }
 
+  /** Ajustes de la app en el iPhone, donde se activa la cámara. */
+  protected openSettings(): void {
+    window.open('app-settings:', '_blank');
+  }
+
   private async start(): Promise<void> {
+    if (this.native) {
+      const scan = await nativeScan(
+        this.transloco.translate('Ubicá el código de barras dentro del recuadro'),
+        this.transloco.translate('Cerrar')
+      );
+      if (this.done) return;
+      if (scan.status === 'ok') return this.emit(scan.code);
+      if (scan.status === 'cancelled') return this.close();
+      if (scan.status === 'denied') return this.phase.set('denied');
+      // 'failed': se intenta con la cámara de la página.
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
       this.phase.set('unsupported');
       return;
