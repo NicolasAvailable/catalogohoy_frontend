@@ -133,7 +133,13 @@
   cliente).
 - **Stores/serv**: `OrderStore` (list filtrable + `pendingCount` separado para el badge del
   sidebar), `OrderRealtimeService` / `OrderBadgeRealtimeService` (Supabase realtime),
-  `OrderPdfService` (PDF). El select de productos al crear orden tiene **buscador** (`[filter]`).
+  `OrderPdfService` (PDF).
+  **Datos del cliente en el PDF** (CAT-271/CAT-268, 2026-12-28): además de nombre, teléfono y
+  cédula/NIT (siempre que existan), salen dirección y correo solo si el catálogo los tiene
+  visibles en `customer_fields` (`orderCustomerExtras`). La dirección va a la izquierda, bajo el
+  nombre del negocio (así lo pidió Moto Fox), rotulada "Dirección del cliente". Vale para el
+  admin, la factura por WhatsApp y la factura pública. El servicio llama a
+  `configStore.loadConfig` porque `/orders` no lo hace. El select de productos al crear orden tiene **buscador** (`[filter]`).
   **Agotados no se pueden agregar** (crear y editar orden, 2026-12-09, caso Motofox): el select
   lista los productos agotados (misma regla que la tarjeta del catálogo: `isSoldOut` o
   `publicStockOf() ≤ 0`) con la etiqueta "Agotado" pero deshabilitados (`optionDisabled` de

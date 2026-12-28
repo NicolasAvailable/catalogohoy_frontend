@@ -10,6 +10,8 @@ import {
   buildInvoiceFilename,
   isVentaFeatureEnabled,
   Order,
+  OrderCustomerFields,
+  orderCustomerExtras,
   OrderItem,
 } from '../domain';
 import { OrderService } from './order.service';
@@ -33,6 +35,8 @@ const STATUS_LABELS: Record<string, string> = {
 const BLACK = [0, 0, 0] as const;
 const GREY = [120, 120, 120] as const;
 const LIGHT = [200, 200, 200] as const;
+/** Interlineado que da 5mm por línea a 9pt, el paso del encabezado. */
+const LINE_HEIGHT = 5 / (9 * 0.352778);
 
 /** Store/currency context for rendering a receipt outside the admin (e.g. the
  *  public catalog invoice), where the config/tenant/currency stores aren't
@@ -51,6 +55,8 @@ export interface OrderPdfContext {
   taxLabel?: string | null;
   /** Catálogo de Venezuela: `orders.nit` se rotula "Cédula/RIF". */
   isVenezuela?: boolean;
+  /** Campos de "Datos del cliente" del catálogo: los activos salen en el PDF. */
+  customerFields?: OrderCustomerFields | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -81,6 +87,7 @@ export class OrderPdfService {
     // CAT-84: desglose informativo del impuesto incluido (null = no mostrar).
     let taxRate: number | null = null;
     let taxLabel = 'IVA';
+    let customerFields: OrderCustomerFields | null;
 
     if (context) {
       storeName = context.storeName || 'Catálogo';
@@ -91,11 +98,17 @@ export class OrderPdfService {
       // símbolo" a cadena vacía, así que no debe caer al '$' de fallback.
       cs = context.currencySymbol ?? '$';
       logoUrl = context.logoUrl;
+      customerFields = context.customerFields ?? null;
     } else {
       // Ensure the tenant currency is loaded (cache-first — typically a no-op
       // because some view has already primed it, but cheap if not).
       const tenantId = await this.tenantStore.getTenantIdAsync();
-      if (tenantId) await this.tenantCurrency.load(tenantId);
+      if (tenantId) {
+        await this.tenantCurrency.load(tenantId);
+        // Órdenes no carga la config por su cuenta: sin esto, entrando directo
+        // a /orders el PDF salía sin logo ni los datos activos del cliente.
+        await this.configStore.loadConfig(String(tenantId));
+      }
 
       const config = this.configStore.config();
       storeName = config?.name || this.tenantStore.tenantName() || 'Catálogo';
@@ -106,6 +119,7 @@ export class OrderPdfService {
       // every other country renders its local currency.
       cs = this.tenantCurrency.displaySymbol() || config?.currencySymbol || '$';
       logoUrl = config?.logo ?? null;
+      customerFields = config?.customerFields ?? null;
       taxRate = config?.taxRate && config.taxRate > 0 ? config.taxRate : null;
       taxLabel = config?.taxLabel?.trim() || 'IVA';
     }
@@ -270,25 +284,41 @@ export class OrderPdfService {
     doc.text('Cliente', colR, y);
     y += 5;
 
+    // Cada columna avanza por su cuenta; los textos largos bajan de línea en
+    // vez de invadir la otra columna o salirse de la hoja.
+    const colW = contentW / 2 - 5;
+    let yL = y;
+    let yR = y;
+    const leftLine = (text: string): void => {
+      const lines: string[] = doc.splitTextToSize(text, colW);
+      doc.text(lines, margin, yL, { lineHeightFactor: LINE_HEIGHT });
+      yL += lines.length * 5;
+    };
+    const rightLine = (text: string): void => {
+      const lines: string[] = doc.splitTextToSize(text, colW);
+      doc.text(lines, colR, yR, { lineHeightFactor: LINE_HEIGHT });
+      yR += lines.length * 5;
+    };
+    const extras = orderCustomerExtras(order, customerFields);
+
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...GREY);
-    doc.text('catalogohoy.com', margin, y);
+    leftLine('catalogohoy.com');
     doc.setTextColor(...BLACK);
-    doc.text(order.name || '—', colR, y);
-    y += 5;
+    // Dirección del CLIENTE bajo el nombre del negocio (pedido de Moto Fox,
+    // CAT-271). Va rotulada para que no se lea como la de la tienda.
+    if (extras.address) leftLine(`Dirección del cliente: ${extras.address}`);
 
-    if (order.phone) {
-      doc.text(order.phone, colR, y);
-      y += 5;
-    }
-
+    rightLine(order.name || '—');
+    if (order.phone) rightLine(order.phone);
     // NIT (identificación tributaria) cuando la orden lo trae — dato fiscal
     // que el cliente necesita en el recibo para facturar.
     if (order.nit) {
       const isVe = context ? !!context.isVenezuela : this.tenantCurrency.isVenezuela();
-      doc.text(`${isVe ? 'Cédula/RIF' : 'NIT'}: ${order.nit}`, colR, y);
-      y += 5;
+      rightLine(`${isVe ? 'Cédula/RIF' : 'NIT'}: ${order.nit}`);
     }
+    if (extras.email) rightLine(extras.email);
+    y = Math.max(yL, yR);
 
     y += 8;
 
