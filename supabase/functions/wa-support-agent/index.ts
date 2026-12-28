@@ -81,6 +81,9 @@ const HISTORY_HOURS = 24 * 45;
 const HISTORY_MAX = 80;
 const MAX_AGENT_STEPS = 8;
 const LOCK_WAIT_MS = 60_000;
+const MAX_RETHINKS = 3; // veces que se piensa la respuesta si el cliente sigue escribiendo
+/** Herramientas con efecto real (envían, transfieren o agendan). */
+const EFFECT_TOOLS = new Set(["send_ve_payment_details", "handoff_to_human", "calendly_book_meeting"]);
 const PENDING_TTL_H = 72; // la compra ofrecida con botones vale 3 días
 const FAL_KEY = Deno.env.get("FAL_KEY");
 const HELP_URL = "https://help.catalogohoy.com";
@@ -476,7 +479,7 @@ Cómo se paga:
   • Venezuela: se activa sola al crear su catálogo, sin tarjeta. No le pidas tarjeta ni le digas que la prueba es con tarjeta.
   • Otros países: la prueba de 7 días es del plan Avanzado y se activa al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.
 - Con tarjeta (otros países): desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}); ahí ve el precio en su moneda.
-- Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Pagar o renovar va en la menor cantidad de mensajes posible:
+- Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Si pregunta cómo es el pago, cómo se paga o qué métodos hay, díselo siempre de frente: se paga en bolívares, por pago móvil o transferencia, a la tasa BCV del día. Cada vez que le des precios, agrega esa misma frase corta aunque no la pida. Pagar o renovar va en la menor cantidad de mensajes posible:
   1. Lee todo el chat antes de preguntar. Lo que el cliente ya dijo (catálogo, plan, mensual, trimestral o anual) no se lo vuelvas a pedir. Si el contexto trae "Cuenta" con catálogos, ya sabes su catálogo y su plan: no se lo pidas.
   2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual, trimestral o anual? El trimestral tiene descuento y el anual 50%: pagas 6 meses y te llevas 12." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes el período, menciona el descuento del trimestral y el 50% del anual con sus montos si los sabes (quote_plan).
   3. Si dio un catálogo que no está en el contexto, usa find_catalog para ver su plan.
@@ -617,9 +620,18 @@ const THREAD_RULES = `
 - No te presentes de nuevo ni repitas lo que ya se le dijo.
 `;
 
+/** También va después de los ajustes del equipo: ahí dice "una sola cosa por
+ *  mensaje" y, si el cliente hacía dos preguntas seguidas ("Que precio", "Cómo
+ *  es el pago"), Otto contestaba solo una (chat de Mayra, 2026-12-28). */
+const ANSWER_ALL_RULES = `
+# Responde todo lo que preguntó (tiene prioridad sobre "una sola cosa por mensaje")
+- Si el cliente mandó varios mensajes o preguntas seguidas, contéstalas TODAS en tu respuesta, en corto. No dejes una sin responder para preguntar otra cosa.
+- "Qué precio" y "cómo es el pago" son dos preguntas distintas: di cuánto cuesta y también cómo se paga en su país (en Venezuela, en bolívares por pago móvil o transferencia).
+`;
+
 async function systemPrompt(meetings = false): Promise<string> {
   const [index, cfg] = await Promise.all([kbIndex().catch(() => ""), storeConfig()]);
-  const base = systemBase(agentName(cfg), meetings) + configSection(cfg) + THREAD_RULES;
+  const base = systemBase(agentName(cfg), meetings) + configSection(cfg) + THREAD_RULES + ANSWER_ALL_RULES;
   if (index) {
     return base + "\nArtículos del centro de ayuda (índice). Para el contenido usa search_help:\n" + index;
   }
@@ -1389,6 +1401,13 @@ async function aiEnabledFor(phone: string): Promise<boolean> {
   return !agent || (agent.enabled && (agent.channels ?? []).includes("whatsapp"));
 }
 
+/** wamid del último mensaje del cliente en el chat. */
+async function latestCustomerWamid(chatId: number): Promise<string | null> {
+  const { data } = await admin.from("chat_messages").select("wa_message_id").eq("chat_id", chatId)
+    .eq("is_mine", false).order("created_at", { ascending: false }).limit(1);
+  return (data ?? [])[0]?.wa_message_id ?? null;
+}
+
 // ── Mensaje entrante ────────────────────────────────────────────────────────
 async function handleInbound(b: { chatId: number; from: string; wamid: string; profileName?: string; button?: string }) {
   const chatId = Number(b.chatId);
@@ -1422,11 +1441,7 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
   // Ráfagas: el cliente suele mandar varios mensajes seguidos. Se espera un
   // poco y solo responde la invocación del ÚLTIMO mensaje.
   await sleep(DEBOUNCE_MS);
-  const isLatest = async () => {
-    const { data } = await admin.from("chat_messages").select("wa_message_id").eq("chat_id", chatId)
-      .eq("is_mine", false).order("created_at", { ascending: false }).limit(1);
-    return !b.wamid || (data ?? [])[0]?.wa_message_id === b.wamid;
-  };
+  const isLatest = async () => !b.wamid || (await latestCustomerWamid(chatId)) === b.wamid;
   if (!(await isLatest())) return;
 
   // Alguien del equipo está escribiendo: se espera a que termine.
@@ -1452,14 +1467,30 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
     if (!(await isLatest())) return; // llegó otro mensaje mientras esperábamos
     if (!(await chatAgentState(chatId)).enabled) return;
     await markReadTyping(b.wamid);
-    const { turns } = await loadTurns(chatId);
-    // Ya respondido (por Otto o por una persona del equipo).
-    if (!turns.length || turns[turns.length - 1].role !== "user") return;
-    const ctx: Ctx = { phone, to, who, chatId, simulate: false, sent: [], handoff: null };
     // Sin número: el id de usuario empieza con el país ("CO.…").
     const context = await buildContext(phone, b.profileName ?? null, "whatsapp", userId ? userId.slice(0, 2) : null);
-    const out = await runAgent(turns, context, ctx);
-    const { trace, usage } = out;
+    // Si el cliente escribe otra cosa mientras Otto piensa, esa respuesta ya no
+    // sirve: se descarta y se piensa de nuevo con todo lo que escribió. Antes se
+    // enviaba igual, y la invocación del mensaje nuevo veía el chat "ya
+    // respondido" y no contestaba (chat de Mayra, 2026-12-28).
+    const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    let ctx!: Ctx;
+    let out!: Awaited<ReturnType<typeof runAgent>>;
+    for (let attempt = 1; ; attempt++) {
+      const { turns, lastCustomerWamid } = await loadTurns(chatId);
+      // Ya respondido (por Otto o por una persona del equipo).
+      if (!turns.length || turns[turns.length - 1].role !== "user") return;
+      ctx = { phone, to, who, chatId, simulate: false, sent: [], handoff: null };
+      out = await runAgent(turns, context, ctx);
+      for (const k of Object.keys(usage) as (keyof Usage)[]) usage[k] += out.usage[k];
+      // Con datos de pago enviados, un pase a humano o una reunión agendada no
+      // se puede repetir: se sigue con esta respuesta.
+      if (attempt >= MAX_RETHINKS || ctx.cancelled || out.trace.some((t) => EFFECT_TOOLS.has(t.name))) break;
+      if ((await latestCustomerWamid(chatId)) === lastCustomerWamid) break;
+      console.log("[wa-support-agent] llegó otro mensaje mientras pensaba: se responde todo junto", chatId);
+      await sleep(DEBOUNCE_MS);
+    }
+    const { trace } = out;
     // Si pasó a humano pero no escribió despedida, se avisa igual al cliente.
     const reply = out.reply || (ctx.handoff ? "Te paso con alguien del equipo. Te responde por este mismo chat en cuanto pueda 🙌" : "");
     // Si mientras pensaba alguien apagó el agente o empezó a escribir, no se envía.
