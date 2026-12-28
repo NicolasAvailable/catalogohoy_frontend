@@ -54,6 +54,20 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
     await tap(page.locator('.tile', { hasText: t })); await shot(`5-${n}`); await noOverflow(n);
     await tap(page.locator('.modal-x'));
   }
+  // Descuento: botones de una palabra; Aplicar y Quitar actúan de una vez.
+  const total = async () => (await cobrar.innerText()).trim();
+  const full = await total();
+  await tap(page.locator('.tile', { hasText: 'Aplicar descuento' }));
+  const disc = page.locator('.modal-card .modal-actions');
+  step('Descuento: botones Quitar y Aplicar', (await disc.innerText()).split(/\s+/).join(' ') === 'Quitar Aplicar', (await disc.innerText()).replace(/\s+/g, ' '));
+  await tap(page.locator('.pct-chip', { hasText: '10%' }));
+  await tap(disc.getByText('Aplicar'));
+  step('Aplicar descuenta y cierra', (await total()) !== full && !(await disc.count()), `${full} → ${await total()}`);
+  await tap(page.locator('.tile', { hasText: 'de descuento' }));
+  await shot('5e-descuento-aplicado'); await noOverflow('Descuento aplicado');
+  await tap(disc.getByText('Quitar'));
+  step('Quitar elimina el descuento y cierra', (await total()) === full && !(await disc.count()));
+
   // Cliente al cobrar: opcional, existente o nuevo.
   await tap(cobrar);
   step('Lista los clientes guardados', (await cust.locator('.cust-list .cust-row').count()) === 3);

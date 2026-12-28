@@ -952,10 +952,10 @@ export default class PosVenta implements OnInit {
     this.discountDraft.set(pct);
   }
 
-  /** "Sin descuento": limpia los dos borradores del modal. */
-  clearDiscountDraft(): void {
-    this.discountDraft.set(0);
-    this.discountFixedDraft.set(null);
+  /** "Quitar": saca el descuento de la venta y cierra el modal. */
+  removeDiscount(): void {
+    this.cart.clearDiscount();
+    this.showDiscount.set(false);
   }
 
   saveDiscount(): void {
