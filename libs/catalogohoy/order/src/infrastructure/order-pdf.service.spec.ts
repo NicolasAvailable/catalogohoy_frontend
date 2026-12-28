@@ -10,6 +10,7 @@ import { OrderService } from './order.service';
 
 // Los barrels arrastran vistas y ESM que Jest no transforma; acá solo hacen
 // falta los tokens de inyección.
+jest.mock('@catalogohoy/core', () => ({ isNativeApp: () => false }));
 jest.mock('@catalogohoy/ecommerce-config', () => ({
   EcommerceConfigStore: class {},
   TenantCurrencyStore: class {},
