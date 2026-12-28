@@ -13,6 +13,13 @@
       />
     </div>
 
+    <!-- App: volver a la bienvenida -->
+    @if (isNative && !needsStoreSetup() && (!showSignup() || signupStep() === 'choose')) {
+      <a routerLink="/inicio" class="back-home absolute left-6 p-1 -ml-1 text-grey-700" [attr.aria-label]="'Volver' | transloco">
+        <ui-icon name="chevron-left" styleClass="size-7" />
+      </a>
+    }
+
     <!-- Selector de idioma -->
     <lib-language-selector
       class="absolute top-6 right-6 lg:top-8 lg:right-8"

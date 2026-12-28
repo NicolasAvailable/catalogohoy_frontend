@@ -100,9 +100,7 @@ const fits = (page) => page.evaluate(() => { const r = document.querySelector('[
       await page.locator('.plan-card').first().waitFor();
       await page.waitForTimeout(1200);
       const price = (await page.locator('.plan-card__price').first().innerText()).replace(/\s+/g, '');
-      step('App: la pantalla de compra abre en Anual', price.startsWith('$71.99/año'), price);
-      const size = (sel) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-      step('App: debajo dice cuánto es al mes, más pequeño que el total', price.endsWith('Equivalea$6.00almes') && (await size('[data-testid=per-month]')) < (await size('.plan-card__price-amount')), price);
+      step('App: abre en Anual y muestra solo el total del año', price === '$71.99/año', price);
       await page.screenshot({ path: path.join(OUT, 'app-2-planes.png') });
       await page.goto(BASE + '/admin'); await promo.waitFor();
       await promo.getByRole('button', { name: 'Descartar' }).tap();

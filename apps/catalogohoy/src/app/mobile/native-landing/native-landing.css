@@ -1,0 +1,63 @@
+:host { display: block; height: 100dvh; }
+
+.landing { display: flex; flex-direction: column; height: 100%; background: var(--color-lino-500); color: var(--color-grey-700); }
+
+.top { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-area-top) + 0.5rem) 1.25rem 0.5rem; }
+.brand { display: flex; align-items: center; gap: 0.625rem; font-size: 1.25rem; font-weight: 700; }
+.brand img { width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; }
+
+.scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+section { padding: 2.25rem 1.25rem 0; }
+section:last-child { padding-bottom: 2.25rem; }
+
+h1 { font-size: 2.75rem; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--color-primary-500); }
+h2 { font-size: 1.75rem; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+h3 { font-size: 1.125rem; font-weight: 700; }
+p { font-size: 1.0625rem; line-height: 1.45; color: var(--color-grey-400); }
+.lead { margin-top: 0.375rem; }
+.note { margin-top: 0.75rem; font-size: 0.9375rem; }
+
+/* Portada: tres catálogos reales en abanico, cortados por abajo. */
+.hero { padding-top: 1.25rem; text-align: center; }
+.hero > p { margin-top: 0.875rem; text-wrap: balance; }
+.fan { position: relative; height: 19rem; margin: 1.5rem -1.25rem 0; overflow: hidden; background: radial-gradient(60% 75% at 50% 70%, var(--color-primary-100), transparent); }
+.phone { display: block; overflow: hidden; border: 0.3rem solid var(--color-grey-900); border-radius: 1.5rem; background: #fff; }
+.phone img { display: block; width: 100%; aspect-ratio: 630 / 1185; object-fit: cover; object-position: top; }
+.fan .phone { position: absolute; top: 1rem; left: 50%; width: 11.5rem; box-shadow: 0 1rem 2rem -0.75rem rgb(0 0 0 / 35%); translate: -50% 0; animation: rise 0.6s ease-out backwards; }
+.fan .phone:nth-child(1) { top: 3rem; width: 10rem; translate: -108% 0; rotate: -8deg; animation-delay: 0.12s; }
+.fan .phone:nth-child(2) { z-index: 1; }
+.fan .phone:nth-child(3) { top: 3rem; width: 10rem; translate: 8% 0; rotate: 8deg; animation-delay: 0.2s; }
+@keyframes rise { from { opacity: 0; transform: translateY(2.5rem); } }
+
+.proof { padding: 1rem 1.25rem; background: var(--color-primary-500); color: #fff; font-weight: 600; text-align: center; }
+
+.features { display: grid; margin-top: 1.25rem; border-radius: 1.25rem; background: #fff; }
+.features li { display: flex; gap: 0.875rem; padding: 1rem; }
+.features li + li { border-top: 1px solid var(--color-grey-50); }
+.feature-icon { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.875rem; background: var(--color-primary-50); color: var(--color-primary-600); }
+
+/* Filas que se deslizan con el dedo, de borde a borde. */
+.row { display: flex; gap: 1rem; margin: 1.25rem -1.25rem 0; padding: 0 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 1.25rem; scrollbar-width: none; }
+.row::-webkit-scrollbar { display: none; }
+.row li { flex: none; scroll-snap-align: start; }
+.store { display: block; width: 13rem; text-align: left; }
+.store strong { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.75rem; font-size: 1.0625rem; }
+.sector { font-size: 0.9375rem; color: var(--color-grey-400); }
+
+.steps { display: grid; gap: 0.75rem; margin-top: 1.25rem; }
+.steps li { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem 0.75rem 0.5rem; border-radius: 1.25rem; background: #fff; }
+.steps img { flex: none; width: 7rem; height: 7rem; }
+
+.quote { display: flex; flex-direction: column; justify-content: space-between; gap: 1.25rem; width: 80%; padding: 1.25rem; border-radius: 1.25rem; background: #fff; }
+.quote > p { color: var(--color-grey-700); }
+.author { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9375rem; color: var(--color-grey-400); }
+.author img { width: 2.75rem; height: 2.75rem; border-radius: 50%; object-fit: cover; }
+.author strong { display: block; color: var(--color-grey-700); }
+
+.cta { display: grid; gap: 0.25rem; padding: 0.875rem 1.25rem calc(var(--safe-area-bottom) + 0.5rem); border-top: 1px solid var(--color-grey-50); background: #fff; text-align: center; font-size: 1.125rem; font-weight: 600; }
+.primary { padding: 1rem; border-radius: 0.875rem; background: var(--color-primary-500); color: #fff; }
+.primary:active { background: var(--color-primary-600); }
+.secondary { padding: 0.75rem; color: var(--color-primary-600); }
+
+@media (prefers-reduced-motion: reduce) { .fan .phone { animation: none; } }

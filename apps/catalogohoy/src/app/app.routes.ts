@@ -1,6 +1,7 @@
 import { Route } from '@angular/router';
 import { authenticationGuard } from '@catalogohoy/auth';
 import { profileResolver } from '@catalogohoy/profile';
+import { isNativeApp } from '@catalogohoy/core';
 import { isValidSlugGuard } from '@catalogohoy/tenant';
 import { hasAccessGuard, teamPermissionGuard, teamPermissionsResolver } from '@catalogohoy/teams';
 import { nativeEntryGuard } from './mobile/native-entry.guard';
@@ -10,11 +11,17 @@ import { pendingOnboardingGuard } from './guards/pending-onboarding.guard';
 export const appRoutes: Route[] = [
   {
     path: '',
-    // nativeEntryGuard: en la app nativa redirige la raíz a /admin o /login
+    // nativeEntryGuard: en la app nativa redirige la raíz a /admin o /inicio
     // (no hay storefront en nativo). En web es no-op y sigue isValidSlugGuard.
     canActivate: [nativeEntryGuard, isValidSlugGuard],
     loadChildren: () =>
       import('@catalogohoy/e-commerce').then((m) => m.ecommerceRoutes),
+  },
+  {
+    // Bienvenida de la app (sin sesión). En web no existe: sigue de largo.
+    path: 'inicio',
+    canMatch: [() => isNativeApp()],
+    loadComponent: () => import('./mobile/native-landing/native-landing'),
   },
   {
     // Login in-app SOLO para el shell nativo (en web el login vive en

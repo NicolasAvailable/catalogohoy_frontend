@@ -5,11 +5,11 @@ const TENANT = { id: 1, name: 'Tienda Demo', slug: 'catalogohoy' };
 
 // `routes`: handlers extra por pathname para la feature que se prueba, p. ej.
 //   { '/rest/v1/mi_tabla': (route, req, url, db) => route.fulfill({ json: [] }) }
-async function setupMock(page, { log = false, routes = {} } = {}) {
+async function setupMock(page, { log = false, routes = {}, signedIn = true } = {}) {
   const db = { tenant_expenses: [], expense_stages: [] };
   const unmatched = new Set();
   const session = { access_token: 'x.eyJzdWIiOiIwIn0.x', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 36000, user: USER };
-  await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [`sb-${REF}-auth-token`, JSON.stringify(session)]);
+  if (signedIn) await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [`sb-${REF}-auth-token`, JSON.stringify(session)]);
 
   await page.route(/^https:\/\/s3mock\.local\//, (r) => r.fulfill({ status: 200, body: '' }));
   await page.route(/^https:\/\/[^/]*(supabase\.co|api\.catalogohoy\.com|posthog|sentry|i\.posthog)/, async (route) => {

@@ -11,7 +11,7 @@ import {
  * storefront público de la raíz `''`). En la app nativa la raíz no tiene sentido
  * (no hay slug en la URL), así que redirige:
  *   - con sesión → resuelve el slug del tenant, lo cachea y va a `/admin`.
- *   - sin sesión → `/login` (login in-app).
+ *   - sin sesión → `/inicio` (bienvenida, con crear cuenta e iniciar sesión).
  */
 export const nativeEntryGuard: CanActivateFn = async () => {
   if (!isNativeApp()) return true;
@@ -21,7 +21,7 @@ export const nativeEntryGuard: CanActivateFn = async () => {
   const supabase = SupabaseClientProvider.getInstance();
 
   const { data } = await supabase.auth.getUser();
-  if (!data.user) return router.parseUrl('/login');
+  if (!data.user) return router.parseUrl('/inicio');
 
   const { data: rows } = await supabase.rpc('get_my_tenant');
   const slug = (rows?.[0]?.slug as string | undefined) ?? null;

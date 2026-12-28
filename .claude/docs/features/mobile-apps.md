@@ -35,7 +35,12 @@ Cambios (todos **aditivos + gateados a nativo**, web intacto — build de `authe
 - Componente `Login` (`@catalogohoy/auth`): en nativo `send()` → `getMyTenantSlug()` → `setNativeSlug`
   → `router.navigateByUrl('/admin')` (no `window.location.href`). Oculta Google/forgot/signup en nativo.
 - App `catalogohoy`: ruta `/login` (lazy `Login`) + `nativeEntryGuard` en `''` (nativo con sesión →
-  resuelve slug via `get_my_tenant` → `/admin`; sin sesión → `/login`; web = no-op).
+  resuelve slug via `get_my_tenant` → `/admin`; sin sesión → `/inicio`; web = no-op).
+- **Bienvenida `/inicio`** (`apps/catalogohoy/src/app/mobile/native-landing/`, solo nativo por `canMatch`): lo
+  primero que ve quien descarga la app. Tiendas y testimonios son los que ya publica la rama `landing`
+  (capturas en `public/images/bienvenida`; al abrir confirma en `tenants` que sigan vigentes). Sin precios ni
+  enlaces de compra (regla 3.1.1 de Apple). `/login?crear=1` abre el registro directo. Cerrar sesión lleva a
+  `/login`, que tiene flecha para volver a `/inicio`. Prueba: `scripts/cuba/native-landing.e2e.js`.
 - ⚠️ Google OAuth nativo NO implementado (necesita deep-links) → login nativo = email/contraseña.
 
 ### Logout nativo (fix 2026-10-02)
@@ -184,8 +189,8 @@ bloqueado, expiration-banner y plan-expired-dialog sin CTAs):
   en web, Planes en Anual). Solo dueño, y solo con algo que comprar: no sale en Avanzado/Enterprise,
   ni con más de 100 días pagos por delante, ni en la app con suscripción Stripe activa.
 - **Precio anual, web ≠ app (a propósito, 2026-12-28)**: la web muestra grande el precio por mes y en
-  gris el total del año. En `iap-paywall` va al revés (total grande, "Equivale a X al mes" debajo):
-  Apple (developer.apple.com/app-store/subscriptions) exige que el monto cobrado sea el más destacado
+  gris el total del año. `iap-paywall` muestra solo el total del año (decisión de Nicolás; no agregar el
+  equivalente al mes). Tampoco ponerlo primero: Apple (developer.apple.com/app-store/subscriptions) exige que el monto cobrado sea el más destacado
   y Google Play lista lo contrario como infracción (support.google.com, answer/9900533).
 - Checklist getting-started: pasos `locked` (upsell "Ver planes") filtrados en nativo.
 - `plan-limit-dialog`: sin párrafo "Mejora tu plan" ni botón "Ver planes".

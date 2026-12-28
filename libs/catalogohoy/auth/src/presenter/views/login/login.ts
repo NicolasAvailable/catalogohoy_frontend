@@ -95,8 +95,9 @@ type SignupStep = 'choose' | 'credentials' | 'profile';
       /* El selector de idioma (absolute top-6) quedaba DETRÁS de la barra de
          estado / notch en nativo → lo bajamos debajo del safe-area para que se
          vea y sea tocable. */
+      .native-login .back-home,
       .native-login lib-language-selector {
-        top: calc(0.75rem + env(safe-area-inset-top, 0px));
+        top: calc(0.75rem + var(--safe-area-top, 0px));
       }
     `,
   ],
@@ -208,6 +209,9 @@ export class Login extends BaseComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
+    // "Crear cuenta gratis" de la bienvenida de la app abre el registro directo.
+    if (this.isNative && this.route.snapshot.queryParamMap.has('crear')) this.openSignup();
+
     this.pendingInviteToken =
       this.route.snapshot.queryParamMap.get('invite_token') ??
       sessionStorage.getItem('pending_invite_token');
