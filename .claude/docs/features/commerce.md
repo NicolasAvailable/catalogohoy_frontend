@@ -279,6 +279,12 @@
   "Cuentas de compradores" abajo). Sale de `get_customer_accounts_by_tenant` (2º RPC en paralelo;
   si falla, la lista sale igual).
 
+**Copias de seguridad y "Borrar todos"** (Exportar/Importar → Clientes, pedido de Moto Fox): tabla `customer_backups`
+(migración `20261228170000`; el navegador solo lee). `delete_all_customers` es **solo del dueño** y crea la copia y borra en la
+misma transacción. `restore_customer_backup` solo agrega los que faltan (mismo teléfono = ya está), con su id, etiquetas y
+cuenta del catálogo. Importar también crea copia antes; si la copia falla, no importa. Se guardan las 20 últimas + las 3 últimas
+de "Borrar todos". Las órdenes no se tocan; un cliente borrado reaparece si vuelve a comprar (`trg_sync_customer_from_order`).
+
 ## Cuentas de compradores en el catálogo (CAT-239, 2026-12-09)
 
 - **Qué es**: el comprador entra al catálogo con un **código de 6 dígitos al correo** (sin
