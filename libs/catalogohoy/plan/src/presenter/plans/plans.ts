@@ -227,10 +227,12 @@ export class Plans implements OnInit {
   // Enterprise no se renderiza como card del grid: tiene su propia banda
   // debajo (sin precio ni checkout self-service). Básico volvió a ofrecerse
   // en altas nuevas (2026-10) — ya no se filtra.
+  // Gratis tampoco se muestra (2026-12-21, pedido de Nicolas: ocupaba espacio
+  // y metía ruido). El plan sigue existiendo: ahí caen los catálogos vencidos.
   public readonly plans = computed<PlanDisplay[]>(() =>
     this.planStore
       .plans()
-      .filter((plan) => plan.id !== ENTERPRISE_PLAN_ID)
+      .filter((plan) => plan.id !== ENTERPRISE_PLAN_ID && !plan.isFree)
       .map((plan) => toPlanDisplay(plan, this.currentPlanPosition(), this.currencyCode()))
   );
 
@@ -253,9 +255,9 @@ export class Plans implements OnInit {
     () => this.planStore.isLoading() && this.plans().length === 0
   );
 
-  // 4 planes visibles: gratis/básico/pro/avanzado (Enterprise oculta — ver
+  // 3 planes visibles: básico/pro/avanzado (Gratis y Enterprise ocultos — ver
   // ENTERPRISE_CARD_VISIBLE).
-  public readonly skeletonCards = [0, 1, 2, 3];
+  public readonly skeletonCards = [0, 1, 2];
 
   /** Cantidad de cards visibles (skeletons durante la carga) — decide si el
    *  grid usa 3 o 4 columnas. */

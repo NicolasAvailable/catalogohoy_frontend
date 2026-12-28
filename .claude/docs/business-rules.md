@@ -13,12 +13,16 @@
 
 | Plan | Precio (mes) | Productos | Catálogos | Miembros equipo | Variantes/producto | Créditos IA/mes | Visible altas nuevas |
 |---|---|---|---|---|---|---|---|
-| **gratis** | $0 | 10 | 1 | 0 | 1 | **40** | sí |
+| **gratis** | $0 | 10 | 1 | 0 | 1 | **40** | tarjeta oculta (2026-12-21) |
 | **pro** | **$20** | 500 | 1 | 2 | 10 | **350** | sí |
 | **avanzado** | **$35** | ilimitados | 2 | 3 | 35 | **500** | sí |
 | **basico** | $11.99 | 100 | 1 | 1 | 3 | **200** | sí (volvió a la venta, 2026-10) |
 | **enterprise** | a medida (sin checkout) | ilimitados | 10 | 50 | 100 | **2000** | no (flag) |
 
+- **Tarjeta Gratis oculta (2026-12-21)**: el plan Gratis sigue existiendo (ahí caen los
+  catálogos vencidos y siguen los gratis actuales), pero su tarjeta no se muestra en Planes del
+  admin (`plans.ts` filtra `isFree`) ni en la landing (`Pricing.tsx` filtra `isFree`). Pedido de
+  Nicolas: ocupaba espacio y metía ruido visual.
 - **Free trial (2026-09)**: 7 días con tarjeta en la 1ª suscripción de Pro/Avanzado
   (`trial_period_days` en `create-checkout-session`, gate por `tenants.trial_used_at`
   + no tener sub previa). El webhook estampa `trial_used_at` cuando el trial arranca
