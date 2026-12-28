@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { isAndroidApp, isNativeApp } from '../../constants/tenant.constant';
 import { SupabaseClientProvider } from '../supabase/supabase';
 
@@ -41,6 +41,9 @@ interface ConfigRow {
  */
 @Injectable({ providedIn: 'root' })
 export class AppUpdateService {
+  /** El aviso está en pantalla: otras ventanas de la app esperan su turno. */
+  readonly prompting = signal(false);
+
   async check(): Promise<UpdateStatus | null> {
     if (!isNativeApp()) return null;
     try {

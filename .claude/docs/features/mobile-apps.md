@@ -42,6 +42,9 @@ Cambios (todos **aditivos + gateados a nativo**, web intacto — build de `authe
   hasta que lo tocan. Las tiendas son las que ya publica la rama `landing` (al abrir confirma en `tenants` que
   sigan vigentes). Sin precios ni enlaces de compra (regla 3.1.1 de Apple). `/login?crear=1` abre el registro.
   Cerrar sesión lleva a `/login`, que tiene flecha para volver. Prueba: `scripts/cuba/native-landing.e2e.js`.
+- **Aviso de actualización** (`mobile/app-update-gate/`): ventana al centro con Todd y su teléfono. Mientras está
+  en pantalla la oferta de plan espera (`AppUpdateService.prompting`). Como va dentro de la app, un cambio de
+  diseño se ve recién en la actualización SIGUIENTE. Prueba: `scripts/cuba/app-update.e2e.js`.
 - **Oferta de plan al volver a la app** (`mobile/plan-offer/`, montada en `app-base`, solo nativo y solo dueño):
   pantalla completa que se puede cerrar, solo sobre Inicio y máximo cada 3 días (`plan_offer_shown_{tenant}` en
   localStorage; `/bienvenida` también la marca). Nunca probó → activa los 7 días de Avanzado sin tarjeta

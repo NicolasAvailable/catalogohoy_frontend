@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { PosthogService } from '@catalogohoy/core';
+import { AppUpdateService, PosthogService } from '@catalogohoy/core';
 import { PlanStore, TrialService } from '@catalogohoy/plan';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
 import { TenantStore } from '@catalogohoy/tenant';
@@ -49,6 +49,7 @@ export class PlanOffer {
   private readonly trials = inject(TrialService);
   private readonly toast = inject(ToastService);
   private readonly posthog = inject(PosthogService);
+  private readonly appUpdate = inject(AppUpdateService);
 
   readonly rows = ROWS;
   readonly state = signal<OfferState | null>(null);
@@ -113,7 +114,7 @@ export class PlanOffer {
   }
 
   private canShow(): boolean {
-    return this.permissions.isOwner() && this.router.url.split('?')[0] === '/admin';
+    return !this.appUpdate.prompting() && this.permissions.isOwner() && this.router.url.split('?')[0] === '/admin';
   }
 
   private async resolve(): Promise<OfferState | null> {

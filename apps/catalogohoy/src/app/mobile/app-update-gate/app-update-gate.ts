@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppUpdateService, isNativeApp, UpdateStatus } from '@catalogohoy/core';
-import { IconComponent } from '@ui';
+import { ButtonComponent, ToddComponent } from '@ui';
 
 const DISMISS_KEY = 'app_update_dismissed_version';
 
@@ -10,7 +10,7 @@ const DISMISS_KEY = 'app_update_dismissed_version';
  * el root (app.html). Chequea `mobile_app_config` al arrancar:
  *  - update OBLIGATORIO (`required`): modal NO cerrable (bugs críticos) → solo
  *    "Actualizar ahora".
- *  - update opcional (`available`): aviso que baja desde arriba con "Cerrar" y
+ *  - update opcional (`available`): ventana con Todd, "Ahora no" y
  *    "Actualizar" (lleva a App Store / Play Store). El descarte se recuerda
  *    por versión: con cada release nuevo vuelve a aparecer.
  * En web es no-op (no renderiza nada).
@@ -18,7 +18,7 @@ const DISMISS_KEY = 'app_update_dismissed_version';
 @Component({
   selector: 'app-update-gate',
   standalone: true,
-  imports: [TranslocoPipe, IconComponent],
+  imports: [TranslocoPipe, ButtonComponent, ToddComponent],
   templateUrl: './app-update-gate.html',
   styleUrl: './app-update-gate.css',
 })
@@ -26,7 +26,7 @@ export class AppUpdateGate {
   private readonly updateService = inject(AppUpdateService);
 
   protected readonly status = signal<UpdateStatus | null>(null);
-  protected readonly visible = signal(false);
+  protected readonly visible = this.updateService.prompting;
 
   /** true = no se puede cerrar (actualización obligatoria). */
   protected readonly required = computed(() => this.status()?.required ?? false);
@@ -37,14 +37,14 @@ export class AppUpdateGate {
       ? ''
       : this.required()
         ? 'Actualización necesaria'
-        : 'Nueva actualización disponible'
+        : 'Hay una nueva actualización'
   );
   protected readonly messageKey = computed(() =>
     this.status()?.message
       ? ''
       : this.required()
         ? 'Necesitas actualizar a la última versión para seguir usando la app.'
-        : 'Hay una nueva versión de CatalogoHoy con mejoras y correcciones. Actualízala para tener lo último.'
+        : 'Actualiza la app para descubrir las nuevas funciones y mejoras.'
   );
 
   constructor() {
@@ -74,7 +74,7 @@ export class AppUpdateGate {
     if (url) this.updateService.openStore(url);
   }
 
-  /** "Cerrar" (solo updates opcionales): oculta y recuerda el descarte para
+  /** "Ahora no" (solo updates opcionales): oculta y recuerda el descarte para
    *  ESA versión — con la próxima actualización vuelve a aparecer. */
   protected dismiss(): void {
     if (this.required()) return;

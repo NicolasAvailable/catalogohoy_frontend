@@ -1,58 +1,31 @@
 @if (visible()) {
-<!-- Aviso de nueva actualización: baja desde ARRIBA. Si es opcional se puede
-     cerrar (botón o tocando afuera); si es obligatoria, solo "Actualizar". -->
-<div
-  class="update-gate-backdrop fixed inset-0 z-[70] flex items-start justify-center bg-slate-900/40 px-3 pt-[calc(0.75rem_+_var(--safe-area-top))]"
-  (click)="dismiss()"
->
+<!-- Nueva actualización. Opcional: se cierra con "Ahora no" o tocando afuera.
+     Obligatoria: solo "Actualizar". -->
+<div class="backdrop" (click)="dismiss()">
   <div
-    class="update-gate-sheet w-full max-w-md bg-white rounded-2xl shadow-2xl p-4"
+    class="modal"
+    [class.modal--required]="required()"
     role="dialog"
     aria-modal="true"
+    data-testid="app-update"
     (click)="$event.stopPropagation()"
   >
-    <div class="flex items-start gap-3">
-      <div class="shrink-0 w-11 h-11 rounded-full bg-primary-50 flex items-center justify-center">
-        <ui-icon name="arrow-down-to-line" size="22" styleClass="text-primary-600" />
-      </div>
-      <div class="flex-1 min-w-0">
-        <h2 class="text-base font-bold text-grey-800 leading-tight">
-          @if (status()?.title; as t) {
-          {{ t }}
-          } @else {
-          {{ titleKey() | transloco }}
-          }
-        </h2>
-        <p class="mt-1 text-sm text-grey-500 leading-snug">
-          @if (status()?.message; as m) {
-          {{ m }}
-          } @else {
-          {{ messageKey() | transloco }}
-          }
-        </p>
-        @if (status()?.latestVersion; as v) {
-        <p class="mt-1 text-xs text-grey-400">{{ 'Versión {version}' | transloco: { version: v } }}</p>
-        }
-      </div>
-    </div>
-
-    <div class="mt-4 flex gap-2">
-      @if (!required()) {
-      <button
-        type="button"
-        (click)="dismiss()"
-        class="flex-1 py-2.5 rounded-xl border border-grey-100 text-grey-600 font-semibold active:bg-grey-50 transition-colors"
-      >
-        {{ 'Cerrar' | transloco }}
-      </button>
+    <div class="hero"><ui-todd pose="phone" [size]="190" /></div>
+    <div class="content">
+      <h2>{{ status()?.title || (titleKey() | transloco) }}</h2>
+      <p>{{ status()?.message || (messageKey() | transloco) }}</p>
+      @if (status()?.latestVersion; as v) {
+      <p class="version">{{ 'Versión {version}' | transloco: { version: v } }}</p>
       }
-      <button
-        type="button"
+      <ui-button
         (click)="update()"
-        class="flex-1 py-2.5 rounded-xl bg-primary-600 text-white font-semibold active:bg-primary-700 transition-colors"
-      >
-        {{ 'Actualizar' | transloco }}
-      </button>
+        [label]="'Actualizar' | transloco"
+        severity="primary"
+        styleClass="!py-4 !text-lg !font-semibold"
+      />
+      @if (!required()) {
+      <button type="button" class="later" (click)="dismiss()">{{ 'Ahora no' | transloco }}</button>
+      }
     </div>
   </div>
 </div>

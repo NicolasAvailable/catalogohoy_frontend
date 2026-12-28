@@ -1,19 +1,15 @@
-/* El aviso baja desde arriba y el fondo aparece suave. */
-.update-gate-backdrop {
-  animation: update-gate-fade 0.2s ease-out both;
-}
-.update-gate-sheet {
-  animation: update-gate-drop 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes update-gate-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes update-gate-drop {
-  from { transform: translateY(-120%); }
-  to { transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .update-gate-backdrop,
-  .update-gate-sheet { animation: none; }
-}
+/* Ventana al centro con Todd y su teléfono. */
+.backdrop { position: fixed; z-index: 70; inset: 0; display: grid; place-items: center; padding: calc(var(--safe-area-top) + 1rem) 1.25rem calc(var(--safe-area-bottom) + 1rem); overflow-y: auto; background: rgb(10 15 31 / 60%); animation: fade 0.2s ease-out both; }
+.modal { width: 100%; max-width: 24rem; overflow: hidden; border-radius: 1.75rem; background: #fff; box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 45%); text-align: center; animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.hero { display: grid; place-items: center; padding: 1.25rem 1rem 0.75rem; background: radial-gradient(circle at 50% 45%, #fff, var(--color-primary-100) 75%); }
+.content { padding: 1.5rem 1.5rem 1rem; }
+h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--color-grey-800); text-wrap: balance; }
+p { margin-top: 0.625rem; font-size: 1.0625rem; line-height: 1.45; color: var(--color-grey-500); text-wrap: pretty; }
+.version { font-size: 0.875rem; color: var(--color-grey-400); }
+ui-button { display: block; margin-top: 1.25rem; }
+.later { width: 100%; padding: 1rem; font-size: 1.0625rem; font-weight: 600; color: var(--color-grey-500); }
+.modal--required .content { padding-bottom: 1.5rem; }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(1.5rem) scale(0.94); } }
+@media (prefers-reduced-motion: reduce) { .backdrop, .modal { animation: none; } }
