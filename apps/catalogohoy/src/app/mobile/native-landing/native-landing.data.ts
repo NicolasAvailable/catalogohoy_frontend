@@ -22,6 +22,8 @@ export const SLIDES = [
 ] as const;
 
 /** Datos de ejemplo de las pantallas dibujadas (no son de ningún cliente). */
+export const SHOP_NAME = 'Gorras del Sur';
+
 export const ORDERS = [
   { id: 128, name: 'María Pérez', phone: '+58 412 555 0101', status: 'Pendiente', image: 1, qty: 2, product: 'Gorra Ranch', total: 30, payment: 'Zelle' },
   { id: 127, name: 'Carlos Gómez', phone: '+58 414 555 0102', status: 'Completada', image: 2, qty: 1, product: 'Gorra Derby', total: 18, payment: 'Efectivo' },
@@ -31,6 +33,7 @@ export const ORDERS = [
 export const SALE = [
   { image: 1, name: 'Gorra Ranch', qty: 2, price: 15 },
   { image: 2, name: 'Gorra Derby', qty: 1, price: 18 },
+  { image: 3, name: 'Gorra Toro', qty: 1, price: 16.5 },
 ];
 
 export const KPIS = [

@@ -40,7 +40,8 @@ Cambios (todos **aditivos + gateados a nativo**, web intacto — build de `authe
   primero que ve quien descarga la app. Carrusel de 5 pantallas, blanco con azul y sin fotos de fondo
   (pedido de Nicolás): primero tres catálogos reales y luego Órdenes, Punto de venta, Métricas y Clientes
   dibujadas en HTML como se ven en la app (datos de ejemplo, se traducen solas; si cambia la pantalla real,
-  actualizar el dibujo). Dos botones fijos. Avanza solo hasta que lo tocan. Las tiendas son las que ya publica la rama `landing` (al abrir confirma en `tenants` que
+  actualizar el dibujo; tienda ficticia "Gorras del Sur" con el emblema de `comercializadora-ds`, si esa tienda se va
+  hay que cambiarlo). Dos botones fijos. Avanza solo hasta que lo tocan. Las tiendas son las que ya publica la rama `landing` (al abrir confirma en `tenants` que
   sigan vigentes). Sin precios ni enlaces de compra (regla 3.1.1 de Apple). `/login?crear=1` abre el registro.
   Cerrar sesión lleva a `/login`, que tiene flecha para volver. Prueba: `scripts/cuba/native-landing.e2e.js`.
 - **Aviso de actualización** (`mobile/app-update-gate/`): ventana al centro con Todd y su teléfono. Mientras está

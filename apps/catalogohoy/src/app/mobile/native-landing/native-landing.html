@@ -1,6 +1,6 @@
 <div class="landing">
   <header class="top">
-    <span class="brand">CatalogoHoy</span>
+    <span class="brand"><img src="/images/bienvenida/logo.svg" alt="" />CatalogoHoy</span>
     <lib-language-selector />
   </header>
 
@@ -131,5 +131,5 @@
 
 <!-- Barra de arriba del panel, igual en Órdenes, Métricas y Clientes. -->
 <ng-template #appBar>
-  <div class="bar"><ui-icon name="menu" styleClass="ico" /><span class="shop"><i>T</i><b>{{ 'Tu tienda' | transloco }}</b></span><ui-icon name="share-2" styleClass="ico" /><ui-icon name="crown" styleClass="ico" /></div>
+  <div class="bar"><ui-icon name="menu" styleClass="ico" /><span class="shop"><img src="/images/bienvenida/tienda-logo.webp" alt="" /><b>{{ shopName }}</b></span><ui-icon name="share-2" styleClass="ico" /><ui-icon name="crown" styleClass="ico" /></div>
 </ng-template>

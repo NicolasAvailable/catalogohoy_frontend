@@ -2,9 +2,9 @@
 
 .landing { position: relative; display: flex; flex-direction: column; height: 100%; background: linear-gradient(var(--color-primary-100), #fff 62%); color: var(--color-grey-800); }
 
-.top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; padding: calc(var(--safe-area-top) + 0.75rem) 1.25rem 0; }
-.brand { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; color: var(--color-primary-600); }
-.top lib-language-selector { position: absolute; right: 1.25rem; }
+.top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-area-top) + 0.75rem) 1.25rem 0; }
+.brand { display: flex; align-items: center; gap: 0.35em; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; color: #000; }
+.brand img { height: 1.35em; }
 
 /* Carrusel: una pantalla por vez, se desliza con el dedo. */
 .track { display: flex; flex: 1; min-height: 0; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }
@@ -27,8 +27,8 @@ h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -0
 
 /* Secciones de la app, con sus mismas medidas y colores (1em = 16px en la app).
    La pantalla sigue hacia abajo y se desvanece. */
-.app { display: flex; flex-direction: column; width: 22.5em; height: 100cqh; overflow: hidden; border: 1px solid var(--color-primary-100); border-bottom: 0; border-radius: 1.75em 1.75em 0 0; background: var(--color-lino-500); box-shadow: 0 1rem 2.5rem -0.75rem rgb(12 31 86 / 30%); font-size: min(100cqw / 25, 100cqh / 29); line-height: 1.35; mask-image: linear-gradient(#000 82%, transparent); }
-.app--pos { height: calc(100cqh - 0.5rem); border-bottom: 1px solid var(--color-primary-100); border-radius: 1.75em; mask-image: none; }
+.app { display: flex; flex-direction: column; width: 22.5em; height: 100cqh; overflow: hidden; border: 1px solid var(--color-primary-100); border-bottom: 0; border-radius: 1.75em 1.75em 0 0; background: var(--color-lino-500); box-shadow: 0 1rem 2.5rem -0.75rem rgb(12 31 86 / 30%); font-size: min(100cqw / 34, 100cqh / 32); line-height: 1.35; mask-image: linear-gradient(#000 82%, transparent); }
+.app--pos { font-size: min(100cqw / 34, 100cqh / 35); height: calc(100cqh - 0.5rem); border-bottom: 1px solid var(--color-primary-100); border-radius: 1.75em; mask-image: none; }
 .app b { font-weight: 700; }
 .app :is(.bar, .title, .row, .line, .btn, .chips b, .tabs b, .status, .up, .open, .field, .scan, .stepper, .product) { display: flex; align-items: center; }
 .app ::ng-deep .ico { width: 1.25em; height: 1.25em; flex: none; }
@@ -40,7 +40,7 @@ h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -0
 
 .bar { gap: 0.9em; padding: 0.9em 1em; border-bottom: 1px solid var(--color-grey-50); background: #fff; }
 .shop { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0.5em; }
-.shop i { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 0.4em; background: var(--color-primary-100); color: var(--color-primary-600); font-size: 0.85em; font-style: normal; font-weight: 600; }
+.shop img { width: 1.6em; height: 1.6em; padding: 0.1em; border: 1px solid var(--color-grey-50); border-radius: 0.4em; }
 .title { justify-content: space-between; padding: 0.9em 1em 0.7em; }
 .title h3 { font-size: 1.4em; font-weight: 800; letter-spacing: -0.02em; }
 .btn { gap: 0.4em; padding: 0.5em 0.8em; border-radius: 0.7em; background: var(--color-primary-500); color: #fff; font-size: 0.875em; font-weight: 700; }

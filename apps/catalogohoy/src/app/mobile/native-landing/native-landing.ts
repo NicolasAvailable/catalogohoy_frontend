@@ -14,7 +14,7 @@ import { Router } from '@angular/router';
 import { LanguageSelectorComponent, SupabaseClientProvider } from '@catalogohoy/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonComponent, IconComponent } from '@ui';
-import { CLIENTS, FEATURED_STORES, KPIS, ORDERS, SALE, SALES_BY_DAY, SLIDES } from './native-landing.data';
+import { CLIENTS, FEATURED_STORES, KPIS, ORDERS, SALE, SALES_BY_DAY, SHOP_NAME, SLIDES } from './native-landing.data';
 
 const SLIDE_MS = 4500;
 
@@ -37,6 +37,7 @@ export default class NativeLanding implements OnInit, OnDestroy {
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
 
   readonly slides = SLIDES;
+  readonly shopName = SHOP_NAME;
   readonly orders = ORDERS;
   readonly sale = SALE;
   readonly saleTotal = SALE.reduce((sum, p) => sum + p.price * p.qty, 0);

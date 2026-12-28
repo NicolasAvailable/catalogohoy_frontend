@@ -73,7 +73,7 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
     step('Sin sesión: la app abre en la bienvenida', /minutos/.test(await h1.innerText()));
     step('Todas las imágenes cargan', !broken.length, broken.join());
     step('La primera pantalla muestra tres catálogos', (await slide(page, 0).locator('.catalog').count()) === 3);
-    step('Órdenes, Punto de venta, Métricas y Clientes van dibujadas, sin capturas', (await page.locator(`${L} .app`).count()) === 4 && !(await page.locator(`${L} .app img:not([src*="producto-"])`).count()));
+    step('Órdenes, Punto de venta, Métricas y Clientes van dibujadas, sin capturas', (await page.locator(`${L} .app`).count()) === 4 && !(await page.locator(`${L} .app img:not([src*="producto-"], [src*="tienda-logo"])`).count()));
     step('Sin precios de planes', !/11.99|19.99|34.99|USD/.test(await page.locator(L).innerText()));
     for (let i = 0; i < 5; i++) {
       await page.waitForFunction((n) => document.querySelectorAll('.dots button')[n].classList.contains('on'), i, { timeout: 7000 });
