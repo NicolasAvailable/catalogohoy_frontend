@@ -1,6 +1,6 @@
 /** Contenido de la bienvenida de la app. Las tiendas son las que ya publica
- *  catalogohoy.com (rama `landing`) y las fotos de fondo son las de su blog; si
- *  allá se quita una tienda, quitarla también acá. Imágenes en
+ *  catalogohoy.com (rama `landing`); si allá se quita una tienda, quitarla
+ *  también acá. Imágenes en
  *  `public/images/bienvenida`. */
 export const FEATURED_STORES = [
   'comercializadora-ds',
@@ -18,21 +18,32 @@ export const SLIDES = [
   { id: 'pedidos', text: 'Recibe pedidos por WhatsApp.' },
   { id: 'pos', text: 'Cobra en tu local con el punto de venta.' },
   { id: 'metricas', text: 'Mira cómo crece tu negocio.' },
-  { id: 'clientes', text: 'Más de 5.000 negocios ya usan CatalogoHoy.' },
+  { id: 'clientes', text: 'Todos tus clientes en un solo lugar.' },
 ] as const;
 
 /** Datos de ejemplo de las pantallas dibujadas (no son de ningún cliente). */
 export const ORDERS = [
-  { name: 'María Pérez', items: 3, total: '$45.00', status: 'Pendiente' },
-  { name: 'Carlos Gómez', items: 1, total: '$15.00', status: 'Completada' },
-  { name: 'Ana Rodríguez', items: 5, total: '$82.50', status: 'Completada' },
-  { name: 'Luis Herrera', items: 2, total: '$30.00', status: 'Completada' },
-  { name: 'Sofía Morales', items: 4, total: '$61.00', status: 'Completada' },
+  { id: 128, name: 'María Pérez', phone: '+58 412 555 0101', status: 'Pendiente', image: 1, qty: 2, product: 'Gorra Ranch', total: 30, payment: 'Zelle' },
+  { id: 127, name: 'Carlos Gómez', phone: '+58 414 555 0102', status: 'Completada', image: 2, qty: 1, product: 'Gorra Derby', total: 18, payment: 'Efectivo' },
+  { id: 126, name: 'Ana Rodríguez', phone: '+58 424 555 0103', status: 'Completada', image: 3, qty: 3, product: 'Gorra Toro', total: 49.5, payment: 'Zelle' },
 ];
 
 export const SALE = [
-  { image: 1, name: 'Gorra Ranch', qty: 2, total: '$30.00' },
-  { image: 2, name: 'Gorra Derby', qty: 1, total: '$18.00' },
-  { image: 3, name: 'Gorra Toro', qty: 1, total: '$16.50' },
-  { image: 4, name: 'Gorra Campo', qty: 1, total: '$17.50' },
+  { image: 1, name: 'Gorra Ranch', qty: 2, price: 15 },
+  { image: 2, name: 'Gorra Derby', qty: 1, price: 18 },
+];
+
+export const KPIS = [
+  { label: 'Facturación', value: 1840, money: true, change: 26 },
+  { label: 'Órdenes', value: 64, money: false, change: 18 },
+];
+
+/** Alto de cada barra de "Ventas por día", en %. */
+export const SALES_BY_DAY = [28, 40, 34, 52, 45, 60, 48, 66, 58, 74, 62, 80, 71, 88, 78, 100];
+
+export const CLIENTS = [
+  { name: 'María Pérez', phone: '+58 412 555 0101', orders: 6, total: 135 },
+  { name: 'Carlos Gómez', phone: '+58 414 555 0102', orders: 5, total: 98.5 },
+  { name: 'Ana Rodríguez', phone: '+58 424 555 0103', orders: 4, total: 82 },
+  { name: 'Luis Herrera', phone: '+58 416 555 0104', orders: 3, total: 61 },
 ];

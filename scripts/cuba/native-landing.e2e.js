@@ -49,9 +49,11 @@ const slide = (page, i) => page.locator(`${L} .slide`).nth(i);
 const fits = (page, i) => page.evaluate((n) => {
   const box = (e) => e.getBoundingClientRect();
   const s = document.querySelectorAll('app-native-landing .slide')[n];
-  const phone = box(s.querySelector('.phone')), h2 = box(s.querySelector('h2')), cta = box(document.querySelector('.cta')), top = box(document.querySelector('.brand'));
-  const texts = [...s.querySelectorAll('.app:not(.phone--open)')].every((e) => e.scrollHeight <= e.clientHeight + 1);
-  return document.documentElement.scrollWidth <= innerWidth && phone.height > 150 && phone.top >= top.bottom - 1 && phone.bottom <= h2.top + 1 && h2.bottom <= cta.top + 1 && cta.bottom <= innerHeight + 1 && texts;
+  const screen = box(s.querySelector('.app, .catalog')), copy = box(s.querySelector('.copy')), cta = box(document.querySelector('.cta')), top = box(document.querySelector('.brand'));
+  // Dentro de la pantalla dibujada nada se sale a los lados, y en el POS se ve todo el carrito.
+  const rows = [...s.querySelectorAll('.title, .row, .line, .kpis, .checkout')].every((e) => e.scrollWidth <= e.clientWidth + 1);
+  const cart = s.querySelector('.cart');
+  return document.documentElement.scrollWidth <= innerWidth && screen.height > 150 && screen.left >= -1 && screen.right <= innerWidth + 1 && screen.top >= top.bottom - 1 && screen.bottom <= copy.top + 1 && copy.bottom <= cta.top + 1 && cta.bottom <= innerHeight + 1 && rows && (!cart || cart.scrollHeight <= cart.clientHeight + 1);
 }, i);
 const brokenImages = async (page) => {
   await page.evaluate(() => Promise.all([...document.querySelectorAll('app-native-landing img')].map((i) => i.decode().catch(() => 0))));
@@ -70,6 +72,8 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
     const broken = await brokenImages(page);
     step('Sin sesión: la app abre en la bienvenida', /minutos/.test(await h1.innerText()));
     step('Todas las imágenes cargan', !broken.length, broken.join());
+    step('La primera pantalla muestra tres catálogos', (await slide(page, 0).locator('.catalog').count()) === 3);
+    step('Órdenes, Punto de venta, Métricas y Clientes van dibujadas, sin capturas', (await page.locator(`${L} .app`).count()) === 4 && !(await page.locator(`${L} .app img:not([src*="producto-"])`).count()));
     step('Sin precios de planes', !/11.99|19.99|34.99|USD/.test(await page.locator(L).innerText()));
     for (let i = 0; i < 5; i++) {
       await page.waitForFunction((n) => document.querySelectorAll('.dots button')[n].classList.contains('on'), i, { timeout: 7000 });
@@ -81,7 +85,7 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
     step('Al tocarla deja de avanzar sola', (await onDot(page)) === 2);
     await page.getByText('Crear cuenta gratis').tap();
     await page.getByText('Elige cómo quieres registrarte').waitFor();
-    step('La hora se ve en blanco solo en la bienvenida', opened.includes('DARK') && opened.at(-1) === 'DEFAULT', opened.join());
+    step('Fondo claro: la hora del teléfono se queda en oscuro', !opened.includes('DARK'), opened.join());
     step('"Crear cuenta gratis" abre el registro', /login\?crear=1/.test(page.url()));
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, '10-registro.png') });
@@ -117,7 +121,7 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
       const { ctx, page } = await open(browser, { stores: ['carneando', 'fabimar', 'luana-store'] });
       await page.locator('app-native-landing h2').first().waitFor({ timeout: 25000 }); await page.waitForTimeout(1000);
       const n = await page.locator('[data-testid=stores] img').count();
-      step('Una tienda sin plan vigente deja de mostrarse', n === 2 && /carneando/.test(await page.locator('.slide img.screen').first().getAttribute('src')), String(n));
+      step('Una tienda sin plan vigente deja de mostrarse', n === 3 && /carneando/.test(await page.locator('[data-testid=stores] img').first().getAttribute('src')), String(n));
       await ctx.close();
     }),
     run('Sin internet', async () => {

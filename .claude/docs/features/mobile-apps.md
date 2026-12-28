@@ -37,9 +37,10 @@ Cambios (todos **aditivos + gateados a nativo**, web intacto — build de `authe
 - App `catalogohoy`: ruta `/login` (lazy `Login`) + `nativeEntryGuard` en `''` (nativo con sesión →
   resuelve slug via `get_my_tenant` → `/admin`; sin sesión → `/inicio`; web = no-op).
 - **Bienvenida `/inicio`** (`apps/catalogohoy/src/app/mobile/native-landing/`, solo nativo por `canMatch`): lo
-  primero que ve quien descarga la app. Carrusel de 5 pantallas estilo Strava (referencia de Nicolás): foto de
-  fondo, teléfono dibujado con HTML (datos de ejemplo, se traduce solo), frase y dos botones fijos. Avanza solo
-  hasta que lo tocan. Las tiendas son las que ya publica la rama `landing` (al abrir confirma en `tenants` que
+  primero que ve quien descarga la app. Carrusel de 5 pantallas, blanco con azul y sin fotos de fondo
+  (pedido de Nicolás): primero tres catálogos reales y luego Órdenes, Punto de venta, Métricas y Clientes
+  dibujadas en HTML como se ven en la app (datos de ejemplo, se traducen solas; si cambia la pantalla real,
+  actualizar el dibujo). Dos botones fijos. Avanza solo hasta que lo tocan. Las tiendas son las que ya publica la rama `landing` (al abrir confirma en `tenants` que
   sigan vigentes). Sin precios ni enlaces de compra (regla 3.1.1 de Apple). `/login?crear=1` abre el registro.
   Cerrar sesión lleva a `/login`, que tiene flecha para volver. Prueba: `scripts/cuba/native-landing.e2e.js`.
 - **Aviso de actualización** (`mobile/app-update-gate/`): ventana al centro con Todd y su teléfono. Mientras está

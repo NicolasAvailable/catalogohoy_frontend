@@ -1,78 +1,119 @@
 <div class="landing">
   <header class="top">
     <span class="brand">CatalogoHoy</span>
-    <lib-language-selector styleClass="text-white" />
+    <lib-language-selector />
   </header>
 
   <main #track class="track" data-testid="slides" (scroll)="onScroll()" (pointerdown)="stopAuto()">
     @for (s of slides; track s.id) {
     <section class="slide" [attr.aria-label]="s.text | transloco">
-      <img class="photo" [src]="'/images/bienvenida/fondo-' + s.id + '.webp'" alt="" />
-
       <div class="stage" aria-hidden="true">
         @switch (s.id) {
         @case ('catalogo') {
-        <div class="phone"><img class="screen" [src]="'/images/bienvenida/' + stores()[0] + '.webp'" alt="" /></div>
+        <div class="fan" data-testid="stores">
+          @for (slug of stores().slice(0, 3); track slug) {
+          <div class="catalog"><img [src]="'/images/bienvenida/' + slug + '.webp'" alt="" /></div>
+          }
+        </div>
         }
         @case ('pedidos') {
-        <div class="phone app">
-          <h3>{{ 'Órdenes' | transloco }}</h3>
-          <div class="notice">
-            <img src="/images/whatsapp.svg" alt="" />
-            <span><b>{{ 'Nuevo pedido' | transloco }}</b>María Pérez · $45.00</span>
+        <div class="app">
+          <ng-container [ngTemplateOutlet]="appBar" />
+          <div class="title"><h3>{{ 'Órdenes' | transloco }}</h3><span class="btn"><ui-icon name="circle-plus" styleClass="ico" />{{ 'Crear' | transloco }}</span></div>
+          <div class="panel">
+            <div class="chips"><b class="on">{{ 'Todas' | transloco }}</b><b><i class="dot dot--wait"></i>{{ 'Pendientes' | transloco }}</b><b><i class="dot"></i>{{ 'Completadas' | transloco }}</b></div>
+            @for (o of orders; track o.id) {
+            <div class="row">
+              <div class="grow">
+                <p class="soft">#{{ o.id }}</p>
+                <p><b>{{ 'Nombre:' | transloco }}</b> {{ o.name }}</p>
+                <p><b>{{ 'Número:' | transloco }}</b> <span class="phone-no">{{ o.phone }}</span></p>
+                <p><b>{{ 'Estado:' | transloco }}</b> <span class="status"><i class="dot" [class.dot--wait]="o.status === 'Pendiente'"></i>{{ o.status | transloco }}<ui-icon name="chevron-down" styleClass="ico" /></span></p>
+                <p><b>{{ 'Productos:' | transloco }}</b></p>
+                <p class="product"><img [src]="'/images/bienvenida/producto-' + o.image + '.webp'" alt="" /><span class="qty">{{ o.qty }}x</span>{{ o.product }}</p>
+                <p><b>{{ 'Total:' | transloco }}</b> <b class="blue">${{ o.total | number: '1.2-2' }}</b></p>
+                <p><b>{{ 'Pago:' | transloco }}</b> {{ o.payment | transloco }}</p>
+              </div>
+              <div class="actions"><ui-icon name="eye" styleClass="ico" /><ui-icon name="download" styleClass="ico" /><ui-icon name="pencil" styleClass="ico" /><ui-icon name="ellipsis-vertical" styleClass="ico" /></div>
+            </div>
+            }
           </div>
-          @for (o of orders; track o.name) {
-          <div class="card">
-            <span class="grow"><b>{{ o.name }}</b>{{ o.items }} {{ (o.items === 1 ? 'producto' : 'productos') | transloco }}</span>
-            <span class="end"><b>{{ o.total }}</b><i class="chip" [class.chip--wait]="o.status === 'Pendiente'">{{ o.status | transloco }}</i></span>
-          </div>
-          }
         </div>
         }
         @case ('pos') {
-        <div class="phone app">
-          <h3>{{ 'Punto de venta' | transloco }}</h3>
-          <div class="search"><ui-icon name="search" styleClass="w-[1.2em] h-[1.2em]" /><span class="grow">{{ 'Buscar producto' | transloco }}</span><ui-icon name="scan-barcode" styleClass="w-[1.4em] h-[1.4em] text-primary-500" /></div>
-          @for (p of sale; track p.image) {
-          <div class="card">
-            <img class="thumb" [src]="'/images/bienvenida/producto-' + p.image + '.webp'" alt="" />
-            <span class="grow"><b>{{ p.name }}</b>x{{ p.qty }}</span>
-            <b>{{ p.total }}</b>
+        <div class="app app--pos">
+          <div class="bar"><ui-icon name="chevron-left" styleClass="ico" /><b class="grow">{{ 'Venta' | transloco }}</b><span class="open"><ui-icon name="wallet" styleClass="ico" />{{ 'Caja abierta' | transloco }}</span></div>
+          <div class="tools">
+            <div class="search"><span class="field"><ui-icon name="search" styleClass="ico" />{{ 'Buscar producto' | transloco }}</span><span class="scan"><ui-icon name="scan-barcode" styleClass="ico" /></span></div>
+            <div class="chips chips--pos"><b class="on"><ui-icon name="plus" styleClass="ico" />{{ 'Agregar productos' | transloco }}</b><b><ui-icon name="user" styleClass="ico" />{{ 'Agregar cliente' | transloco }}</b></div>
           </div>
-          }
-          <div class="total"><span>{{ 'Total' | transloco }}</span><b>$82.00</b></div>
-          <div class="pay">{{ 'Cobrar' | transloco }}</div>
+          <div class="cart">
+            @for (p of sale; track p.image) {
+            <div class="line">
+              <img [src]="'/images/bienvenida/producto-' + p.image + '.webp'" alt="" />
+              <div class="grow"><b>{{ p.name }}</b><p class="soft">${{ p.price | number: '1.2-2' }} {{ 'c/u' | transloco }}</p></div>
+              <span class="stepper"><ui-icon name="minus" styleClass="ico" />{{ p.qty }}<ui-icon name="plus" styleClass="ico" /></span>
+              <b class="amount">${{ p.price * p.qty | number: '1.2-2' }}</b>
+            </div>
+            }
+          </div>
+          <div class="checkout">
+            <p><span>Subtotal ({{ saleItems }} {{ 'productos' | transloco }})</span><b>${{ saleTotal | number: '1.2-2' }}</b></p>
+            <b class="charge">{{ 'Cobrar' | transloco }} ${{ saleTotal | number: '1.2-2' }}</b>
+          </div>
         </div>
         }
         @case ('metricas') {
-        <div class="phone app phone--open">
-          <h3>{{ 'Métricas' | transloco }}</h3>
+        <div class="app">
+          <ng-container [ngTemplateOutlet]="appBar" />
+          <div class="title"><h3>{{ 'Métricas' | transloco }}</h3></div>
+          <div class="tabs"><b class="on"><ui-icon name="activity" styleClass="ico" />{{ 'Visión general' | transloco }}</b><b><ui-icon name="dollar-sign" styleClass="ico" />{{ 'Ventas y clientes' | transloco }}</b></div>
+          <div class="chips chips--period"><b>{{ 'Hoy' | transloco }}</b><b>{{ '7 días' | transloco }}</b><b class="on">{{ '30 días' | transloco }}</b><b>{{ '90 días' | transloco }}</b></div>
           <div class="kpis">
-            <div class="card kpi"><span>{{ 'Facturación' | transloco }}</span><b>$1,840</b><i class="chip">+26%</i></div>
-            <div class="card kpi"><span>{{ 'Órdenes' | transloco }}</span><b>64</b><i class="chip">+18%</i></div>
+            @for (k of kpis; track k.label) {
+            <div class="panel kpi">
+              <p class="soft">{{ k.label | transloco }}</p>
+              <b>{{ k.money ? '$' : '' }}{{ k.value | number: (k.money ? '1.2-2' : '1.0-0') }}</b>
+              <span class="up"><ui-icon name="trending-up" styleClass="ico" />+{{ k.change }}%</span>
+            </div>
+            }
           </div>
-          <span class="chart-title">{{ 'Ventas por día' | transloco }}</span>
-          <svg class="chart" viewBox="0 0 320 130">
-            <path class="area" d="M4 104 44 86 84 94 124 62 164 72 204 44 244 54 284 24 316 10V130H4Z" />
-            <path class="line" d="M4 104 44 86 84 94 124 62 164 72 204 44 244 54 284 24 316 10" />
-            <circle cx="4" cy="104" r="5" /><circle cx="124" cy="62" r="5" /><circle cx="204" cy="44" r="5" /><circle cx="316" cy="10" r="6" />
-          </svg>
-          <div class="card"><img class="thumb" src="/images/bienvenida/producto-1.webp" alt="" /><span class="grow"><b>Gorra Ranch</b>{{ 'Más vendido' | transloco }}</span><b>48</b></div>
-          <div class="card"><img class="thumb" src="/images/bienvenida/producto-2.webp" alt="" /><span class="grow"><b>Gorra Derby</b></span><b>31</b></div>
-          <div class="card"><img class="thumb" src="/images/bienvenida/producto-3.webp" alt="" /><span class="grow"><b>Gorra Toro</b></span><b>22</b></div>
+          <div class="panel chart">
+            <b>{{ 'Ventas por día' | transloco }}</b>
+            <div class="bars">@for (h of salesByDay; track $index) {<i [style.height.%]="h"></i>}</div>
+          </div>
         </div>
         }
         @case ('clientes') {
-        <div class="fan" data-testid="stores">
-          @for (slug of stores().slice(1, 4); track slug) {
-          <div class="phone"><img class="screen" [src]="'/images/bienvenida/' + slug + '.webp'" alt="" /></div>
-          }
+        <div class="app">
+          <ng-container [ngTemplateOutlet]="appBar" />
+          <div class="title"><h3>{{ 'Clientes' | transloco }}</h3><span class="btn"><ui-icon name="user-plus" styleClass="ico" />{{ 'Añadir' | transloco }}</span></div>
+          <div class="panel">
+            <div class="search"><span class="field"><ui-icon name="search" styleClass="ico" />{{ 'Buscar cliente' | transloco }}</span></div>
+            @for (c of clients; track c.name) {
+            <div class="row">
+              <span class="avatar">{{ c.name[0] }}</span>
+              <div class="grow">
+                <p class="name">{{ c.name }}</p>
+                <p><b>{{ 'Teléfono' | transloco }}:</b> <span class="phone-no">{{ c.phone }}</span></p>
+                <p><b>{{ 'Pedidos' | transloco }}:</b> <b class="blue">{{ c.orders }}</b></p>
+                <p><b>{{ 'Total' | transloco }}:</b> <b class="blue">${{ c.total | number: '1.2-2' }}</b></p>
+              </div>
+              <div class="actions"><ui-icon name="pencil" styleClass="ico" /><ui-icon name="trash-2" styleClass="ico" /></div>
+            </div>
+            }
+          </div>
         </div>
         }
         }
       </div>
 
-      <h2>{{ s.text | transloco }}</h2>
+      <div class="copy">
+        <h2>{{ s.text | transloco }}</h2>
+        @if ($first) {
+        <p>{{ 'Más de 5.000 negocios ya usan CatalogoHoy.' | transloco }}</p>
+        }
+      </div>
     </section>
     }
   </main>
@@ -87,3 +128,8 @@
     <button type="button" class="secondary" (click)="logIn()">{{ 'Ya tengo cuenta' | transloco }}</button>
   </footer>
 </div>
+
+<!-- Barra de arriba del panel, igual en Órdenes, Métricas y Clientes. -->
+<ng-template #appBar>
+  <div class="bar"><ui-icon name="menu" styleClass="ico" /><span class="shop"><i>T</i><b>{{ 'Tu tienda' | transloco }}</b></span><ui-icon name="share-2" styleClass="ico" /><ui-icon name="crown" styleClass="ico" /></div>
+</ng-template>

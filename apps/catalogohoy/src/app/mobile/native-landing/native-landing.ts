@@ -9,24 +9,25 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { LanguageSelectorComponent, SupabaseClientProvider } from '@catalogohoy/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonComponent, IconComponent } from '@ui';
-import { setLightStatusBarText } from '../status-bar-text';
-import { FEATURED_STORES, ORDERS, SALE, SLIDES } from './native-landing.data';
+import { CLIENTS, FEATURED_STORES, KPIS, ORDERS, SALE, SALES_BY_DAY, SLIDES } from './native-landing.data';
 
 const SLIDE_MS = 4500;
 
 /**
  * Bienvenida de la app (`/inicio`, solo nativo): lo primero que ve quien la
  * descarga y no tiene sesión. Carrusel a pantalla completa que avanza solo (se
- * detiene cuando la persona lo toca) con los dos botones siempre a la vista. Sin precios:
+ * detiene cuando la persona lo toca) con los dos botones siempre a la vista. Las
+ * secciones de la app se dibujan en HTML, iguales a como se ven adentro. Sin precios:
  * en la app los planes se muestran solo en la pantalla de compra de la tienda.
  */
 @Component({
   selector: 'app-native-landing',
-  imports: [TranslocoPipe, IconComponent, ButtonComponent, LanguageSelectorComponent],
+  imports: [DecimalPipe, NgTemplateOutlet, TranslocoPipe, IconComponent, ButtonComponent, LanguageSelectorComponent],
   templateUrl: './native-landing.html',
   styleUrl: './native-landing.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +39,11 @@ export default class NativeLanding implements OnInit, OnDestroy {
   readonly slides = SLIDES;
   readonly orders = ORDERS;
   readonly sale = SALE;
+  readonly saleTotal = SALE.reduce((sum, p) => sum + p.price * p.qty, 0);
+  readonly saleItems = SALE.reduce((sum, p) => sum + p.qty, 0);
+  readonly kpis = KPIS;
+  readonly salesByDay = SALES_BY_DAY;
+  readonly clients = CLIENTS;
   readonly index = signal(0);
 
   /** Tiendas vigentes (null = todavía no se sabe o sin red: se muestran todas). */
@@ -50,14 +56,12 @@ export default class NativeLanding implements OnInit, OnDestroy {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
-    void setLightStatusBarText(true);
     void this.checkActiveStores();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.timer = setInterval(() => this.goTo((this.index() + 1) % SLIDES.length), SLIDE_MS);
   }
 
   ngOnDestroy(): void {
-    void setLightStatusBarText(false);
     this.stopAuto();
   }
 
