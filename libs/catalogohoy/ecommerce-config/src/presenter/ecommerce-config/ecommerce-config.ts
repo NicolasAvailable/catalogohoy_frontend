@@ -24,7 +24,7 @@ import {
   setNativeSlug,
 } from '@catalogohoy/core';
 import { environment } from '@catalogohoy/env';
-import { PlanStore } from '@catalogohoy/plan';
+import { isCustomerToolsLocked, PlanStore } from '@catalogohoy/plan';
 import { DomainShopComponent } from '@catalogohoy/profile';
 import { TenantStore, getTenantSlugFromUrl, isCustomDomain } from '@catalogohoy/tenant';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
@@ -721,6 +721,14 @@ export class EcommerceConfigComponent implements OnInit {
   public readonly draftHideSoldOut = signal<boolean>(false);
   /** Registro de clientes en el catálogo público (sección "Registro de clientes"). */
   public readonly draftCustomerAccounts = signal<boolean>(false);
+  /** El registro de clientes es de Pro y Avanzado. */
+  public readonly customerAccountsLocked = computed(() =>
+    isCustomerToolsLocked(this.planStore.currentPlan()?.id)
+  );
+  /** Lo que de verdad ve el catálogo: si bajó de plan, el ajuste queda guardado pero apagado. */
+  public readonly customerAccountsOn = computed(
+    () => this.draftCustomerAccounts() && !this.customerAccountsLocked()
+  );
   /** Pedir código del correo al registrarse (por defecto sí). */
   public readonly draftCustomerEmailVerification = signal<boolean>(true);
   /** Registro de clientes: cédula / dirección obligatorias al crear la cuenta. */
@@ -732,6 +740,8 @@ export class EcommerceConfigComponent implements OnInit {
   private readonly signupTourWatcher = effect(() => {
     if (this.signupTourAutoShown || !this.configStore.config()) return;
     if (!this.isTabVisible('customers') || this.draftCustomerAccounts()) return;
+    // Sin plan cargado no se sabe si puede activarlo; bloqueado, no se ofrece solo.
+    if (!this.planStore.currentPlan() || this.customerAccountsLocked()) return;
     const tour = this.signupTour();
     if (!tour || CustomerSignupTourComponent.wasSeen()) return;
     this.signupTourAutoShown = true;
@@ -740,6 +750,11 @@ export class EcommerceConfigComponent implements OnInit {
 
   /** "Activar registro" del paso a paso: prende el switch; se publica con Guardar. */
   activateCustomerAccounts(tour: CustomerSignupTourComponent): void {
+    if (this.customerAccountsLocked()) {
+      tour.hide();
+      void this.router.navigate(['/admin/plans']);
+      return;
+    }
     this.draftCustomerAccounts.set(true);
     tour.hide();
     toast.success('Registro activado. Guarda los cambios para publicarlo en tu catálogo.');
@@ -1306,7 +1321,7 @@ export class EcommerceConfigComponent implements OnInit {
       const creditMinPurchases = this.draftCreditMinPurchases();
       const creditNote = this.draftCreditNote();
       const showStock = this.draftShowStock();
-      const customerAccounts = this.draftCustomerAccounts();
+      const customerAccounts = this.customerAccountsOn();
       const sortAlphabetically = this.draftSortAlphabetically();
       // Métodos de pago activos (con sus datos) — para que la preview del
       // checkout refleje en vivo los datos al elegir un método, sin recargar.
