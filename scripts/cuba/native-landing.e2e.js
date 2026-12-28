@@ -51,7 +51,7 @@ const fits = (page, i) => page.evaluate((n) => {
   const s = document.querySelectorAll('app-native-landing .slide')[n];
   const screen = box(s.querySelector('.app, .catalog')), copy = box(s.querySelector('.copy')), cta = box(document.querySelector('.cta')), top = box(document.querySelector('.brand'));
   // Dentro de la pantalla dibujada nada se sale a los lados, y en el POS se ve todo el carrito.
-  const rows = [...s.querySelectorAll('.title, .row, .line, .kpis, .checkout')].every((e) => e.scrollWidth <= e.clientWidth + 1);
+  const rows = [...s.querySelectorAll('.title, .row, .line, .form, .tier, .kpis, .checkout')].every((e) => e.scrollWidth <= e.clientWidth + 1);
   const cart = s.querySelector('.cart');
   return document.documentElement.scrollWidth <= innerWidth && screen.height > 150 && screen.left >= -1 && screen.right <= innerWidth + 1 && screen.top >= top.bottom - 1 && screen.bottom <= copy.top + 1 && copy.bottom <= cta.top + 1 && cta.bottom <= innerHeight + 1 && rows && (!cart || cart.scrollHeight <= cart.clientHeight + 1);
 }, i);
@@ -73,9 +73,9 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
     step('Sin sesión: la app abre en la bienvenida', /minutos/.test(await h1.innerText()));
     step('Todas las imágenes cargan', !broken.length, broken.join());
     step('La primera pantalla muestra tres catálogos', (await slide(page, 0).locator('.catalog').count()) === 3);
-    step('Órdenes, Punto de venta, Métricas y Clientes van dibujadas, sin capturas', (await page.locator(`${L} .app`).count()) === 4 && !(await page.locator(`${L} .app img:not([src*="producto-"], [src*="tienda-logo"])`).count()));
+    step('Órdenes, Productos, Punto de venta, Métricas y Clientes van dibujadas, sin capturas', (await page.locator(`${L} .app`).count()) === 5 && !(await page.locator(`${L} .app img:not([src*="producto-"], [src*="tienda-logo"])`).count()));
     step('Sin precios de planes', !/11.99|19.99|34.99|USD/.test(await page.locator(L).innerText()));
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await page.waitForFunction((n) => document.querySelectorAll('.dots button')[n].classList.contains('on'), i, { timeout: 7000 });
       await page.waitForTimeout(900);
       step(`Pantalla ${i + 1}: avanza sola y todo cabe`, await fits(page, i), (await slide(page, i).locator('h2').innerText()));
@@ -113,7 +113,7 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
       const { ctx, page } = await open(browser, { width, height });
       await page.locator(`${L} h2`).first().waitFor({ timeout: 25000 });
       const ok = [];
-      for (let i = 0; i < 5; i++) { await page.locator('.dots button').nth(i).tap(); await page.waitForTimeout(900); ok.push(await fits(page, i)); await page.screenshot({ path: path.join(OUT, `${n}-${i + 1}.png`) }); }
+      for (let i = 0; i < 6; i++) { await page.locator('.dots button').nth(i).tap(); await page.waitForTimeout(900); ok.push(await fits(page, i)); await page.screenshot({ path: path.join(OUT, `${n}-${i + 1}.png`) }); }
       step(`Teléfono ${n} (${width}×${height}): todo cabe`, ok.every(Boolean), ok.join());
       await ctx.close();
     })),

@@ -3873,5 +3873,9 @@
   "Vas a borrar los {n} clientes de tu lista.": "You are about to delete the {n} customers in your list.",
   "Disponible en los planes Pro y Avanzado": "Available on the Pro and Advanced plans",
   "Mejora tu plan para que tus clientes se registren en tu catálogo.": "Upgrade your plan so your customers can sign up in your catalog.",
-  "Importar clientes y registro de clientes en el catálogo": "Customer import and customer sign-up in the catalog"
+  "Importar clientes y registro de clientes en el catálogo": "Customer import and customer sign-up in the catalog",
+  "Crea tus productos por unidad y al mayor.": "Create your products for retail and wholesale.",
+  "Por unidad": "Per unit",
+  "Desde 6 unidades": "From 6 units",
+  "Desde 12 unidades": "From 12 units"
 }

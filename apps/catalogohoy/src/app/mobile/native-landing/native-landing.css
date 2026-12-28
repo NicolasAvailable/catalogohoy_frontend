@@ -2,10 +2,9 @@
 
 .landing { position: relative; display: flex; flex-direction: column; height: 100%; background: linear-gradient(var(--color-primary-100), #fff 62%); color: var(--color-grey-800); }
 
-.top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; padding: calc(var(--safe-area-top) + 0.75rem) 1.25rem 0; }
+.top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-area-top) + 0.75rem) 1.25rem 0; }
 .brand { display: flex; align-items: center; gap: 0.35em; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; color: #000; }
 .brand img { height: 1.35em; }
-.top lib-language-selector { position: absolute; right: 1.25rem; }
 
 /* Carrusel: una pantalla por vez, se desliza con el dedo. */
 .track { display: flex; flex: 1; min-height: 0; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }
@@ -64,6 +63,19 @@ h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -0
 .name { font-size: 1.15em; font-weight: 600; }
 .search { display: flex; gap: 0.6em; padding: 0.9em; }
 .field { flex: 1; gap: 0.6em; padding: 0.55em 0.8em; border: 1px solid var(--color-grey-100); border-radius: 0.6em; background: #fff; color: var(--color-grey-200); }
+
+/* Crear producto */
+.form { display: grid; gap: 0.7em; margin-bottom: 0.8em; padding: 1em; }
+.form--name { grid-template-columns: auto 1fr; align-items: end; }
+.form--name img { width: 4.2em; height: 4.2em; border-radius: 0.6em; object-fit: cover; }
+.form .soft { font-size: 0.85em; font-weight: 600; }
+.form .field { color: inherit; }
+.form .btn { justify-self: start; }
+.switch { display: flex; align-items: center; justify-content: space-between; font-size: 1.1em; }
+.switch i { width: 2.4em; height: 1.35em; border: 0.15em solid var(--color-primary-500); border-radius: 1em; background: radial-gradient(circle at calc(100% - 0.52em), #fff 0.5em, transparent 0.53em) var(--color-primary-500); }
+.switch .off { border-color: var(--color-grey-200); background: radial-gradient(circle at 0.52em, #fff 0.5em, transparent 0.53em) var(--color-grey-200); }
+.tier { display: grid; grid-template-columns: 1.75fr 1fr 1.25em; align-items: center; gap: 0.6em; white-space: nowrap; }
+.tier .field { min-width: 0; font-size: 0.9em; }
 
 /* Punto de venta */
 .app--pos .bar .grow { font-size: 1.15em; }

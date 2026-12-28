@@ -40,6 +40,25 @@
           </div>
         </div>
         }
+        @case ('productos') {
+        <div class="app">
+          <ng-container [ngTemplateOutlet]="appBar" />
+          <div class="title"><h3>{{ 'Crear producto' | transloco }}</h3><span class="btn">{{ 'Guardar' | transloco }}</span></div>
+          <div class="panel form form--name">
+            <img src="/images/bienvenida/producto-1.webp" alt="" />
+            <div class="grow"><p class="soft">{{ 'Nombre' | transloco }}</p><span class="field">{{ sale[0].name }}</span></div>
+          </div>
+          <div class="panel form">
+            <div class="switch"><b>{{ 'Venta al mayor' | transloco }}</b><i></i></div>
+            <div class="tier soft"><span>{{ 'Etiqueta' | transloco }}</span><span>{{ 'Precio unitario' | transloco }}</span></div>
+            @for (t of tiers; track t.price) {
+            <div class="tier"><span class="field">{{ t.label | transloco }}</span><span class="field">$ {{ t.price | number: '1.2-2' }}</span><ui-icon name="trash-2" styleClass="ico" /></div>
+            }
+            <span class="btn"><ui-icon name="circle-plus" styleClass="ico" />{{ 'Agregar escala de precio' | transloco }}</span>
+          </div>
+          <div class="panel form"><div class="switch"><b>{{ '¿Vendes por tallas?' | transloco }}</b><i class="off"></i></div></div>
+        </div>
+        }
         @case ('pos') {
         <div class="app app--pos">
           <div class="bar"><ui-icon name="chevron-left" styleClass="ico" /><b class="grow">{{ 'Venta' | transloco }}</b><span class="open"><ui-icon name="wallet" styleClass="ico" />{{ 'Caja abierta' | transloco }}</span></div>

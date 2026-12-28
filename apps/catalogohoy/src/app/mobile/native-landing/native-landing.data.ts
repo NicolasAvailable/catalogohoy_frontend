@@ -16,6 +16,7 @@ export const FEATURED_STORES = [
 export const SLIDES = [
   { id: 'catalogo', text: 'Crea tu catálogo digital en minutos.' },
   { id: 'pedidos', text: 'Recibe pedidos por WhatsApp.' },
+  { id: 'productos', text: 'Crea tus productos por unidad y al mayor.' },
   { id: 'pos', text: 'Cobra en tu local con el punto de venta.' },
   { id: 'metricas', text: 'Mira cómo crece tu negocio.' },
   { id: 'clientes', text: 'Todos tus clientes en un solo lugar.' },
@@ -28,6 +29,13 @@ export const ORDERS = [
   { id: 128, name: 'María Pérez', phone: '+58 412 555 0101', status: 'Pendiente', image: 1, qty: 2, product: 'Gorra Ranch', total: 30, payment: 'Zelle' },
   { id: 127, name: 'Carlos Gómez', phone: '+58 414 555 0102', status: 'Completada', image: 2, qty: 1, product: 'Gorra Derby', total: 18, payment: 'Efectivo' },
   { id: 126, name: 'Ana Rodríguez', phone: '+58 424 555 0103', status: 'Completada', image: 3, qty: 3, product: 'Gorra Toro', total: 49.5, payment: 'Zelle' },
+];
+
+/** Precio por unidad según la cantidad (venta al mayor). */
+export const TIERS = [
+  { label: 'Por unidad', price: 15 },
+  { label: 'Desde 6 unidades', price: 13 },
+  { label: 'Desde 12 unidades', price: 11 },
 ];
 
 export const SALE = [
