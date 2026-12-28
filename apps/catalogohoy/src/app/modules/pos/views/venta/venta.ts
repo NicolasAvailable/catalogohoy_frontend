@@ -300,6 +300,18 @@ export default class PosVenta implements OnInit {
       '$'
   );
 
+  /** "Tasa personalizada" activa pero sin valor: sin esto la tasa daba 0 y el
+   *  cobro quedaba bloqueado para siempre. Se cobra con la del BCV y se avisa. */
+  readonly customRateMissing = computed(() => {
+    const rate = this.rateStore.rate();
+    return (
+      this.tenantCurrency.showDualCurrency() &&
+      rate?.active_rate === 'custom' &&
+      !(Number(rate.custom_rate) > 0) &&
+      Number(rate.bcv_usd) > 0
+    );
+  });
+
   /** Tasa activa (solo relevante para VE; 0 en el resto → totalBs 0). */
   private readonly exchangeRate = computed(() => {
     const rate = this.rateStore.rate();
@@ -307,7 +319,7 @@ export default class PosVenta implements OnInit {
     const map: Record<string, number> = {
       bcv_usd: rate.bcv_usd ?? 0,
       bcv_eur: rate.bcv_eur ?? 0,
-      custom: rate.custom_rate ?? 0,
+      custom: (this.customRateMissing() ? rate.bcv_usd : rate.custom_rate) ?? 0,
     };
     return map[rate.active_rate] ?? 0;
   });
@@ -1150,6 +1162,8 @@ export default class PosVenta implements OnInit {
     // pendientes → subcontaría Bs para siempre. Pedimos reintentar.
     const totalBs = this.chargeTotalBs();
     if (this.tenantCurrency.showDualCurrency() && totalBs <= 0) {
+      // Si la carga falló, el reintento que pide el aviso tiene que servir.
+      if (this.offline.online() && !this.rateStore.isLoading()) this.rateStore.loadRates();
       // Offline sin tasa espejada: "probá en un momento" sería mentira — la
       // tasa no va a llegar hasta que vuelva la red.
       this.toast.error(

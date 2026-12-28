@@ -404,6 +404,8 @@ de "Borrar todos". Las órdenes no se tocan; un cliente borrado reaparece si vue
   (header/footer/logo), impresora térmica (WebUSB ESC/POS, 58/80 mm) y **tamaño del recibo
   imprimible** (`ticket.format`: 58 | 80 | media-carta | carta — los dos últimos con layout de
   factura; generadores `ticketReceiptHtml`/`sheetReceiptHtml` en `views/venta/venta.ts`).
+- **Tasa personalizada sin valor (2026-12-28)**: `exchange_rate_type='custom'` con `custom_rate` null
+  daba tasa 0 y bloqueaba todo cobro; ahora cobra con BCV USD y lo avisa en el pago (`customRateMissing`).
 - **Cliente al cobrar (2026-12-28)**: "Cobrar" pasa primero por un paso OPCIONAL de cliente
   (`openCobrar` → modal `customerStep` pick/form → `openPayment`): buscar uno guardado, crearlo o
   "Continuar sin cliente". Con cliente ya asignado va directo al pago, que permite cambiarlo. No hay

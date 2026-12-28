@@ -1,4 +1,7 @@
 {
+  "Tu tasa personalizada no tiene valor: usamos la del dólar BCV. Puedes cambiarla en Tasas del día.": "Tu tasa personalizada no tiene valor: usamos la del dólar BCV. Puedes cambiarla en Tasas del día.",
+  "Sin conexión y sin tasa del día guardada: reconectá para poder cobrar en bolívares.": "Sin conexión y sin tasa del día guardada: reconecta para poder cobrar en bolívares.",
+  "No se pudo guardar la venta en este dispositivo": "No se pudo guardar la venta en este dispositivo",
   "Cliente de la venta": "Cliente de la venta",
   "Es opcional: puedes cobrar sin asignar un cliente.": "Es opcional: puedes cobrar sin asignar un cliente.",
   "Buscar por nombre o teléfono": "Buscar por nombre o teléfono",

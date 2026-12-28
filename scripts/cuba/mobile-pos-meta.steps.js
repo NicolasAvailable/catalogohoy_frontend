@@ -1,5 +1,5 @@
 // Pasos del recorrido (ver mobile-pos-meta.e2e.js).
-module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, getMetaStart, H }) => {
+module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, setRate, setOrderFail, getMetaStart, H }) => {
   const tap = async (l) => { await l.tap(); await page.waitForTimeout(500); };
   const at = (p) => new URL(page.url()).pathname === p;
 
@@ -114,6 +114,23 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, get
   await tap(cust.getByText('Continuar sin cliente'));
   await pay();
   step('Venta sin cliente', orders[2]?.name === 'Venta en tienda' && !orders[2]?.phone, `${orders[2]?.name}`);
+
+  // Tasa personalizada activa y sin valor: cobra con la del BCV y lo avisa.
+  setRate({ exchange_rate_type: 'custom', custom_rate: null });
+  await go('/pos');
+  await addOne();
+  await tap(cust.getByText('Continuar sin cliente'));
+  step('Tasa personalizada vacía: avisa que usa la del BCV', await page.getByText('Tu tasa personalizada no tiene valor').isVisible());
+  await shot('7c-tasa-vacia'); await noOverflow('Tasa vacía');
+  setOrderFail(true);
+  await tap(page.locator('.modal-card .btn-blue.full')); await page.waitForTimeout(600);
+  const toastTxt = (await page.locator('[data-sonner-toast]').first().innerText()).trim();
+  step('Si el cobro falla, el aviso dice por qué', /Falla de prueba del servidor/.test(toastTxt), toastTxt);
+  await shot('7d-aviso-error');
+  setOrderFail(false);
+  await pay();
+  step('Tasa personalizada vacía: la venta se cobra', orders[3]?.total_bs === orders[3]?.total_usd * 300, `Bs ${orders[3]?.total_bs}`);
+  setRate({});
 
   // Secciones
   for (const [n, l] of [['ventas', 'Ventas'], ['caja', 'Caja'], ['estadisticas', 'Estadísticas']]) {

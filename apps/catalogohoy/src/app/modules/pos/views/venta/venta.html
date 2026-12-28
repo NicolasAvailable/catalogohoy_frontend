@@ -617,6 +617,10 @@
         </p>
       }
 
+      @if (customRateMissing()) {
+        <p class="field-hint">{{ 'Tu tasa personalizada no tiene valor: usamos la del dólar BCV. Puedes cambiarla en Tasas del día.' | transloco }}</p>
+      }
+
       <button type="button" class="cobrar-customer" (click)="changeCustomer()">
         <ui-icon name="user" styleClass="size-4" />
         <span>{{ cart.customerName() || ('Sin cliente' | transloco) }}</span>
