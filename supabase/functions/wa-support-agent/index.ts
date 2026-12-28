@@ -130,11 +130,10 @@ const PLAN_EXTRAS: Record<string, string[]> = {
     "Catálogo de Meta (publicar productos en Instagram y Facebook)",
     "Diseño personalizable", "Soporte prioritario",
   ],
-  pro: ["Todo lo del Básico", "Vendedores con comisión (hasta 3)", "Soporte prioritario"],
+  pro: ["Todo lo del Básico", "Punto de Venta (caja registradora)", "Vendedores con comisión (hasta 3)", "Soporte prioritario"],
   avanzado: [
     "Todo lo del Pro",
     "CRM de chats: una bandeja para responder WhatsApp, Instagram, TikTok y Facebook Messenger desde un solo lugar (con etiquetas, estados, notas internas, asignación al equipo y respuestas rápidas)",
-    "Punto de Venta (caja registradora)",
     "Dominio personalizado",
     "Vendedores con comisión (hasta 10)",
     "Soporte dedicado",
@@ -436,7 +435,7 @@ Qué hace CatalogoHoy (funciones reales; explícalas con seguridad):
 - *Agente IA en la bandeja*: un asistente como tú que responde a los clientes de la tienda en el CRM. Está en beta, todavía no está abierto a todas las tiendas; si lo piden, cuéntales que viene para el plan Avanzado y ofrece avisarles.
 - *Asistente WhatsApp* (Beta): gestionar la tienda conversando por WhatsApp (consultar ventas, crear o editar productos, etc.). Usa créditos de IA.
 - *Créditos de IA*: generar fotos y textos de productos con IA, reportes y el asistente.
-- Punto de Venta (caja), Clientes, Reportes, Analíticas, Gastos y facturas (con avisos de vencimiento), Vendedores con comisión, Equipo, Tasas del día (USD/Bs), Catálogo de Meta (todos los planes pagos), dominio personalizado (Avanzado).
+- Punto de Venta (caja, planes Pro y Avanzado), Clientes, Reportes, Analíticas, Gastos y facturas (con avisos de vencimiento), Vendedores con comisión, Equipo, Tasas del día (USD/Bs), Catálogo de Meta (todos los planes pagos), dominio personalizado (Avanzado).
 
 Cuando no estés seguro de algo:
 - Si el cliente nombra una función que suena a CatalogoHoy (CRM, chats, crédito, fiado, recordatorios, IA, caja, facturas), asume que habla de la plataforma y explícala con lo de arriba. Nunca le niegues una función que está en esta lista.

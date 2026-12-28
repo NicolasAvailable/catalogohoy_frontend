@@ -1,6 +1,7 @@
 // App móvil: menú "Más", Punto de venta e "Instagram y Facebook" en tamaño teléfono.
 // Simula el puente nativo de Capacitor (isNativeApp() = true) y las zonas seguras del
 // iPhone; Supabase va mockeado, así que no toca producción.
+//   PLAN=pro (por defecto avanzado) hace el mismo recorrido con ese plan.
 //   OUT=/tmp/cuba-mobile node scripts/cuba/mobile-pos-meta.e2e.js
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -15,8 +16,9 @@ const H = Number(process.env.HEIGHT || 844);
 let failed = 0;
 const step = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? '✅' : '❌'} ${name}${detail ? ' — ' + detail : ''}`); };
 
-const PLAN = { id: 'avanzado', name: 'Avanzado', description: '', price: 34.99, max_products: 5000, max_catalogs: 5, is_free: false, position: 3 };
-const tenant = { id: 1, name: 'Tienda Demo', slug: 'catalogohoy', country_code: 'VE', plan_id: 'avanzado', plans: PLAN, plan_expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), plan_expired: false };
+const PLAN_ID = process.env.PLAN || 'avanzado';
+const PLAN = { id: PLAN_ID, name: { basico: 'Básico', pro: 'Pro', avanzado: 'Avanzado' }[PLAN_ID], description: '', price: 34.99, max_products: 5000, max_catalogs: 5, is_free: false, position: 3 };
+const tenant = { id: 1, name: 'Tienda Demo', slug: 'catalogohoy', country_code: 'VE', plan_id: PLAN_ID, plans: PLAN, plan_expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), plan_expired: false };
 const base = { tenant_id: 1, description: '', production_cost: null, is_wholesale: false, wholesale_tiers: [], is_sized: false, sizes: [], is_variant: false, variants: [], addons: [], product_categories: [], photos: [], is_visible: true, is_sold_out: false, created_at: '2026-11-14T00:00:00Z' };
 const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Corolla 2009-2014', 'Aceite 20W50 semisintético', 'Filtro de aire Aveo', 'Correa de tiempo', 'Batería 700 Amp'].map((name, i) => ({ ...base, id: i + 1, name, price: 8.5 + i * 12, stock: 3 + i * 4, sku: `SKU-${i}`, position: i }));
 
@@ -90,7 +92,13 @@ const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Coroll
   };
   const go = async (u) => { await page.goto(BASE + u, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(2500); };
   try {
-    await require('./mobile-pos-meta.steps')({ page, go, shot, step, noOverflow, orders, setMeta: (m) => (meta = m), getMetaStart: () => metaStart, H });
+    if (PLAN_ID === 'basico') {
+      await go('/admin/pos');
+      step('Básico: avisa que hace falta Pro o Avanzado', await page.getByText('Necesitas el plan Pro o Avanzado').isVisible() && await page.getByRole('button', { name: 'Ir a Punto de Venta' }).isDisabled());
+      await shot('basico'); await noOverflow('Aviso de plan');
+      await go('/pos');
+      step('Básico: no entra al Punto de venta', new URL(page.url()).pathname !== '/pos', page.url());
+    } else await require('./mobile-pos-meta.steps')({ page, go, shot, step, noOverflow, orders, setMeta: (m) => (meta = m), getMetaStart: () => metaStart, H });
   } catch (e) { step('Recorrido completo', false, e.message.split('\n').slice(0, 4).join(' ')); await shot('error'); }
   step('Sin errores de JavaScript', !errors.length, [...new Set(errors)].slice(0, 3).join(' | '));
   await ctx.close(); await browser.close();

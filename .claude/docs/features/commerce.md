@@ -398,7 +398,8 @@ de "Borrar todos". Las órdenes no se tocan; un cliente borrado reaparece si vue
 
 ## POS — Punto de Venta (`apps/catalogohoy/src/app/modules/pos/`, ruta `/pos`)
 
-- Full-screen fuera del layout admin; gate por plan (Avanzado/Enterprise, `posEnabledGuard`).
+- Full-screen fuera del layout admin; gate por plan (Pro/Avanzado/Enterprise desde
+  2026-12-28, `POS_ENABLED_PLANS` en `posEnabledGuard`).
   Settings en `pos-settings.store.ts` (localStorage por tenant): medios de pago, ticket
   (header/footer/logo), impresora térmica (WebUSB ESC/POS, 58/80 mm) y **tamaño del recibo
   imprimible** (`ticket.format`: 58 | 80 | media-carta | carta — los dos últimos con layout de
