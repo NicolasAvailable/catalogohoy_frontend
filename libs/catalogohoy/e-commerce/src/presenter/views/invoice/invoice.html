@@ -148,11 +148,12 @@
       <dd>{{ o.name }}@if (o.phone) { / {{ o.phone }} }</dd>
       @if (o.nit) { <dt>{{ (ecommerceStore.isVenezuela() ? 'Cédula / RIF' : 'NIT') | transloco }}</dt><dd>{{ o.nit }}</dd> }
       @if (o.email) { <dt>{{ 'Correo' | transloco }}</dt><dd>{{ o.email }}</dd> }
+      @if (customerAddress(); as address) { <dt>{{ 'Dirección' | transloco }}</dt><dd>{{ address }}</dd> }
       @if (o.shippingMethod) {
       <dt>{{ 'Envío' | transloco }}</dt>
       <dd>
         {{ o.shippingMethod.name }}
-        @if (o.shippingAddress) { <br />{{ o.shippingAddress }} }
+        @if (o.shippingAddress && !customerAddress()) { <br />{{ o.shippingAddress }} }
       </dd>
       }
       @if (o.paymentMethod) { <dt>{{ 'Pago' | transloco }}</dt><dd>{{ o.paymentMethod }}</dd> }
