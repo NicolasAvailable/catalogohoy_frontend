@@ -2,33 +2,34 @@
 
 .landing { position: relative; display: flex; flex-direction: column; height: 100%; background: linear-gradient(var(--color-primary-100), #fff 62%); color: var(--color-grey-800); }
 
-.top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-area-top) + 0.75rem) 1.25rem 0; }
+.top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; padding: calc(var(--safe-area-top) + 0.75rem) 1.25rem 0; }
 .brand { display: flex; align-items: center; gap: 0.35em; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; color: #000; }
 .brand img { height: 1.35em; }
+.top lib-language-selector { position: absolute; right: 1.25rem; }
 
 /* Carrusel: una pantalla por vez, se desliza con el dedo. */
 .track { display: flex; flex: 1; min-height: 0; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }
 .track::-webkit-scrollbar { display: none; }
 .slide { display: flex; flex: 0 0 100%; flex-direction: column; min-width: 0; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
-.copy { display: grid; align-content: center; min-height: 5.75rem; padding: 0.75rem 1.5rem 0; text-align: center; text-wrap: balance; }
+.copy { display: grid; align-content: center; min-height: 6.5rem; padding: 0.75rem 1.5rem 0; text-align: center; text-wrap: balance; }
 h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
 .copy p { margin-top: 0.25rem; font-size: 0.9375rem; color: var(--color-grey-400); }
 
 /* Todo lo de adentro va en em: la pantalla crece con el espacio disponible. */
 .stage { display: grid; flex: 1; justify-content: center; min-height: 0; margin-top: calc(var(--safe-area-top) + 4rem); container-type: size; }
+/* Mismo alto y mismo espacio arriba para todas las imágenes del carrusel. */
+.catalog, .app { --h: min(94cqh, 108cqw); height: var(--h); }
 
 /* Tres catálogos: uno al centro y dos a los lados. */
 .fan { position: relative; width: 100cqw; height: 100cqh; }
-.catalog { --h: min(94cqh, 108cqw); position: absolute; bottom: 0.75rem; left: 50%; height: var(--h); aspect-ratio: 0.532; overflow: hidden; border-radius: calc(var(--h) / 18); background: #fff; box-shadow: 0 1rem 2.5rem -0.75rem rgb(12 31 86 / 35%); translate: -50% 0; }
+.catalog { position: absolute; bottom: 0.75rem; left: 50%; aspect-ratio: 0.532; overflow: hidden; border-radius: calc(var(--h) / 18); background: #fff; box-shadow: 0 1rem 2.5rem -0.75rem rgb(12 31 86 / 35%); translate: -50% 0; }
 .catalog img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .catalog:nth-child(1) { z-index: 1; }
 .catalog:nth-child(2) { translate: -104% 0; rotate: -6deg; scale: 0.84; }
 .catalog:nth-child(3) { translate: 4% 0; rotate: 6deg; scale: 0.84; }
 
-/* Secciones de la app, con sus mismas medidas y colores (1em = 16px en la app).
-   La pantalla sigue hacia abajo y se desvanece. */
-.app { display: flex; flex-direction: column; width: 22.5em; height: 100cqh; overflow: hidden; border: 1px solid var(--color-primary-100); border-bottom: 0; border-radius: 1.75em 1.75em 0 0; background: var(--color-lino-500); box-shadow: 0 1rem 2.5rem -0.75rem rgb(12 31 86 / 30%); font-size: min(100cqw / 34, 100cqh / 32); line-height: 1.35; mask-image: linear-gradient(#000 82%, transparent); }
-.app--pos { font-size: min(100cqw / 34, 100cqh / 35); height: calc(100cqh - 0.5rem); border-bottom: 1px solid var(--color-primary-100); border-radius: 1.75em; mask-image: none; }
+/* Secciones de la app, con sus mismas medidas y colores (1em = 16px en la app). */
+.app { display: flex; flex-direction: column; align-self: end; width: 22.5em; margin-bottom: 0.75rem; overflow: hidden; border: 1px solid var(--color-primary-100); border-radius: 1.75em; background: var(--color-lino-500); box-shadow: 0 1rem 2.5rem -0.75rem rgb(12 31 86 / 30%); font-size: min(100cqw / 34, var(--h) / 33); line-height: 1.35; }
 .app b { font-weight: 700; }
 .app :is(.bar, .title, .row, .line, .btn, .chips b, .tabs b, .status, .up, .open, .field, .scan, .stepper, .product) { display: flex; align-items: center; }
 .app ::ng-deep .ico { width: 1.25em; height: 1.25em; flex: none; }
