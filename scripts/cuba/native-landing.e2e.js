@@ -51,9 +51,10 @@ const fits = (page, i) => page.evaluate((n) => {
   const s = document.querySelectorAll('app-native-landing .slide')[n];
   const screen = box(s.querySelector('.app, .catalog')), copy = box(s.querySelector('.copy')), cta = box(document.querySelector('.cta')), top = box(document.querySelector('.brand'));
   // Dentro de la pantalla dibujada nada se sale a los lados, y en el POS se ve todo el carrito.
-  const rows = [...s.querySelectorAll('.title, .row, .line, .form, .tier, .kpis, .checkout')].every((e) => e.scrollWidth <= e.clientWidth + 1);
+  const rows = [...s.querySelectorAll('.title, .row, .line, .card, .tier, .kpis, .checkout')].every((e) => e.scrollWidth <= e.clientWidth + 1);
+  const fields = [...s.querySelectorAll('.tier .field')].every((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right <= box(e).right - 1; });
   const cart = s.querySelector('.cart');
-  return document.documentElement.scrollWidth <= innerWidth && screen.height > 150 && screen.left >= -1 && screen.right <= innerWidth + 1 && screen.top >= top.bottom - 1 && screen.bottom <= copy.top + 1 && copy.bottom <= cta.top + 1 && cta.bottom <= innerHeight + 1 && rows && (!cart || cart.scrollHeight <= cart.clientHeight + 1);
+  return document.documentElement.scrollWidth <= innerWidth && screen.height > 150 && screen.left >= -1 && screen.right <= innerWidth + 1 && screen.top >= top.bottom - 1 && screen.bottom <= copy.top + 1 && copy.bottom <= cta.top + 1 && cta.bottom <= innerHeight + 1 && rows && fields && (!cart || cart.scrollHeight <= cart.clientHeight + 1);
 }, i);
 const brokenImages = async (page) => {
   await page.evaluate(() => Promise.all([...document.querySelectorAll('app-native-landing img')].map((i) => i.decode().catch(() => 0))));

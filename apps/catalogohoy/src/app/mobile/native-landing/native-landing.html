@@ -41,22 +41,33 @@
         </div>
         }
         @case ('productos') {
-        <div class="app">
+        <div class="app app--form">
           <ng-container [ngTemplateOutlet]="appBar" />
-          <div class="title"><h3>{{ 'Crear producto' | transloco }}</h3><span class="btn">{{ 'Guardar' | transloco }}</span></div>
-          <div class="panel form form--name">
-            <img src="/images/bienvenida/producto-1.webp" alt="" />
-            <div class="grow"><p class="soft">{{ 'Nombre' | transloco }}</p><span class="field">{{ sale[0].name }}</span></div>
-          </div>
-          <div class="panel form">
-            <div class="switch"><b>{{ 'Venta al mayor' | transloco }}</b><i></i></div>
-            <div class="tier soft"><span>{{ 'Etiqueta' | transloco }}</span><span>{{ 'Precio unitario' | transloco }}</span></div>
+          <div class="title"><h3>{{ 'Crear producto' | transloco }}</h3><span class="btn btn--line">{{ 'Cancelar' | transloco }}</span><span class="btn">{{ 'Guardar' | transloco }}</span></div>
+          <div class="card">
+            <div class="switch"><h4>{{ 'Venta al mayor' | transloco }}</h4><i></i></div>
+            <p class="hint">{{ 'Activa esta opción si vendes este producto por cantidades.' | transloco }}</p>
             @for (t of tiers; track t.price) {
-            <div class="tier"><span class="field">{{ t.label | transloco }}</span><span class="field">$ {{ t.price | number: '1.2-2' }}</span><ui-icon name="trash-2" styleClass="ico" /></div>
+            <div class="tier">
+              <div><label>{{ 'Etiqueta' | transloco }}<em>*</em></label><span class="field">{{ t.label | transloco }}</span></div>
+              <div><label>{{ 'Precio unitario' | transloco }}<em>*</em></label><span class="field">$ {{ t.price | number: '1.2-2' }}</span></div>
+              <ui-icon name="trash" styleClass="ico" />
+            </div>
             }
             <span class="btn"><ui-icon name="circle-plus" styleClass="ico" />{{ 'Agregar escala de precio' | transloco }}</span>
           </div>
-          <div class="panel form"><div class="switch"><b>{{ '¿Vendes por tallas?' | transloco }}</b><i class="off"></i></div></div>
+          <div class="card">
+            <h4>{{ 'Fotos y multimedia' | transloco }}</h4>
+            <div class="photos">
+              @for (n of [1, 2, 3]; track n) {
+              <div class="photo">
+                <img [src]="'/images/bienvenida/producto-' + n + '.webp'" alt="" />
+                @if ($first) {<b class="cover">{{ 'Portada' | transloco }}</b>}
+                <span class="trash"><ui-icon name="trash" styleClass="ico" /></span>
+              </div>
+              }
+            </div>
+          </div>
         </div>
         }
         @case ('pos') {
