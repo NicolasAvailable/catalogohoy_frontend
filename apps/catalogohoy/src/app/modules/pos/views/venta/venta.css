@@ -1162,6 +1162,126 @@
   margin-top: 0.35rem;
 }
 
+.customer-modal .btn-outline.full {
+  flex-shrink: 0;
+}
+.cust-search {
+  position: relative;
+  flex-shrink: 0;
+}
+.cust-search ui-icon {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-soft);
+  pointer-events: none;
+}
+.cust-search input {
+  padding-left: 2.75rem;
+}
+/* Al buscar, los resultados van pegados al buscador: con el teclado del
+   teléfono abierto solo queda a la vista la parte de arriba. */
+.searching .cust-sub {
+  display: none;
+}
+.searching .cust-new,
+.searching .cust-new ~ .btn-outline {
+  order: 1;
+}
+.cust-list {
+  max-height: 20rem;
+  flex-shrink: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cust-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  flex-shrink: 0;
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+}
+.cust-row > ui-icon {
+  color: var(--text-soft);
+}
+.cust-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--bg);
+  font-weight: 650;
+}
+.cust-new .cust-ico,
+.cust-new strong {
+  color: var(--blue);
+}
+.cust-txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.cust-txt strong,
+.cust-txt small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cust-txt strong {
+  font-weight: 600;
+}
+.cust-txt small,
+.cust-empty {
+  color: var(--text-soft);
+}
+.cust-empty {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem 0;
+}
+.cust-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.4rem;
+  color: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cobrar-customer {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+.cobrar-customer span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.cobrar-customer em {
+  color: var(--blue);
+  font-style: normal;
+  font-weight: 600;
+}
+
 @media (max-width: 60rem) {
   .venta {
     grid-template-columns: 1fr;

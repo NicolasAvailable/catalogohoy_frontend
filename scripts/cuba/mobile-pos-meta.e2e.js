@@ -77,6 +77,8 @@ const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Coroll
       if (q.method() === 'POST') { const o = { id: 100 + orders.length, created_at: new Date().toISOString(), status: 'completed', ...JSON.parse(q.postData()) }; orders.push(o); return r.fulfill({ status: 201, json: single ? o : [o] }); }
       return r.fulfill({ json: single ? orders[0] ?? null : orders, headers: { 'content-range': `0-0/${orders.length}` } });
     },
+    '/rest/v1/rpc/get_customers_by_tenant': (r) => r.fulfill({ json: [['María Pérez', '+584121112233', 'V-12345678', 'Av. Bolívar'], ['José Gregorio Rodríguez de la Santísima Trinidad', '+584145556677', null, null], ['Taller El Pistón', '+582125550000', 'J-30111222', null]].map(([name, phone, document, address], i) => ({ id: i + 1, name, phone, document, address, tags: [], total_orders: 2, total_spent_usd: 40, total_spent_bs: 0, avg_order_usd: 20 })) }),
+    '/rest/v1/rpc/get_customer_accounts_by_tenant': (r) => r.fulfill({ json: [] }),
     '/rest/v1/rpc/get_meta_connection_status': (r) => r.fulfill({ json: meta }),
     '/functions/v1/meta-oauth': (r, q) => { metaStart = JSON.parse(q.postData()); return r.fulfill({ json: { success: true, url: 'https://www.facebook.com/v23.0/dialog/oauth?x=1' } }); },
     '/functions/v1/meta-catalog': (r) => r.fulfill({ json: { success: true, provisioned: true, catalogId: '99', productCount: 6, lastSync: { endTime: new Date().toISOString(), errorCount: 0 }, pixelId: '1234567890', capiOk: true } }),

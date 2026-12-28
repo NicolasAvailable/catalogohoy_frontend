@@ -30,8 +30,10 @@ import {
   ProductStore,
   ProductVariant,
 } from '@catalogohoy/product';
+import { Client, ClientStore } from '@catalogohoy/client';
 import { ExchangeRate, RateStore } from '@catalogohoy/rate';
 import { isNativeApp } from '@catalogohoy/core';
+import { TeamPermissionsStore } from '@catalogohoy/teams';
 import { TenantStore } from '@catalogohoy/tenant';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -199,6 +201,34 @@ export default class PosVenta implements OnInit {
   readonly showNote = signal(false);
   readonly showDiscount = signal(false);
   readonly showCreateProduct = signal(false);
+  /** Paso del modal de cliente: elegir uno guardado o llenar los datos. */
+  readonly customerStep = signal<'pick' | 'form'>('pick');
+  /** El modal se abrió desde "Cobrar": al terminar (con o sin cliente) sigue
+   *  al medio de pago. */
+  readonly customerForCharge = signal(false);
+  readonly customerSearch = signal('');
+  readonly clientStore = inject(ClientStore);
+  private readonly permissions = inject(TeamPermissionsStore);
+  /** Quien no puede ver Clientes no ve la lista: solo escribe los datos. */
+  readonly canPickClient = computed(
+    () => this.permissions.isOwner() || this.permissions.can()('clientes', 'view')
+  );
+  /** Clientes guardados (los de compra más reciente primero), por nombre,
+   *  apodo, documento o teléfono. */
+  readonly clientResults = computed<Client[]>(() => {
+    const q = this.customerSearch().trim();
+    const digits = /^[\d\s+().-]+$/.test(q) ? q.replace(/\D/g, '') : '';
+    return this.clientStore
+      .clientList()
+      .items.filter(
+        (c) =>
+          !q ||
+          matchesSearch(`${c.name} ${c.nickname ?? ''} ${c.document ?? ''}`, q) ||
+          (!!digits &&
+            `${c.phone} ${c.document ?? ''}`.replace(/\D/g, '').includes(digits))
+      )
+      .slice(0, 30);
+  });
   readonly customerNameDraft = signal('');
   readonly customerPhoneDraft = signal('');
   readonly customerNitDraft = signal('');
@@ -833,7 +863,15 @@ export default class PosVenta implements OnInit {
   }
 
   // ── Acciones rápidas ───────────────────────────────────────────────────────
-  openCustomer(): void {
+  openCustomer(forCharge = false): void {
+    this.customerForCharge.set(forCharge);
+    this.customerSearch.set('');
+    this.customerStep.set(
+      this.canPickClient() && !this.cart.customerName() ? 'pick' : 'form'
+    );
+    if (this.canPickClient() && this.offline.online()) {
+      this.clientStore.loadClients();
+    }
     this.customerNameDraft.set(this.cart.customerName());
     this.customerPhoneDraft.set(this.cart.customerPhone());
     this.customerNitDraft.set(this.cart.customerNit());
@@ -841,19 +879,43 @@ export default class PosVenta implements OnInit {
     this.showCustomer.set(true);
   }
 
+  /** Cliente guardado: la venta queda a su nombre. */
+  pickClient(c: Client): void {
+    this.cart.setCustomer(c.name, c.phone, c.document ?? '', c.address ?? '');
+    this.finishCustomer();
+  }
+
+  /** "Crear cliente": lo que se escribió en el buscador pasa al formulario. */
+  newCustomer(): void {
+    const q = this.customerSearch().trim();
+    const isPhone = /^[\d\s+().-]+$/.test(q);
+    this.customerNameDraft.set(isPhone ? '' : q);
+    this.customerPhoneDraft.set(isPhone ? q : '');
+    this.customerNitDraft.set('');
+    this.customerAddressDraft.set('');
+    this.customerStep.set('form');
+  }
+
+  /** Cierra el modal; si venía de "Cobrar", sigue al medio de pago. */
+  finishCustomer(): void {
+    this.showCustomer.set(false);
+    if (this.customerForCharge()) this.openPayment();
+  }
+
   saveCustomer(): void {
+    if (!this.customerNameDraft().trim()) return;
     this.cart.setCustomer(
       this.customerNameDraft().trim(),
       this.customerPhoneDraft().trim(),
       this.customerNitDraft().trim(),
       this.customerAddressDraft().trim()
     );
-    this.showCustomer.set(false);
+    this.finishCustomer();
   }
 
   clearCustomer(): void {
     this.cart.setCustomer('', '', '', '');
-    this.showCustomer.set(false);
+    this.finishCustomer();
   }
 
   openNote(): void {
@@ -948,8 +1010,21 @@ export default class PosVenta implements OnInit {
   }
 
   // ── Cobro ────────────────────────────────────────────────────────────────
+  /** Cobrar: primero ofrece asignar un cliente (opcional) y luego el pago. Si
+   *  la venta ya tiene cliente, va directo al pago. */
   openCobrar(): void {
     if (this.cart.isEmpty()) return;
+    if (this.cart.customerName()) this.openPayment();
+    else this.openCustomer(true);
+  }
+
+  /** Desde el pago: cambiar o agregar el cliente y volver al pago. */
+  changeCustomer(): void {
+    this.showCobrar.set(false);
+    this.openCustomer(true);
+  }
+
+  private openPayment(): void {
     if (!this.cart.paymentMethod()) {
       this.cart.setPaymentMethod(this.payMethods()[0]?.label ?? 'Efectivo');
     }

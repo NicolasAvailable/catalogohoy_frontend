@@ -1,4 +1,11 @@
 {
+  "Cliente de la venta": "Cliente da venda",
+  "Es opcional: puedes cobrar sin asignar un cliente.": "É opcional: você pode cobrar sem atribuir um cliente.",
+  "Buscar por nombre o teléfono": "Buscar por nome ou telefone",
+  "Todavía no tienes clientes guardados": "Você ainda não tem clientes salvos",
+  "Continuar sin cliente": "Continuar sem cliente",
+  "Buscar en mis clientes": "Buscar nos meus clientes",
+  "Con el teléfono, queda guardado en tus Clientes al cobrar.": "Com o telefone, fica salvo nos seus Clientes ao cobrar.",
   "4121234567": "4121234567",
   "$ Dólar": "$ Dólar",
   "${cost}/mes": "${cost}/mês",

@@ -404,6 +404,11 @@ de "Borrar todos". Las órdenes no se tocan; un cliente borrado reaparece si vue
   (header/footer/logo), impresora térmica (WebUSB ESC/POS, 58/80 mm) y **tamaño del recibo
   imprimible** (`ticket.format`: 58 | 80 | media-carta | carta — los dos últimos con layout de
   factura; generadores `ticketReceiptHtml`/`sheetReceiptHtml` en `views/venta/venta.ts`).
+- **Cliente al cobrar (2026-12-28)**: "Cobrar" pasa primero por un paso OPCIONAL de cliente
+  (`openCobrar` → modal `customerStep` pick/form → `openPayment`): buscar uno guardado, crearlo o
+  "Continuar sin cliente". Con cliente ya asignado va directo al pago, que permite cambiarlo. No hay
+  insert propio: el trigger `sync_customer_from_order` guarda/actualiza el cliente si la venta lleva
+  teléfono. Sin permiso `clientes:view` no se muestra la lista, solo el formulario.
 - **IVA (CAT-84)**: `buildTaxLine` (venta.ts) agrega el desglose informativo del impuesto del
   catálogo (`tenant_ecommerce_config.tax_rate/tax_label`) a los 3 formatos de recibo.
 - **Offline F1+F2 (CAT-85)** — `offline/pos-offline.store.ts`:

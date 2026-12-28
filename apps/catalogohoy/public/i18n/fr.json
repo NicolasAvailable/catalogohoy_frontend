@@ -1,4 +1,11 @@
 {
+  "Cliente de la venta": "Client de la vente",
+  "Es opcional: puedes cobrar sin asignar un cliente.": "Facultatif : vous pouvez encaisser sans associer de client.",
+  "Buscar por nombre o teléfono": "Rechercher par nom ou téléphone",
+  "Todavía no tienes clientes guardados": "Vous n'avez pas encore de clients enregistrés",
+  "Continuar sin cliente": "Continuer sans client",
+  "Buscar en mis clientes": "Rechercher dans mes clients",
+  "Con el teléfono, queda guardado en tus Clientes al cobrar.": "Avec le téléphone, il est enregistré dans vos Clients à l’encaissement.",
   "4121234567": "4121234567",
   "$ Dólar": "$ Dollar",
   "${cost}/mes": "${cost}/mois",

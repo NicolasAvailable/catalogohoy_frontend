@@ -1,4 +1,11 @@
 {
+  "Cliente de la venta": "Customer for this sale",
+  "Es opcional: puedes cobrar sin asignar un cliente.": "Optional: you can charge without assigning a customer.",
+  "Buscar por nombre o teléfono": "Search by name or phone",
+  "Todavía no tienes clientes guardados": "You don't have any saved customers yet",
+  "Continuar sin cliente": "Continue without customer",
+  "Buscar en mis clientes": "Search my customers",
+  "Con el teléfono, queda guardado en tus Clientes al cobrar.": "With a phone number, they are saved to your Customers when you charge.",
   "4121234567": "4121234567",
   "$ Dólar": "$ Dollar",
   "${cost}/mes": "${cost}/month",

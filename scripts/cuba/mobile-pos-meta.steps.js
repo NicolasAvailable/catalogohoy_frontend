@@ -30,7 +30,8 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, get
   step('Seguir agregando deja el buscador abierto con el total a la vista', (await page.locator('.ps-card').count()) > 0 && /Ver carrito \(4\)/.test(await bar.innerText()));
   await shot('3c-seguir'); await noOverflow('Seguir agregando');
   await tap(bar.getByText('Ir a cobrar'));
-  step('Ir a cobrar abre el cobro', await page.locator('.pay-method').first().isVisible() && !(await page.locator('.ps-modal').count()));
+  const cust = page.locator('.customer-modal');
+  step('Ir a cobrar pregunta por el cliente', await cust.getByText('Cliente de la venta').isVisible() && !(await page.locator('.ps-modal').count()) && !(await page.locator('.pay-method').count()));
   await tap(page.locator('.modal-x'));
 
   // Escáner del iPhone: lee, avisa, permite escanear otro; cancelar y sin permiso.
@@ -53,18 +54,66 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, get
     await tap(page.locator('.tile', { hasText: t })); await shot(`5-${n}`); await noOverflow(n);
     await tap(page.locator('.modal-x'));
   }
+  // Cliente al cobrar: opcional, existente o nuevo.
   await tap(cobrar);
+  step('Lista los clientes guardados', (await cust.locator('.cust-list .cust-row').count()) === 3);
+  await shot('5b-cliente-cobrar'); await noOverflow('Cliente al cobrar');
+  await tap(cust.getByText('Continuar sin cliente'));
+  step('Sin cliente sigue al pago', await page.locator('.pay-method').first().isVisible() && /Sin cliente/.test(await page.locator('.cobrar-customer').innerText()));
+  await tap(page.locator('.cobrar-customer'));
+  // Visible de verdad con el teclado abierto (la hoja reserva ese espacio abajo).
+  const inView = (l) => l.evaluate((e) => {
+    const m = e.closest('.modal-card'); const r = e.getBoundingClientRect(); const p = e.closest('.cust-list').getBoundingClientRect();
+    return r.height > 20 && r.bottom <= p.bottom + 1 && r.bottom <= m.getBoundingClientRect().bottom - parseFloat(getComputedStyle(m).paddingBottom) + 1;
+  });
+  for (const [q, n] of [['maria', 'María Pérez'], ['0000', 'Taller El Pistón'], ['30111222', 'Taller El Pistón']]) {
+    await cust.locator('input').fill(q); await page.waitForTimeout(200);
+    const rows = cust.locator('.cust-list .cust-row');
+    step(`Buscar "${q}" encuentra a ${n}`, (await rows.count()) === 1 && (await rows.innerText()).includes(n) && await inView(rows));
+  }
+  await cust.locator('input').fill('Carla'); await page.waitForTimeout(200);
+  step('Sin coincidencias lo dice y deja crear', await cust.getByText('No encontramos clientes').isVisible() && await inView(cust.locator('.cust-empty')));
+  await shot('5c-sin-coincidencias');
+  await tap(cust.locator('.cust-new'));
+  step('Crear cliente trae el nombre buscado', (await cust.locator('input').first().inputValue()) === 'Carla');
+  await shot('5d-crear-cliente'); await noOverflow('Crear cliente');
+  await tap(cust.locator('.cust-back'));
+  await cust.locator('input').fill(''); await page.waitForTimeout(200);
+  await tap(cust.locator('.cust-list .cust-row').first());
+  step('Elegir un cliente sigue al pago con su nombre', /María Pérez/.test(await page.locator('.cobrar-customer').innerText()) && await page.locator('.pay-method').first().isVisible());
   await tap(page.locator('.pay-method').first());
   await shot('6-cobrar'); await noOverflow('Cobrar');
   await tap(page.locator('.modal-card .btn-blue.full'));
   await page.waitForTimeout(1200);
   step('Venta guardada como venta del POS', orders.length === 1 && orders[0].source === 'pos', JSON.stringify(orders[0] ?? {}).slice(0, 90));
+  step('La venta queda a nombre del cliente elegido', orders[0].name === 'María Pérez' && orders[0].phone === '+584121112233' && orders[0].nit === 'V-12345678', `${orders[0].name} ${orders[0].phone}`);
   await shot('7-exito');
   await tap(page.getByText('Ver recibo'));
   await page.waitForTimeout(2500);
   const opened = await page.evaluate(() => window.__native.filter((m) => m.pluginId === 'Browser'));
   step('Ver recibo abre el PDF en el navegador de la app', opened.some((m) => /pdf/i.test(m.options?.url ?? '')), opened[0]?.options?.url);
   await tap(page.getByText('Nueva venta'));
+
+  // Otras dos ventas: con cliente nuevo y sin cliente.
+  const addOne = async () => {
+    await tap(page.locator('.tile').first()); await tap(page.locator('.ps-card').first());
+    await tap(page.locator('.added-bar').getByText('Ir a cobrar'));
+  };
+  const pay = async () => { await tap(page.locator('.pay-method').first()); await tap(page.locator('.modal-card .btn-blue.full')); await page.waitForTimeout(1000); await tap(page.getByText('Nueva venta')); };
+  await addOne();
+  await tap(cust.locator('.cust-new'));
+  step('Sin nombre no deja continuar con el cliente', await cust.locator('.btn-blue').isDisabled() && await cust.getByText('Continuar sin cliente').isVisible());
+  await cust.locator('input').first().fill('Carla Gómez');
+  await cust.locator('input[type="tel"]').fill('4149998877'); await page.waitForTimeout(300);
+  await tap(cust.locator('.btn-blue'));
+  await shot('7b-pago-cliente-nuevo'); await noOverflow('Pago con cliente');
+  await pay();
+  step('Venta con cliente nuevo', orders[1]?.name === 'Carla Gómez' && /4149998877$/.test((orders[1]?.phone ?? '').replace(/\D/g, '')), `${orders[1]?.name} ${orders[1]?.phone}`);
+  await addOne();
+  step('La venta siguiente arranca sin cliente', await cust.getByText('Continuar sin cliente').isVisible());
+  await tap(cust.getByText('Continuar sin cliente'));
+  await pay();
+  step('Venta sin cliente', orders[2]?.name === 'Venta en tienda' && !orders[2]?.phone, `${orders[2]?.name}`);
 
   // Secciones
   for (const [n, l] of [['ventas', 'Ventas'], ['caja', 'Caja'], ['estadisticas', 'Estadísticas']]) {

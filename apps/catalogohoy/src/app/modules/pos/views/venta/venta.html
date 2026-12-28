@@ -379,16 +379,57 @@
   </div>
 }
 
-<!-- ══ Modal: cliente ══ -->
+<!-- ══ Modal: cliente (desde el chip o como paso opcional de "Cobrar") ══ -->
 @if (showCustomer()) {
   <div class="modal-backdrop" (click)="showCustomer.set(false)">
-    <div class="modal-card sm" (click)="$event.stopPropagation()">
+    <div class="modal-card sm customer-modal" [class.searching]="customerSearch().trim()" (click)="$event.stopPropagation()">
       <header class="modal-head">
-        <h3>{{ 'Agregar cliente' | transloco }}</h3>
-        <button type="button" class="modal-x" (click)="showCustomer.set(false)">
+        <h3>{{ (customerStep() === 'pick' ? 'Cliente de la venta' : cart.customerName() ? 'Cliente' : 'Crear cliente') | transloco }}</h3>
+        <button type="button" class="modal-x" (click)="showCustomer.set(false)" [attr.aria-label]="'Cerrar' | transloco">
           <ui-icon name="x" styleClass="size-6" />
         </button>
       </header>
+      @if (customerStep() === 'pick') {
+      <p class="modal-sub cust-sub">{{ 'Es opcional: puedes cobrar sin asignar un cliente.' | transloco }}</p>
+      <label class="field cust-search">
+        <ui-icon name="search" styleClass="size-5" />
+        <input type="search" [ngModel]="customerSearch()" (ngModelChange)="customerSearch.set($event)" [placeholder]="'Buscar por nombre o teléfono' | transloco" />
+      </label>
+      <button type="button" class="cust-row cust-new" (click)="newCustomer()">
+        <span class="cust-ico"><ui-icon name="user-plus" styleClass="size-5" /></span>
+        <span class="cust-txt"><strong>{{ 'Crear cliente' | transloco }}</strong></span>
+        <ui-icon name="chevron-right" styleClass="size-4" />
+      </button>
+      <div class="cust-list">
+        @for (c of clientResults(); track c.id) {
+          <button type="button" class="cust-row" (click)="pickClient(c)">
+            <span class="cust-ico">{{ c.name.charAt(0).toUpperCase() }}</span>
+            <span class="cust-txt">
+              <strong>{{ c.name }}</strong>
+              <small>{{ c.phone }}</small>
+            </span>
+            <ui-icon name="chevron-right" styleClass="size-4" />
+          </button>
+        } @empty {
+          <p class="cust-empty">
+            @if (clientStore.isLoading()) {
+              <ui-icon name="loader-circle" styleClass="size-5 animate-spin" />
+            } @else {
+              {{ (customerSearch().trim() ? 'No encontramos clientes' : 'Todavía no tienes clientes guardados') | transloco }}
+            }
+          </p>
+        }
+      </div>
+      @if (customerForCharge()) {
+        <button type="button" class="btn-outline full" (click)="finishCustomer()">{{ 'Continuar sin cliente' | transloco }}</button>
+      }
+      } @else {
+      @if (canPickClient()) {
+        <button type="button" class="cust-back" (click)="customerStep.set('pick')">
+          <ui-icon name="arrow-left" styleClass="size-4" />
+          {{ 'Buscar en mis clientes' | transloco }}
+        </button>
+      }
       <label class="field">
         <span>{{ 'Nombre' | transloco }}</span>
         <input type="text" [ngModel]="customerNameDraft()" (ngModelChange)="customerNameDraft.set($event)" [placeholder]="'Nombre del cliente' | transloco" />
@@ -405,13 +446,16 @@
         <span>{{ 'Dirección' | transloco }} <em>({{ 'opcional' | transloco }})</em></span>
         <input type="text" maxlength="160" [ngModel]="customerAddressDraft()" (ngModelChange)="customerAddressDraft.set($event)" [placeholder]="'Dirección del cliente' | transloco" />
       </label>
-      <p class="field-hint">{{ 'Salen en el recibo y la factura.' | transloco }}</p>
+      <p class="field-hint">{{ 'Salen en el recibo y la factura.' | transloco }} {{ 'Con el teléfono, queda guardado en tus Clientes al cobrar.' | transloco }}</p>
       <div class="modal-actions">
         @if (cart.customerName()) {
           <button type="button" class="btn-ghost" (click)="clearCustomer()">{{ 'Quitar' | transloco }}</button>
+        } @else if (customerForCharge()) {
+          <button type="button" class="btn-ghost" (click)="finishCustomer()">{{ 'Continuar sin cliente' | transloco }}</button>
         }
-        <button type="button" class="btn-blue" (click)="saveCustomer()">{{ 'Guardar' | transloco }}</button>
+        <button type="button" class="btn-blue" [disabled]="!customerNameDraft().trim()" (click)="saveCustomer()">{{ (customerForCharge() ? 'Continuar' : 'Guardar') | transloco }}</button>
       </div>
+      }
     </div>
   </div>
 }
@@ -572,6 +616,12 @@
           <strong>Bs. {{ chargeTotalBs() | number: '1.2-2' }}</strong>
         </p>
       }
+
+      <button type="button" class="cobrar-customer" (click)="changeCustomer()">
+        <ui-icon name="user" styleClass="size-4" />
+        <span>{{ cart.customerName() || ('Sin cliente' | transloco) }}</span>
+        <em>{{ (cart.customerName() ? 'Cambiar' : 'Agregar') | transloco }}</em>
+      </button>
 
       @if (!splitMode()) {
         <p class="modal-sub">{{ 'Medio de pago' | transloco }}</p>
