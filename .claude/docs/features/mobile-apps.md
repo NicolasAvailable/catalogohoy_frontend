@@ -37,10 +37,17 @@ Cambios (todos **aditivos + gateados a nativo**, web intacto — build de `authe
 - App `catalogohoy`: ruta `/login` (lazy `Login`) + `nativeEntryGuard` en `''` (nativo con sesión →
   resuelve slug via `get_my_tenant` → `/admin`; sin sesión → `/inicio`; web = no-op).
 - **Bienvenida `/inicio`** (`apps/catalogohoy/src/app/mobile/native-landing/`, solo nativo por `canMatch`): lo
-  primero que ve quien descarga la app. Tiendas y testimonios son los que ya publica la rama `landing`
-  (capturas en `public/images/bienvenida`; al abrir confirma en `tenants` que sigan vigentes). Sin precios ni
-  enlaces de compra (regla 3.1.1 de Apple). `/login?crear=1` abre el registro directo. Cerrar sesión lleva a
-  `/login`, que tiene flecha para volver a `/inicio`. Prueba: `scripts/cuba/native-landing.e2e.js`.
+  primero que ve quien descarga la app. Carrusel de 5 pantallas estilo Strava (referencia de Nicolás): foto de
+  fondo, teléfono dibujado con HTML (datos de ejemplo, se traduce solo), frase y dos botones fijos. Avanza solo
+  hasta que lo tocan. Las tiendas son las que ya publica la rama `landing` (al abrir confirma en `tenants` que
+  sigan vigentes). Sin precios ni enlaces de compra (regla 3.1.1 de Apple). `/login?crear=1` abre el registro.
+  Cerrar sesión lleva a `/login`, que tiene flecha para volver. Prueba: `scripts/cuba/native-landing.e2e.js`.
+- **Oferta de plan al volver a la app** (`mobile/plan-offer/`, montada en `app-base`, solo nativo y solo dueño):
+  pantalla completa que se puede cerrar, solo sobre Inicio y máximo cada 3 días (`plan_offer_shown_{tenant}` en
+  localStorage; `/bienvenida` también la marca). Nunca probó → activa los 7 días de Avanzado sin tarjeta
+  (`get_my_trial_offer` / `start_self_service_trial`); en prueba, ya la usó o plan vencido → Planes. No sale con
+  plan pago ni con suscripción web viva. La tabla debe coincidir con `PLAN_FEATURES_DETAILED`.
+  PostHog: `plan_offer_shown` / `plan_offer_accepted`. Prueba: `scripts/cuba/plan-offer.e2e.js`.
 - ⚠️ Google OAuth nativo NO implementado (necesita deep-links) → login nativo = email/contraseña.
 
 ### Logout nativo (fix 2026-10-02)

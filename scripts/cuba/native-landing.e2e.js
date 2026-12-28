@@ -24,8 +24,8 @@ async function open(browser, { width = 390, height = 844, native = true, signedI
   if (native) await page.addInitScript(() => {
     window.webkit = { messageHandlers: { bridge: { postMessage: () => {} } } };
     window.Capacitor = {
-      PluginHeaders: [{ name: 'Browser', methods: [{ name: 'open', rtype: 'promise' }] }],
-      nativePromise: async (p, m, o) => { if (p === 'Browser' && m === 'open') window.__opened(o.url); return {}; },
+      PluginHeaders: [{ name: 'StatusBar', methods: [{ name: 'setStyle', rtype: 'promise' }] }],
+      nativePromise: async (p, m, o) => { if (p === 'StatusBar') window.__opened(o.style); return {}; },
       nativeCallback: () => '1',
     };
     addEventListener('DOMContentLoaded', () => {
@@ -43,11 +43,21 @@ async function open(browser, { width = 390, height = 844, native = true, signedI
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   return { ctx, page, errors, opened };
 }
-const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.scroll').scrollWidth <= innerWidth);
+const L = 'app-native-landing';
+const slide = (page, i) => page.locator(`${L} .slide`).nth(i);
+// Nada se corta: texto, teléfono y botones dentro de la pantalla y sin encimarse.
+const fits = (page, i) => page.evaluate((n) => {
+  const box = (e) => e.getBoundingClientRect();
+  const s = document.querySelectorAll('app-native-landing .slide')[n];
+  const phone = box(s.querySelector('.phone')), h2 = box(s.querySelector('h2')), cta = box(document.querySelector('.cta')), top = box(document.querySelector('.brand'));
+  const texts = [...s.querySelectorAll('.app:not(.phone--open)')].every((e) => e.scrollHeight <= e.clientHeight + 1);
+  return document.documentElement.scrollWidth <= innerWidth && phone.height > 150 && phone.top >= top.bottom - 1 && phone.bottom <= h2.top + 1 && h2.bottom <= cta.top + 1 && cta.bottom <= innerHeight + 1 && texts;
+}, i);
 const brokenImages = async (page) => {
-  await page.evaluate(() => Promise.all([...document.querySelectorAll('app-native-landing img')].map((i) => { i.loading = 'eager'; return i.decode().catch(() => 0); })));
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('app-native-landing img')].map((i) => i.decode().catch(() => 0))));
   return page.evaluate(() => [...document.querySelectorAll('app-native-landing img')].filter((i) => !i.naturalWidth).map((i) => i.src));
 };
+const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots button')].findIndex((b) => b.classList.contains('on')));
 
 (async () => {
   const browser = await chromium.launch();
@@ -56,28 +66,22 @@ const brokenImages = async (page) => {
   await run('Recorrido', async () => {
     const { ctx, page, errors, opened } = await open(browser, { video: 'video' });
     await page.waitForURL(/\/inicio$/, { timeout: 25000 });
-    const h1 = page.locator('app-native-landing h1'); await h1.waitFor();
-    await page.waitForTimeout(1500);
+    const h1 = page.locator(`${L} h2`).first(); await h1.waitFor();
+    const broken = await brokenImages(page);
     step('Sin sesión: la app abre en la bienvenida', /minutos/.test(await h1.innerText()));
-    step('Cabe en el ancho', await noOverflow(page));
-    step('Todas las imágenes cargan', !(await brokenImages(page)).length, (await brokenImages(page)).join());
-    step('Sin precios', !/\$\s?\d|USD/.test(await page.locator('app-native-landing').innerText()));
-    await page.screenshot({ path: path.join(OUT, '1-portada.png') });
-    const max = await page.locator('.scroll').evaluate((e) => e.scrollHeight - e.clientHeight);
-    for (let y = 0, i = 2, next = 640; y < max; y += 16) {
-      await page.locator('.scroll').evaluate((e, top) => { e.scrollTop = top; }, y);
-      await page.waitForTimeout(16);
-      if (y >= next) { await page.screenshot({ path: path.join(OUT, `${i++}-seccion.png`) }); next += 640; }
+    step('Todas las imágenes cargan', !broken.length, broken.join());
+    step('Sin precios de planes', !/11.99|19.99|34.99|USD/.test(await page.locator(L).innerText()));
+    for (let i = 0; i < 5; i++) {
+      await page.waitForFunction((n) => document.querySelectorAll('.dots button')[n].classList.contains('on'), i, { timeout: 7000 });
+      await page.waitForTimeout(900);
+      step(`Pantalla ${i + 1}: avanza sola y todo cabe`, await fits(page, i), (await slide(page, i).locator('h2').innerText()));
+      await page.screenshot({ path: path.join(OUT, `${i + 1}.png`) });
     }
-    await page.locator('.scroll').evaluate((e) => { e.scrollTop = e.scrollHeight; });
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(OUT, '9-final.png') });
-    step('Los botones quedan siempre a la vista', await page.getByText('Crear cuenta gratis').isVisible());
-    const shop = page.locator('[data-testid=stores] button').nth(1);
-    await shop.scrollIntoViewIfNeeded(); await shop.tap(); await page.waitForTimeout(600);
-    step('Tocar un catálogo lo abre', opened[0] === 'https://delineat-ve.catalogohoy.com/', opened[0]);
+    await page.locator('.dots button').nth(2).tap(); await page.waitForTimeout(5500);
+    step('Al tocarla deja de avanzar sola', (await onDot(page)) === 2);
     await page.getByText('Crear cuenta gratis').tap();
     await page.getByText('Elige cómo quieres registrarte').waitFor();
+    step('La hora se ve en blanco solo en la bienvenida', opened.includes('DARK') && opened.at(-1) === 'DEFAULT', opened.join());
     step('"Crear cuenta gratis" abre el registro', /login\?crear=1/.test(page.url()));
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, '10-registro.png') });
@@ -101,25 +105,26 @@ const brokenImages = async (page) => {
   });
 
   await Promise.all([
-    run('Teléfono pequeño', async () => {
-      const { ctx, page } = await open(browser, { width: 320, height: 568 });
-      await page.locator('app-native-landing h1').waitFor({ timeout: 25000 }); await page.waitForTimeout(1200);
-      step('Teléfono pequeño (320): cabe', await noOverflow(page));
-      await page.screenshot({ path: path.join(OUT, 'chico.png') });
+    ...[['pequeño', 320, 568], ['grande', 430, 932]].map(([n, width, height]) => run('Teléfono ' + n, async () => {
+      const { ctx, page } = await open(browser, { width, height });
+      await page.locator(`${L} h2`).first().waitFor({ timeout: 25000 });
+      const ok = [];
+      for (let i = 0; i < 5; i++) { await page.locator('.dots button').nth(i).tap(); await page.waitForTimeout(900); ok.push(await fits(page, i)); await page.screenshot({ path: path.join(OUT, `${n}-${i + 1}.png`) }); }
+      step(`Teléfono ${n} (${width}×${height}): todo cabe`, ok.every(Boolean), ok.join());
       await ctx.close();
-    }),
+    })),
     run('Tienda vencida', async () => {
-      const { ctx, page } = await open(browser, { stores: ['carneando', 'fabimar'] });
-      await page.locator('app-native-landing h1').waitFor({ timeout: 25000 }); await page.waitForTimeout(1000);
-      const n = await page.locator('[data-testid=stores] button').count();
-      step('Una tienda sin plan vigente deja de mostrarse', n === 2, String(n));
+      const { ctx, page } = await open(browser, { stores: ['carneando', 'fabimar', 'luana-store'] });
+      await page.locator('app-native-landing h2').first().waitFor({ timeout: 25000 }); await page.waitForTimeout(1000);
+      const n = await page.locator('[data-testid=stores] img').count();
+      step('Una tienda sin plan vigente deja de mostrarse', n === 2 && /carneando/.test(await page.locator('.slide img.screen').first().getAttribute('src')), String(n));
       await ctx.close();
     }),
     run('Sin internet', async () => {
       const { ctx, page } = await open(browser, { stores: null });
-      await page.locator('app-native-landing h1').waitFor({ timeout: 25000 }); await page.waitForTimeout(1000);
-      const n = await page.locator('[data-testid=stores] button').count();
-      step('Si no puede consultar, muestra todas', n === 8, String(n));
+      await page.locator('app-native-landing h2').first().waitFor({ timeout: 25000 }); await page.waitForTimeout(1000);
+      const n = await page.locator('[data-testid=stores] img').count();
+      step('Si no puede consultar, muestra todas', n === 3, String(n));
       await ctx.close();
     }),
     run('Con sesión', async () => {

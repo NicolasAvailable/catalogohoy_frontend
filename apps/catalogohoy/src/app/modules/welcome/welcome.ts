@@ -20,6 +20,7 @@ import {
 import { findCountryByCode, TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
 import { TenantStore } from '@catalogohoy/tenant';
 import { IconComponent } from '@ui';
+import { markPlanOfferShown } from '../../mobile/plan-offer/plan-offer.schedule';
 
 /** WhatsApp de soporte de CatalogoHoy (el mismo de plan-checkout / banners). */
 const SUPPORT_WHATSAPP = '584220240947';
@@ -87,6 +88,8 @@ export default class Welcome implements OnInit {
     const tenantId = await this.tenantStore.getTenantIdAsync();
     if (!tenantId) return this.goToPanel();
     this.tenantId = Number(tenantId);
+    // Acá ya ve la oferta: que la app no se la repita al entrar al panel.
+    markPlanOfferShown(this.tenantId);
     // La moneda del checkout de Stripe sale del país del catálogo.
     this.tenantCurrency.load(tenantId);
 

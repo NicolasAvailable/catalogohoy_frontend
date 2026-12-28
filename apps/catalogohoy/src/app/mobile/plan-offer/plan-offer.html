@@ -1,0 +1,46 @@
+@if (state(); as s) {
+<div class="offer" role="dialog" aria-modal="true" data-testid="plan-offer">
+  <button type="button" class="close" (click)="close()" [attr.aria-label]="'Cerrar' | transloco">
+    <ui-icon name="x" styleClass="size-6" />
+  </button>
+
+  <div class="body">
+    <p class="eyebrow">{{ s === 'offer' ? ('Plan Avanzado' | transloco) : 'CatalogoHoy' }}</p>
+    <h1>
+      @switch (s) {
+      @case ('offer') { {{ 'Tus primeros {days} días son gratis' | transloco: { days: trialDays() } }} }
+      @case ('trial') {
+      @if ((daysLeft() ?? 0) <= 0) { {{ 'Tu prueba termina hoy' | transloco }} }
+      @else if (daysLeft() === 1) { {{ 'Te queda 1 día de prueba' | transloco }} }
+      @else { {{ 'Te quedan {days} días de prueba' | transloco: { days: daysLeft() } }} }
+      }
+      @case ('expired') { {{ 'Tu plan venció' | transloco }} }
+      @default { {{ 'Haz crecer tu negocio con un plan' | transloco }} }
+      }
+    </h1>
+
+    <div class="table">
+      <span></span><span class="head">{{ 'Gratis' | transloco }}</span><span class="head">{{ 'Avanzado' | transloco }}</span>
+      @for (r of rows; track r.text) {
+      <span class="feature">{{ r.text | transloco }}</span>
+      <span class="cell">@if (r.free) {<i class="tick"><ui-icon name="check" styleClass="size-4" /></i>}</span>
+      <span class="cell"><i class="tick tick--on"><ui-icon name="check" styleClass="size-4" /></i></span>
+      }
+    </div>
+    <p class="more">{{ '¡Y mucho más!' | transloco }}</p>
+  </div>
+
+  <footer>
+    <ui-button
+      (click)="accept()"
+      [disabled]="isWorking()"
+      [label]="(s === 'offer' ? (isWorking() ? 'Activando…' : 'Empezar prueba gratis') : 'Ver planes') | transloco"
+      severity="primary"
+      styleClass="!py-4 !text-lg !font-semibold"
+    />
+    @if (s === 'offer') {
+    <p class="note">{{ 'Sin tarjeta. Al terminar la prueba tu catálogo vuelve al plan Gratis.' | transloco }}</p>
+    }
+  </footer>
+</div>
+}

@@ -19,6 +19,7 @@ import { ImportExportHubComponent, ImportHubLauncher } from '@catalogohoy/produc
 // línea en base.html.
 // import { ActivationBanner } from '@catalogohoy/home';
 import { WhatsappSupportComponent } from '@ui';
+import { PlanOffer } from '../../../mobile/plan-offer/plan-offer';
 import {
   AiAnnouncement,
   MobileMoreDrawer,
@@ -40,6 +41,7 @@ import {
     ExpirationBannerComponent,
     // ActivationBanner, // bajado temporalmente (ver nota arriba)
     AiAnnouncement,
+    PlanOffer,
     UpdateBanner,
     TranslocoPipe,
     ImportExportHubComponent,
@@ -55,6 +57,7 @@ export class Base implements OnInit {
    *  import siga corriendo en segundo plano mientras se navega por la app. */
   public readonly importHub = inject(ImportHubLauncher);
 
+  public readonly isNative = isNativeApp();
   private readonly router = inject(Router);
 
   /** Rutas que se muestran a pantalla completa, sin sidebar ni navbar del

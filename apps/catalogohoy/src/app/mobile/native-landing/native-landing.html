@@ -1,90 +1,89 @@
 <div class="landing">
   <header class="top">
-    <span class="brand">
-      <img src="/images/bienvenida/logo.svg" alt="" />
-      CatalogoHoy
-    </span>
-    <lib-language-selector styleClass="text-grey-700" />
+    <span class="brand">CatalogoHoy</span>
+    <lib-language-selector styleClass="text-white" />
   </header>
 
-  <main class="scroll">
-    <section class="hero">
-      <h1>{{ 'Crea tu catálogo digital en' | transloco }} <em>{{ 'minutos' | transloco }}</em></h1>
-      <p>{{ 'Reúne tus productos en un enlace. Tus clientes eligen lo que quieren y tú recibes su pedido por WhatsApp.' | transloco }}</p>
-      <div class="fan" aria-hidden="true">
-        @for (slug of heroStores; track slug) {
-        <div class="phone"><img [src]="'/images/bienvenida/' + slug + '.webp'" alt="" /></div>
+  <main #track class="track" data-testid="slides" (scroll)="onScroll()" (pointerdown)="stopAuto()">
+    @for (s of slides; track s.id) {
+    <section class="slide" [attr.aria-label]="s.text | transloco">
+      <img class="photo" [src]="'/images/bienvenida/fondo-' + s.id + '.webp'" alt="" />
+
+      <div class="stage" aria-hidden="true">
+        @switch (s.id) {
+        @case ('catalogo') {
+        <div class="phone"><img class="screen" [src]="'/images/bienvenida/' + stores()[0] + '.webp'" alt="" /></div>
+        }
+        @case ('pedidos') {
+        <div class="phone app">
+          <h3>{{ 'Órdenes' | transloco }}</h3>
+          <div class="notice">
+            <img src="/images/whatsapp.svg" alt="" />
+            <span><b>{{ 'Nuevo pedido' | transloco }}</b>María Pérez · $45.00</span>
+          </div>
+          @for (o of orders; track o.name) {
+          <div class="card">
+            <span class="grow"><b>{{ o.name }}</b>{{ o.items }} {{ (o.items === 1 ? 'producto' : 'productos') | transloco }}</span>
+            <span class="end"><b>{{ o.total }}</b><i class="chip" [class.chip--wait]="o.status === 'Pendiente'">{{ o.status | transloco }}</i></span>
+          </div>
+          }
+        </div>
+        }
+        @case ('pos') {
+        <div class="phone app">
+          <h3>{{ 'Punto de venta' | transloco }}</h3>
+          <div class="search"><ui-icon name="search" styleClass="w-[1.2em] h-[1.2em]" /><span class="grow">{{ 'Buscar producto' | transloco }}</span><ui-icon name="scan-barcode" styleClass="w-[1.4em] h-[1.4em] text-primary-500" /></div>
+          @for (p of sale; track p.image) {
+          <div class="card">
+            <img class="thumb" [src]="'/images/bienvenida/producto-' + p.image + '.webp'" alt="" />
+            <span class="grow"><b>{{ p.name }}</b>x{{ p.qty }}</span>
+            <b>{{ p.total }}</b>
+          </div>
+          }
+          <div class="total"><span>{{ 'Total' | transloco }}</span><b>$82.00</b></div>
+          <div class="pay">{{ 'Cobrar' | transloco }}</div>
+        </div>
+        }
+        @case ('metricas') {
+        <div class="phone app phone--open">
+          <h3>{{ 'Métricas' | transloco }}</h3>
+          <div class="kpis">
+            <div class="card kpi"><span>{{ 'Facturación' | transloco }}</span><b>$1,840</b><i class="chip">+26%</i></div>
+            <div class="card kpi"><span>{{ 'Órdenes' | transloco }}</span><b>64</b><i class="chip">+18%</i></div>
+          </div>
+          <span class="chart-title">{{ 'Ventas por día' | transloco }}</span>
+          <svg class="chart" viewBox="0 0 320 130">
+            <path class="area" d="M4 104 44 86 84 94 124 62 164 72 204 44 244 54 284 24 316 10V130H4Z" />
+            <path class="line" d="M4 104 44 86 84 94 124 62 164 72 204 44 244 54 284 24 316 10" />
+            <circle cx="4" cy="104" r="5" /><circle cx="124" cy="62" r="5" /><circle cx="204" cy="44" r="5" /><circle cx="316" cy="10" r="6" />
+          </svg>
+          <div class="card"><img class="thumb" src="/images/bienvenida/producto-1.webp" alt="" /><span class="grow"><b>Gorra Ranch</b>{{ 'Más vendido' | transloco }}</span><b>48</b></div>
+          <div class="card"><img class="thumb" src="/images/bienvenida/producto-2.webp" alt="" /><span class="grow"><b>Gorra Derby</b></span><b>31</b></div>
+          <div class="card"><img class="thumb" src="/images/bienvenida/producto-3.webp" alt="" /><span class="grow"><b>Gorra Toro</b></span><b>22</b></div>
+        </div>
+        }
+        @case ('clientes') {
+        <div class="fan" data-testid="stores">
+          @for (slug of stores().slice(1, 4); track slug) {
+          <div class="phone"><img class="screen" [src]="'/images/bienvenida/' + slug + '.webp'" alt="" /></div>
+          }
+        </div>
+        }
         }
       </div>
-    </section>
 
-    <p class="proof">{{ 'Más de 5.000 negocios ya usan CatalogoHoy' | transloco }}</p>
-
-    <section>
-      <h2>{{ 'Todo lo que puedes hacer con tu catálogo' | transloco }}</h2>
-      <ul class="features">
-        @for (f of features; track f.icon) {
-        <li>
-          <span class="feature-icon"><ui-icon [name]="f.icon" styleClass="size-5" /></span>
-          <div>
-            <h3>{{ f.title | transloco }}</h3>
-            <p>{{ f.text | transloco }}</p>
-          </div>
-        </li>
-        }
-      </ul>
-      <p class="note">{{ 'Algunas funciones dependen de tu plan.' | transloco }}</p>
+      <h2>{{ s.text | transloco }}</h2>
     </section>
-
-    <section>
-      <h2>{{ 'Catálogos de nuestros clientes' | transloco }}</h2>
-      <p class="lead">{{ 'Son negocios reales. Toca uno para verlo.' | transloco }}</p>
-      <ul class="row" data-testid="stores">
-        @for (s of stores(); track s.slug) {
-        <li>
-          <button type="button" class="store" (click)="openStore(s)">
-            <span class="phone"><img [src]="'/images/bienvenida/' + s.slug + '.webp'" alt="" loading="lazy" /></span>
-            <strong>{{ s.name }} <ui-icon name="arrow-up-right" styleClass="size-4" /></strong>
-            <span class="sector">{{ s.sector | transloco }}</span>
-          </button>
-        </li>
-        }
-      </ul>
-    </section>
-
-    <section>
-      <h2>{{ 'Del primer producto al primer pedido' | transloco }}</h2>
-      <ol class="steps">
-        @for (s of steps; track s.image) {
-        <li>
-          <img [src]="'/images/bienvenida/' + s.image + '.webp'" alt="" loading="lazy" />
-          <div>
-            <h3>{{ $index + 1 }}. {{ s.title | transloco }}</h3>
-            <p>{{ s.text | transloco }}</p>
-          </div>
-        </li>
-        }
-      </ol>
-    </section>
-
-    <section>
-      <h2>{{ 'Lo que dicen nuestros clientes' | transloco }}</h2>
-      <ul class="row">
-        @for (t of testimonials; track t.slug) {
-        <li class="quote">
-          <p>“{{ t.quote }}”</p>
-          <div class="author">
-            <img [src]="'/images/bienvenida/logo-' + t.slug + '.webp'" alt="" loading="lazy" />
-            <span><strong>{{ t.name }}</strong>{{ t.place }}</span>
-          </div>
-        </li>
-        }
-      </ul>
-    </section>
+    }
   </main>
 
   <footer class="cta">
-    <a routerLink="/login" [queryParams]="{ crear: 1 }" class="primary">{{ 'Crear cuenta gratis' | transloco }}</a>
-    <a routerLink="/login" class="secondary">{{ 'Ya tengo cuenta' | transloco }}</a>
+    <div class="dots">
+      @for (s of slides; track s.id) {
+      <button type="button" [class.on]="$index === index()" [attr.aria-label]="s.text | transloco" (click)="stopAuto(); goTo($index)"></button>
+      }
+    </div>
+    <ui-button (click)="signUp()" [label]="'Crear cuenta gratis' | transloco" severity="primary" styleClass="!py-4 !text-lg !font-semibold" />
+    <button type="button" class="secondary" (click)="logIn()">{{ 'Ya tengo cuenta' | transloco }}</button>
   </footer>
 </div>
