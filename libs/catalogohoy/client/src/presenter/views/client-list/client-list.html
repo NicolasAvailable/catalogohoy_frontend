@@ -596,6 +596,9 @@
   </div>
 </ui-dialog>
 
+<!-- Copias de seguridad y borrar todos -->
+<lib-client-backups-dialog #backupsDialog [currencySymbol]="cs()" (changed)="onBackupsChanged()" />
+
 <!-- CAT-239: resumen antes de importar -->
 <ui-dialog #importDialog headerTitle="Importar clientes" styleClass="max-w-lg w-full">
   @if (importPlan(); as plan) {
@@ -698,6 +701,40 @@
         <h3 class="text-base sm:text-lg font-bold text-grey-900">{{ 'Importar' | transloco }}</h3>
         <p class="text-sm text-grey-500">{{ 'Sube un Excel o CSV con nombre y teléfono. Los que ya existen se actualizan.' | transloco }}</p>
       </button>
+    </div>
+    <div class="flex flex-col gap-3">
+      <button
+        type="button"
+        data-testid="clients-backups"
+        (click)="importExportDialog.hide(); backupsDialog.openBackups()"
+        class="flex items-center gap-4 p-4 text-left border-2 border-grey-100 rounded-2xl transition-all cursor-pointer hover:border-primary-400 hover:bg-primary-50/40"
+      >
+        <div class="size-11 shrink-0 bg-primary-50 rounded-full flex items-center justify-center">
+          <ui-icon name="history" styleClass="size-5 text-primary-600" />
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-base font-bold text-grey-900">{{ 'Copias de seguridad' | transloco }}</h3>
+          <p class="text-sm text-grey-500">{{ 'Guarda, descarga o restaura una copia de tus clientes.' | transloco }}</p>
+        </div>
+        <ui-icon name="chevron-right" styleClass="size-5 text-grey-300 shrink-0" />
+      </button>
+      @if (isOwner() && totalClients()) {
+      <button
+        type="button"
+        data-testid="clients-wipe"
+        (click)="importExportDialog.hide(); backupsDialog.openWipe()"
+        class="flex items-center gap-4 p-4 text-left border-2 border-grey-100 rounded-2xl transition-all cursor-pointer hover:border-red-300 hover:bg-red-50"
+      >
+        <div class="size-11 shrink-0 bg-red-50 rounded-full flex items-center justify-center">
+          <ui-icon name="trash" styleClass="size-5 text-red-600" />
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-base font-bold text-red-600">{{ 'Borrar todos los clientes' | transloco }}</h3>
+          <p class="text-sm text-grey-500">{{ 'Empieza la lista de cero. Antes guardamos una copia.' | transloco }}</p>
+        </div>
+        <ui-icon name="chevron-right" styleClass="size-5 text-grey-300 shrink-0" />
+      </button>
+      }
     </div>
   </section>
 </ui-dialog>

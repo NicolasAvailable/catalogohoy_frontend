@@ -85,6 +85,14 @@ export default class Invoice {
     };
   });
 
+  /** La tienda pide la dirección en "Datos del cliente": va en su propia fila
+   *  aunque sea retiro o no haya envío. Si no, sigue bajo el método de envío. */
+  public readonly customerAddress = computed(() =>
+    this.info()?.customerFields?.address?.visible
+      ? this.order()?.shippingAddress?.trim() || null
+      : null
+  );
+
   constructor() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) {
@@ -136,6 +144,7 @@ export default class Invoice {
         taxRate: info?.taxRate ?? null,
         taxLabel: info?.taxLabel ?? null,
         isVenezuela: this.ecommerceStore.isVenezuela(),
+        customerFields: info?.customerFields ?? null,
       });
     } finally {
       this.isGeneratingPdf.set(false);
