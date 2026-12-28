@@ -40,7 +40,7 @@
         >{{ 'Mejorar plan' | transloco }}</a
       >
     </p>
-    } @else if (!posLocked()) {
+    } @else if (!isNative) {
     <p class="inline-flex items-center gap-1.5 text-xs text-grey-400">
       <ui-icon name="sparkles" size="13" styleClass="text-grey-300" />
       {{ 'Se abre en una ventana nueva para que vendas cómodo desde el mostrador.' | transloco }}

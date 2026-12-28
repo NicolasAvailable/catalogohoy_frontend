@@ -5,8 +5,9 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { isNativeApp } from '@catalogohoy/core';
 import { EcommerceConfigStore } from '@catalogohoy/ecommerce-config';
 import { PlanStore } from '@catalogohoy/plan';
 import { TenantStore } from '@catalogohoy/tenant';
@@ -34,9 +35,13 @@ interface Step {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class PosIntro implements OnInit {
+  private readonly router = inject(Router);
   private readonly planStore = inject(PlanStore);
   private readonly tenantStore = inject(TenantStore);
   private readonly configStore = inject(EcommerceConfigStore);
+
+  /** En la app el POS se abre en la misma pantalla (no hay ventanas). */
+  protected readonly isNative = isNativeApp();
 
   /** CTA bloqueado: plan cargado y sin POS. Mientras el plan carga se muestra
    *  habilitado (el guard de /pos revalida igual, como siempre). */
@@ -64,6 +69,10 @@ export default class PosIntro implements OnInit {
    *  este guard es solo defensivo). */
   goToPos(): void {
     if (this.posLocked()) return;
+    if (this.isNative) {
+      void this.router.navigateByUrl('/pos');
+      return;
+    }
     // Habilitado (o plan aún no cargado → el guard de /pos decide): ventana nueva
     // nombrada, para reenfocar la misma en un segundo clic. El título de la
     // ventana lo pone el shell del POS ("Punto de venta | <catálogo>").

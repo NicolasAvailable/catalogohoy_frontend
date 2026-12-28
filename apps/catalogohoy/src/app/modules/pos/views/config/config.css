@@ -562,3 +562,28 @@
     max-width: 18rem;
   }
 }
+
+/* Teléfonos: las secciones pasan a pestañas y se libera la pantalla. */
+@media (max-width: 40rem) {
+  .cfg-nav {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.6rem 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cfg-nav h1,
+  .cfg-group-title {
+    display: none;
+  }
+  .cfg-group {
+    flex-direction: row;
+    margin: 0;
+  }
+  .cfg-nav-item {
+    flex-shrink: 0;
+    padding: 0.65rem 0.85rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+}

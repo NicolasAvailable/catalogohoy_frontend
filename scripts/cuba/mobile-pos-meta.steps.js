@@ -1,0 +1,75 @@
+// Pasos del recorrido (ver mobile-pos-meta.e2e.js).
+module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, getMetaStart, H }) => {
+  const tap = async (l) => { await l.tap(); await page.waitForTimeout(500); };
+  const at = (p) => new URL(page.url()).pathname === p;
+
+  // Menú
+  await go('/admin');
+  await tap(page.locator('button:has(ui-icon[name="menu"]):visible').first());
+  const menu = page.locator('app-mobile-more-drawer aside');
+  const txt = await menu.innerText();
+  step('Menú: Punto de venta e Instagram y Facebook en Canales de venta', /Canales de venta[\s\S]*Punto de venta[\s\S]*Instagram y Facebook/i.test(txt));
+  step('Menú: sin Gastos y facturas ni Referidos', !/Gastos y facturas|Referidos/i.test(txt));
+  await menu.locator('nav').evaluate((n) => n.scrollTo(0, 9999));
+  await shot('1-menu');
+
+  // POS: directo a vender
+  await tap(menu.getByText('Punto de venta'));
+  await page.waitForTimeout(1500);
+  step('Punto de venta abre en la misma pantalla', at('/pos'));
+  await shot('2-venta-vacia'); await noOverflow('Venta vacía');
+  await tap(page.locator('.search-field'));
+  await shot('3-buscar'); await noOverflow('Buscar productos');
+  for (const i of [0, 1, 2, 3]) { if (!(await page.locator('.ps-card').count())) await tap(page.locator('.search-field')); await tap(page.locator('.ps-card').nth(i)); }
+  if (await page.locator('.ps-modal .modal-x').count()) await tap(page.locator('.ps-modal .modal-x'));
+  const cobrar = page.locator('.cobrar-btn');
+  const b = await cobrar.boundingBox(); const nav = await page.locator('.pos-rail').boundingBox();
+  step('Cobrar siempre visible con 4 productos', b.y + b.height <= nav.y && b.y > 0, `y=${Math.round(b.y)}`);
+  await shot('4-carrito'); await noOverflow('Carrito');
+  for (const [n, t] of [['cliente', 'Agregar cliente'], ['descuento', 'Aplicar descuento'], ['nota', 'Agregar nota']]) {
+    await tap(page.locator('.tile', { hasText: t })); await shot(`5-${n}`); await noOverflow(n);
+    await tap(page.locator('.modal-x'));
+  }
+  await tap(cobrar);
+  await tap(page.locator('.pay-method').first());
+  await shot('6-cobrar'); await noOverflow('Cobrar');
+  await tap(page.locator('.modal-card .btn-blue.full'));
+  await page.waitForTimeout(1200);
+  step('Venta guardada como venta del POS', orders.length === 1 && orders[0].source === 'pos', JSON.stringify(orders[0] ?? {}).slice(0, 90));
+  await shot('7-exito');
+  await tap(page.getByText('Ver recibo'));
+  await page.waitForTimeout(2500);
+  const opened = await page.evaluate(() => window.__native.filter((m) => m.pluginId === 'Browser'));
+  step('Ver recibo abre el PDF en el navegador de la app', opened.some((m) => /pdf/i.test(m.options?.url ?? '')), opened[0]?.options?.url);
+  await tap(page.getByText('Nueva venta'));
+
+  // Secciones
+  for (const [n, l] of [['ventas', 'Ventas'], ['caja', 'Caja'], ['estadisticas', 'Estadísticas']]) {
+    await tap(page.locator('.rail-item:visible', { hasText: new RegExp(`^\\s*${l}\\s*$`) })); await page.waitForTimeout(700);
+    await shot(`8-${n}`); await noOverflow(l);
+  }
+  await tap(page.locator('.rail-more')); await shot('9-mas');
+  for (const n of ['Movimientos', 'Devoluciones', 'Configuración']) {
+    if (!(await page.locator('.more-sheet').count())) await tap(page.locator('.rail-more'));
+    await tap(page.locator('.more-row', { hasText: n })); await page.waitForTimeout(700);
+    step(`Más → ${n}`, (await page.locator('.tb-title').innerText()) === n);
+    await shot(`9-${n}`); await noOverflow(n);
+  }
+  await tap(page.locator('.tb-back')); await page.waitForTimeout(1000);
+  step('Volver sale al panel', at('/admin'));
+
+  // Meta
+  await go('/admin/meta'); await shot('10-meta'); await noOverflow('Meta');
+  await tap(page.getByText('Conectar con Meta')); await page.waitForTimeout(800);
+  const br = () => page.evaluate(() => window.__native.filter((m) => m.pluginId === 'Browser').map((m) => [m.methodName, m.options?.url]));
+  step('Meta se abre dentro de la app', (await br()).some(([m, u]) => m === 'open' && /facebook/.test(u)) && at('/admin/meta'));
+  // Cerrar el navegador sin conectar deja la pantalla lista para reintentar.
+  await page.evaluate(() => window.__cb.browserFinished({})); await page.waitForTimeout(600);
+  step('Cerrar Meta sin conectar permite reintentar', await page.getByRole('button', { name: 'Conectar con Meta' }).isEnabled());
+  await tap(page.getByText('Conectar con Meta')); await page.waitForTimeout(500);
+  step('Meta recibe una dirección de vuelta https', /^https:/.test(getMetaStart()?.returnUrl ?? ''), getMetaStart()?.returnUrl);
+  setMeta({ connected: true, business_id: '1', business_name: 'Repuestos Demo C.A.', catalog_id: '99', businesses: [{ id: '1', name: 'Repuestos Demo C.A.' }, { id: '2', name: 'Otro' }] });
+  await page.getByText('Desconectar').waitFor({ timeout: 8000 }); await page.waitForTimeout(1200);
+  step('Al conectar se cierra el navegador solo', (await br()).some(([m]) => m === 'close'));
+  await shot('11-meta-conectado'); await noOverflow('Meta conectado');
+};

@@ -12,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe, translate } from '@jsverse/transloco';
 import { toast as sonnerToast } from 'ngx-sonner';
-import { META_CHANNEL_ALLOWED_SLUGS } from '@catalogohoy/core';
+import { META_CHANNEL_ALLOWED_SLUGS, isNativeApp } from '@catalogohoy/core';
 import { PlanStore } from '@catalogohoy/plan';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
 import { TenantStore, getTenantSlugFromUrl } from '@catalogohoy/tenant';
@@ -25,6 +25,10 @@ const toast = {
   success: (msg: string) => sonnerToast.success(translate(msg)),
   error: (msg: string) => sonnerToast.error(translate(msg)),
 };
+
+/** Página a la que vuelve Meta desde la app. Solo se ve un instante: la app cierra
+ *  el navegador al detectar la conexión (meta-oauth exige una URL https). */
+const NATIVE_RETURN_URL = 'https://catalogohoy.com/';
 
 /**
  * Canal "Instagram y Facebook" (CAT-64/65): landing del canal Meta estilo
@@ -174,6 +178,7 @@ export class MetaChannelView implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopSyncPolling();
+    this.stopNativeConnect();
   }
 
   /** Meta ingiere el feed de forma asíncrona (~15-30s): tras publicar o
@@ -229,7 +234,7 @@ export class MetaChannelView implements OnInit, OnDestroy {
     this.isConnectingMeta.set(true);
     const result = await this.configService.startMetaConnect(
       this.tenantId,
-      window.location.href
+      isNativeApp() ? NATIVE_RETURN_URL : window.location.href
     );
     result.fold(
       (err) => {
@@ -237,9 +242,56 @@ export class MetaChannelView implements OnInit, OnDestroy {
         this.isConnectingMeta.set(false);
       },
       (url) => {
+        if (isNativeApp()) {
+          void this.connectInApp(url);
+          return;
+        }
         window.location.href = url;
       }
     );
+  }
+
+  /** App: Meta se abre en un navegador DENTRO de la app. Mientras está abierto
+   *  consultamos la conexión; apenas queda guardada lo cerramos solo. Si la
+   *  persona lo cierra antes, revisamos una vez más por si alcanzó a conectar. */
+  private async connectInApp(url: string): Promise<void> {
+    let finished = false;
+    const finish = async (closeBrowser: boolean): Promise<void> => {
+      if (finished) return;
+      finished = true;
+      this.stopNativeConnect();
+      if (closeBrowser) await Browser.close().catch(() => undefined);
+      if (!closeBrowser) await this.loadConnection();
+      this.isConnectingMeta.set(false);
+      if (this.metaConnected()) toast.success('Meta conectado correctamente');
+    };
+    const { Browser } = await import('@capacitor/browser');
+    try {
+      const handle = await Browser.addListener('browserFinished', () => void finish(false));
+      let checking = false;
+      const timer = setInterval(async () => {
+        if (checking) return;
+        checking = true;
+        await this.loadConnection();
+        checking = false;
+        if (this.metaConnected()) await finish(true);
+      }, 3000);
+      this.nativeConnectCleanup = () => {
+        clearInterval(timer);
+        void handle.remove();
+      };
+      await Browser.open({ url });
+    } catch {
+      this.stopNativeConnect();
+      this.isConnectingMeta.set(false);
+      toast.error('No se pudo iniciar la conexión con Meta');
+    }
+  }
+
+  private nativeConnectCleanup: (() => void) | null = null;
+  private stopNativeConnect(): void {
+    this.nativeConnectCleanup?.();
+    this.nativeConnectCleanup = null;
   }
 
   public async disconnectMeta(): Promise<void> {

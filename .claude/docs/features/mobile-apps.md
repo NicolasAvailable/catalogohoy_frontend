@@ -201,3 +201,24 @@ guard del query param `?tab=subscription`). Esa pestaña contenía además "Camb
 tarjeta" (portal Stripe = mecanismo de pago externo), "Cancelar suscripción",
 historial de pagos y el upsell "Explorá los planes disponibles". Lección: al auditar
 3.1.1 revisar también vistas de CUENTA (perfil/billing), no solo las de compra.
+
+## Punto de venta e Instagram y Facebook en la app (28-dic-2026)
+
+- **Menú "Más"** (`mobile-more-drawer`): se quitaron "Gastos y facturas" y "Referidos" (siguen en la
+  web). En "Canales de venta" se sumaron **Punto de venta** (permiso `pos:use`; con el POS en el plan
+  va directo a `/pos`, si no a la intro `/admin/pos`) e **Instagram y Facebook** (`/admin/meta`,
+  misma regla que el sidebar: `META_CHANNEL_ALLOWED_SLUGS` + `meta:view`).
+- **POS en teléfono** (`max-width: 40rem`, vale también para la web móvil): barra superior con volver +
+  título de la sección, barra inferior con 4 secciones + "Más", venta en una sola columna con "Cobrar"
+  fijo, modales como hoja inferior. Respeta `--safe-area-top/bottom`.
+- **Nativo no abre ventanas**: la intro y "volver" navegan con Router. El recibo no se imprime
+  (`window.open` + `print` no existe en el WebView): "Ver recibo" usa `OrderPdfService.download`
+  (PDF en el navegador de la app). Sin conexión no hay orden guardada, así que ese botón no sale.
+  La impresora USB (WebUSB) se oculta en la app.
+- **Conectar Meta en nativo** (`meta-channel.ts` → `connectInApp`): `meta-oauth` exige `returnUrl`
+  https y la app no la tiene, así que se abre con `@capacitor/browser` y se consulta la conexión cada
+  3 s; al quedar conectada la app cierra el navegador sola.
+- **Escáner con recarga en vivo**: `getUserMedia` pide contexto seguro. En la versión de prueba
+  (`http://<ip>:4200`) la cámara no abre; en la app compilada sí corre en contexto seguro.
+- Prueba: `OUT=<carpeta> node scripts/cuba/mobile-pos-meta.e2e.js` (Supabase y puente nativo
+  simulados, con el servidor local en :4200).

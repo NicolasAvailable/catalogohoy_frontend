@@ -15,6 +15,7 @@ import {
   isNativeApp,
   isWaBotEnabled,
   LanguageSelectorComponent,
+  META_CHANNEL_ALLOWED_SLUGS,
   PosthogService,
   RevenueCatService,
   setNativeSlug,
@@ -26,6 +27,7 @@ import { ProfileStore } from '@catalogohoy/profile';
 import { Tenant, TenantStore, getTenantSlugFromUrl } from '@catalogohoy/tenant';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
 import { AvatarComponent, ConfirmDialogService, IconComponent } from '@ui';
+import { POS_ENABLED_PLANS } from '../../../modules/pos/pos-enabled.guard';
 
 /**
  * Drawer "Más" de la app nativa: slide-over que entra DESDE LA DERECHA,
@@ -81,9 +83,6 @@ export class MobileMoreDrawer {
   public readonly canViewReports = computed(
     () => this.permissions.isOwner() || this.permissions.can()('reportes', 'view')
   );
-  public readonly canViewExpenses = computed(
-    () => this.permissions.isOwner() || this.permissions.can()('gastos', 'view')
-  );
   public readonly canViewSellers = computed(
     () => this.permissions.isOwner() || this.permissions.can()('vendedores', 'view')
   );
@@ -106,8 +105,26 @@ export class MobileMoreDrawer {
     () => this.permissions.isOwner() || this.permissions.can()('catalogo', 'edit')
   );
 
+  public readonly canUsePos = computed(
+    () => this.permissions.isOwner() || this.permissions.can()('pos', 'use')
+  );
+  /** Con el POS en el plan se entra directo a vender; si no, a la vista que lo
+   *  explica (con el aviso de plan). */
+  public readonly posLink = computed(() =>
+    POS_ENABLED_PLANS.includes(this.planStore.currentPlan()?.id ?? '')
+      ? '/pos'
+      : '/admin/pos'
+  );
+
   public readonly currentTenantSlug = computed(
     () => getTenantSlugFromUrl() || this.tenantStore.tenantSlug() || ''
+  );
+  /** Canal "Instagram y Facebook": mismo gate que el sidebar web. */
+  public readonly canViewMetaChannel = computed(
+    () =>
+      (META_CHANNEL_ALLOWED_SLUGS === null ||
+        META_CHANNEL_ALLOWED_SLUGS.includes(this.currentTenantSlug())) &&
+      (this.permissions.isOwner() || this.permissions.can()('meta', 'view'))
   );
   public readonly allTenants = computed(
     () => this.profileStore.profile().tenantList.tenants

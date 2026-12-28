@@ -90,17 +90,6 @@
     </a>
     }
 
-    @if (canViewExpenses()) {
-    <a
-      routerLink="/admin/expenses"
-      routerLinkActive="bg-primary-50"
-      class="flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-primary-50 transition-colors"
-    >
-      <ui-icon name="receipt" size="18" styleClass="text-grey-700" />
-      <span class="font-semibold text-grey-700">{{ 'Gastos y facturas' | transloco }}</span>
-    </a>
-    }
-
     @if (canViewSellers()) {
     <a
       routerLink="/admin/sellers"
@@ -135,20 +124,6 @@
     </a>
     }
 
-    <a
-      routerLink="/admin/referrals"
-      routerLinkActive="bg-primary-50"
-      class="flex items-center justify-between gap-3 px-2 py-2.5 rounded-lg hover:bg-primary-50 transition-colors"
-    >
-      <span class="flex items-center gap-3">
-        <ui-icon name="gift" size="18" styleClass="text-grey-700" />
-        <span class="font-semibold text-grey-700">{{ 'Referidos' | transloco }}</span>
-      </span>
-      <span class="px-1.5 py-0.5 rounded-md bg-primary-50 text-primary-600 text-[0.625rem] font-semibold leading-none">
-        {{ 'Nuevo' | transloco }}
-      </span>
-    </a>
-
     @if (isNative) {
     <!-- Mi plan → abre los planes; muestra el plan actual con su color. -->
     <a
@@ -172,10 +147,13 @@
     }
 
     <!-- ══ Canales de venta ══ -->
-    @if (canViewCatalog()) {
+    @if (canViewCatalog() || canUsePos() || canViewMetaChannel()) {
     <p class="px-2 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-grey-300 select-none">
       {{ 'Canales de venta' | transloco }}
     </p>
+    }
+
+    @if (canViewCatalog()) {
 
     <!-- "Mi catálogo": submenú colapsable (espeja el sidebar web) -->
     <button
@@ -217,6 +195,28 @@
       </button>
     </div>
     }
+    }
+
+    @if (canUsePos()) {
+    <a
+      [routerLink]="posLink()"
+      routerLinkActive="bg-primary-50"
+      class="flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-primary-50 transition-colors"
+    >
+      <ui-icon name="shopping-cart" size="18" styleClass="text-grey-700" />
+      <span class="font-semibold text-grey-700">{{ 'Punto de venta' | transloco }}</span>
+    </a>
+    }
+
+    @if (canViewMetaChannel()) {
+    <a
+      routerLink="/admin/meta"
+      routerLinkActive="bg-primary-50"
+      class="flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-primary-50 transition-colors"
+    >
+      <ui-icon name="meta$" size="18" styleClass="text-grey-700" />
+      <span class="font-semibold text-grey-700">{{ 'Instagram y Facebook' | transloco }}</span>
+    </a>
     }
   </nav>
 

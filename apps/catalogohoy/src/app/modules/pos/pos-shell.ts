@@ -5,8 +5,12 @@ import {
   effect,
   inject,
   OnInit,
+  signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
+  NavigationEnd,
+  Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
@@ -15,9 +19,11 @@ import {
   EcommerceConfigStore,
   TenantCurrencyStore,
 } from '@catalogohoy/ecommerce-config';
+import { isNativeApp } from '@catalogohoy/core';
 import { TenantStore } from '@catalogohoy/tenant';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TooltipModule } from 'primeng/tooltip';
+import { filter, map } from 'rxjs';
 import { IconComponent } from '@ui';
 import { PosCajaStore } from './pos-caja.store';
 import { PosOfflineStore } from './offline/pos-offline.store';
@@ -27,6 +33,8 @@ interface RailItem {
   icon: string;
   link: string;
   exact: boolean;
+  /** En teléfono va dentro de "Más" (la barra inferior solo tiene 4 + Más). */
+  more?: boolean;
 }
 
 /**
@@ -53,6 +61,7 @@ export default class PosShell implements OnInit {
   private readonly configStore = inject(EcommerceConfigStore);
   private readonly tenantStore = inject(TenantStore);
   private readonly tenantCurrency = inject(TenantCurrencyStore);
+  private readonly router = inject(Router);
   readonly caja = inject(PosCajaStore);
   readonly offline = inject(PosOfflineStore);
 
@@ -78,6 +87,10 @@ export default class PosShell implements OnInit {
    *  se entró directo a /pos escribiendo la URL (sin ventana padre), el navegador
    *  bloquea window.close() → navegamos al admin. */
   exitPos(): void {
+    if (isNativeApp()) {
+      void this.router.navigateByUrl('/admin');
+      return;
+    }
     if (window.opener && !window.opener.closed) {
       window.close();
       return;
@@ -104,9 +117,32 @@ export default class PosShell implements OnInit {
   readonly nav: RailItem[] = [
     { label: 'Venta', icon: 'shopping-cart', link: '/pos', exact: true },
     { label: 'Ventas', icon: 'receipt', link: '/pos/ventas', exact: false },
-    { label: 'Movimientos', icon: 'dollar-sign', link: '/pos/movimientos', exact: false },
-    { label: 'Devoluciones', icon: 'rotate-ccw', link: '/pos/devoluciones', exact: false },
+    { label: 'Movimientos', icon: 'dollar-sign', link: '/pos/movimientos', exact: false, more: true },
+    { label: 'Devoluciones', icon: 'rotate-ccw', link: '/pos/devoluciones', exact: false, more: true },
     { label: 'Caja', icon: 'wallet', link: '/pos/caja', exact: false },
     { label: 'Estadísticas', icon: 'bar-chart-3', link: '/pos/estadisticas', exact: false },
   ];
+
+  // ── Teléfono: título de la sección + hoja "Más" ─────────────────────────
+  readonly moreItems: RailItem[] = [
+    ...this.nav.filter((i) => i.more),
+    { label: 'Configuración', icon: 'settings', link: '/pos/configuracion', exact: false },
+  ];
+  readonly showMore = signal(false);
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects)
+    ),
+    { initialValue: this.router.url }
+  );
+  private readonly current = computed(() => {
+    const path = this.url().split(/[?#]/)[0];
+    return [...this.nav, ...this.moreItems].find((i) => i.link === path);
+  });
+  readonly sectionTitle = computed(() => this.current()?.label ?? 'Punto de venta');
+  readonly moreActive = computed(() =>
+    this.moreItems.some((i) => i.link === this.current()?.link)
+  );
 }

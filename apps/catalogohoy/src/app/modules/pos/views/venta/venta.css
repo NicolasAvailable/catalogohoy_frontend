@@ -1101,17 +1101,6 @@
   }
 }
 
-/* Teléfonos: menos padding para aprovechar el ancho (el rail ya pasó a barra
-   inferior). */
-@media (max-width: 40rem) {
-  .venta-left {
-    padding: 1rem;
-  }
-  .left-title {
-    font-size: 1.05rem;
-  }
-}
-
 /* Nota al pie del modal de cliente (cédula/dirección → factura). */
 .field-hint {
   margin: -0.25rem 0 0;
@@ -1130,4 +1119,178 @@
   font-weight: 600;
   color: inherit;
   cursor: pointer;
+}
+
+/* ══ Teléfonos ══ Una sola columna con scroll: buscar, acciones rápidas en una
+   tira, carrito y "Cobrar" siempre fijo abajo. Los modales suben desde abajo. */
+@media (max-width: 40rem) {
+  .venta {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+  }
+  .venta-left {
+    flex-shrink: 0;
+    padding: 1rem 1rem 0.75rem;
+    overflow: visible;
+    background: var(--bg);
+  }
+  /* Con productos cargados manda el carrito; "Sin caja" ya se ve arriba. */
+  .cash-banner.busy,
+  .left-title,
+  .cart-empty .empty-actions {
+    display: none;
+  }
+  .cash-banner {
+    margin-bottom: 1rem;
+  }
+  .search-row {
+    margin-bottom: 0.85rem;
+  }
+  .search-field {
+    min-width: 0;
+  }
+  .search-ph {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scan-btn {
+    flex-shrink: 0;
+  }
+
+  .action-tiles {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0 -1rem;
+    padding: 0 1rem 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .action-tiles::-webkit-scrollbar {
+    display: none;
+  }
+  .tile {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 16rem;
+    padding: 0.7rem 1rem;
+    border-radius: 999px;
+  }
+  .tile-ico {
+    width: auto;
+    height: auto;
+    background: none;
+  }
+  .tile-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+  }
+
+  .venta-right {
+    flex: 1 0 auto;
+    border-top: 1px solid var(--border);
+  }
+  .cart-head {
+    padding: 1rem 1rem 0.25rem;
+  }
+  .cart-head h1 {
+    font-size: 1.2rem;
+  }
+  .cart-clear {
+    padding: 0.5rem 0;
+    font-size: 1rem;
+  }
+  .cart-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0 1rem;
+    overflow: visible;
+  }
+  .cart-empty {
+    flex: 1;
+    height: auto;
+    padding: 2rem 1rem;
+  }
+  .cart-line {
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
+  }
+  .line-thumb {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .line-info {
+    flex: 1 1 60%;
+  }
+  .line-name {
+    font-size: 1.05rem;
+  }
+  .line-variant,
+  .line-unit {
+    font-size: 0.92rem;
+  }
+  .line-right {
+    width: 100%;
+    padding-left: 4rem;
+  }
+  .line-total {
+    flex: 1;
+    font-size: 1.1rem;
+  }
+  .stepper button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .line-remove {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .cart-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding: 0.85rem 1rem 1rem;
+    background: var(--surface);
+  }
+
+  .ps-backdrop {
+    padding: 0;
+  }
+  .ps-modal {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    padding-top: var(--safe-area-top, 0px);
+  }
+  .ps-grid {
+    padding-bottom: calc(1.25rem + var(--safe-area-bottom, 0px));
+  }
+
+  .modal-backdrop {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .modal-card,
+  .modal-card.sm {
+    width: 100%;
+    max-height: calc(100dvh - var(--safe-area-top, 0px) - 1rem);
+    padding: 1.5rem 1.25rem calc(1.5rem + var(--safe-area-bottom, 0px));
+    border-radius: 1.25rem 1.25rem 0 0;
+    overscroll-behavior: contain;
+  }
+  .modal-actions > button {
+    flex: 1;
+  }
+  .modal-x {
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
 }

@@ -2,7 +2,7 @@
   <!-- ══ Panel izquierdo: agregar productos ══ -->
   <section class="venta-left">
     @if (caja.loaded() && !caja.hasOpenSession()) {
-      <div class="cash-banner">
+      <div class="cash-banner" [class.busy]="!cart.isEmpty()">
         <ui-icon name="info" styleClass="size-5 shrink-0" />
         <span>{{ 'Iniciá la caja para seguir los saldos y movimientos por medio de pago.' | transloco }}</span>
         <a class="cash-banner-btn" routerLink="/pos/caja">{{ 'Iniciar caja' | transloco }}</a>
@@ -685,10 +685,17 @@
         </div>
       }
       <div class="success-actions">
+        @if (!isNative) {
         <button type="button" class="btn-outline with-icon" (click)="printReceipt()">
           <ui-icon name="printer" styleClass="size-4" />
           {{ 'Imprimir recibo' | transloco }}
         </button>
+        } @else if (lastOrder()) {
+        <button type="button" class="btn-outline with-icon" [disabled]="openingReceipt()" (click)="printReceipt()">
+          <ui-icon [name]="openingReceipt() ? 'loader-circle' : 'file-text'" [styleClass]="openingReceipt() ? 'size-4 animate-spin' : 'size-4'" />
+          {{ 'Ver recibo' | transloco }}
+        </button>
+        }
         <button type="button" class="btn-outline with-icon" (click)="shareReceiptWhatsApp()">
           <ui-icon name="message-circle" styleClass="size-4" />
           {{ 'Enviar por WhatsApp' | transloco }}

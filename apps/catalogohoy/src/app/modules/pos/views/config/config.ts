@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { isNativeApp } from '@catalogohoy/core';
 import { TenantStore } from '@catalogohoy/tenant';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Exception } from '@shared/domain';
@@ -39,7 +40,8 @@ export default class PosConfig implements OnInit {
 
   readonly isConnecting = signal(false);
 
-  readonly panel = signal<ConfigPanel>('printer');
+  /** Un teléfono no se conecta a una impresora USB: la app no muestra ese panel. */
+  readonly panel = signal<ConfigPanel>(isNativeApp() ? 'methods' : 'printer');
 
   readonly groups: NavGroup[] = [
     {
@@ -54,7 +56,7 @@ export default class PosConfig implements OnInit {
         { id: 'tickets', label: 'Tickets', icon: 'file-text' },
       ],
     },
-  ];
+  ].filter((g) => !isNativeApp() || g.title !== 'Dispositivos') as NavGroup[];
 
   /** Tamaños disponibles del recibo imprimible (ventana del navegador). */
   readonly receiptFormats: {

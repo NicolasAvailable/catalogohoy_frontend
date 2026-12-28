@@ -13,6 +13,7 @@
       @for (item of nav; track item.link) {
         <a
           class="rail-item"
+          [class.rail-more-item]="item.more"
           [routerLink]="item.link"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: item.exact }"
@@ -20,8 +21,20 @@
           tooltipPosition="right"
         >
           <ui-icon [name]="item.icon" styleClass="size-6" />
+          <span class="rail-label">{{ item.label | transloco }}</span>
         </a>
       }
+      <!-- Solo teléfono: el resto de las secciones -->
+      <button
+        type="button"
+        class="rail-item rail-more"
+        [class.active]="moreActive() || showMore()"
+        [attr.aria-expanded]="showMore()"
+        (click)="showMore.set(!showMore())"
+      >
+        <ui-icon name="ellipsis" styleClass="size-6" />
+        <span class="rail-label">{{ 'Más' | transloco }}</span>
+      </button>
     </div>
 
     <a
@@ -51,6 +64,11 @@
     <header class="pos-topbar">
       <!-- CAT-85: estado de red + ventas offline pendientes de sincronizar -->
       <div class="tb-left">
+        <!-- Solo teléfono: volver al panel + sección actual -->
+        <button type="button" class="tb-back" (click)="exitPos()" [attr.aria-label]="'Volver al panel' | transloco">
+          <ui-icon name="chevron-left" styleClass="size-6" />
+        </button>
+        <span class="tb-title">{{ sectionTitle() | transloco }}</span>
         @if (!offline.online()) {
           <span class="tb-chip offline">
             <ui-icon name="cloud-off" styleClass="size-4" />
@@ -73,10 +91,10 @@
         }
       </div>
       <div class="tb-right">
-        <button type="button" class="tb-icon" [pTooltip]="'Notificaciones' | transloco" tooltipPosition="bottom">
+        <button type="button" class="tb-icon tb-desktop" [pTooltip]="'Notificaciones' | transloco" tooltipPosition="bottom">
           <ui-icon name="bell" styleClass="size-6" />
         </button>
-        <button type="button" class="tb-icon" [pTooltip]="'Ayuda' | transloco" tooltipPosition="bottom">
+        <button type="button" class="tb-icon tb-desktop" [pTooltip]="'Ayuda' | transloco" tooltipPosition="bottom">
           <ui-icon name="circle-help" styleClass="size-6" />
         </button>
         <span class="tb-sep"></span>
@@ -107,4 +125,18 @@
       <router-outlet />
     </div>
   </div>
+
+  @if (showMore()) {
+  <div class="more-backdrop" (click)="showMore.set(false)">
+    <div class="more-sheet" (click)="$event.stopPropagation()">
+      @for (item of moreItems; track item.link) {
+        <a class="more-row" [routerLink]="item.link" routerLinkActive="active" (click)="showMore.set(false)">
+          <ui-icon [name]="item.icon" styleClass="size-5" />
+          <span>{{ item.label | transloco }}</span>
+          <ui-icon name="chevron-right" styleClass="size-4" />
+        </a>
+      }
+    </div>
+  </div>
+  }
 </div>

@@ -17,7 +17,9 @@ import {
 } from '@catalogohoy/ecommerce-config';
 import {
   OrderItem,
+  Order,
   OrderItemAddon,
+  OrderPdfService,
   OrderStatus,
   OrderStore,
 } from '@catalogohoy/order';
@@ -29,6 +31,7 @@ import {
   ProductVariant,
 } from '@catalogohoy/product';
 import { ExchangeRate, RateStore } from '@catalogohoy/rate';
+import { isNativeApp } from '@catalogohoy/core';
 import { TenantStore } from '@catalogohoy/tenant';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -127,6 +130,7 @@ export default class PosVenta implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly posPrinter = inject(PosPrinterService);
+  private readonly orderPdf = inject(OrderPdfService);
   private readonly transloco = inject(TranslocoService);
   readonly offline = inject(PosOfflineStore);
 
@@ -184,6 +188,12 @@ export default class PosVenta implements OnInit {
   /** Pantalla de éxito con el comprobante, tras cobrar. */
   readonly showSuccess = signal(false);
   readonly lastSale = signal<PosSaleReceipt | null>(null);
+  /** Orden guardada de la última venta (null si se cobró sin conexión). */
+  readonly lastOrder = signal<Order | null>(null);
+  /** En la app no hay ventana de impresión: el recibo se abre en PDF, y desde
+   *  ahí se imprime o se comparte. */
+  readonly isNative = isNativeApp();
+  readonly openingReceipt = signal(false);
   // Acciones rápidas (mini-modales)
   readonly showCustomer = signal(false);
   readonly showNote = signal(false);
@@ -1094,6 +1104,7 @@ export default class PosVenta implements OnInit {
           this.lastSale.set(
             this.buildReceipt(order.orderNumber ?? order.id ?? null, totalBs)
           );
+          this.lastOrder.set(order);
           this.lastSaleOffline.set(false);
           this.toast.success('Venta cobrada ✓');
           // Si la venta se imputó a una caja, refresca su arqueo.
@@ -1117,6 +1128,7 @@ export default class PosVenta implements OnInit {
     try {
       await this.offline.enqueue(orderData);
       this.lastSale.set(this.buildReceipt(null, totalBs));
+      this.lastOrder.set(null);
       this.lastSaleOffline.set(true);
       this.toast.success('Venta guardada sin conexión ✓');
       this.finishSale();
@@ -1249,6 +1261,10 @@ export default class PosVenta implements OnInit {
   async printReceipt(): Promise<void> {
     const sale = this.lastSale();
     if (!sale) return;
+    if (this.isNative) {
+      await this.openReceiptPdf();
+      return;
+    }
     const t = this.settings.ticket();
     const cs = this.cs();
     const L = this.receiptLabels();
@@ -1307,6 +1323,18 @@ export default class PosVenta implements OnInit {
     w.focus();
     // Dar tiempo a que renderice el logo/estilos antes de imprimir.
     setTimeout(() => w.print(), 250);
+  }
+
+  private async openReceiptPdf(): Promise<void> {
+    const order = this.lastOrder();
+    if (!order || this.openingReceipt()) return;
+    this.openingReceipt.set(true);
+    try {
+      await this.orderPdf.download(order);
+    } catch {
+      this.toast.error('No se pudo generar el PDF' as unknown as Exception);
+    }
+    this.openingReceipt.set(false);
   }
 
   private escHtml(s: string): string {

@@ -1,0 +1,90 @@
+// App móvil: menú "Más", Punto de venta e "Instagram y Facebook" en tamaño teléfono.
+// Simula el puente nativo de Capacitor (isNativeApp() = true) y las zonas seguras del
+// iPhone; Supabase va mockeado, así que no toca producción.
+//   OUT=/tmp/cuba-mobile node scripts/cuba/mobile-pos-meta.e2e.js
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const { setupMock } = require('./mock');
+
+const OUT = process.env.OUT || path.join(require('os').tmpdir(), 'cuba-mobile');
+fs.mkdirSync(OUT, { recursive: true });
+const BASE = process.env.BASE || 'http://localhost:4200';
+const W = Number(process.env.WIDTH || 390);
+const H = Number(process.env.HEIGHT || 844);
+let failed = 0;
+const step = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? '✅' : '❌'} ${name}${detail ? ' — ' + detail : ''}`); };
+
+const PLAN = { id: 'avanzado', name: 'Avanzado', description: '', price: 34.99, max_products: 5000, max_catalogs: 5, is_free: false, position: 3 };
+const tenant = { id: 1, name: 'Tienda Demo', slug: 'catalogohoy', country_code: 'VE', plan_id: 'avanzado', plans: PLAN, plan_expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), plan_expired: false };
+const base = { tenant_id: 1, description: '', production_cost: null, is_wholesale: false, wholesale_tiers: [], is_sized: false, sizes: [], is_variant: false, variants: [], addons: [], product_categories: [], photos: [], is_visible: true, is_sold_out: false, created_at: '2026-11-14T00:00:00Z' };
+const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Corolla 2009-2014', 'Aceite 20W50 semisintético', 'Filtro de aire Aveo', 'Correa de tiempo', 'Batería 700 Amp'].map((name, i) => ({ ...base, id: i + 1, name, price: 8.5 + i * 12, stock: 3 + i * 4, sku: `SKU-${i}`, position: i }));
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-ES', recordVideo: { dir: OUT, size: { width: W, height: H } } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // Puente nativo falso: registra las llamadas a los plugins.
+  await page.addInitScript(() => {
+    window.__native = JSON.parse(sessionStorage.getItem('__native') || '[]');
+    window.webkit = { messageHandlers: { bridge: { postMessage: () => {} } } };
+    const save = (pluginId, methodName, options) => {
+      window.__native.push({ pluginId, methodName, options });
+      sessionStorage.setItem('__native', JSON.stringify(window.__native));
+    };
+    window.Capacitor = {
+      PluginHeaders: [{ name: 'Browser', methods: [{ name: 'open', rtype: 'promise' }, { name: 'close', rtype: 'promise' }, { name: 'addListener', rtype: 'callback' }, { name: 'removeListener', rtype: 'promise' }] }],
+      nativePromise: async (p, m, o) => { save(p, m, o); return {}; },
+      nativeCallback: (p, m, o, cb) => { save(p, m, o); (window.__cb ??= {})[o?.eventName] = cb; return '1'; },
+    };
+    localStorage.setItem('slug', 'catalogohoy');
+    addEventListener('DOMContentLoaded', () => {
+      const s = document.createElement('style');
+      s.textContent = ':root,:root.native-app{--safe-area-top:59px !important;--safe-area-bottom:34px !important}';
+      document.documentElement.appendChild(s);
+    });
+  });
+  let session = null;
+  const orders = [];
+  let meta = { connected: false };
+  let metaStart = null;
+  await setupMock(page, { routes: {
+    '/rest/v1/users_tenants': (r, q, u, d, single) => { const v = { tenant_id: 1, is_default: true, role: 'owner', tenants: tenant }; return r.fulfill({ json: single ? v : [v] }); },
+    '/rest/v1/rpc/get_my_profile_with_tenants': (r) => r.fulfill({ json: { user: { id: 1, name: 'Demo', email: 'demo@catalogohoy.com' }, tenants: [{ ...tenant, role: 'owner', is_default: true }] } }),
+    '/rest/v1/exchange_rates': (r, q, u, d, single) => { const v = { id: 1, bcv_usd: 300, bcv_eur: 340 }; return r.fulfill({ json: single ? v : [v] }); },
+    '/rest/v1/plans': (r) => r.fulfill({ json: [PLAN] }),
+    '/rest/v1/tenants': (r, q, u, d, single) => r.fulfill({ json: single ? tenant : [tenant] }),
+    '/rest/v1/products': (r) => r.fulfill({ json: PRODUCTS, headers: { 'content-range': `0-5/6`, 'access-control-expose-headers': 'content-range' } }),
+    '/rest/v1/tenant_ecommerce_config': (r, q, u, d, single) => { const v = { id: 1, tenant_id: 1, name: 'Tienda Demo', currency: 'USD', currency_symbol: '$', payment_methods: [{ id: 'a', name: 'Efectivo', enabled: true, isEnabled: true }, { id: 'b', name: 'Pago móvil', enabled: true, isEnabled: true }, { id: 'c', name: 'Zelle', enabled: true, isEnabled: true }] }; return r.fulfill({ json: single ? v : [v] }); },
+    '/rest/v1/pos_cash_sessions': (r, q, u, d, single) => {
+      if (q.method() === 'POST') session = { id: 7, tenant_id: 1, status: 'open', opened_at: new Date().toISOString(), opening_float: 20, ...JSON.parse(q.postData()) };
+      return r.fulfill({ json: single ? session : session ? [session] : [] });
+    },
+    '/rest/v1/orders': (r, q, u, d, single) => {
+      if (q.method() === 'POST') { const o = { id: 100 + orders.length, created_at: new Date().toISOString(), status: 'completed', ...JSON.parse(q.postData()) }; orders.push(o); return r.fulfill({ status: 201, json: single ? o : [o] }); }
+      return r.fulfill({ json: single ? orders[0] ?? null : orders, headers: { 'content-range': `0-0/${orders.length}` } });
+    },
+    '/rest/v1/rpc/get_meta_connection_status': (r) => r.fulfill({ json: meta }),
+    '/functions/v1/meta-oauth': (r, q) => { metaStart = JSON.parse(q.postData()); return r.fulfill({ json: { success: true, url: 'https://www.facebook.com/v23.0/dialog/oauth?x=1' } }); },
+    '/functions/v1/meta-catalog': (r) => r.fulfill({ json: { success: true, provisioned: true, catalogId: '99', productCount: 6, lastSync: { endTime: new Date().toISOString(), errorCount: 0 }, pixelId: '1234567890', capiOk: true } }),
+  } });
+
+  const shot = (n) => page.screenshot({ path: path.join(OUT, `${n}.png`) });
+  const noOverflow = async (n) => {
+    const o = await page.evaluate(() => {
+      const w = document.documentElement.clientWidth;
+      return [...document.querySelectorAll('button,a,input,h1,h2,h3,p,span,select')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && (r.right > w + 1 || r.left < -1) && !e.closest('aside.fixed, .action-tiles, .cfg-nav'); }).slice(0, 4).map((e) => (e.className + ':' + e.textContent.trim().slice(0, 30)));
+    });
+    step(`${n}: nada se sale del ancho`, !o.length, o.join(' | '));
+  };
+  const go = async (u) => { await page.goto(BASE + u, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(2500); };
+  try {
+    await require('./mobile-pos-meta.steps')({ page, go, shot, step, noOverflow, orders, setMeta: (m) => (meta = m), getMetaStart: () => metaStart, H });
+  } catch (e) { step('Recorrido completo', false, e.message.split('\n').slice(0, 4).join(' ')); await shot('error'); }
+  step('Sin errores de JavaScript', !errors.length, [...new Set(errors)].slice(0, 3).join(' | '));
+  await ctx.close(); await browser.close();
+  process.exit(failed ? 1 : 0);
+})();
