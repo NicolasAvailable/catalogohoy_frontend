@@ -133,7 +133,13 @@
   cliente).
 - **Stores/serv**: `OrderStore` (list filtrable + `pendingCount` separado para el badge del
   sidebar), `OrderRealtimeService` / `OrderBadgeRealtimeService` (Supabase realtime),
-  `OrderPdfService` (PDF). El select de productos al crear orden tiene **buscador** (`[filter]`).
+  `OrderPdfService` (PDF).
+  **Datos del cliente en el PDF** (CAT-271/CAT-268, 2026-12-28): además de nombre, teléfono y
+  cédula/NIT (siempre que existan), salen dirección y correo solo si el catálogo los tiene
+  visibles en `customer_fields` (`orderCustomerExtras`). La dirección va a la izquierda, bajo el
+  nombre del negocio (así lo pidió Moto Fox), rotulada "Dirección del cliente". Vale para el
+  admin, la factura por WhatsApp y la factura pública. El servicio llama a
+  `configStore.loadConfig` porque `/orders` no lo hace. El select de productos al crear orden tiene **buscador** (`[filter]`).
   **Agotados no se pueden agregar** (crear y editar orden, 2026-12-09, caso Motofox): el select
   lista los productos agotados (misma regla que la tarjeta del catálogo: `isSoldOut` o
   `publicStockOf() ≤ 0`) con la etiqueta "Agotado" pero deshabilitados (`optionDisabled` de
@@ -272,6 +278,12 @@
 - **"Con cuenta"**: insignia + filtro para los clientes que se registraron en el catálogo (ver
   "Cuentas de compradores" abajo). Sale de `get_customer_accounts_by_tenant` (2º RPC en paralelo;
   si falla, la lista sale igual).
+
+**Copias de seguridad y "Borrar todos"** (Exportar/Importar → Clientes, pedido de Moto Fox): tabla `customer_backups`
+(migración `20261228170000`; el navegador solo lee). `delete_all_customers` es **solo del dueño** y crea la copia y borra en la
+misma transacción. `restore_customer_backup` solo agrega los que faltan (mismo teléfono = ya está), con su id, etiquetas y
+cuenta del catálogo. Importar también crea copia antes; si la copia falla, no importa. Se guardan las 20 últimas + las 3 últimas
+de "Borrar todos". Las órdenes no se tocan; un cliente borrado reaparece si vuelve a comprar (`trg_sync_customer_from_order`).
 
 ## Cuentas de compradores en el catálogo (CAT-239, 2026-12-09)
 
