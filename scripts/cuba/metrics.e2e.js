@@ -255,7 +255,7 @@ async function run(browser, tag) {
       const box = await h.boundingBox();
       if (!box || box.width < 1000) throw new Error(`ancho ${box && box.width}`);
       await h.getByText('Vistas de página').click();
-      await h.getByText('Vistas de página').evaluate((b) => { if (!b.className.includes('bg-white')) throw new Error('toggle no activo'); });
+      await h.locator('button.bg-white', { hasText: 'Vistas de página' }).waitFor({ timeout: 5000 });
       await pause(); await shot('2b-heatmap-vistas');
       await h.getByText('Usuarios únicos').click();
     });

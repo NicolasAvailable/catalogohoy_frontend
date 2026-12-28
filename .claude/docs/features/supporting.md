@@ -116,8 +116,7 @@
   tabla de stock parado (`idleStock`: productos con stock que no se vendieron en el periodo,
   cualquier estado menos cancelada; valor = stock × costo, o × precio si no tiene costo).
 - `AnalyticsService` invoca la edge function `posthog-analytics` con el **slug de la URL**
-  (no de localStorage — si no, da analíticas en cero al navegar directo). `AnalyticsStore.ensureLoaded()`
-  evita recargar al cambiar de pestaña.
+  (no de localStorage — si no, da analíticas en cero al navegar directo).
 - La edge function acepta `from`/`to` opcionales (ISO, máx. 400 días; sin ellos, últimos 30
   días) y devuelve `range` (lo que usó) y `rangeDays` (visitas por día del periodo). Si la
   función desplegada no devuelve `range`, Visión general avisa que las visitas son de 30 días.
@@ -128,7 +127,17 @@
 - Matriz de horas activas: domingo=0…sábado=6, horas 0-23, **en UTC**. Se muestra en la hora
   local del navegador con `shiftHourMatrix(m, localUtcOffsetHours())` (antes Visitas la corría
   fija a Caracas UTC-4).
-- E2E: `scripts/cuba/metrics.e2e.js` (planes avanzado, básico y gratis; video y capturas).
+- **Velocidad (2026-12-28)**: lo lento son las visitas (`posthog-analytics`: mediana 1,7 s, p90 3,8 s,
+  picos de 16 s; las órdenes ~0,1 s). Reglas: ningún bloque espera a otro (cada KPI/gráfica de Visión
+  general tiene su propia carga; Ventas pinta los totales sin esperar la lista de órdenes);
+  `AnalyticsStore` guarda las visitas en `localStorage` (`analytics-cache.ts`, por tienda y periodo,
+  2 días): se muestran de una vez y se actualizan por detrás (`isRefreshing` → "Actualizando
+  visitas…" en el shell); con menos de 5 min no se vuelven a pedir. "Hoy" y los rangos pasados solo
+  sirven con la fecha exacta. El shell pide las visitas al entrar a cualquier pestaña. Las órdenes
+  se recuerdan solo en memoria (`OrderMetricsCache`) y siempre se vuelven a pedir. Si las visitas
+  fallan sin datos guardados se muestra "—" y un aviso, nunca 0.
+- E2E: `scripts/cuba/metrics.e2e.js` (planes avanzado, básico y gratis; video y capturas) y
+  `scripts/cuba/metrics-speed.e2e.js` (teléfono, con las demoras reales; imprime los tiempos).
 - Sidebar: los menús con hijos pueden tener `data.defaultRoute` (sidebar.constants.ts). Al abrir
   un menú colapsado que no está activo, `toggle()` navega a esa ruta: Métricas → Visión general,
   Productos → Listado de productos. Productos arranca abierto; Métricas colapsado.
