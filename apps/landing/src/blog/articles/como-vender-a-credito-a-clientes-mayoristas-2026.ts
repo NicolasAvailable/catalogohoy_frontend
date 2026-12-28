@@ -144,7 +144,7 @@ export const comoVenderACreditoClientesMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Para más mensajes de seguimiento y cobro, revisa las <a href=\"/blog/ventas-por-whatsapp/plantillas-de-mensajes-para-vender-por-whatsapp-2026\">plantillas de mensajes para vender por WhatsApp</a> y la guía de <a href=\"/blog/ventas-por-whatsapp/como-cobrar-por-whatsapp-2026\">cómo cobrar por WhatsApp</a>.",
+      html: "Para más mensajes de seguimiento y cobro, revisa las <a href=\"/blog/ventas-por-whatsapp/plantillas-de-mensajes-para-vender-por-whatsapp-2026\">plantillas de mensajes para vender por WhatsApp</a> y la guía de <a href=\"/blog/ventas-por-whatsapp/como-cobrar-por-whatsapp-metodos-de-pago-2026\">cómo cobrar por WhatsApp</a>. Si la fecha ya pasó y no hay respuesta, sigue la guía para <a href=\"/blog/ventas-por-whatsapp/como-cobrar-a-clientes-morosos-por-whatsapp-2026\">cobrar a clientes morosos por WhatsApp</a>.",
     },
 
     { type: "h2", id: "moneda", text: "Crédito en economías con inflación o dos monedas" },
