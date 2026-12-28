@@ -19,6 +19,8 @@
 | **basico** | $11.99 | 100 | 1 | 1 | 3 | **200** | sí (volvió a la venta, 2026-10) |
 | **enterprise** | a medida (sin checkout) | ilimitados | 10 | 50 | 100 | **2000** | no (flag) |
 
+- **Importar clientes y Registro de clientes en el catálogo (2026-12-28)**: solo Pro, Avanzado y
+  Enterprise (`CUSTOMER_TOOLS_PLANS`). Exportar, copias y "Borrar todos los clientes": todos los planes.
 - **Free trial (2026-09)**: 7 días con tarjeta en la 1ª suscripción de Pro/Avanzado
   (`trial_period_days` en `create-checkout-session`, gate por `tenants.trial_used_at`
   + no tener sub previa). El webhook estampa `trial_used_at` cuando el trial arranca
