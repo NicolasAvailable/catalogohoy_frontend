@@ -1,10 +1,13 @@
 /** Agente IA de la bandeja: responde a los clientes de la tienda en sus chats
- *  (WhatsApp, Instagram; TikTok cuando exista la API). Solo Avanzado y
+ *  (WhatsApp, Instagram y TikTok). Solo Avanzado y
  *  Enterprise. Tablas `inbox_agents`, `inbox_agent_knowledge`,
  *  `inbox_agent_handoffs`, `inbox_agent_log` + `chats.agent_enabled`. */
 
 export type AgentResponseLength = 'corto' | 'medio' | 'largo';
 export type AgentChannel = 'whatsapp' | 'instagram' | 'tiktok';
+
+/** Canales donde Otto (soporte, tenant 6) responde como agente. */
+export const SUPPORT_CHANNELS: readonly AgentChannel[] = ['whatsapp', 'instagram', 'tiktok'];
 
 export interface InboxAgent {
   tenantId: number;

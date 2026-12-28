@@ -61,7 +61,7 @@ const PRICE_MAP: Record<string, Record<string, string>> = {
   },
   avanzado: {
     monthly:   "price_1UOJFK85rys2QLXdN1DNC5Uh", // $34.99
-    quarterly: "price_1TyBl785rys2QLXdp7nbigVf",
+    quarterly: "price_1TyBl785rys2QLXdp7nbigVf", // $80.97 (de cuando costaba 29.99; se mantiene, 2026-12-11)
     annual:    "price_1UOJFV85rys2QLXdkcOdcw0T", // $209.94 (-50% anual)
   },
 };
@@ -331,6 +331,12 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const metaMatch = {
+      meta_fbp: typeof metaFbp === "string" ? metaFbp.slice(0, 200) : "",
+      meta_fbc: typeof metaFbc === "string" ? metaFbc.slice(0, 300) : "",
+      meta_ip:  (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64),
+      meta_ua:  (req.headers.get("user-agent") ?? "").slice(0, 400),
+    };
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       customer: customerId,
       mode: "subscription",
@@ -349,14 +355,13 @@ Deno.serve(async (req: Request) => {
         credits_owner_id:         creditsOwnerId,
         // Matching para la Conversions API del píxel propio (stripe-webhook
         // manda el Purchase/StartTrial server-side con estos datos).
-        meta_fbp:                 typeof metaFbp === "string" ? metaFbp.slice(0, 200) : "",
-        meta_fbc:                 typeof metaFbc === "string" ? metaFbc.slice(0, 300) : "",
-        meta_ip:                  (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64),
-        meta_ua:                  (req.headers.get("user-agent") ?? "").slice(0, 400),
+        ...metaMatch,
         meta_source_url:          typeof successUrl === "string" ? successUrl.split("?")[0].slice(0, 400) : "",
       },
       subscription_data: {
-        metadata: { tenant_id: String(tenantId), plan_id: planId },
+        // También en la suscripción: el Purchase al convertir la prueba gratis
+        // (invoice.payment_succeeded, días después) sale con IP/navegador/fbc.
+        metadata: { tenant_id: String(tenantId), plan_id: planId, ...metaMatch },
         ...(eligibleForTrial ? { trial_period_days: 7 } : {}),
         ...(deferToTrialEnd ? { trial_end: Math.floor(manualTrialEndsMs / 1000) } : {}),
       },

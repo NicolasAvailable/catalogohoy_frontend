@@ -9,7 +9,7 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { Chat, ChatMessage, ChatNote, PipelineStatus, QuickReply } from '../domain';
+import { Chat, ChatMessage, ChatNote, PipelineStatus, QuickReply, inboxAccountId } from '../domain';
 import { ChatService, SavedCustomer } from './chat.service';
 
 type ChatState = {
@@ -35,6 +35,9 @@ type ChatState = {
   /** Clientes guardados del tenant (caché única) — resuelve apodos por
    *  teléfono en toda la bandeja. null = aún no cargó. */
   savedCustomers: SavedCustomer[] | null;
+  /** Filtro por cuenta conectada ("whatsapp:<pnid>", "instagram:<id>"…);
+   *  null = todas las cuentas. */
+  accountFilter: string | null;
 };
 
 const initialState: ChatState = {
@@ -53,6 +56,7 @@ const initialState: ChatState = {
   unreadTotal: 0,
   realtimeDown: false,
   savedCustomers: null,
+  accountFilter: null,
 };
 
 /** Newest activity first; conversations without activity sink to the bottom. */
@@ -73,8 +77,12 @@ export const ChatStore = signalStore(
   withComputed((store) => ({
     filteredChats: computed(() => {
       const q = store.searchQuery().toLowerCase().trim();
-      if (!q) return store.chats();
-      return store.chats().filter((c) =>
+      const account = store.accountFilter();
+      const byAccount = account
+        ? store.chats().filter((c) => inboxAccountId(c.channel, c.channelAccountId) === account)
+        : store.chats();
+      if (!q) return byAccount;
+      return byAccount.filter((c) =>
         c.customerName.toLowerCase().includes(q) ||
         (!!c.customerUsername && ("@" + c.customerUsername.toLowerCase()).includes(q))
       );
@@ -161,6 +169,11 @@ export const ChatStore = signalStore(
         });
       },
 
+      /** Filtra la bandeja por una cuenta conectada (null = todas). */
+      setAccountFilter(accountId: string | null) {
+        patchState(store, { accountFilter: accountId });
+      },
+
       /** Suma un cliente recién guardado a la caché (sin refetch). */
       addSavedCustomer(customer: SavedCustomer) {
         patchState(store, {
@@ -220,16 +233,21 @@ export const ChatStore = signalStore(
       /** Inicia (o reabre) una conversación de WhatsApp con un teléfono: si el
        *  tenant ya tiene chat con ese número lo devuelve; si no, lo crea y lo
        *  agrega a la bandeja. Devuelve el id listo para selectChat(), o null. */
-      async startChat(name: string, phone: string): Promise<number | null> {
+      async startChat(
+        name: string,
+        phone: string,
+        /** Número de la tienda desde donde se escribe (varias cuentas). */
+        accountKey: string | null = null
+      ): Promise<number | null> {
         const tenantId = await tenantStore.getTenantIdAsync();
         if (!tenantId) return null;
 
-        const found = await chatService.findWhatsAppChatByPhone(tenantId, phone);
+        const found = await chatService.findWhatsAppChatByPhone(tenantId, phone, accountKey);
         if (found.isLeft()) return null;
 
         let chat = found.value;
         if (!chat) {
-          const created = await chatService.createChat(tenantId, name, phone);
+          const created = await chatService.createChat(tenantId, name, phone, accountKey);
           if (created.isLeft()) return null;
           chat = created.value;
         }
@@ -721,6 +739,7 @@ export const ChatStore = signalStore(
                   customerUsername: incoming.customerUsername,
                   customerPhone: incoming.customerPhone,
                   externalUserId: incoming.externalUserId,
+                  channelAccountId: incoming.channelAccountId,
                   pipelineStatus: incoming.pipelineStatus,
                   assignedToUserId: incoming.assignedToUserId,
                   muted: incoming.muted,

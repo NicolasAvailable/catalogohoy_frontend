@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { checkAccountLimit } from "../_shared/inbox-accounts.ts";
 
 // =============================================================================
 // ig-oauth — conexión de la cuenta de Instagram del comerciante (Instagram
@@ -213,6 +214,10 @@ async function handleCallback(req: Request): Promise<Response> {
     const igUserId = String(me?.user_id ?? short?.user_id ?? "");
     if (!igUserId) return back("?ig=error");
 
+    // 3b) Tope de cuentas por plan. Con tope 1 la nueva reemplaza a la anterior.
+    const limitCheck = await checkAccountLimit(admin, state.tenantId, "instagram", igUserId);
+    if (typeof limitCheck === "object") return back("?ig=limit");
+
     // 4) Guardar la cuenta del tenant. OJO: verificar el error — antes un
     //    fallo acá seguía de largo y redirigía "?ig=connected" sin guardar.
     const { error: saveError } = await admin.from("social_accounts").upsert(
@@ -233,15 +238,17 @@ async function handleCallback(req: Request): Promise<Response> {
       return back("?ig=error");
     }
 
-    // 4b) Una sola cuenta ACTIVA por tenant+canal: desactivar cualquier otra
-    //     (p. ej. la cuenta DEMO del catálogo de demostración, o una cuenta
-    //     anterior). Con 2 activas, ig-send hace .maybeSingle() y falla.
-    await admin
-      .from("social_accounts")
-      .update({ status: "inactive" })
-      .eq("tenant_id", state.tenantId)
-      .eq("channel", "instagram")
-      .neq("external_account_id", igUserId);
+    // 4b) Varias cuentas por tienda (2026-12-07): solo si el plan permite UNA
+    //     se desactiva la anterior. Con más cupo conviven y cada chat responde
+    //     por su cuenta (chats.channel_account_id).
+    if (limitCheck === "replace") {
+      await admin
+        .from("social_accounts")
+        .update({ status: "inactive" })
+        .eq("tenant_id", state.tenantId)
+        .eq("channel", "instagram")
+        .neq("external_account_id", igUserId);
+    }
 
     // 5) Suscribir la cuenta a los webhooks de mensajes + comentarios.
     await fetch(

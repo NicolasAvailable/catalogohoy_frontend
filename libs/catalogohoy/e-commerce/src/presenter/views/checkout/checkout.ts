@@ -31,9 +31,10 @@ import {
   isDivisasPaymentMethod,
   isNitFeatureEnabled,
   PublicOrderAdjustment,
+  splitBuyerPhone,
   usesDivisasPromo,
 } from '../../../domain';
-import { CartStore, EcommerceStore } from '../../../infrastructure';
+import { BuyerAccountStore, CartStore, EcommerceStore } from '../../../infrastructure';
 import { parseQuantityInput } from '../../utils/quantity-input';
 import { TenantPricePipe } from '../../pipes/tenant-price.pipe';
 import { CartChangesNotice } from '../../components/cart-changes-notice/cart-changes-notice';
@@ -76,6 +77,12 @@ export default class Checkout {
   public readonly showReferencePrice = this.ecommerceStore.showReferencePrice;
   private readonly metaPixel = inject(MetaPixelService);
   private readonly router = inject(Router);
+  /** Sesión del comprador (CAT-239): autocompleta el formulario y liga el pedido. */
+  public readonly buyer = inject(BuyerAccountStore);
+  public readonly accountsEnabled = computed(
+    () => this.info()?.customerAccounts === true && !this.isPreview
+  );
+  private buyerPrefilled = false;
   private readonly transloco = inject(TranslocoService);
 
   /** Rendered inside the catalog-editor preview iframe (?preview=true). In that
@@ -141,6 +148,31 @@ export default class Checkout {
     if (this.ecommerceStore.isVenezuela() && doc?.visible)
       return { label: 'Cédula / RIF', required: !!doc.required };
     return null;
+  });
+
+  /** Dirección del cliente. La piden dos fuentes:
+   *  - el método de envío elegido (`requestCustomerAddress`): obligatoria y se
+   *    muestra dentro de la sección Envío, como siempre;
+   *  - "Datos del cliente → Dirección" en Editar catálogo: se muestra con los
+   *    datos del cliente, obligatoria solo si la tienda lo marcó.
+   *  Si el envío ya la pide, no se duplica el campo. `null` = no se pide. */
+  public readonly addressField = computed<{
+    inShipping: boolean;
+    required: boolean;
+  } | null>(() => {
+    if (this.selectedShipping()?.requestCustomerAddress)
+      return { inShipping: true, required: true };
+    const a = this.customerFields().address;
+    if (a?.visible) return { inShipping: false, required: !!a.required };
+    return null;
+  });
+
+  readonly addressTouched = signal(false);
+  readonly addressError = computed(() => {
+    const a = this.addressField();
+    return a?.required && this.addressTouched() && !this.customerAddress().trim()
+      ? 'La dirección es obligatoria'
+      : null;
   });
 
   /** Active shipping options, ordered, only when the section is enabled. */
@@ -440,6 +472,34 @@ export default class Checkout {
   private userPickedCountry = false;
 
   constructor() {
+    // Cuenta del comprador (CAT-239): llenar los datos guardados una sola vez,
+    // sin pisar lo que ya haya escrito.
+    effect(() => {
+      const p = this.buyer.profile();
+      if (!p || this.buyerPrefilled || !this.accountsEnabled()) return;
+      this.buyerPrefilled = true;
+      untracked(() => {
+        if (!this.name().trim() && p.name) this.name.set(p.name);
+        if (!this.email().trim() && p.email) this.email.set(p.email);
+        if (!this.nit().trim() && p.document) this.nit.set(p.document);
+        if (!this.customerAddress().trim() && p.address) this.customerAddress.set(p.address);
+        if (!this.phone().trim() && p.phone) {
+          const split = splitBuyerPhone(p.phone, this.countryCodes.map((c) => c.code));
+          this.phone.set(split.number);
+          if (split.code) {
+            const match =
+              this.countryCodes.find((c) => c.code === split.code && c.iso === this.info()?.countryCode) ??
+              this.countryCodes.find((c) => c.code === split.code);
+            if (match) {
+              this.userPickedCountry = true;
+              this.countryIso.set(match.iso);
+              this.countryCode.set(match.code);
+            }
+          }
+        }
+      });
+    });
+
     // Default phone country from the catalog's country (ISO-2).
     effect(() => {
       if (this.userPickedCountry) return;
@@ -550,6 +610,41 @@ export default class Checkout {
     this.cartStore.removeItem(item.id);
   }
 
+  /** "Salir" de "Comprando como Ana": pide confirmación antes de cerrar la sesión. */
+  public readonly confirmExit = signal(false);
+
+  /**
+   * Cierra la sesión del comprador y borra del pedido los datos que se
+   * llenaron solos desde su cuenta (lo que haya cambiado a mano se queda).
+   * Queda el aviso para entrar con otra cuenta o crear una nueva.
+   */
+  async exitAccount() {
+    const p = this.buyer.profile();
+    this.confirmExit.set(false);
+    if (p) {
+      const clearIf = (field: { (): string; set: (v: string) => void }, value: string | null | undefined) => {
+        if (value && field().trim() === value.trim()) field.set('');
+      };
+      clearIf(this.name, p.name);
+      clearIf(this.email, p.email);
+      clearIf(this.nit, p.document);
+      clearIf(this.customerAddress, p.address);
+      const split = splitBuyerPhone(p.phone, this.countryCodes.map((c) => c.code));
+      clearIf(this.phone, split.number);
+    }
+    this.buyerPrefilled = false;
+    await this.buyer.logout();
+  }
+
+  /** "Entrar a mi cuenta" desde el checkout: vuelve acá al terminar. */
+  openAccount() {
+    if (this.isPreview) return;
+    this.router.navigate(['/cuenta'], {
+      queryParams: { volver: 'checkout' },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   goToStore() {
     // Inside the editor preview the checkout is the only thing being shown —
     // no navigation button may leave it, or the merchant gets bounced to the
@@ -625,9 +720,9 @@ export default class Checkout {
     const doc = this.docField();
     if (doc?.required && !this.nit().trim()) missing.push(doc.label);
     if (this.hasShipping() && !this.selectedShippingId()) missing.push('Envío');
-    const sel = this.selectedShipping();
-    if (sel?.requestCustomerAddress && !this.customerAddress().trim())
-      missing.push('Dirección de entrega');
+    const addr = this.addressField();
+    if (addr?.required && !this.customerAddress().trim())
+      missing.push(addr.inShipping ? 'Dirección de entrega' : 'Dirección');
     if (this.deliveryDateEnabled()) {
       const date = this.deliveryDate();
       if (
@@ -659,8 +754,7 @@ export default class Checkout {
       return false;
 
     if (this.hasShipping() && !this.selectedShippingId()) return false;
-    const sel = this.selectedShipping();
-    if (sel?.requestCustomerAddress && !this.customerAddress().trim()) return false;
+    if (this.addressField()?.required && !this.customerAddress().trim()) return false;
 
     // Delivery date: required when the feature is on, must not be in the past
     // and must not land on a blocked weekday (the picker enforces both, this
@@ -764,7 +858,7 @@ export default class Checkout {
             priceOnRequest: !!sel.priceOnRequest,
           }
         : null,
-      shipping_address: sel?.requestCustomerAddress
+      shipping_address: this.addressField()
         ? this.customerAddress().trim() || null
         : null,
       shipping_fee: fee,
@@ -811,6 +905,8 @@ export default class Checkout {
     }
 
     this.lastOrderId.set(orderResult.value.id);
+    // Con la sesión abierta, el pedido queda en "Mis pedidos" (no bloquea).
+    if (this.buyer.isLoggedIn()) void this.buyer.claimOrder(orderResult.value.id);
 
     const message = this.buildWhatsappMessage(items, subtotal, fee, total, sel);
     const whatsappNumber = seller.number.replace(/\D/g, '');
@@ -889,7 +985,7 @@ export default class Checkout {
         }\n`
       : '';
     const direccionStr =
-      shipping?.requestCustomerAddress && this.customerAddress().trim()
+      this.addressField() && this.customerAddress().trim()
         ? `*Dirección:* ${this.customerAddress().trim()}\n`
         : '';
     const commentsStr = this.comments() ? `*Comentarios:* ${this.comments()}` : '';

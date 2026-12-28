@@ -50,9 +50,17 @@ const BILLING_CONFIG: Record<
 const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 6, pro: 6, avanzado: 6 };
 const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 6;
 
+// Trimestral con precio propio en Stripe: el de Avanzado se creó cuando costaba
+// $29.99 y se decidió mantenerlo (2026-12-11) → $80.97 cada 3 meses, no 3×34.99−10%.
+// Debe coincidir con el PRICE_MAP de create-checkout-session.
+const QUARTERLY_PRICE_USD: Record<string, number> = { avanzado: 80.97 };
+
 /** Meses efectivamente pagados. En anual, los meses gratis dependen del plan. */
 function paidMonthsFor(period: BillingPeriod, planId: string): number {
   if (period === 'annual') return 12 - annualFreeMonthsFor(planId);
+  const fixed = period === 'quarterly' ? QUARTERLY_PRICE_USD[planId] : undefined;
+  const base = PLAN_BASE_PRICES[planId];
+  if (fixed && base) return fixed / base;
   const { months, discount } = BILLING_CONFIG[period];
   return months * (1 - discount);
 }
@@ -165,10 +173,11 @@ export class PlanCheckout implements OnInit {
   private readonly metaPixel = inject(MetaPixelService);
   private readonly supabase = SupabaseClientProvider.getInstance();
 
-  // Solo mensual y anual (trimestral retirado 2026-09).
+  // Mensual, trimestral (−10%, vuelve 2026-12) y anual (−50%).
   public readonly billingOptions: { key: BillingPeriod; label: string; savingsLabel?: string }[] = [
-    { key: 'monthly', label: 'Mensual' },
-    { key: 'annual',  label: 'Anual', savingsLabel: '-50%' },
+    { key: 'monthly',   label: 'Mensual' },
+    { key: 'quarterly', label: 'Trimestral', savingsLabel: '-10%' },
+    { key: 'annual',    label: 'Anual', savingsLabel: '-50%' },
   ];
 
   public readonly planId               = signal<string>('');
@@ -572,9 +581,11 @@ export class PlanCheckout implements OnInit {
     return 'año';
   });
 
-  public readonly discountPercent = computed(
-    () => BILLING_CONFIG[this.billingPeriod()].discount * 100
-  );
+  public readonly discountPercent = computed(() => {
+    const period = this.billingPeriod();
+    const { months } = BILLING_CONFIG[period];
+    return Math.round((1 - paidMonthsFor(period, this.planId()) / months) * 100);
+  });
 
   /** El anual no es "% off" sino "N meses gratis" → el desglose usa otro label. */
   public readonly isAnnual = computed(() => this.billingPeriod() === 'annual');
@@ -591,10 +602,9 @@ export class PlanCheckout implements OnInit {
     }
 
     const planId = this.route.snapshot.paramMap.get('planId') ?? '';
-    // Solo mensual y anual en la web: el trimestral sigue en el código (subs
-    // viejas) pero no se ofrece, aunque venga en la URL.
     const rawPeriod = this.route.snapshot.queryParamMap.get('period');
-    const period: BillingPeriod = rawPeriod === 'annual' ? 'annual' : 'monthly';
+    const period: BillingPeriod =
+      rawPeriod === 'annual' || rawPeriod === 'quarterly' ? rawPeriod : 'monthly';
 
     // Solo los planes con precio tienen checkout self-service (cubre
     // 'gratis' y 'enterprise', que se contrata vía ventas).
@@ -795,7 +805,8 @@ export class PlanCheckout implements OnInit {
       currency: 'USD', // el value es el total en USD (antes decía VES por error)
       value: Number(totalUsd),
     };
-    this.metaPixel.trackEvent('InitiateCheckout', pixelData);
+    // Navegador + Conversions API (con email/teléfono/nombre del dueño).
+    void this.metaPixel.trackPlatformConversion('InitiateCheckout', pixelData);
     // Pago móvil por WhatsApp = compra del plan para el píxel de CatalogoHoy
     // (navegador + Conversions API, mismo eventID). Sin await: window.open
     // tiene que salir en el mismo tick del clic o el navegador lo bloquea.
@@ -848,7 +859,7 @@ export class PlanCheckout implements OnInit {
       let fallBackToCheckout = false;
       changed
         .mapRight(() => {
-          this.metaPixel.trackEvent('InitiateCheckout', {
+          void this.metaPixel.trackPlatformConversion('InitiateCheckout', {
             content_name: this.planId(),
             currency: this.currencyCode(),
             value: this.upgradeTotal(),
@@ -891,12 +902,19 @@ export class PlanCheckout implements OnInit {
     const result = await this.checkoutService.createCheckoutSession(request);
 
     result
-      .mapRight(({ url }) => {
-        this.metaPixel.trackEvent('InitiateCheckout', {
-          content_name: this.planId(),
-          currency: this.currencyCode(),
-          value: this.total(),
-        });
+      .mapRight(async ({ url }) => {
+        // Esperamos un poco el envío server-side (máx 1.5 s) antes de salir a
+        // Stripe: la navegación cortaría el POST.
+        await this.metaPixel.trackPlatformConversion(
+          'InitiateCheckout',
+          {
+            content_name: this.planId(),
+            currency: this.currencyCode(),
+            value: this.total(),
+          },
+          undefined,
+          1500
+        );
         window.location.href = url;
       })
       .mapLeft((err) => {

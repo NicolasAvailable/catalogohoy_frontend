@@ -1,6 +1,8 @@
 import { Component, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent } from '@ui';
+import { Exception } from '@shared/domain';
+import { ToastService } from '@shared/infrastructure';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ChatRealtimeService } from '../../../infrastructure/chat-realtime.service';
 import { ChatStore } from '../../../infrastructure/chat.store';
@@ -27,6 +29,7 @@ export class ChatLayoutComponent implements OnInit, OnDestroy {
   private readonly realtime = inject(ChatRealtimeService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly toast = inject(ToastService);
   private firstSelectionDone = false;
 
   /** Ficha del cliente como overlay en móvil (botón ⓘ del header del chat). */
@@ -48,6 +51,13 @@ export class ChatLayoutComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
+    // Volvió de conectar IG/FB y el plan ya no tiene cupo para otra cuenta.
+    const q = this.route.snapshot.queryParamMap;
+    if (q.get('ig') === 'limit' || q.get('fb') === 'limit') {
+      this.toast.error(
+        new Exception('Tu plan no permite más cuentas en este canal. Desconecta una o mejora tu plan.')
+      );
+    }
     // Cambiar de conversación (o cerrarla) cierra la ficha móvil.
     effect(() => {
       this.chatStore.selectedChatId();

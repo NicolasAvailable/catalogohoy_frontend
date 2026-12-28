@@ -36,13 +36,12 @@
 
     @if (canViewAnalytics()) {
     <a
-      routerLink="/admin/analytics"
+      routerLink="/admin/metrics"
       routerLinkActive="bg-primary-50"
-      [routerLinkActiveOptions]="{ exact: true }"
       class="flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-primary-50 transition-colors"
     >
       <ui-icon name="bar-chart-3" size="18" styleClass="text-grey-700" />
-      <span class="font-semibold text-grey-700">{{ 'Analíticas' | transloco }}</span>
+      <span class="font-semibold text-grey-700">{{ 'Métricas' | transloco }}</span>
     </a>
     }
 
@@ -88,6 +87,28 @@
       <span class="px-1.5 py-0.5 rounded-md bg-primary-50 text-primary-600 text-[0.625rem] font-semibold leading-none">
         {{ 'Nuevo' | transloco }}
       </span>
+    </a>
+    }
+
+    @if (canViewExpenses()) {
+    <a
+      routerLink="/admin/expenses"
+      routerLinkActive="bg-primary-50"
+      class="flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-primary-50 transition-colors"
+    >
+      <ui-icon name="receipt" size="18" styleClass="text-grey-700" />
+      <span class="font-semibold text-grey-700">{{ 'Gastos y facturas' | transloco }}</span>
+    </a>
+    }
+
+    @if (canViewSellers()) {
+    <a
+      routerLink="/admin/sellers"
+      routerLinkActive="bg-primary-50"
+      class="flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-primary-50 transition-colors"
+    >
+      <ui-icon name="handshake" size="18" styleClass="text-grey-700" />
+      <span class="font-semibold text-grey-700">{{ 'Vendedores' | transloco }}</span>
     </a>
     }
 

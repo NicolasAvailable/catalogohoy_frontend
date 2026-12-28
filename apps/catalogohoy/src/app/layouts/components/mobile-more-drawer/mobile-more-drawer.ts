@@ -81,6 +81,12 @@ export class MobileMoreDrawer {
   public readonly canViewReports = computed(
     () => this.permissions.isOwner() || this.permissions.can()('reportes', 'view')
   );
+  public readonly canViewExpenses = computed(
+    () => this.permissions.isOwner() || this.permissions.can()('gastos', 'view')
+  );
+  public readonly canViewSellers = computed(
+    () => this.permissions.isOwner() || this.permissions.can()('vendedores', 'view')
+  );
   public readonly canViewRates = computed(
     () => this.permissions.isOwner() || this.permissions.can()('tasas', 'edit')
   );

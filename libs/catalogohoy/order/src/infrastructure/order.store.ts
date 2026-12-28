@@ -60,6 +60,7 @@ export const OrderStore = signalStore(
         search?: string;
         status?: OrderStatus | 'all';
         stageId?: string | null;
+        assignee?: number | 'none';
         page?: number;
         pageSize?: number;
         orderBy?: 'date_desc' | 'date_asc' | 'total_desc' | 'total_asc';
@@ -102,6 +103,7 @@ export const OrderStore = signalStore(
         search?: string;
         status?: OrderStatus | 'all';
         stageId?: string | null;
+        assignee?: number | 'none';
         orderBy?: 'date_desc' | 'date_asc' | 'total_desc' | 'total_asc';
       }): Promise<Order[]> {
         const tenantId = await tenantStore.getTenantIdAsync();
@@ -239,6 +241,7 @@ export const OrderStore = signalStore(
         shippingFee?: number;
         commission?: number;
         sellerId?: string | null;
+        assignedUserId?: number | null;
         shippingMethod?: {
           name: string;
           type: 'pickup' | 'delivery' | 'shipping';
@@ -306,6 +309,7 @@ export const OrderStore = signalStore(
         shippingFee?: number;
         commission?: number;
         sellerId?: string | null;
+        assignedUserId?: number | null;
         shippingMethod?: {
           name: string;
           type: 'pickup' | 'delivery' | 'shipping';
@@ -315,6 +319,8 @@ export const OrderStore = signalStore(
         nit?: string | null;
         /** Dirección del cliente (shipping_address). */
         shippingAddress?: string | null;
+        /** Respuesta al modal "¿Devolver al inventario?" (undefined = switch del catálogo). */
+        returnStock?: boolean;
       }): Promise<E.Either<string, Order>> {
         patchState(store, { isLoading: true, error: null });
 
@@ -356,7 +362,8 @@ export const OrderStore = signalStore(
         id: number,
         oldStatus: OrderStatus,
         newStatus: OrderStatus,
-        stageId: string | null = null
+        stageId: string | null = null,
+        returnStock?: boolean
       ): Promise<E.Either<string, Order>> {
         try {
           const tenantId = await tenantStore.getTenantIdAsync();
@@ -367,7 +374,8 @@ export const OrderStore = signalStore(
             tenantId,
             oldStatus,
             newStatus,
-            stageId
+            stageId,
+            returnStock
           );
 
           return result.fold(

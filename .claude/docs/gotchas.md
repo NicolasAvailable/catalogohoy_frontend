@@ -336,3 +336,15 @@ costo de producción no cambia. El reporte (`build_report_snapshot`) hace lo mis
   problema en la app: aplicar el mismo patrón si alguien lo reporta.
 - La app empaqueta el web build (`webDir`), así que cualquier arreglo del front **solo llega a
   la app con una nueva versión** publicada desde la rama `feat/ios-iap-revenuecat`.
+
+## WhatsApp: ediciones / mensajes eliminados llegaban como "wamid.HBg…" (2026-12-11)
+Cuando alguien edita o elimina un mensaje, Meta manda un evento cuyo único dato es el id del
+mensaje original; `describeMessage`/`firstText` de wa-webhook lo guardaba como texto. Parche en BD
+(no en wa-webhook): triggers `chat_messages_hide_raw_wamid` (BEFORE INSERT, lo vuelve nota interna
+legible) y `chats_hide_raw_wamid_preview` (vista previa del chat). Arreglo de fondo pendiente:
+manejar los tipos `edit`/`revoke` en wa-webhook y actualizar el mensaje original.
+
+## Estilo de Otto (soporte y Customer Success)
+Lo manda `inbox_agents.personality` / `use_emojis` del tenant 6 (Otto lo lee con caché de 60 s y
+tiene prioridad sobre su prompt base). Desde 2026-12-11, por pedido de Nicolas: sin ¡ ni ¿ de
+apertura (solo el signo de cierre), sin emojis, tono un poco más informal.

@@ -17,6 +17,7 @@ export class ChatMapper {
       channel: ((raw['channel'] as string) ?? 'whatsapp') as Chat['channel'],
       externalUserId: (raw['external_user_id'] as string | null) ?? null,
       customerUsername: (raw['customer_username'] as string | null) ?? null,
+      channelAccountId: (raw['channel_account_id'] as string | null) ?? null,
       lastMessage: raw['last_message'] as string | null,
       lastMessageAt: raw['last_message_at'] as string | null,
       lastMessageIsMine: (raw['last_message_is_mine'] as boolean | null) ?? null,

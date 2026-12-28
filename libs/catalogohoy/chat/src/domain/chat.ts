@@ -13,6 +13,9 @@ export interface Chat {
   externalUserId: string | null;
   /** Username visible del cliente en la red (sin @). */
   customerUsername: string | null;
+  /** Cuenta de la tienda por donde llegó el chat (varias cuentas por canal):
+   *  phone_number_id en WhatsApp, id de la cuenta en IG/TikTok/FB. */
+  channelAccountId: string | null;
   lastMessage: string | null;
   lastMessageAt: string | null;
   /** true si el último mensaje lo mandó el negocio (preview "Tú: …"). */

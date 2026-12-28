@@ -73,7 +73,52 @@ function pageViewsYearQuery(slug: string): string {
     ORDER BY month`;
 }
 
-function metricsQuery(slug: string): string {
+// ─── Periodo ───────────────────────────────────────────────────
+// Métricas manda `from`/`to` (ISO, [from, to)) para filtrar por periodo. Sin
+// ellos se usan los últimos 30 días, como antes. `w` es el filtro HogQL.
+type Window = { w: string; prev: string; from: string; to: string; days: number };
+
+function hogTs(d: Date): string {
+  return d.toISOString().slice(0, 19).replace("T", " ");
+}
+
+function buildWindow(from?: unknown, to?: unknown): Window | null {
+  const now = new Date();
+  let start = new Date(now.getTime() - 30 * 86400000);
+  let end = now;
+  if (from !== undefined || to !== undefined) {
+    const f = new Date(String(from));
+    const t = new Date(String(to));
+    if (isNaN(f.getTime()) || isNaN(t.getTime()) || t <= f) return null;
+    if (t.getTime() - f.getTime() > 400 * 86400000) return null;
+    start = f;
+    end = t;
+  }
+  const len = end.getTime() - start.getTime();
+  const prevStart = new Date(start.getTime() - len);
+  const range = (a: Date, b: Date) =>
+    `timestamp >= toDateTime('${hogTs(a)}', 'UTC') AND timestamp < toDateTime('${hogTs(b)}', 'UTC')`;
+  return {
+    w: range(start, end),
+    prev: range(prevStart, start),
+    from: start.toISOString(),
+    to: end.toISOString(),
+    days: Math.ceil(len / 86400000),
+  };
+}
+
+function rangeDaysQuery(slug: string, win: Window): string {
+  return `
+    SELECT toStartOfDay(timestamp) AS day, count() AS total
+    FROM events
+    WHERE event = '$pageview'
+      AND properties.tenant_slug = '${slug}'
+      AND ${win.w}
+    GROUP BY day
+    ORDER BY day`;
+}
+
+function metricsQuery(slug: string, win: Window): string {
   return `
     SELECT
       count() AS pageviews,
@@ -82,10 +127,10 @@ function metricsQuery(slug: string): string {
     FROM events
     WHERE event = '$pageview'
       AND properties.tenant_slug = '${slug}'
-      AND timestamp >= now() - INTERVAL 30 DAY`;
+      AND ${win.w}`;
 }
 
-function activeHoursQuery(slug: string): string {
+function activeHoursQuery(slug: string, win: Window): string {
   return `
     SELECT
       toDayOfWeek(timestamp) AS dow,
@@ -95,12 +140,12 @@ function activeHoursQuery(slug: string): string {
     FROM events
     WHERE event = '$pageview'
       AND properties.tenant_slug = '${slug}'
-      AND timestamp >= now() - INTERVAL 30 DAY
+      AND ${win.w}
     GROUP BY dow, hour
     ORDER BY dow, hour`;
 }
 
-function breakdownQuery(slug: string, prop: string): string {
+function breakdownQuery(slug: string, prop: string, win: Window): string {
   return `
     SELECT
       properties.${prop} AS label,
@@ -108,12 +153,60 @@ function breakdownQuery(slug: string, prop: string): string {
     FROM events
     WHERE event = '$pageview'
       AND properties.tenant_slug = '${slug}'
-      AND timestamp >= now() - INTERVAL 30 DAY
+      AND ${win.w}
       AND properties.${prop} IS NOT NULL
       AND properties.${prop} != ''
     GROUP BY label
     ORDER BY unique_users DESC
     LIMIT 5`;
+}
+
+// Métricas → Visión general: mismo conteo que metricsQuery, pero del periodo
+// ANTERIOR del mismo largo (para la variación "vs. periodo anterior").
+function previousMetricsQuery(slug: string, win: Window): string {
+  return `
+    SELECT
+      count() AS pageviews,
+      count(DISTINCT $session_id) AS sessions,
+      count(DISTINCT distinct_id) AS unique_users
+    FROM events
+    WHERE event = '$pageview'
+      AND properties.tenant_slug = '${slug}'
+      AND ${win.prev}`;
+}
+
+// Métricas → Productos: fichas más abiertas (evento `product_viewed` del
+// catálogo público, ver PosthogService.captureStorefront).
+function topViewedProductsQuery(slug: string, win: Window): string {
+  return `
+    SELECT
+      toString(properties.product_id) AS product_id,
+      any(properties.product_name) AS product_name,
+      count() AS views,
+      count(DISTINCT distinct_id) AS unique_users
+    FROM events
+    WHERE event = 'product_viewed'
+      AND properties.tenant_slug = '${slug}'
+      AND ${win.w}
+    GROUP BY product_id
+    ORDER BY views DESC
+    LIMIT 10`;
+}
+
+// Métricas → Visitas: de dónde llegan (utm_source si viene, si no el dominio
+// que refirió; "$direct" = entró directo / app sin referrer).
+function sourcesQuery(slug: string, win: Window): string {
+  return `
+    SELECT
+      coalesce(nullIf(toString(properties.utm_source), ''), nullIf(toString(properties.$referring_domain), ''), '$direct') AS source,
+      count(DISTINCT distinct_id) AS unique_users
+    FROM events
+    WHERE event = '$pageview'
+      AND properties.tenant_slug = '${slug}'
+      AND ${win.w}
+    GROUP BY source
+    ORDER BY unique_users DESC
+    LIMIT 15`;
 }
 
 // ─── Data transformers ─────────────────────────────────────────
@@ -183,8 +276,15 @@ Deno.serve(async (req) => {
   if (authError || !user) return json({ error: "Unauthorized" }, 401);
 
   // Get slug from body
-  const { slug } = (await req.json()) as { slug: string };
+  const { slug, from, to } = (await req.json()) as { slug: string; from?: string; to?: string };
   if (!slug) return json({ error: "slug is required" }, 400);
+  // El slug va dentro del HogQL: solo aceptamos el formato de slug de tienda.
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
+    return json({ error: "invalid slug" }, 400);
+  }
+
+  const win = buildWindow(from, to);
+  if (!win) return json({ error: "invalid range" }, 400);
 
   if (!POSTHOG_KEY) {
     console.error("POSTHOG_PERSONAL_KEY not configured");
@@ -203,17 +303,27 @@ Deno.serve(async (req) => {
       osRows,
       deviceRows,
       languageRows,
+      previousRows,
+      topViewedRows,
+      sourceRows,
+      rangeDayRows,
     ] = await Promise.all([
       hogql<[string, number][]>(pageViewsTodayQuery(slug)),
       hogql<[string, number][]>(pageViewsMonthQuery(slug)),
       hogql<[string, number][]>(pageViewsYearQuery(slug)),
-      hogql<[number, number, number][]>(metricsQuery(slug)),
-      hogql<[number, number, number, number][]>(activeHoursQuery(slug)),
-      hogql<[string, number][]>(breakdownQuery(slug, "$browser")),
-      hogql<[string, number][]>(breakdownQuery(slug, "$os")),
-      hogql<[string, number][]>(breakdownQuery(slug, "$device_type")),
-      hogql<[string, number][]>(breakdownQuery(slug, "$browser_language")),
+      hogql<[number, number, number][]>(metricsQuery(slug, win)),
+      hogql<[number, number, number, number][]>(activeHoursQuery(slug, win)),
+      hogql<[string, number][]>(breakdownQuery(slug, "$browser", win)),
+      hogql<[string, number][]>(breakdownQuery(slug, "$os", win)),
+      hogql<[string, number][]>(breakdownQuery(slug, "$device_type", win)),
+      hogql<[string, number][]>(breakdownQuery(slug, "$browser_language", win)),
+      // Extras de Métricas: si alguno falla, el resto del panel sigue.
+      hogql<[number, number, number][]>(previousMetricsQuery(slug, win)).catch(() => null),
+      hogql<[string, string, number, number][]>(topViewedProductsQuery(slug, win)).catch(() => null),
+      hogql<[string, number][]>(sourcesQuery(slug, win)).catch(() => null),
+      hogql<[string, number][]>(rangeDaysQuery(slug, win)).catch(() => null),
     ]);
+    const [prevPageviews, prevSessions, prevUniqueUsers] = previousRows?.[0] ?? [0, 0, 0];
 
     const [pageviews, sessions, uniqueUsers] = metricsRows[0] ?? [0, 0, 0];
 
@@ -233,6 +343,20 @@ Deno.serve(async (req) => {
       os: buildDonut(osRows),
       device: buildDonut(deviceRows),
       language: buildDonut(languageRows),
+      previous: previousRows
+        ? { pageviews: prevPageviews, sessions: prevSessions, uniqueUsers: prevUniqueUsers }
+        : null,
+      topViewedProducts: (topViewedRows ?? []).map(([productId, name, views, uniqueUsers]) => ({
+        productId,
+        name: name ?? "",
+        views,
+        uniqueUsers,
+      })),
+      sources: (sourceRows ?? []).map(([source, uniqueUsers]) => ({ source, uniqueUsers })),
+      // Periodo que se usó (el front lo compara con el que pidió) y visitas
+      // por día dentro de ese periodo.
+      range: { from: win.from, to: win.to },
+      rangeDays: rangeDayRows ? toTimeSeries(rangeDayRows) : null,
     };
 
     return json(analyticsData);

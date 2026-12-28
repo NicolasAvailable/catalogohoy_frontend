@@ -27,6 +27,10 @@ CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/orde
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/order-custom-product-cost.e2e.js
 # Descuento en la orden (CAT-228, Vania): sale de la ganancia, no del costo. MODE=antes sobre main muestra el bug
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/order-discount-profit.e2e.js
+# Agotados en Crear/Editar orden (Motofox): se ven con "Agotado" pero no se pueden elegir (productos y variantes). MODE=antes sobre main muestra el bug
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-agotados node scripts/cuba/order-out-of-stock.e2e.js
+# Registro de clientes (CAT-239): paso a paso de 3 pantallas → "Activar registro" (Clientes y Editar catálogo), luego solo el switch; vista previa con la tienda demo Motorhub (solo lectura)
+CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-signup node scripts/cuba/customer-signup-settings.e2e.js
 # Onboarding paso 4 "¿Cómo nos conociste?" (CAT-122)
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/onboarding-source.e2e.js
 ```

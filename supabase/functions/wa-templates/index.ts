@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { pickWhatsappAccount } from "../_shared/inbox-accounts.ts";
 
 // =============================================================================
 // wa-templates — listar / crear / eliminar plantillas (HSM) de la WABA del
@@ -51,6 +52,8 @@ type Payload = {
   template?: CreateInput;
   /** Para action=delete: nombre de la plantilla a eliminar. */
   name?: string;
+  /** Varias cuentas: phone_number_id del número cuya WABA se usa (opcional). */
+  accountKey?: string;
 };
 
 Deno.serve(async (req) => {
@@ -95,13 +98,13 @@ Deno.serve(async (req) => {
   }
 
   // Cuenta de WhatsApp (waba_id + token) del comerciante.
-  const { data: account } = await admin
-    .from("whatsapp_accounts")
-    .select("waba_id, access_token")
-    .eq("tenant_id", tenantId)
-    .eq("status", "active")
-    .not("waba_id", "is", null)
-    .maybeSingle();
+  //    Varias cuentas: la elegida (accountKey = phone_number_id) o la principal.
+  const account = await pickWhatsappAccount<{ waba_id: string | null; access_token: string | null }>(
+    admin,
+    tenantId,
+    body.accountKey ?? null,
+    "waba_id, access_token",
+  );
   const wabaId = account?.waba_id;
   const token = account?.access_token;
   if (!wabaId || !token) {

@@ -641,6 +641,30 @@
         </div>
         <p class="de-hint de-hint--tight">{{ 'Los productos sin stock se ocultan solos del catálogo y vuelven a aparecer cuando les cargues unidades. Tu inventario no se borra.' | transloco }}</p>
       </div>
+      <!-- "Mostrar stock" y "Orden alfabético": mismos ajustes que el viejo
+           Configuración → General (customer_fields.showStock / sortAlphabetically).
+           Ese bloque queda oculto en el editor a pantalla completa, así que
+           viven acá, junto a "Ocultar productos agotados". -->
+      <div class="de-group" data-testid="de-show-stock">
+        <div class="card-header-custom de-card-head">
+          <div class="card-header-left">
+            <div class="card-icon stock-icon"><ui-icon name="package" styleClass="size-5"></ui-icon></div>
+            <h2 class="card-title">{{ 'Mostrar stock' | transloco }}</h2>
+          </div>
+          <ui-toggle [ngModel]="draftShowStock()" (ngModelChange)="draftShowStock.set($event)"></ui-toggle>
+        </div>
+        <p class="de-hint de-hint--tight">{{ 'Tus clientes verán cuántas unidades quedan de cada producto.' | transloco }}</p>
+      </div>
+      <div class="de-group" data-testid="de-sort-alpha">
+        <div class="card-header-custom de-card-head">
+          <div class="card-header-left">
+            <div class="card-icon sort-icon"><ui-icon name="arrow-up-down" styleClass="size-5"></ui-icon></div>
+            <h2 class="card-title">{{ 'Orden alfabético' | transloco }}</h2>
+          </div>
+          <ui-toggle [ngModel]="draftSortAlphabetically()" (ngModelChange)="draftSortAlphabetically.set($event)"></ui-toggle>
+        </div>
+        <p class="de-hint de-hint--tight">{{ 'Tus clientes verán los productos ordenados de la A a la Z, en vez del orden manual.' | transloco }}</p>
+      </div>
       <div class="de-group">
 <div class="card-header-custom de-card-head">
           <div class="card-header-left">
@@ -2115,6 +2139,20 @@
                 ></ui-toggle>
               </div>
             }
+            <!-- Dirección: independiente del método de envío. Los envíos que
+                 ya piden dirección la siguen pidiendo como obligatoria. -->
+            <div class="customer-field-row">
+              <span class="customer-field-label">{{ 'Dirección' | transloco }}</span>
+              <ui-toggle
+                [ngModel]="draftCustomerFields().address?.visible ?? false"
+                (ngModelChange)="updateCustomerField('address', 'visible', $event)"
+              ></ui-toggle>
+              <ui-toggle
+                [ngModel]="draftCustomerFields().address?.required ?? false"
+                (ngModelChange)="updateCustomerField('address', 'required', $event)"
+                [disabled]="!draftCustomerFields().address?.visible"
+              ></ui-toggle>
+            </div>
           </div>
         </div>
       </ui-card>
@@ -2331,6 +2369,95 @@
       </ui-card>
 
       </div> <!-- /TAB SHIPPING -->
+
+      <!-- ===== TAB: REGISTRO DE CLIENTES (CAT-239) — customer_fields.customerAccounts ===== -->
+      <div [hidden]="!isTabVisible('customers')">
+      <ui-card styleClass="config-card" data-testid="config-customer-accounts">
+        <div class="card-header-custom">
+          <div class="card-header-left">
+            <div class="card-icon signup-icon">
+              <ui-icon name="user-round" styleClass="size-5"></ui-icon>
+            </div>
+            <div>
+              <h2 class="card-title">{{ 'Permitir que tus clientes se registren' | transloco }}</h2>
+              <small class="card-subtitle">
+                {{ 'Arma tu base de clientes: cada persona que se registre queda guardada en Clientes con su correo y WhatsApp.' | transloco }}
+              </small>
+            </div>
+          </div>
+          <ui-toggle
+            data-testid="config-customer-accounts-toggle"
+            [ngModel]="draftCustomerAccounts()"
+            (ngModelChange)="draftCustomerAccounts.set($event)"
+          ></ui-toggle>
+        </div>
+
+        @if (draftCustomerAccounts()) {
+        <!-- Verificación del correo (CAT-239, Nicolas 2026-12-21). Por defecto prendida. -->
+        <div class="signup-verify" data-testid="config-email-verification">
+          <div class="signup-verify__row">
+            <span class="signup-verify__icon"><ui-icon name="shield-check" styleClass="size-4" /></span>
+            <div class="signup-verify__text">
+              <strong>{{ 'Verificar el correo con un código' | transloco }}</strong>
+              <small>{{ 'Al registrarse, tu cliente recibe un código de 6 números en su correo. Así confirmas que el correo es suyo.' | transloco }}</small>
+            </div>
+            <ui-toggle
+              data-testid="config-email-verification-toggle"
+              [ngModel]="draftCustomerEmailVerification()"
+              (ngModelChange)="draftCustomerEmailVerification.set($event)"
+            ></ui-toggle>
+          </div>
+          @if (!draftCustomerEmailVerification()) {
+          <p class="signup-verify__note" data-testid="config-email-verification-off">
+            <ui-icon name="info" styleClass="size-3.5 shrink-0 mt-0.5" />
+            <span>{{ 'Apagado, tu cliente se registra al instante con su correo, nombre y WhatsApp, sin código. En Clientes lo verás como "Sin confirmar". Si alguien usa un correo que ya tiene cuenta, o entra desde otro teléfono, igual le pedimos el código.' | transloco }}</span>
+          </p>
+          }
+        </div>
+        <!-- Datos obligatorios al registrarse (pedido de Saúl/Motofox, 2026-12-26). -->
+        <div class="signup-verify" data-testid="config-signup-required">
+          <div class="signup-verify__row">
+            <span class="signup-verify__icon"><ui-icon name="clipboard-list" styleClass="size-4" /></span>
+            <div class="signup-verify__text">
+              <strong>{{ 'Datos obligatorios al registrarse' | transloco }}</strong>
+              <small>{{ 'Nombre, correo y WhatsApp siempre se piden. Marca lo que también quieres exigir: sin eso, tu cliente no puede terminar su registro.' | transloco }}</small>
+            </div>
+          </div>
+          <div class="signup-required">
+            <label class="signup-required__item">
+              <span>{{ 'Cédula o documento' | transloco }}</span>
+              <ui-toggle
+                data-testid="config-signup-require-document"
+                [ngModel]="draftSignupRequireDocument()"
+                (ngModelChange)="draftSignupRequireDocument.set($event)"
+              ></ui-toggle>
+            </label>
+            <label class="signup-required__item">
+              <span>{{ 'Dirección' | transloco }}</span>
+              <ui-toggle
+                data-testid="config-signup-require-address"
+                [ngModel]="draftSignupRequireAddress()"
+                (ngModelChange)="draftSignupRequireAddress.set($event)"
+              ></ui-toggle>
+            </label>
+          </div>
+          <p class="signup-verify__hint">
+            {{ 'Esto es solo para la cuenta. Lo que se pide en cada pedido se configura en Envío → Datos del cliente.' | transloco }}
+          </p>
+        </div>
+        }
+        <div class="signup-foot">
+          <small class="signup-steps__note">
+            {{ 'Apagado, tu catálogo funciona igual que hoy: se puede comprar sin registrarse.' | transloco }}
+          </small>
+          <button type="button" class="signup-how" data-testid="config-customer-accounts-how" (click)="signupTour.show()">
+            <ui-icon name="play" styleClass="size-3.5" />
+            {{ '¿Cómo funciona?' | transloco }}
+          </button>
+        </div>
+      </ui-card>
+      <app-customer-signup-tour #signupTour (activate)="activateCustomerAccounts(signupTour)" />
+      </div> <!-- /TAB CUSTOMERS -->
 
       <!-- ===== TAB: PAYMENTS (block 2) ===== -->
       <div [hidden]="!isTabVisible('payments')">

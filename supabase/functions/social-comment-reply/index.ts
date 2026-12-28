@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { pickSocialAccount } from "../_shared/inbox-accounts.ts";
 
 // =============================================================================
 // social-comment-reply — responde públicamente un comentario de IG o FB desde
@@ -68,7 +69,7 @@ Deno.serve(async (req) => {
   });
   const { data: comment } = await userClient
     .from("social_comments")
-    .select("id, tenant_id, channel, external_comment_id, post_id")
+    .select("id, tenant_id, channel, channel_account_id, external_comment_id, post_id")
     .eq("id", commentId)
     .maybeSingle();
   if (!comment) return json({ error: "Comentario no encontrado" }, 404);
@@ -79,13 +80,13 @@ Deno.serve(async (req) => {
 
   // 2) Token de la cuenta conectada (IG → instagram; FB → messenger/page token).
   const accountChannel = channel === "instagram" ? "instagram" : "messenger";
-  const { data: account } = await admin
-    .from("social_accounts")
-    .select("access_token")
-    .eq("tenant_id", comment.tenant_id)
-    .eq("channel", accountChannel)
-    .eq("status", "active")
-    .maybeSingle();
+  const account = await pickSocialAccount<{ access_token: string | null }>(
+    admin,
+    comment.tenant_id,
+    accountChannel,
+    comment.channel_account_id,
+    "access_token",
+  );
   if (!account?.access_token) {
     return json({ error: "La cuenta no está conectada" }, 409);
   }

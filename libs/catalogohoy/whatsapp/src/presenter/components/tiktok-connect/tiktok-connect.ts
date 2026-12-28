@@ -29,6 +29,9 @@ export class TikTokConnectComponent implements OnInit {
   readonly isLoading = signal(true);
   readonly isStarting = signal(false);
   readonly hasError = signal(false);
+  /** `?add=1` (desde "+ Conectar otra cuenta"): muestra el botón de conectar
+   *  aunque ya haya una cuenta, para sumar otra (varias cuentas por tienda). */
+  readonly addMode = signal(new URLSearchParams(window.location.search).get('add') === '1');
 
   ngOnInit(): void {
     if (new URLSearchParams(window.location.search).get('tt') === 'error') {

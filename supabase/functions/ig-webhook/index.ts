@@ -95,14 +95,23 @@ async function findOrCreateIgChat(
   tenantId: number,
   igsid: string,
   token: string | null,
+  accountKey: string,
 ): Promise<{ id: number; hasName: boolean } | null> {
-  const { data: existing } = await admin
+  // Un chat por cuenta de IG (varias cuentas por tienda). Un chat viejo sin
+  // cuenta se adopta y queda marcado con esta.
+  const { data: rows } = await admin
     .from("chats")
-    .select("id, customer_name")
+    .select("id, customer_name, channel_account_id")
     .eq("tenant_id", tenantId)
     .eq("channel", "instagram")
     .eq("external_user_id", igsid)
-    .maybeSingle();
+    .or(`channel_account_id.eq.${accountKey},channel_account_id.is.null`);
+  const existing = (rows ?? []).sort(
+    (a, b) => Number(b.channel_account_id === accountKey) - Number(a.channel_account_id === accountKey),
+  )[0];
+  if (existing && !existing.channel_account_id) {
+    await admin.from("chats").update({ channel_account_id: accountKey }).eq("id", existing.id);
+  }
   if (existing) {
     return {
       id: existing.id,
@@ -133,6 +142,7 @@ async function findOrCreateIgChat(
     .insert({
       tenant_id: tenantId,
       channel: "instagram",
+      channel_account_id: accountKey,
       external_user_id: igsid,
       customer_username: username,
       customer_name: name ?? (username ? `@${username}` : "Instagram"),
@@ -140,6 +150,27 @@ async function findOrCreateIgChat(
     .select("id")
     .single();
   return created ? { id: created.id, hasName: !!name } : null;
+}
+
+/** Avisa al agente IA de la bandeja (inbox-agent) que entró un DM del cliente.
+ *  Fire-and-forget: inbox-agent responde 202 y decide (tienda, interruptor,
+ *  equipo escribiendo). Nunca bloquea ni rompe el webhook. */
+function notifyInboxAgent(chatId: number): void {
+  try {
+    EdgeRuntime.waitUntil(
+      fetch(`${SUPABASE_URL}/functions/v1/inbox-agent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-internal-secret": SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+        },
+        body: JSON.stringify({ action: "inbound", chatId }),
+      }).then(() => {}, (e) => console.error("[ig-webhook] inbox-agent", e)),
+    );
+  } catch (e) {
+    console.error("[ig-webhook] inbox-agent", e);
+  }
 }
 
 async function messageExists(mid: string): Promise<boolean> {
@@ -212,6 +243,7 @@ async function processMessaging(
       .eq("tenant_id", account.tenantId)
       .eq("channel", "instagram")
       .eq("external_user_id", customerIgsid)
+      .eq("channel_account_id", businessIgId)
       .maybeSingle();
     if (!chat) return;
     await admin
@@ -255,6 +287,7 @@ async function processMessaging(
     account.tenantId,
     customerIgsid,
     account.token,
+    businessIgId,
   );
   if (!chat) return;
 
@@ -279,6 +312,8 @@ async function processMessaging(
       last_message_is_mine: isEcho,
     })
     .eq("id", chat.id);
+
+  if (!isEcho) notifyInboxAgent(chat.id);
 }
 
 // ── Comentarios de posts (field 'comments' del webhook de IG) ───────────────
@@ -327,6 +362,7 @@ async function processIgComment(
     {
       tenant_id: account.tenantId,
       channel: "instagram",
+      channel_account_id: businessIgId,
       external_comment_id: commentId,
       parent_comment_id: value.parent_id ?? null,
       post_id: value.media?.id ?? null,

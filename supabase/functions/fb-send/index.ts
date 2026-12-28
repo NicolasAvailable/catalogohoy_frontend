@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { pickSocialAccount } from "../_shared/inbox-accounts.ts";
 
 // =============================================================================
 // fb-send — respuesta del agente por Messenger (CRM → cliente), espejo de
@@ -76,7 +77,7 @@ Deno.serve(async (req) => {
   });
   const { data: chat, error: chatErr } = await userClient
     .from("chats")
-    .select("id, tenant_id, channel, external_user_id")
+    .select("id, tenant_id, channel, channel_account_id, external_user_id")
     .eq("id", chatId)
     .maybeSingle();
   if (chatErr) {
@@ -92,13 +93,14 @@ Deno.serve(async (req) => {
 
   // 2) Page access token del tenant (service role — RLS oculta los tokens).
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const { data: account } = await admin
-    .from("social_accounts")
-    .select("access_token")
-    .eq("tenant_id", chat.tenant_id)
-    .eq("channel", "messenger")
-    .eq("status", "active")
-    .maybeSingle();
+  // Varias cuentas: responde por la cuenta donde llegó el chat (o la principal).
+  const account = await pickSocialAccount<{ access_token: string | null }>(
+    admin,
+    chat.tenant_id,
+    "messenger",
+    chat.channel_account_id,
+    "access_token",
+  );
   const token = account?.access_token;
   if (!token) {
     return jsonResponse(

@@ -16,6 +16,8 @@ export interface PreviewMessage {
     showDesignSection: boolean;
     showCategoriesSection: boolean;
     showStock: boolean;
+    /** Registro de clientes (CAT-239): muestra "Mi cuenta" en la vista previa. */
+    customerAccounts?: boolean;
     sortAlphabetically: boolean;
     socialLinks: SocialLinks;
     template: CatalogTemplate;

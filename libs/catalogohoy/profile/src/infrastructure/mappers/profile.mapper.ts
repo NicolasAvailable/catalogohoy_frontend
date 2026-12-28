@@ -19,6 +19,7 @@ export class ProfileMapper {
       notifyCreditReminders: profile.user.notify_credit_reminders ?? true,
       creditReminderDays: profile.user.credit_reminder_days ?? 7,
       notifyExpenseReminders: profile.user.notify_expense_reminders ?? true,
+      phone: profile.user.phone ?? '',
     });
   }
 }
