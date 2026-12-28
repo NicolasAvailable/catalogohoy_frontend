@@ -11,8 +11,15 @@ export class ClientExcelService {
   private readonly client = SupabaseClientProvider.getInstance();
 
   /** Descarga la lista como `.xlsx`. Sirve también de plantilla para importar. */
-  exportClients(clients: Client[], currencySymbol: string): E.Either<Error, void> {
+  exportClients(
+    clients: Client[],
+    currencySymbol: string,
+    // `includeStats: false` para copias de seguridad: no guardan totales de compra.
+    { fileName = `clientes_${new Date().toISOString().slice(0, 10)}`, includeStats = true } = {}
+  ): E.Either<Error, void> {
     try {
+      const statHeaders = ['Pedidos', 'Total gastado', 'Último pedido', 'Con cuenta'];
+      const headers = CLIENT_EXPORT_HEADERS.filter((h) => includeStats || !statHeaders.includes(h));
       const rows = clients.map((c) => {
         const r: Record<string, string | number> = {
           Nombre: c.name,
@@ -28,22 +35,23 @@ export class ClientExcelService {
           'Con cuenta': c.hasAccount ? (c.accountEmailVerified ? 'Sí (correo confirmado)' : 'Sí (sin confirmar)') : 'No',
           Notas: c.notes ?? '',
         };
+        if (!includeStats) statHeaders.forEach((h) => delete r[h]);
         return r;
       });
-      const sheet = XLSX.utils.json_to_sheet(rows, { header: [...CLIENT_EXPORT_HEADERS] });
-      sheet['!cols'] = CLIENT_EXPORT_HEADERS.map((h) => ({
+      const sheet = XLSX.utils.json_to_sheet(rows, { header: [...headers] });
+      sheet['!cols'] = headers.map((h) => ({
         wch: Math.min(
           40,
           Math.max(h.length, ...rows.map((r) => String(r[h] ?? '').length)) + 2
         ),
       }));
       // La moneda va en el encabezado ("Total gastado ($)").
-      const totalCol = CLIENT_EXPORT_HEADERS.indexOf('Total gastado');
-      const cell = XLSX.utils.encode_cell({ r: 0, c: totalCol });
-      if (sheet[cell]) sheet[cell].v = `Total gastado (${currencySymbol})`;
+      const totalCol = headers.indexOf('Total gastado');
+      const cell = XLSX.utils.encode_cell({ r: 0, c: Math.max(totalCol, 0) });
+      if (totalCol >= 0 && sheet[cell]) sheet[cell].v = `Total gastado (${currencySymbol})`;
       const book = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(book, sheet, 'Clientes');
-      XLSX.writeFile(book, `clientes_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(book, `${fileName}.xlsx`);
       return E.right(undefined);
     } catch (e) {
       return E.left(e instanceof Error ? e : new Error('No se pudo exportar'));
