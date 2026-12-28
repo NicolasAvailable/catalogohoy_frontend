@@ -25,7 +25,7 @@ async function open(browser, { plan = 'gratis', left = null, native = false, mem
   page.on('pageerror', (e) => errors.push(e.message));
   if (native) await page.addInitScript(() => {
     window.webkit = { messageHandlers: { bridge: { postMessage: () => {} } } };
-    const pkg = (plan, per, priceString) => ({ identifier: `${plan}_${per}`, product: { identifier: `ch_${plan}_${per}`, priceString } });
+    const pkg = (plan, per, priceString) => ({ identifier: `${plan}_${per}`, product: { identifier: `ch_${plan}_${per}`, priceString, pricePerMonthString: per === 'annual' ? '$' + (priceString.slice(1) / 12).toFixed(2) : priceString } });
     const availablePackages = [['basico', '$11.99', '$71.99'], ['pro', '$19.99', '$119.99'], ['avanzado', '$34.99', '$209.99']]
       .flatMap(([p, m, a]) => [pkg(p, 'monthly', m), pkg(p, 'annual', a)]);
     const methods = ['configure', 'setLogLevel', 'getOfferings', 'getProducts', 'enableAdServicesAttributionTokenCollection'].map((name) => ({ name, rtype: 'promise' }));
@@ -74,6 +74,15 @@ const fits = (page) => page.evaluate(() => { const r = document.querySelector('[
       const active = (await page.locator('.billing-toggle__btn--active').innerText()).replace(/\s+/g, ' ');
       step('Web: Planes abre en Anual', /Anual/.test(active) && /period=annual/.test(page.url()), active);
       await page.screenshot({ path: path.join(OUT, 'web-2-planes.png') });
+      const basico = (await page.locator('.plan-card', { hasText: 'Básico' }).first().locator('.plan-card__price').innerText()).replace(/\s+/g, ' ');
+      step('Web: primero el precio al mes y debajo el del año', /^\$ ?6,00 \/mes · USD \$71,94 al año$/.test(basico), basico);
+      step('Web: el precio al mes no se repite', !(await page.locator('.plan-card__monthly-equiv').count()));
+      await page.getByRole('button', { name: /Mensual/ }).click();
+      await page.locator('.billing-toggle__btn--active', { hasText: 'Mensual' }).waitFor();
+      const mensual = (await page.locator('.plan-card', { hasText: 'Básico' }).first().locator('.plan-card__price').innerText()).replace(/\s+/g, ' ');
+      step('Web: Mensual sigue igual', /11,99 \/mes · USD$/.test(mensual), mensual);
+      await page.getByRole('button', { name: /Anual/ }).click();
+      await page.locator('.billing-toggle__btn--active', { hasText: 'Anual' }).waitFor();
       await page.locator('.plan-card', { hasText: 'Avanzado' }).locator('.plan-card__button').first().click();
       await page.waitForURL(/checkout/);
       step('Web: el pago sigue en anual', /period=annual/.test(page.url()), page.url().replace(BASE, ''));
@@ -91,7 +100,9 @@ const fits = (page) => page.evaluate(() => { const r = document.querySelector('[
       await page.locator('.plan-card').first().waitFor();
       await page.waitForTimeout(1200);
       const price = (await page.locator('.plan-card__price').first().innerText()).replace(/\s+/g, '');
-      step('App: la pantalla de compra abre en Anual', price === '$71.99/año', price);
+      step('App: la pantalla de compra abre en Anual', price.startsWith('$71.99/año'), price);
+      const size = (sel) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+      step('App: debajo dice cuánto es al mes, más pequeño que el total', price.endsWith('Equivalea$6.00almes') && (await size('[data-testid=per-month]')) < (await size('.plan-card__price-amount')), price);
       await page.screenshot({ path: path.join(OUT, 'app-2-planes.png') });
       await page.goto(BASE + '/admin'); await promo.waitFor();
       await promo.getByRole('button', { name: 'Descartar' }).tap();

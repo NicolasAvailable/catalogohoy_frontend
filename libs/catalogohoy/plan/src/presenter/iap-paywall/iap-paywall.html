@@ -144,6 +144,11 @@
         <div class="plan-card__price">
           <span class="plan-card__price-amount">{{ priceLabel(card) }}</span>
           <span class="plan-card__price-period">{{ (period() === 'annual' ? '/año' : '/mes') | transloco }}</span>
+          <!-- Reglas de Apple y Google Play: el monto que se cobra (el del año)
+               va más destacado; el equivalente mensual, debajo y más chico. -->
+          @if (monthlyEquivalent(card); as perMonth) {
+          <span class="plan-card__per-month" data-testid="per-month">{{ 'Equivale a {price} al mes' | transloco: { price: perMonth } }}</span>
+          }
         </div>
 
         <!-- Botón (tras el precio, como la web) -->

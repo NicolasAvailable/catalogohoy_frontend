@@ -183,6 +183,10 @@ bloqueado, expiration-banner y plan-expired-dialog sin CTAs):
   Desde que hay IAP **sí se muestra en nativo** y abre `/admin/plans?period=annual` (paywall en Anual;
   en web, Planes en Anual). Solo dueño, y solo con algo que comprar: no sale en Avanzado/Enterprise,
   ni con más de 100 días pagos por delante, ni en la app con suscripción Stripe activa.
+- **Precio anual, web ≠ app (a propósito, 2026-12-28)**: la web muestra grande el precio por mes y en
+  gris el total del año. En `iap-paywall` va al revés (total grande, "Equivale a X al mes" debajo):
+  Apple (developer.apple.com/app-store/subscriptions) exige que el monto cobrado sea el más destacado
+  y Google Play lista lo contrario como infracción (support.google.com, answer/9900533).
 - Checklist getting-started: pasos `locked` (upsell "Ver planes") filtrados en nativo.
 - `plan-limit-dialog`: sin párrafo "Mejora tu plan" ni botón "Ver planes".
 - Gate POS (`pos-intro.html`) y gate Chats (`connect-channels.html`): texto neutro

@@ -390,6 +390,12 @@ export class Plans implements OnInit {
     return this.billingPeriod() === 'annual';
   }
 
+  /** En anual la card ya abre con el precio por mes (y el total del año debajo):
+   *  no se repite el equivalente mensual. */
+  public showsMonthlyFirst(plan: PlanDisplay): boolean {
+    return this.isAnnual() && !plan.isFree && !this.isGrandfathered(plan) && !this.isUpgradePlan(plan);
+  }
+
   /** Gancho anual: 50% de descuento (equivale a 6 meses pagos de 12). */
   public annualFreeLabel(plan: PlanDisplay): string {
     return plan.id === 'gratis' ? '' : '50% de descuento';

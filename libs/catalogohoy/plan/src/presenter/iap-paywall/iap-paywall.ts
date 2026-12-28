@@ -159,6 +159,13 @@ export class IapPaywall implements OnInit {
     return this.packageFor(card)?.product.priceString ?? '';
   }
 
+  /** En anual, cuánto queda por mes (ya formateado por la tienda). */
+  public monthlyEquivalent(card: PlanCard): string | null {
+    return this.period() === 'annual'
+      ? (card.annual?.product.pricePerMonthString ?? null)
+      : null;
+  }
+
   public isCurrent(card: PlanCard): boolean {
     return this.currentPlanId() === card.id;
   }

@@ -1,4 +1,6 @@
 {
+  "al año": "al año",
+  "Equivale a {price} al mes": "Equivale a {price} al mes",
   "Paga el año completo y ahorra la mitad.": "Paga el año completo y ahorra la mitad.",
   "Tu tasa personalizada no tiene valor: usamos la del dólar BCV. Puedes cambiarla en Tasas del día.": "Tu tasa personalizada no tiene valor: usamos la del dólar BCV. Puedes cambiarla en Tasas del día.",
   "Sin conexión y sin tasa del día guardada: reconectá para poder cobrar en bolívares.": "Sin conexión y sin tasa del día guardada: reconecta para poder cobrar en bolívares.",

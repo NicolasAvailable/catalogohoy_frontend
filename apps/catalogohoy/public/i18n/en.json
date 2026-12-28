@@ -1,4 +1,6 @@
 {
+  "al año": "per year",
+  "Equivale a {price} al mes": "Works out to {price} per month",
   "Paga el año completo y ahorra la mitad.": "Pay for the full year and save half.",
   "Tu tasa personalizada no tiene valor: usamos la del dólar BCV. Puedes cambiarla en Tasas del día.": "Your custom rate has no value: we are using the BCV dollar rate. You can change it in Exchange rates.",
   "Sin conexión y sin tasa del día guardada: reconectá para poder cobrar en bolívares.": "No connection and no saved exchange rate: reconnect to charge in bolívares.",

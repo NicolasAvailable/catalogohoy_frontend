@@ -208,3 +208,10 @@
   color: #7c3aed;
   border: 1px solid #ddd6fe;
 }
+
+/* Equivalente mensual del plan anual: visible, pero menor que el total. */
+.plan-card__per-month {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #15803d;
+}

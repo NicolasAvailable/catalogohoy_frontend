@@ -148,13 +148,26 @@
           } @else if (hasReferralDiscount(plan)) {
             <span class="plan-card__price-tag plan-card__price-tag--referral">{{ '🎁 {pct}% off referido aplicado' | transloco: { pct: referralDiscountPct() } }}</span>
             <div class="plan-card__price-row">
-              <span class="plan-card__price-original">{{ currencySymbol() }}{{ getPeriodPrice(plan) | number: (isZeroDecimalCurrency() ? '1.0-0' : '1.2-2') }}</span>
+              <span class="plan-card__price-original">{{ currencySymbol() }}{{ (isAnnual() ? getMonthlyEquivalent(plan) : getPeriodPrice(plan)) | number: (isZeroDecimalCurrency() ? '1.0-0' : '1.2-2') }}</span>
               <div class="plan-card__price-main">
                 <span class="plan-card__price-currency">{{ currencySymbol() }}</span>
-                <span class="plan-card__price-amount">{{ getReferralDiscountedPrice(plan) | number: (isZeroDecimalCurrency() ? '1.0-0' : '1.2-2') }}</span>
+                <span class="plan-card__price-amount">{{ (isAnnual() ? getReferralDiscountedPrice(plan) / 12 : getReferralDiscountedPrice(plan)) | number: (isZeroDecimalCurrency() ? '1.0-0' : '1.2-2') }}</span>
               </div>
             </div>
-            <span class="plan-card__price-period">{{ getPeriodLabel(plan) | transloco }} · {{ currencyCode() }}</span>
+            <span class="plan-card__price-period">{{ (isAnnual() ? '/mes' : getPeriodLabel(plan)) | transloco }} · {{ currencyCode() }}</span>
+            @if (isAnnual()) {
+            <span class="plan-card__price-period" data-testid="annual-total">{{ currencySymbol() }}{{ getReferralDiscountedPrice(plan) | number: (isZeroDecimalCurrency() ? '1.0-0' : '1.2-2') }} {{ 'al año' | transloco }}</span>
+            }
+          } @else if (isAnnual()) {
+            <!-- Anual: primero lo que queda por mes; debajo, en gris, lo que se
+                 cobra. SOLO web: en la app las tiendas exigen lo contrario
+                 (ver iap-paywall.html). -->
+            <div class="plan-card__price-main">
+              <span class="plan-card__price-currency">{{ currencySymbol() }}</span>
+              <span class="plan-card__price-amount">{{ getMonthlyEquivalent(plan) | number: (isZeroDecimalCurrency() ? '1.0-0' : '1.2-2') }}</span>
+            </div>
+            <span class="plan-card__price-period">{{ '/mes' | transloco }} · {{ currencyCode() }}</span>
+            <span class="plan-card__price-period" data-testid="annual-total">{{ currencySymbol() }}{{ getPeriodPrice(plan) | number: (isZeroDecimalCurrency() ? '1.0-0' : '1.2-2') }} {{ 'al año' | transloco }}</span>
           } @else {
             <div class="plan-card__price-main">
               <span class="plan-card__price-currency">{{ currencySymbol() }}</span>
@@ -163,7 +176,7 @@
             <span class="plan-card__price-period">{{ getPeriodLabel(plan) | transloco }} · {{ currencyCode() }}</span>
           }
         </div>
-        @if (!plan.isFree && billingPeriod() !== 'monthly') {
+        @if (!plan.isFree && billingPeriod() !== 'monthly' && !showsMonthlyFirst(plan)) {
           <p class="plan-card__monthly-equiv">
             {{ currencySymbol() }}{{ getMonthlyEquivalent(plan) | number: (isZeroDecimalCurrency() ? '1.0-0' : '1.2-2') }}{{ '/mes' | transloco }}
           </p>
