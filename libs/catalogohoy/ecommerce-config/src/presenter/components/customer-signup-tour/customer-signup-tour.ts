@@ -111,7 +111,7 @@ const SEEN_KEY = 'chy_customer_signup_tour_seen';
               (click)="dialog.hide()"
             />
             <ui-button
-              [label]="'Activar registro' | transloco"
+              [label]="(locked() ? 'Mejorar plan' : 'Activar registro') | transloco"
               size="small"
               [fluid]="false"
               [isLoading]="activating()"
@@ -150,7 +150,9 @@ const SEEN_KEY = 'chy_customer_signup_tour_seen';
 export class CustomerSignupTourComponent {
   /** Muestra el spinner en "Activar registro" mientras se guarda. */
   public readonly activating = input(false);
-  /** El dueño tocó "Activar registro" en la última pantalla. */
+  /** El plan no lo incluye: el botón final dice "Mejorar plan". */
+  public readonly locked = input(false);
+  /** El dueño tocó el botón de la última pantalla (activar o mejorar plan). */
   public readonly activate = output<void>();
 
   private readonly dialog = viewChild.required<DialogComponent>('dialog');
