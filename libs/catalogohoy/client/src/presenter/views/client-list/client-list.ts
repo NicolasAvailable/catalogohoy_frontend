@@ -16,6 +16,7 @@ import {
   SUPPORTED_COUNTRIES,
   TenantCurrencyStore,
 } from '@catalogohoy/ecommerce-config';
+import { isCustomerToolsLocked, PlanStore } from '@catalogohoy/plan';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
 import { TenantStore } from '@catalogohoy/tenant';
 import { ToastService } from '@shared/infrastructure';
@@ -103,6 +104,12 @@ export default class ClientListComponent implements OnInit, OnDestroy {
   @ViewChild('assignDialog') private assignDialog!: DialogComponent;
   @ViewChild('importDialog') private importDialog!: DialogComponent;
   private readonly excel = inject(ClientExcelService);
+  private readonly planStore = inject(PlanStore);
+  /** Importar y registro de clientes son de Pro y Avanzado. */
+  public readonly customerToolsLocked = computed(() =>
+    isCustomerToolsLocked(this.planStore.currentPlan()?.id)
+  );
+  public readonly planLoaded = computed(() => !!this.planStore.currentPlan());
   private readonly backupService = inject(ClientBackupService);
   /** Borrar todos los clientes es solo del dueño (la RPC también lo exige). */
   public readonly isOwner = inject(TeamPermissionsStore).isOwner;
@@ -147,6 +154,10 @@ export default class ClientListComponent implements OnInit, OnDestroy {
    * maneja desde Editar catálogo → Registro de clientes.
    */
   openSignup() {
+    if (this.customerToolsLocked()) {
+      this.goToPlans();
+      return;
+    }
     if (!CustomerSignupTourComponent.wasSeen()) {
       this.openSignupTour();
       return;
@@ -158,7 +169,26 @@ export default class ClientListComponent implements OnInit, OnDestroy {
     this.signupTour.show();
   }
 
+  goToPlans() {
+    void this.router.navigate(['/admin/plans']);
+  }
+
+  /** Tocar Importar: abre el selector de archivo o, si el plan no lo incluye, los planes. */
+  onImportClick(input: HTMLInputElement) {
+    if (this.customerToolsLocked()) {
+      this.importExportDialog.hide();
+      this.goToPlans();
+      return;
+    }
+    input.click();
+  }
+
   async enableSignup() {
+    if (this.customerToolsLocked()) {
+      this.signupTour.hide();
+      this.goToPlans();
+      return;
+    }
     const tid = this.signupTenantId;
     if (!tid || this.signupSaving()) return;
     this.signupSaving.set(true);
@@ -223,7 +253,7 @@ export default class ClientListComponent implements OnInit, OnDestroy {
 
   async confirmImport() {
     const plan = this.importPlan();
-    if (!plan || this.importing()) return;
+    if (!plan || this.importing() || this.customerToolsLocked()) return;
     const tid = await this.tenantStore.getTenantIdAsync();
     if (!tid) return;
     this.importing.set(true);
@@ -353,6 +383,7 @@ export default class ClientListComponent implements OnInit, OnDestroy {
 
     this.clientStore.loadClients();
     this.clientStore.loadTags();
+    void this.planStore.loadTenantPlanUsage();
     this.clientRealtime.subscribe();
   }
 
