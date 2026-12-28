@@ -179,7 +179,10 @@ bloqueado, expiration-banner y plan-expired-dialog sin CTAs):
 - `plan.routes.ts` → `webOnlyGuard`: `/admin/plans`, `checkout/:planId` y `success`
   redirigen a `/admin` en nativo (los precios de `plans.html` quedan inalcanzables);
   `terms` sigue accesible (lo usa el registro).
-- Home: banner promo "planes anuales -50%" oculto (`home.html`).
+- Home: banner "Planes anuales con 50% de descuento" (`lib-annual-promo-banner`, volvió 2026-12-28).
+  Desde que hay IAP **sí se muestra en nativo** y abre `/admin/plans?period=annual` (paywall en Anual;
+  en web, Planes en Anual). Solo dueño, y solo con algo que comprar: no sale en Avanzado/Enterprise,
+  ni con más de 100 días pagos por delante, ni en la app con suscripción Stripe activa.
 - Checklist getting-started: pasos `locked` (upsell "Ver planes") filtrados en nativo.
 - `plan-limit-dialog`: sin párrafo "Mejora tu plan" ni botón "Ver planes".
 - Gate POS (`pos-intro.html`) y gate Chats (`connect-channels.html`): texto neutro

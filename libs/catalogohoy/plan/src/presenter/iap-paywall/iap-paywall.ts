@@ -6,7 +6,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { PurchasesPackage } from '@revenuecat/purchases-capacitor';
 import { RevenueCatService } from '@catalogohoy/core';
@@ -62,8 +62,13 @@ export class IapPaywall implements OnInit {
 
   public readonly loading = signal(true);
   // Arranca en MENSUAL (como la web): el número anual, más alto, asusta. El
-  // usuario cambia a Anual si quiere el -50%.
-  public readonly period = signal<Period>('monthly');
+  // usuario cambia a Anual si quiere el -50%, o llega con `?period=annual`
+  // desde el banner de Inicio.
+  public readonly period = signal<Period>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('period') === 'annual'
+      ? 'annual'
+      : 'monthly'
+  );
   public readonly cards = signal<PlanCard[]>([]);
   /** id del plan cuya compra está en curso (deshabilita los botones). */
   public readonly purchasing = signal<string | null>(null);

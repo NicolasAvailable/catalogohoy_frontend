@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DiscordWebhookService, isNativeApp, SupabaseClientProvider } from '@catalogohoy/core';
 import {
   findCountryByCode,
@@ -162,7 +162,14 @@ export class Plans implements OnInit {
    *  checkout; el plan se gestiona desde la web. Ver selectPlan() + plans.html. */
   public readonly isNative = isNativeApp();
 
-  public readonly billingPeriod = signal<BillingPeriod>('monthly');
+  /** Arranca en mensual; `?period=annual` (banner de Inicio) lo abre en otro. */
+  public readonly billingPeriod = signal<BillingPeriod>(
+    this.periodFromUrl(inject(ActivatedRoute).snapshot.queryParamMap.get('period'))
+  );
+
+  private periodFromUrl(period: string | null): BillingPeriod {
+    return period === 'annual' || period === 'quarterly' ? period : 'monthly';
+  }
 
   /** Contenedor scrolleable de las cards, para las flechas del carousel en
    *  laptops chicas (768–1279 px). */
