@@ -178,10 +178,32 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
   setRate({});
 
   // Secciones
+  orders.push({ id: 900, tenant_id: 1, name: 'Devolución #100', status: 'completed', source: 'pos', products: [], total_usd: -5, total_bs: 0, created_at: new Date().toISOString() });
   for (const [n, l] of [['ventas', 'Ventas'], ['caja', 'Caja'], ['estadisticas', 'Estadísticas']]) {
     await tap(page.locator('.rail-item:visible', { hasText: new RegExp(`^\\s*${l}\\s*$`) })); await page.waitForTimeout(700);
     await shot(`8-${n}`); await noOverflow(l);
   }
+  // Historial: la factura se puede enviar desde cada venta.
+  await tap(page.locator('.rail-item:visible', { hasText: /^\s*Ventas\s*$/ })); await page.waitForTimeout(700);
+  const sale = (n) => page.locator('.sale', { hasText: n }).first();
+  const hist = page.locator('pos-send-invoice > button');
+  await tap(sale('María Pérez'));
+  step('Detalle de una venta: botón de enviar por WhatsApp', (await hist.innerText()).trim() === 'Enviar por WhatsApp');
+  await hist.scrollIntoViewIfNeeded(); await shot('8b-detalle-venta'); await noOverflow('Detalle de venta');
+  let had = sends.length;
+  await tap(hist); await page.getByText('Factura enviada', { exact: true }).waitFor();
+  step('Desde el historial la factura va al número del cliente', sends.length === had + 1 && sends.at(-1).to === '+584121112233' && /\.pdf/.test(sends.at(-1).pdfUrl), sends.at(-1)?.to);
+  await shot('8c-detalle-enviada');
+  await tap(page.locator('.back')); await tap(sale('Venta en tienda')); await tap(hist);
+  step('Historial sin teléfono: lo pide con selector de país', await ask.locator('p-select').isVisible() && await sendBtn.isDisabled());
+  await ask.locator('input[type="tel"]').fill('4241234567'); await ask.locator('input[type="text"]').fill('Luis Mora'); await page.waitForTimeout(200);
+  await shot('8d-detalle-telefono'); await noOverflow('Teléfono desde el historial');
+  had = sends.length;
+  await tap(sendBtn); await page.getByText('Factura enviada', { exact: true }).waitFor();
+  step('Guarda teléfono y nombre en la venta y la envía', sends.length === had + 1 && sends.at(-1).to === '+584241234567' && /Luis Mora/.test(await page.locator('.info').innerText()) && /4241234567/.test(await page.locator('.info').innerText()));
+  await tap(page.locator('.back')); await tap(sale('Devolución'));
+  step('Una devolución no ofrece enviar factura', !(await hist.count()));
+  await tap(page.locator('.back'));
   await tap(page.locator('.rail-more')); await shot('9-mas');
   for (const n of ['Movimientos', 'Devoluciones', 'Configuración']) {
     if (!(await page.locator('.more-sheet').count())) await tap(page.locator('.rail-more'));

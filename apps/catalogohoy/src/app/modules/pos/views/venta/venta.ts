@@ -20,10 +20,8 @@ import {
   Order,
   OrderItemAddon,
   OrderPdfService,
-  OrderService,
   OrderStatus,
   OrderStore,
-  orderActionErrorMessage,
 } from '@catalogohoy/order';
 import {
   Product,
@@ -61,6 +59,10 @@ import { PosCajaStore } from '../../pos-caja.store';
 import { PosSettingsStore } from '../../pos-settings.store';
 import { PosPrinterService } from '../../pos-printer.service';
 import { PosScanner } from '../../components/scanner/scanner';
+import {
+  PosSendInvoice,
+  WALK_IN_NAME,
+} from '../../components/send-invoice/send-invoice';
 
 /** Un medio de pago ofrecido en el modal de cobro. */
 interface PayMethod {
@@ -111,6 +113,7 @@ interface PosSaleReceipt {
     IconComponent,
     InputPhoneComponent,
     PosScanner,
+    PosSendInvoice,
     RouterLink,
     TranslocoPipe,
     TooltipModule,
@@ -135,7 +138,6 @@ export default class PosVenta implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly posPrinter = inject(PosPrinterService);
   private readonly orderPdf = inject(OrderPdfService);
-  private readonly orderService = inject(OrderService);
   private readonly transloco = inject(TranslocoService);
   readonly offline = inject(PosOfflineStore);
 
@@ -201,13 +203,6 @@ export default class PosVenta implements OnInit {
    *  ahí se imprime o se comparte. */
   readonly isNative = isNativeApp();
   readonly openingReceipt = signal(false);
-  /** Envío de la factura por WhatsApp desde "Venta cobrada". */
-  readonly sendingReceipt = signal(false);
-  readonly sentOrderId = signal<number | null>(null);
-  readonly askSendPhone = signal(false);
-  readonly sendPhoneDraft = signal('');
-  readonly sendNameDraft = signal('');
-  readonly canSendPhone = computed(() => this.isFullPhone(this.sendPhoneDraft()));
   // Acciones rápidas (mini-modales)
   readonly showCustomer = signal(false);
   readonly showNote = signal(false);
@@ -1196,7 +1191,7 @@ export default class PosVenta implements OnInit {
     // Una venta en tienda nace cerrada (completada): descuenta stock y genera el
     // recibo, igual que "Registrar venta".
     const orderData = {
-      name: this.cart.customerName() || 'Venta en tienda',
+      name: this.cart.customerName() || WALK_IN_NAME,
       phone: this.cart.customerPhone() || undefined,
       // Datos de factura del cliente (cédula/RIF + dirección, opcionales).
       nit: this.cart.customerNit() || undefined,
@@ -1370,7 +1365,6 @@ export default class PosVenta implements OnInit {
 
   /** Cierra la pantalla de éxito para empezar otra venta. */
   newSale(): void {
-    this.askSendPhone.set(false);
     this.showSuccess.set(false);
     this.lastSale.set(null);
     this.amountReceived.set(null);
@@ -1636,64 +1630,12 @@ export default class PosVenta implements OnInit {
       </body></html>`;
   }
 
-  /** Teléfono al que se le puede escribir: con código de país. */
-  private isFullPhone(phone: string): boolean {
-    return phone.trim().startsWith('+') && phone.replace(/\D/g, '').length >= 10;
-  }
-
-  /** "Enviar por WhatsApp": le manda la factura en PDF al cliente, igual que
-   *  "Enviar factura" en Órdenes. Sin teléfono (o guardado sin código de país)
-   *  lo pide antes. */
-  sendReceiptWhatsApp(): void {
-    const sale = this.lastSale();
-    if (!sale || !this.lastOrder() || this.sendingReceipt()) return;
-    if (this.isFullPhone(sale.phone)) {
-      void this.sendInvoice();
-      return;
-    }
-    this.sendPhoneDraft.set(sale.phone);
-    this.sendNameDraft.set('');
-    this.askSendPhone.set(true);
-  }
-
-  /** Guarda el teléfono en la venta y envía la factura. */
-  async confirmSendPhone(): Promise<void> {
-    const sale = this.lastSale();
-    const order = this.lastOrder();
-    if (!sale || !order || !this.canSendPhone() || this.sendingReceipt()) return;
-    this.sendingReceipt.set(true);
-    const phone = this.sendPhoneDraft().trim();
-    // Sin nombre el mensaje saludaría "Hola Venta" (de "Venta en tienda").
-    const name = sale.customer || this.sendNameDraft().trim() || 'Cliente';
-    const tenantId = await this.tenantStore.getTenantIdAsync();
-    const saved = tenantId
-      ? await this.orderService.setOrderContact(order.id, tenantId, { phone, name })
-      : null;
-    this.sendingReceipt.set(false);
-    if (!saved || saved.isLeft()) {
-      this.toast.error(
-        'No se pudo guardar el teléfono. Prueba de nuevo.' as unknown as Exception
-      );
-      return;
-    }
-    this.lastOrder.set({ ...order, phone, name });
-    this.lastSale.set({ ...sale, phone, customer: name });
-    this.askSendPhone.set(false);
-    await this.sendInvoice();
-  }
-
-  private async sendInvoice(): Promise<void> {
-    const order = this.lastOrder();
-    if (!order || this.sendingReceipt()) return;
-    this.sendingReceipt.set(true);
-    const error = await this.orderPdf.sendByWhatsApp(order);
-    this.sendingReceipt.set(false);
-    if (error) {
-      this.toast.error(orderActionErrorMessage(error) as unknown as Exception);
-      return;
-    }
-    this.sentOrderId.set(order.id);
-    this.toast.success('Factura enviada por WhatsApp');
+  /** Se guardó el teléfono al enviar la factura: el recibo también lo muestra. */
+  onSaleContact(order: Order): void {
+    this.lastOrder.set(order);
+    this.lastSale.update(
+      (s) => s && { ...s, phone: order.phone ?? '', customer: order.name }
+    );
   }
 
   // ── Helpers de presentación ──────────────────────────────────────────────

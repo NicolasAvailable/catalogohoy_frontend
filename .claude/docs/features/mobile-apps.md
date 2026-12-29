@@ -267,3 +267,5 @@ historial de pagos y el upsell "Explorá los planes disponibles". Lección: al a
   (`sync_customer_from_order` corre solo al insertar). Una venta sin conexión no muestra el botón:
   se envía desde Órdenes cuando sincroniza. La pantalla se cierra con la X o con
   "Cerrar" (antes "Nueva venta", que confundía); las dos dejan el carrito vacío para otra venta.
+  El mismo botón (`pos/components/send-invoice`) está en el detalle de cada venta de **Ventas**; las
+  devoluciones no lo muestran.
