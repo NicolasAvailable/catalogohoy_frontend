@@ -9,8 +9,8 @@ import { AwsClient } from "npm:aws4fetch@1";
 // Etapas (días que faltan en hora de Venezuela):
 //   d3    → faltan 3 días      "Tu prueba gratis termina en 3 días"
 //   d1    → falta 1 día        "Tu prueba gratis termina mañana"
-//   d0    → termina hoy        "Tu prueba gratis termina hoy"
-//   ended → ya terminó (pasó a Gratis en las últimas 36 h)
+// Desde 2026-12-23 el cron solo manda esas dos (las elige trial_reminder_candidates).
+// d0 (termina hoy) y ended (ya terminó) quedan solo para pruebas manuales con `stage`.
 // Canales: email (AWS SES), WhatsApp (plantillas UTILITY `trial_ending` /
 // `trial_ended`, directo a la Cloud API) y push a la app (send-push-notification). Cada
 // canal es idempotente por fila en trial_reminders (tenant, etapa, fin de la
