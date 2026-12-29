@@ -3,10 +3,10 @@ import { CanActivateFn, Router } from '@angular/router';
 import { SupabaseClientProvider } from '@catalogohoy/core';
 import { TenantStore } from '@catalogohoy/tenant';
 
-/** Planes con acceso al Punto de Venta (decisión 2026-09-25: solo Avanzado;
- *  enterprise por estar por encima). Sin allowlist: abierto a TODOS los
+/** Planes con acceso al Punto de Venta (decisión 2026-12-28: desde Pro;
+ *  antes solo Avanzado). Sin allowlist: abierto a TODOS los
  *  catálogos de esos planes. */
-export const POS_ENABLED_PLANS = ['avanzado', 'enterprise'];
+export const POS_ENABLED_PLANS = ['pro', 'avanzado', 'enterprise'];
 
 /** Permite entrar a `/pos/**` solo si el plan del catálogo lo incluye y no
  *  está vencido; si no, manda a Planes (upsell, no un 404 seco).
@@ -29,7 +29,7 @@ export const posEnabledGuard: CanActivateFn = async () => {
     .maybeSingle();
 
   // Error transitorio (red/5xx): no lo trates como "no tenés plan" (mandaría a
-  // un tenant Avanzado pago a la página de upsell). Fail-closed a /admin neutro,
+  // un tenant con plan pago a la página de upsell). Fail-closed a /admin neutro,
   // igual que chatEnabledGuard.
   if (error) return router.createUrlTree(['/admin']);
 
