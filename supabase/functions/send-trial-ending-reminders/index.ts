@@ -11,6 +11,10 @@ import { AwsClient } from "npm:aws4fetch@1";
 //   d1    → falta 1 día        "Tu prueba gratis termina mañana"
 //   d0    → termina hoy        "Tu prueba gratis termina hoy"
 //   ended → ya terminó (pasó a Gratis en las últimas 36 h)
+//   started → "Te activamos tu prueba gratis" (solo a pedido, nunca por el cron:
+//             { action: "trial_activated", tenantIds: [...] }; email + push,
+//             sin WhatsApp). Se usó para el trial retroactivo de las tiendas
+//             creadas del 27 nov al 5 dic de 2026, antes del trial automático.
 // Canales: email (AWS SES), WhatsApp (plantillas UTILITY `trial_ending` /
 // `trial_ended`, directo a la Cloud API) y push a la app (send-push-notification). Cada
 // canal es idempotente por fila en trial_reminders (tenant, etapa, fin de la
@@ -33,7 +37,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-secret",
 };
 
-type Stage = "d3" | "d1" | "d0" | "ended";
+type Stage = "d3" | "d1" | "d0" | "ended" | "started";
 const STAGES: Stage[] = ["d3", "d1", "d0", "ended"];
 
 interface Candidate {
@@ -149,6 +153,15 @@ function copyFor(stage: Stage, planLbl: string): {
   subject: string; headline: string; body: string; cta: string; push: string; color: string;
 } {
   switch (stage) {
+    case "started":
+      return {
+        subject: `Te activamos 7 días gratis del plan ${planLbl} — CatalogoHoy`,
+        headline: `Tienes 7 días gratis del plan ${planLbl}`,
+        body: `Te activamos una prueba gratis del plan ${planLbl} por 7 días, sin tarjeta y sin compromiso. Ya puedes usar todas sus funciones, con más productos y más créditos de IA. Al terminar, tu catálogo vuelve al plan Gratis si no eliges un plan, y tus productos y pedidos siguen guardados.`,
+        cta: "Ir a mi panel",
+        push: `Te activamos 7 días gratis del plan ${planLbl}. Ya puedes usar todas sus funciones.`,
+        color: "#16a34a",
+      };
     case "d3":
       return {
         subject: "Tu prueba gratis termina en 3 días — CatalogoHoy",
@@ -189,6 +202,7 @@ function copyFor(stage: Stage, planLbl: string): {
 }
 
 const PUSH_TITLE: Record<Stage, string> = {
+  started: "¡Tienes 7 días gratis!",
   d3: "Tu prueba gratis se está acabando",
   d1: "Tu prueba gratis termina mañana",
   d0: "Tu prueba gratis termina hoy",
@@ -207,7 +221,7 @@ function renderEmail(cand: Candidate): { subject: string; html: string; text: st
   const planLbl = planLabel(cand.plan_id ?? "avanzado");
   const copy = copyFor(cand.stage, planLbl);
   const host = cand.custom_domain ?? `${cand.slug}.catalogohoy.com`;
-  const plansUrl = `https://${host}/admin/plans`;
+  const plansUrl = `https://${host}${cand.stage === "started" ? "/admin" : "/admin/plans"}`;
   const greeting = cand.owner_name ? `Hola ${escape(cand.owner_name.split(" ")[0])},` : "Hola,";
   const html = brandEmail({
     title: copy.headline,
@@ -217,7 +231,7 @@ function renderEmail(cand: Candidate): { subject: string; html: string; text: st
 ${brandRows([
   { label: "Catálogo", value: cand.tenant_name },
   { label: "Prueba gratis", value: `Plan ${planLbl}` },
-  { label: cand.stage === "ended" ? "Terminó el" : "Termina el", value: formatDate(cand.trial_ends_at), color: copy.color },
+  { label: cand.stage === "ended" ? "Terminó el" : "Termina el", value: formatDate(cand.trial_ends_at), color: cand.stage === "started" ? undefined : copy.color },
 ])}`,
     buttons: [{ label: copy.cta, url: plansUrl }],
     footer: `Recibiste este email porque eres dueño del catálogo <strong>${escape(cand.tenant_name)}</strong>. Puedes desactivar estos avisos desde Mi Perfil → Notificaciones.`,
@@ -301,8 +315,8 @@ async function sendPush(cand: Candidate): Promise<boolean> {
         tenantId: cand.tenant_id,
         title: PUSH_TITLE[cand.stage],
         body: copy.push,
-        route: "/admin/plans",
-        data: { type: "trial_ending", stage: cand.stage },
+        route: cand.stage === "started" ? "/admin" : "/admin/plans",
+        data: { type: cand.stage === "started" ? "trial_started" : "trial_ending", stage: cand.stage },
       }),
     });
     const result = await res.json().catch(() => null);
@@ -435,23 +449,46 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Unauthorized" }, { status: 401, headers: CORS });
   }
 
-  const input = await req.json().catch(() => ({})) as { tenantId?: number; stage?: Stage; dryRun?: boolean; action?: string };
+  const input = await req.json().catch(() => ({})) as {
+    tenantId?: number; tenantIds?: number[]; stage?: Stage; dryRun?: boolean; action?: string;
+  };
   if (input.action === "template_setup" || input.action === "template_status") return await templateAction(input.action);
-  const onlyTenant = typeof input.tenantId === "number" ? input.tenantId : null;
-  const forcedStage = input.stage && STAGES.includes(input.stage) ? input.stage : null;
   const dryRun = input.dryRun === true;
 
-  const { data: rows, error } = await admin.rpc("trial_reminder_candidates", {
-    p_tenant_id: onlyTenant,
-    p_force_stage: forcedStage,
-  });
-  if (error) {
-    await logDebug(admin, `RPC trial_reminder_candidates failed: ${error.message}`);
-    return Response.json({ error: error.message }, { status: 500, headers: CORS });
+  let rows: Candidate[] = [];
+  if (input.action === "trial_activated") {
+    // "Te activamos tu prueba gratis": solo los catálogos pedidos (máx. 100 por llamada).
+    const ids = (input.tenantIds ?? []).map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 100);
+    for (const id of ids) {
+      const { data, error } = await admin.rpc("trial_reminder_candidates", { p_tenant_id: id, p_force_stage: "started" });
+      if (error) {
+        await logDebug(admin, `RPC trial_reminder_candidates(${id}, started) failed: ${error.message}`);
+        continue;
+      }
+      for (const c of (data ?? []) as Candidate[]) {
+        // Un catálogo de prueba sin trial real: se muestra el fin como si arrancara hoy.
+        if (new Date(c.trial_ends_at).getTime() <= Date.now()) {
+          c.trial_ends_at = new Date(Date.now() + 7 * 86400_000).toISOString();
+        }
+        rows.push(c);
+      }
+    }
+  } else {
+    const onlyTenant = typeof input.tenantId === "number" ? input.tenantId : null;
+    const forcedStage = input.stage && STAGES.includes(input.stage) ? input.stage : null;
+    const { data, error } = await admin.rpc("trial_reminder_candidates", {
+      p_tenant_id: onlyTenant,
+      p_force_stage: forcedStage,
+    });
+    if (error) {
+      await logDebug(admin, `RPC trial_reminder_candidates failed: ${error.message}`);
+      return Response.json({ error: error.message }, { status: 500, headers: CORS });
+    }
+    rows = (data ?? []) as Candidate[];
   }
 
   const summary: Array<Record<string, unknown>> = [];
-  for (const cand of (rows ?? []) as Candidate[]) {
+  for (const cand of rows) {
     const key = { tenant_id: cand.tenant_id, stage: cand.stage, trial_ends_at: cand.trial_ends_at };
     const { data: existing } = await admin.from("trial_reminders")
       .select("id, email_sent_at, whatsapp_sent_at, push_sent_at")
@@ -473,7 +510,7 @@ Deno.serve(async (req: Request) => {
       if (ses.ok) done.email_sent_at = now;
       else if (!ses.skipped) await logDebug(admin, `SES ${ses.status} tenant ${cand.tenant_id} ${cand.stage}: ${ses.error}`);
     }
-    if (optedIn && !row?.whatsapp_sent_at && await sendWhatsApp(admin, cand)) done.whatsapp_sent_at = now;
+    if (cand.stage !== "started" && optedIn && !row?.whatsapp_sent_at && await sendWhatsApp(admin, cand)) done.whatsapp_sent_at = now;
     if (!row?.push_sent_at && await sendPush(cand)) done.push_sent_at = now;
 
     if (row) {
