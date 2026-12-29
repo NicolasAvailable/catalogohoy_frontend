@@ -89,7 +89,7 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>CatalogoHoy usa la cámara para que puedas tomar fotos de tus productos y escanear códigos de barras en el Punto de venta.</string>
+	<string>CatalogoHoy usa la cámara para que puedas tomar fotos de tus productos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>CatalogoHoy accede a tus fotos para agregar imágenes a tus productos y catálogo.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

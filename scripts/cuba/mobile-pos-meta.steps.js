@@ -17,6 +17,7 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
   await tap(menu.getByText('Punto de venta'));
   await page.waitForTimeout(1500);
   step('Punto de venta abre en la misma pantalla', at('/pos'));
+  step('Carrito vacío: solo invita a buscar', !/[Ee]scane/.test(await page.locator('body').innerText()));
   await shot('2-venta-vacia'); await noOverflow('Venta vacía');
   step('Primer chip: Agregar productos', (await page.locator('.tile').first().innerText()).trim() === 'Agregar productos');
   await tap(page.locator('.tile').first());
@@ -34,18 +35,11 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
   step('Ir a cobrar pregunta por el cliente', await cust.getByText('Cliente de la venta').isVisible() && !(await page.locator('.ps-modal').count()) && !(await page.locator('.pay-method').count()));
   await tap(page.locator('.modal-x'));
 
-  // Escáner del iPhone: lee, avisa, permite escanear otro; cancelar y sin permiso.
-  const scanWith = (v) => page.evaluate((x) => (window.__scan = x), v);
-  await scanWith('SKU-5'); await tap(page.locator('.scan-btn'));
-  const modal = page.locator('.added-modal');
-  step('Escanear usa el lector del iPhone y agrega el producto', /Batería[\s\S]*Tienes 5 productos/.test(await modal.innerText()));
-  await shot('3d-escaneado'); await noOverflow('Producto escaneado');
-  await scanWith('OS-PLUG-BARC-0006'); await tap(modal.getByText('Escanear otro'));
-  step('Cancelar el lector vuelve a la venta', !(await page.locator('pos-scanner').count()) && !(await modal.count()));
-  await scanWith('OS-PLUG-BARC-0007'); await tap(page.locator('.scan-btn'));
-  step('Sin permiso de cámara ofrece Ajustes y escribir el código', await page.getByText('Abrir Ajustes').isVisible() && await page.locator('.scanner-manual input').isVisible());
-  await shot('3e-sin-permiso'); await noOverflow('Sin permiso');
-  await tap(page.locator('.scanner-close'));
+  // La app no ofrece escanear (la web sí).
+  await tap(page.locator('.search-field'));
+  const inSearch = await page.locator('.ps-scan').count();
+  await tap(page.locator('.ps-card').nth(4)); await tap(bar.getByText('Ir a cobrar')); await tap(page.locator('.modal-x'));
+  step('Sin botón de escanear en la venta ni en el buscador', !inSearch && !(await page.locator('.scan-btn, .ps-scan, pos-scanner, ui-icon[name="scan-barcode"]').count()));
   const cobrar = page.locator('.cobrar-btn');
   const b = await cobrar.boundingBox(); const nav = await page.locator('.pos-rail').boundingBox();
   step('Cobrar siempre visible con 5 productos', b.y + b.height <= nav.y && b.y > 0, `y=${Math.round(b.y)}`);

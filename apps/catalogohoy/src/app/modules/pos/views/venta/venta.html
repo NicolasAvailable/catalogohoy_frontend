@@ -16,9 +16,11 @@
         <ui-icon name="search" styleClass="size-5 search-ico" />
         <span class="search-ph">{{ 'Buscar por nombre, descripción o SKU' | transloco }}</span>
       </button>
-      <button type="button" class="scan-btn" (click)="openScanner()" [pTooltip]="'Escanear' | transloco" tooltipPosition="bottom">
-        <ui-icon name="scan-barcode" styleClass="size-6" />
-      </button>
+      @if (!isNative) {
+        <button type="button" class="scan-btn" (click)="openScanner()" [pTooltip]="'Escanear' | transloco" tooltipPosition="bottom">
+          <ui-icon name="scan-barcode" styleClass="size-6" />
+        </button>
+      }
     </div>
 
     <div class="action-tiles">
@@ -76,16 +78,18 @@
         <div class="cart-empty">
           <ui-icon name="shopping-cart" styleClass="size-12 cart-empty-ico" />
           <h3>{{ 'Carrito vacío' | transloco }}</h3>
-          <p>{{ 'Escaneá o buscá los productos que el cliente quiere comprar' | transloco }}</p>
+          <p>{{ (isNative ? 'Busca los productos que el cliente quiere comprar' : 'Escaneá o buscá los productos que el cliente quiere comprar') | transloco }}</p>
           <div class="empty-actions">
             <button type="button" class="btn-blue" (click)="openProductSearch()">
               <ui-icon name="search" styleClass="size-4" />
               {{ 'Buscar productos' | transloco }}
             </button>
-            <button type="button" class="btn-outline" (click)="openScanner()">
-              <ui-icon name="scan-barcode" styleClass="size-4" />
-              {{ 'Escanear productos' | transloco }}
-            </button>
+            @if (!isNative) {
+              <button type="button" class="btn-outline" (click)="openScanner()">
+                <ui-icon name="scan-barcode" styleClass="size-4" />
+                {{ 'Escanear productos' | transloco }}
+              </button>
+            }
           </div>
         </div>
       } @else {
@@ -184,9 +188,11 @@
           [placeholder]="'Buscar por nombre, descripción o SKU' | transloco"
           [attr.autofocus]="autofocus ? '' : null"
         />
-        <button type="button" class="ps-scan" (click)="closeProductSearch(); openScanner()" [title]="'Escanear' | transloco">
-          <ui-icon name="scan-barcode" styleClass="size-6" />
-        </button>
+        @if (!isNative) {
+          <button type="button" class="ps-scan" (click)="closeProductSearch(); openScanner()" [title]="'Escanear' | transloco">
+            <ui-icon name="scan-barcode" styleClass="size-6" />
+          </button>
+        }
       </div>
 
       @if (productStore.isLoading()) {

@@ -244,14 +244,15 @@ historial de pagos y el upsell "Explorá los planes disponibles". Lección: al a
 - **Conectar Meta en nativo** (`meta-channel.ts` → `connectInApp`): `meta-oauth` exige `returnUrl`
   https y la app no la tiene, así que se abre con `@capacitor/browser` y se consulta la conexión cada
   3 s; al quedar conectada la app cierra el navegador sola.
-- **Escáner del POS**: en iPhone usa el lector nativo `@capacitor/barcode-scanner` 3.2.0
+- **Escáner del POS: QUITADO de las apps** (Nicolás, 2026-12-28: no servía en iPhone ni Android). Los botones solo salen
+  en la web (`!isNative` en `venta.html`); el código queda por si se retoma. Cómo era: en iPhone usa el lector nativo `@capacitor/barcode-scanner` 3.2.0
   (`pos/components/scanner/native-scanner.ts`): pide el permiso, no necesita https (sirve en la
   versión en vivo) ni descargar el detector WASM. Se registra a mano para no traer su versión web al
   bundle. En **Android no se incluye** (`android.includePlugins` en `capacitor.config.ts`) porque
   exige minSdk 26 y dejaría fuera a Android 7: ahí sigue `getUserMedia`, que no abre por
   `http://<ip>:4200`. Los permisos ya están declarados (`NSCameraUsageDescription`, `CAMERA`). Una
   app instalada sin el lector cae a la cámara de la página.
-- **POS, producto agregado**: desde el buscador o la cámara se muestra qué se agregó, cuántos lleva
-  y "Seguir agregando / Escanear otro" o "Ir a cobrar"; el lector USB conserva el aviso corto.
+- **POS, producto agregado**: desde el buscador se muestra qué se agregó, cuántos lleva
+  y "Seguir agregando" o "Ir a cobrar"; el lector USB conserva el aviso corto.
 - Prueba: `OUT=<carpeta> node scripts/cuba/mobile-pos-meta.e2e.js` (Supabase y puente nativo
   simulados, con el servidor local en :4200).

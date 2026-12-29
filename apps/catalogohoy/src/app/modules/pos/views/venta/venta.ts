@@ -168,6 +168,8 @@ export default class PosVenta implements OnInit {
 
   // ── UI state ────────────────────────────────────────────────────────────
   readonly search = signal('');
+  /** Cámara para leer códigos: solo en la web. En la app se quitó el botón
+   *  (Nicolás, 28-dic-2026) porque no leía bien. */
   readonly showScanner = signal(false);
   /** Producto cuyas variantes/tallas/adicionales se están eligiendo. */
   readonly optionsProduct = signal<Product | null>(null);
