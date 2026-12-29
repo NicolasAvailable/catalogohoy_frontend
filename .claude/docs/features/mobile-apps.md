@@ -265,4 +265,5 @@ historial de pagos y el upsell "Explorá los planes disponibles". Lección: al a
   `send-order-action` le escribe a `orders.phone`. Sin nombre, la orden pasa de "Venta en tienda" a
   "Cliente" (si no, el mensaje diría "Hola Venta"). Ese teléfono NO crea la ficha en Clientes
   (`sync_customer_from_order` corre solo al insertar). Una venta sin conexión no muestra el botón:
-  se envía desde Órdenes cuando sincroniza.
+  se envía desde Órdenes cuando sincroniza. La pantalla se cierra con la X o con
+  "Cerrar" (antes "Nueva venta", que confundía); las dos dejan el carrito vacío para otra venta.

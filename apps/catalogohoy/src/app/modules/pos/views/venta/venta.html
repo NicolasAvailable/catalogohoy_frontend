@@ -777,6 +777,9 @@
 @if (showSuccess() && lastSale(); as sale) {
   <div class="modal-backdrop">
     <div class="modal-card sm success-card">
+      <button type="button" class="modal-x success-x" (click)="newSale()" [attr.aria-label]="'Cerrar' | transloco">
+        <ui-icon name="x" styleClass="size-6" />
+      </button>
       <div class="success-check">
         <ui-icon name="circle-check-big" styleClass="size-10" />
       </div>
@@ -837,7 +840,7 @@
         </button>
         }
         <button type="button" class="btn-blue full" (click)="newSale()">
-          {{ 'Nueva venta' | transloco }}
+          {{ 'Cerrar' | transloco }}
         </button>
       </div>
     </div>

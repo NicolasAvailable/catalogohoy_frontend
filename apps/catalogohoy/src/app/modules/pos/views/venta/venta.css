@@ -1122,6 +1122,10 @@
   align-items: center;
   text-align: center;
 }
+.success-x {
+  align-self: flex-end;
+  margin-bottom: -2.75rem;
+}
 .success-check {
   display: grid;
   place-items: center;

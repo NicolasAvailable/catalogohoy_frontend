@@ -118,14 +118,16 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
   await page.waitForTimeout(2500);
   const opened = await page.evaluate(() => window.__native.filter((m) => m.pluginId === 'Browser'));
   step('Ver recibo abre el PDF en el navegador de la app', opened.some((m) => /pdf/i.test(m.options?.url ?? '')), opened[0]?.options?.url);
-  await tap(page.getByText('Nueva venta'));
+  step('Venta cobrada: el botón dice Cerrar', (await page.locator('.success-card .btn-blue.full').innerText()).trim() === 'Cerrar');
+  await tap(page.locator('.success-x'));
+  step('La X cierra y deja la venta lista para otra', !(await page.locator('.success-card').count()) && await page.locator('.tile').first().isVisible() && at('/pos'));
 
   // Otras dos ventas: con cliente nuevo y sin cliente.
   const addOne = async () => {
     await tap(page.locator('.tile').first()); await tap(page.locator('.ps-card').first());
     await tap(page.locator('.added-bar').getByText('Ir a cobrar'));
   };
-  const pay = async () => { await tap(page.locator('.pay-method').first()); await tap(page.locator('.modal-card .btn-blue.full')); await page.waitForTimeout(1000); await tap(page.getByText('Nueva venta')); };
+  const pay = async () => { await tap(page.locator('.pay-method').first()); await tap(page.locator('.modal-card .btn-blue.full')); await page.waitForTimeout(1000); await tap(page.locator('.success-card .btn-blue.full')); };
   await addOne();
   await tap(cust.locator('.cust-new'));
   step('Sin nombre no deja continuar con el cliente', await cust.locator('.btn-blue').isDisabled() && await cust.getByText('Continuar sin cliente').isVisible());
@@ -155,7 +157,7 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
   step('La factura va al teléfono escrito, con el país elegido', sends.length === 2 && sends[1].to === '+573001234567', sends[1]?.to);
   step('Sin nombre el saludo dice "Cliente", no "Venta"', orders[2].name === 'Cliente');
   step('Nunca abre WhatsApp para escribir a mano', !popups.length && !(await page.evaluate(() => window.__native.some((m) => /wa\.me|whatsapp/.test(m.options?.url ?? '')))));
-  await tap(page.getByText('Nueva venta'));
+  await tap(page.locator('.success-card .btn-blue.full'));
   step('Venta sin cliente', orders[2]?.source === 'pos', `${orders[2]?.name}`);
 
   // Tasa personalizada activa y sin valor: cobra con la del BCV y lo avisa.
