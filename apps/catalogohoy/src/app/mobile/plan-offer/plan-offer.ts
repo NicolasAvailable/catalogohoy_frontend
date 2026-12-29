@@ -7,7 +7,7 @@ import { TenantStore } from '@catalogohoy/tenant';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ToastService } from '@shared/infrastructure';
 import { ButtonComponent, IconComponent } from '@ui';
-import { setLightStatusBarText } from '../status-bar-text';
+import { setStatusBar } from '../status-bar';
 import { markPlanOfferShown, planOfferDue } from './plan-offer.schedule';
 
 /** offer: nunca probó · trial: está probando · ended: ya probó o ya pagó antes ·
@@ -72,7 +72,7 @@ export class PlanOffer {
 
   close(): void {
     this.state.set(null);
-    void setLightStatusBarText(false);
+    void setStatusBar();
   }
 
   async accept(): Promise<void> {
@@ -106,7 +106,7 @@ export class PlanOffer {
       if (!state || !this.canShow()) return;
       markPlanOfferShown(this.tenantId);
       this.state.set(state);
-      void setLightStatusBarText(true);
+      void setStatusBar('#2D63D1', true);
       this.posthog.captureOnboarding('plan_offer_shown', { state });
     } finally {
       this.checking = false;

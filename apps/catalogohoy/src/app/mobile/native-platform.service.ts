@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { setStatusBar } from './status-bar';
 
 /**
  * Inicialización del shell nativo (Capacitor). En web todos los métodos son
@@ -55,6 +56,7 @@ export class NativePlatformService {
       if (this.platform === 'android') {
         // La status bar no se superpone al contenido (lo maneja safe-area CSS).
         await StatusBar.setOverlaysWebView({ overlay: false });
+        await setStatusBar();
       }
     } catch {
       /* plugin no disponible en esta plataforma */

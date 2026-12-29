@@ -44,6 +44,8 @@ Cambios (todos **aditivos + gateados a nativo**, web intacto — build de `authe
   hay que cambiarlo). Dos botones fijos. Avanza solo hasta que lo tocan. Las tiendas son las que ya publica la rama `landing` (al abrir confirma en `tenants` que
   sigan vigentes). Sin precios ni enlaces de compra (regla 3.1.1 de Apple). `/login?crear=1` abre el registro.
   Cerrar sesión lleva a `/login`, que tiene flecha para volver. Prueba: `scripts/cuba/native-landing.e2e.js`.
+- **Barra del teléfono** (`mobile/status-bar.ts`): cada pantalla puede pedir su color con `setStatusBar(fondo, textoClaro)`.
+  En Android 14 o menos la barra es negra por defecto y con texto oscuro no se lee la hora; desde Android 15 el sistema ignora el color.
 - **Aviso de actualización** (`mobile/app-update-gate/`): ventana al centro con Todd y su teléfono. Mientras está
   en pantalla la oferta de plan espera (`AppUpdateService.prompting`). Como va dentro de la app, un cambio de
   diseño se ve recién en la actualización SIGUIENTE. Prueba: `scripts/cuba/app-update.e2e.js`.

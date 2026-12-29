@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 import { LanguageSelectorComponent, SupabaseClientProvider } from '@catalogohoy/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ButtonComponent, IconComponent } from '@ui';
+import { setStatusBar } from '../status-bar';
 import { CLIENTS, FEATURED_STORES, KPIS, ORDERS, SALE, SALES_BY_DAY, SHOP_NAME, SLIDES, TIERS } from './native-landing.data';
 
 const SLIDE_MS = 4500;
@@ -58,12 +59,14 @@ export default class NativeLanding implements OnInit, OnDestroy {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
+    void setStatusBar('#D4E2FF'); // azul claro de arriba del fondo
     void this.checkActiveStores();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     this.timer = setInterval(() => this.goTo((this.index() + 1) % SLIDES.length), SLIDE_MS);
   }
 
   ngOnDestroy(): void {
+    void setStatusBar();
     this.stopAuto();
   }
 
