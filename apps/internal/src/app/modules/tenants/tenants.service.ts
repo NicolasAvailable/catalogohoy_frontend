@@ -3,7 +3,7 @@ import { SupabaseClientProvider } from '@catalogohoy/core';
 import { E } from '@shared/domain';
 import { Either } from '@sweet-monads/either';
 import { PlanCycle, PlanTier } from '../shared/plan-cycle.model';
-import { StripeBilling, Tenant, TenantAddons, TenantDetail } from './tenants.model';
+import { StripeBilling, Tenant, TenantAddons, TenantDetail, TenantTeamSeats } from './tenants.model';
 
 interface TenantRow {
   id: number;
@@ -405,6 +405,28 @@ export class TenantsService {
     });
     if (error) return E.left(new Error(error.message));
     return E.right(String(data));
+  }
+
+  /** Miembros de equipo adicionales (USD 4.99/mes c/u). `extra = null` solo
+   *  lee; un número fija la cantidad (0 los quita). El límite efectivo del
+   *  catálogo pasa a ser el del plan + estos. */
+  async setExtraTeamMembers(
+    tenantId: number,
+    extra: number | null
+  ): Promise<Either<Error, TenantTeamSeats>> {
+    const { data, error } = await this.client.rpc('admin_set_tenant_extra_team_members', {
+      p_tenant_id: tenantId,
+      p_extra: extra,
+    });
+    if (error) return E.left(new Error(error.message));
+    const d = (data ?? {}) as Record<string, number>;
+    return E.right({
+      planMax: Number(d['plan_max'] ?? 0),
+      extra: Number(d['extra'] ?? 0),
+      total: Number(d['total'] ?? 0),
+      accepted: Number(d['accepted'] ?? 0),
+      pending: Number(d['pending'] ?? 0),
+    });
   }
 
   async setDemo(tenantId: number, isDemo: boolean): Promise<Either<Error, void>> {

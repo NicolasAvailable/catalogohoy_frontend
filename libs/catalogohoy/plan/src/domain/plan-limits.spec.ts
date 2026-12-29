@@ -31,6 +31,18 @@ describe('plan limits', () => {
     expect(plan.id).toBe('basico');
   });
 
+  it('miembros de equipo: el límite es el del plan + los adicionales', () => {
+    const row = { max_products: 100, max_photos: 10, max_variants: 3, max_addons: 5, is_custom: false };
+    const withExtras = withTenantLimits({ ...basico, maxTeamMembers: 3 }, { ...row, extra_team_members: 2 });
+    expect(withExtras.maxTeamMembers).toBe(5);
+    expect(withExtras.planTeamMembers).toBe(3);
+    expect(withExtras.extraTeamMembers).toBe(2);
+
+    const noExtras = withTenantLimits({ ...basico, maxTeamMembers: 3 }, row);
+    expect(noExtras.maxTeamMembers).toBe(3);
+    expect(noExtras.extraTeamMembers).toBe(0);
+  });
+
   it('sin fila de límites quedan los del plan', () => {
     expect(withTenantLimits(basico, null)).toBe(basico);
   });
