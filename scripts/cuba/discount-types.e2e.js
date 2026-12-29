@@ -448,10 +448,21 @@ const localInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return 
   await page.locator('.ps-card').first().waitFor({ timeout: 15000 }).catch(() => {});
   await page.locator('.ps-card').first().click();
   await page.waitForTimeout(600);
-  await page.locator('.ps-card').first().click();
-  await page.waitForTimeout(600);
   await page.locator('.ps-backdrop .modal-x').first().click().catch(() => {});
   await page.waitForTimeout(400);
+  // Con 1 artículo el cupón (mínimo 2) se rechaza y dice cuántos faltan.
+  await page.getByText(/Aplicar descuento/).first().click();
+  await page.getByTestId('pos-coupon-tab').click();
+  await page.getByTestId('pos-coupon-input').fill('bujias15');
+  await page.getByTestId('pos-discount-save').click();
+  await page.waitForTimeout(1500);
+  const posMinMsg = await page.locator('.coupon-error').innerText().catch(() => '');
+  step('POS: con 1 artículo dice "al menos 2 artículos"', /al menos 2 art/.test(posMinMsg), posMinMsg.trim());
+  await page.locator('.modal-x').first().click().catch(() => {});
+  await page.waitForTimeout(400);
+  // Sube la bujía a 2 desde el carrito.
+  await page.getByRole('button', { name: 'Sumar' }).first().click();
+  await page.waitForTimeout(600);
   await page.getByText(/Aplicar descuento/).first().click();
   await page.getByTestId('pos-coupon-tab').click();
   await page.getByTestId('pos-coupon-input').fill('bujias15');
@@ -462,6 +473,9 @@ const localInput = (d) => { const p = (n) => String(n).padStart(2, '0'); return 
   step('POS: cotiza con quote_discount_code_admin y aplica el cupón', !!qa && qa.p_items?.reduce((n, i) => n + i.quantity, 0) >= 2 && /Cupón BUJIAS15/.test(foot), foot);
   await shot(page, '13-pos-cupon.png');
   await page.locator('.cobrar-btn').click();
+  await page.waitForTimeout(800);
+  // Desde el POS Pro, "Cobrar" primero pregunta el cliente (opcional).
+  await page.getByRole('button', { name: /Continuar sin cliente/ }).click({ timeout: 4000 }).catch(() => {});
   await page.waitForTimeout(800);
   const nBefore = ORDERS.length;
   await page.getByRole('button', { name: /Confirmar cobro/ }).click();

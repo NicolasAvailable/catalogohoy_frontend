@@ -62,7 +62,16 @@ export interface QuoteItem {
 }
 
 export function toDiscountQuote(r: Record<string, unknown> | null): DiscountQuote {
-  if (!r || !r['valid']) return { valid: false, error: String(r?.['error'] ?? 'not_found') };
+  if (!r || !r['valid']) {
+    // El SQL manda el mínimo que falta (min_order / min_items) junto al error,
+    // para que el mensaje diga "al menos 2 artículos" y no "al menos 0".
+    return {
+      valid: false,
+      error: String(r?.['error'] ?? 'not_found'),
+      minOrder: r?.['min_order'] != null ? Number(r['min_order']) : undefined,
+      minItems: r?.['min_items'] != null ? Number(r['min_items']) : undefined,
+    };
+  }
   return {
     valid: true,
     id: Number(r['id']),
