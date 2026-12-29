@@ -23,7 +23,7 @@ interface Step {
  * Vista inicial del Punto de Venta dentro del admin (estilo el landing del POS
  * de TiendaNube): explica qué es y cómo funciona, visible para TODOS los planes.
  * El CTA "Ir a Punto de Venta" abre el POS en una ventana nueva si el plan lo
- * incluye (Avanzado/Enterprise); si no, el CTA se muestra deshabilitado con el
+ * incluye (Pro en adelante); si no, el CTA se muestra deshabilitado con el
  * aviso de plan y link a Planes (mismo patrón que el CRM/Chats, sin modal).
  */
 @Component({
