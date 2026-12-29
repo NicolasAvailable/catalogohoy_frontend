@@ -19,6 +19,7 @@ import {
   flagEmoji,
   paymentMethodFields,
   paymentProofApplies,
+  paymentProofMode,
   ShippingMethod,
   SUPPORTED_COUNTRIES,
 } from '@catalogohoy/ecommerce-config';
@@ -151,7 +152,14 @@ export default class Checkout {
       this.isCredit()
     )
   );
-  public readonly proofRequired = computed(() => this.paymentProofConfig().required);
+  public readonly proofRequired = computed(
+    () =>
+      paymentProofMode(
+        this.paymentProofConfig(),
+        this.selectedPaymentMethod(),
+        this.isCredit()
+      ) === 'required'
+  );
   /** Token del pedido recién creado (solo vive en memoria de esta pestaña). */
   private proofToken: string | null = null;
   public readonly proofFile = signal<File | null>(null);

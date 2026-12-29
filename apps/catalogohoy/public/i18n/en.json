@@ -3837,5 +3837,8 @@
   "Ver comprobante de pago del cliente": "See the customer's proof of payment",
   "Subiendo comprobante...": "Uploading proof of payment...",
   "Comprobante enviado": "Proof of payment sent",
-  "Elegir archivo": "Choose file"
+  "Elegir archivo": "Choose file",
+  "Solicitar comprobante de pago": "Request proof of payment",
+  "Después de \"Realizar pedido\" tu cliente tiene que subir la captura del pago para seguir.": "After \"Place order\", your customer must upload the payment screenshot to continue.",
+  "Después de \"Realizar pedido\" tu cliente puede subir la captura del pago o enviarla después.": "After \"Place order\", your customer can upload the payment screenshot or send it later."
 }

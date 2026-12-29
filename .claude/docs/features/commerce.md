@@ -50,9 +50,12 @@
     rechaza con `cart_outdated`; el checkout lo captura, revalida y avisa. Si cambias cómo se
     calcula el precio de una línea, cambia AMBOS (front y función SQL).
 - **Comprobante de pago en el checkout** (CAT-192, pedido de Nicolas 2026-12-09): opt-in en
-  Editar catálogo → Pagos → card "Comprobante de pago", guardado en
-  `customer_fields.paymentProof = { enabled, required, methods[] }` (methods vacío = todos;
-  `paymentProofApplies()` en ecommerce-config; a crédito nunca se pide). Tras "Realizar pedido"
+  Editar catálogo → Pagos → en cada método, "Solicitar comprobante de pago: No / Opcional /
+  Obligatorio". Se guarda en `customer_fields.paymentProof.byMethod = { [nombreMétodo]:
+  'optional'|'required' }` (keyed por NOMBRE: renombrar el método pierde el modo) más el resumen
+  `{ enabled, required, methods[] }`. Configs viejas sin `byMethod` usan el resumen (methods vacío
+  = todos). `paymentProofMode()` / `withPaymentProofMode()` en ecommerce-config; a crédito nunca
+  se pide. Al subir: toast de espera + "Subiendo comprobante..." sobre la imagen. Tras "Realizar pedido"
   el checkout pasa a la fase `proof` ("Subir comprobante de pago", zona punteada, imagen o PDF);
   obligatorio = sin "Lo envío después". Al subirlo, el link va al final del mensaje de WhatsApp.
   Seguridad: el checkout genera un token, la orden guarda su sha256; la edge `order-payment-proof`

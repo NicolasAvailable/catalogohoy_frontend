@@ -86,6 +86,9 @@ import {
   DEFAULT_CREDIT_MIN_PURCHASES,
   DEFAULT_PAYMENT_PROOF,
   PaymentProofConfig,
+  PaymentProofMode,
+  paymentProofMode,
+  withPaymentProofMode,
   DEFAULT_CUSTOMER_FIELDS,
   DEFAULT_DELIVERY_BLOCKED_WEEKDAYS,
   DELIVERY_WEEKDAY_OPTIONS,
@@ -780,35 +783,20 @@ export class EcommerceConfigComponent implements OnInit {
       .filter((m): m is { name: string; badge: { label: string; kind: 'good' | 'warn' } } => !!m.badge)
   );
 
-  /** CAT-192: métodos activos para elegir cuáles piden comprobante. */
-  public readonly proofMethodOptions = computed(() =>
-    this.configStore
-      .paymentMethodsList()
-      .filter((m) => m.isActive)
-      .map((m) => m.name)
-  );
+  /** CAT-192: opciones de "Solicitar comprobante de pago" en cada método. */
+  public readonly proofModeOptions: { value: PaymentProofMode; label: string }[] = [
+    { value: 'off', label: 'No' },
+    { value: 'optional', label: 'Opcional' },
+    { value: 'required', label: 'Obligatorio' },
+  ];
 
-  public setPaymentProof(patch: Partial<PaymentProofConfig>): void {
-    this.draftPaymentProof.update((c) => ({ ...c, ...patch }));
+  public proofModeFor(methodName: string): PaymentProofMode {
+    return paymentProofMode(this.draftPaymentProof(), methodName);
   }
 
-  /** Marca/desmarca un método. Lista vacía = todos los métodos. */
-  public togglePaymentProofMethod(name: string): void {
-    this.draftPaymentProof.update((c) => {
-      const all = this.proofMethodOptions();
-      // "Todos" (lista vacía) → al desmarcar uno se listan los demás.
-      const current = c.methods.length ? c.methods : all;
-      const next = current.includes(name)
-        ? current.filter((m) => m !== name)
-        : [...current, name];
-      const covered = all.every((m) => next.includes(m));
-      return { ...c, methods: covered ? [] : next };
-    });
-  }
-
-  public isPaymentProofMethod(name: string): boolean {
-    const m = this.draftPaymentProof().methods;
-    return !m.length || m.includes(name);
+  public setProofMode(methodName: string, mode: PaymentProofMode): void {
+    const all = this.configStore.paymentMethodsList().map((m) => m.name);
+    this.draftPaymentProof.update((c) => withPaymentProofMode(c, methodName, mode, all));
   }
 
   /** Sanea el input de compras mínimas: solo dígitos, piso 0. */

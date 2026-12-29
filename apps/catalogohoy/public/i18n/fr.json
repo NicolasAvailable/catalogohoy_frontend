@@ -3837,5 +3837,8 @@
   "Ver comprobante de pago del cliente": "Voir la preuve de paiement du client",
   "Subiendo comprobante...": "Envoi du justificatif...",
   "Comprobante enviado": "Justificatif envoyé",
-  "Elegir archivo": "Choisir un fichier"
+  "Elegir archivo": "Choisir un fichier",
+  "Solicitar comprobante de pago": "Demander un justificatif de paiement",
+  "Después de \"Realizar pedido\" tu cliente tiene que subir la captura del pago para seguir.": "Après « Passer la commande », votre client doit envoyer la capture du paiement pour continuer.",
+  "Después de \"Realizar pedido\" tu cliente puede subir la captura del pago o enviarla después.": "Après « Passer la commande », votre client peut envoyer la capture du paiement ou l'envoyer plus tard."
 }
