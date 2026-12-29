@@ -3887,5 +3887,9 @@
   "Con tu foto y su descripción": "With your photo and a description",
   "Ver en tu catálogo": "See it in your catalog",
   "Ahora sube las gorras 10%": "Now raise caps by 10%",
-  "Desde 12 unidades": "From 12 units"
+  "Desde 12 unidades": "From 12 units",
+  "Enviando la factura…": "Sending the invoice…",
+  "Factura enviada": "Invoice sent",
+  "Enviar factura por WhatsApp": "Send invoice by WhatsApp",
+  "Escribe el WhatsApp del cliente y le mandamos la factura en PDF.": "Enter the customer's WhatsApp number and we'll send them the invoice as a PDF."
 }

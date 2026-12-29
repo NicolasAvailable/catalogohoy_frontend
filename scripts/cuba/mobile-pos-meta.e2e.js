@@ -63,6 +63,8 @@ const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Coroll
   let metaStart = null;
   let rate = {}; // cambios sobre tenant_currency_config
   let orderFail = false;
+  const sends = []; // facturas "enviadas" (mock: nunca sale un WhatsApp real)
+  let sendFail = null;
   await setupMock(page, { routes: {
     '/rest/v1/users_tenants': (r, q, u, d, single) => { const v = { tenant_id: 1, is_default: true, role: 'owner', tenants: tenant }; return r.fulfill({ json: single ? v : [v] }); },
     '/rest/v1/rpc/get_my_profile_with_tenants': (r) => r.fulfill({ json: { user: { id: 1, name: 'Demo', email: 'demo@catalogohoy.com' }, tenants: [{ ...tenant, role: 'owner', is_default: true }] } }),
@@ -79,11 +81,18 @@ const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Coroll
     '/rest/v1/orders': (r, q, u, d, single) => {
       if (q.method() === 'POST' && orderFail) return r.fulfill({ status: 400, json: { message: 'Falla de prueba del servidor' } });
       if (q.method() === 'POST') { const o = { id: 100 + orders.length, created_at: new Date().toISOString(), status: 'completed', ...JSON.parse(q.postData()) }; orders.push(o); return r.fulfill({ status: 201, json: single ? o : [o] }); }
+      if (q.method() === 'PATCH') { const o = orders.find((x) => q.url().includes(`id=eq.${x.id}&`)); Object.assign(o, JSON.parse(q.postData())); return r.fulfill({ json: single ? o : [{ id: o.id }] }); }
       return r.fulfill({ json: single ? orders[0] ?? null : orders, headers: { 'content-range': `0-0/${orders.length}` } });
     },
     '/rest/v1/rpc/get_customers_by_tenant': (r) => r.fulfill({ json: [['María Pérez', '+584121112233', 'V-12345678', 'Av. Bolívar'], ['José Gregorio Rodríguez de la Santísima Trinidad', '+584145556677', null, null], ['Taller El Pistón', '+582125550000', 'J-30111222', null]].map(([name, phone, document, address], i) => ({ id: i + 1, name, phone, document, address, tags: [], total_orders: 2, total_spent_usd: 40, total_spent_bs: 0, avg_order_usd: 20 })) }),
     '/rest/v1/rpc/get_customer_accounts_by_tenant': (r) => r.fulfill({ json: [] }),
     '/rest/v1/rpc/get_meta_connection_status': (r) => r.fulfill({ json: meta }),
+    '/functions/v1/send-order-action': (r, q) => {
+      const b = JSON.parse(q.postData());
+      if (sendFail) return r.fulfill({ status: 502, json: { success: false, error: sendFail } });
+      sends.push({ ...b, to: orders.find((o) => o.id === b.orderId)?.phone });
+      return r.fulfill({ json: { success: true, messageId: 'mock' } });
+    },
     '/functions/v1/meta-oauth': (r, q) => { metaStart = JSON.parse(q.postData()); return r.fulfill({ json: { success: true, url: 'https://www.facebook.com/v23.0/dialog/oauth?x=1' } }); },
     '/functions/v1/meta-catalog': (r) => r.fulfill({ json: { success: true, provisioned: true, catalogId: '99', productCount: 6, lastSync: { endTime: new Date().toISOString(), errorCount: 0 }, pixelId: '1234567890', capiOk: true } }),
   } });
@@ -104,7 +113,7 @@ const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Coroll
       await shot('basico'); await noOverflow('Aviso de plan');
       await go('/pos');
       step('Básico: no entra al Punto de venta', new URL(page.url()).pathname !== '/pos', page.url());
-    } else await require('./mobile-pos-meta.steps')({ page, go, shot, step, noOverflow, orders, setMeta: (m) => (meta = m), setRate: (v) => (rate = v), setOrderFail: (v) => (orderFail = v), getMetaStart: () => metaStart, H });
+    } else await require('./mobile-pos-meta.steps')({ page, go, shot, step, noOverflow, orders, setMeta: (m) => (meta = m), setRate: (v) => (rate = v), setOrderFail: (v) => (orderFail = v), getMetaStart: () => metaStart, sends, setSendFail: (v) => (sendFail = v), H });
   } catch (e) { step('Recorrido completo', false, e.message.split('\n').slice(0, 4).join(' ')); await shot('error'); }
   step('Sin errores de JavaScript', !errors.length, [...new Set(errors)].slice(0, 3).join(' | '));
   await ctx.close(); await browser.close();

@@ -256,3 +256,13 @@ historial de pagos y el upsell "Explorá los planes disponibles". Lección: al a
   y "Seguir agregando" o "Ir a cobrar"; el lector USB conserva el aviso corto.
 - Prueba: `OUT=<carpeta> node scripts/cuba/mobile-pos-meta.e2e.js` (Supabase y puente nativo
   simulados, con el servidor local en :4200).
+- **Buscador del POS (29-dic-2026):** los productos en el carrito quedan con borde azul (`.ps-card.selected`)
+  y un contador − n + sobre la foto; "−" quita de la última línea agregada de ese producto.
+- **"Venta cobrada" → Enviar por WhatsApp (29-dic-2026, web y app):** manda la factura en PDF con la
+  plantilla `order_invoice`, igual que "Enviar factura" en Órdenes (`OrderPdfService.sendByWhatsApp`,
+  compartido). Ya no abre `wa.me`. Si la venta no tiene teléfono con código de país (`+…`), lo pide con
+  `ui-input-phone` y lo guarda en la orden (`OrderService.setOrderContact`), porque la edge
+  `send-order-action` le escribe a `orders.phone`. Sin nombre, la orden pasa de "Venta en tienda" a
+  "Cliente" (si no, el mensaje diría "Hola Venta"). Ese teléfono NO crea la ficha en Clientes
+  (`sync_customer_from_order` corre solo al insertar). Una venta sin conexión no muestra el botón:
+  se envía desde Órdenes cuando sincroniza.

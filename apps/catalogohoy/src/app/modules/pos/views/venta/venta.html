@@ -209,7 +209,7 @@
         <div class="ps-grid">
           @for (p of products(); track p.id) {
             @let stock = stockLabel(p);
-            <div class="ps-card" role="button" tabindex="0" (click)="onProductClick(p)" (keydown.enter)="onProductClick(p)">
+            <div class="ps-card" [class.selected]="inCart()[p.id]" role="button" tabindex="0" (click)="onProductClick(p)" (keydown.enter)="onProductClick(p)">
               <div class="ps-thumb">
                 @if (p.photos[0]) {
                   <img [src]="p.photos[0]" [alt]="p.name" loading="lazy" />
@@ -220,7 +220,15 @@
                   <span class="ps-badge">{{ 'Opciones' | transloco }}</span>
                 }
                 @if (inCart()[p.id]; as qty) {
-                  <span class="ps-qty" [attr.aria-label]="'En el carrito' | transloco">{{ qty }}</span>
+                  <div class="ps-stepper" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                    <button type="button" (click)="removeOne(p)" [attr.aria-label]="'Quitar uno' | transloco">
+                      <ui-icon name="minus" styleClass="size-5" />
+                    </button>
+                    <span class="ps-qty" [attr.aria-label]="'En el carrito' | transloco">{{ qty }}</span>
+                    <button type="button" (click)="onProductClick(p)" [attr.aria-label]="'Agregar uno' | transloco">
+                      <ui-icon name="plus" styleClass="size-5" />
+                    </button>
+                  </div>
                 }
               </div>
               <div class="ps-body">
@@ -814,14 +822,52 @@
           {{ 'Ver recibo' | transloco }}
         </button>
         }
-        <button type="button" class="btn-outline with-icon" (click)="shareReceiptWhatsApp()">
-          <ui-icon name="message-circle" styleClass="size-4" />
-          {{ 'Enviar por WhatsApp' | transloco }}
+        @if (lastOrder(); as order) {
+        <button type="button" class="btn-outline with-icon" [disabled]="sendingReceipt() || sentOrderId() === order.id" (click)="sendReceiptWhatsApp()">
+          @if (sendingReceipt()) {
+            <ui-icon name="loader-circle" styleClass="size-4 animate-spin" />
+            {{ 'Enviando la factura…' | transloco }}
+          } @else if (sentOrderId() === order.id) {
+            <ui-icon name="check" styleClass="size-4" />
+            {{ 'Factura enviada' | transloco }}
+          } @else {
+            <ui-icon name="message-circle" styleClass="size-4" />
+            {{ 'Enviar por WhatsApp' | transloco }}
+          }
         </button>
+        }
         <button type="button" class="btn-blue full" (click)="newSale()">
           {{ 'Nueva venta' | transloco }}
         </button>
       </div>
+    </div>
+  </div>
+}
+
+<!-- ══ Teléfono para enviar la factura ══ -->
+@if (askSendPhone()) {
+  <div class="modal-backdrop">
+    <div class="modal-card sm send-phone-modal">
+      <header class="modal-head">
+        <h3>{{ 'Enviar factura por WhatsApp' | transloco }}</h3>
+        <button type="button" class="modal-x" (click)="askSendPhone.set(false)" [attr.aria-label]="'Cerrar' | transloco">
+          <ui-icon name="x" styleClass="size-6" />
+        </button>
+      </header>
+      <p class="modal-sub">{{ 'Escribe el WhatsApp del cliente y le mandamos la factura en PDF.' | transloco }}</p>
+      <div class="field">
+        <span>{{ 'Teléfono' | transloco }}</span>
+        <ui-input-phone [ngModel]="sendPhoneDraft()" (ngModelChange)="sendPhoneDraft.set($event ?? '')" [defaultCountry]="defaultPhoneCountry()" />
+      </div>
+      @if (!lastSale()?.customer) {
+        <label class="field">
+          <span>{{ 'Nombre' | transloco }} <em>({{ 'opcional' | transloco }})</em></span>
+          <input type="text" maxlength="80" [ngModel]="sendNameDraft()" (ngModelChange)="sendNameDraft.set($event)" [placeholder]="'Nombre del cliente' | transloco" />
+        </label>
+      }
+      <button type="button" class="btn-blue full" [disabled]="!canSendPhone() || sendingReceipt()" (click)="confirmSendPhone()">
+        {{ (sendingReceipt() ? 'Enviando la factura…' : 'Enviar factura') | transloco }}
+      </button>
     </div>
   </div>
 }

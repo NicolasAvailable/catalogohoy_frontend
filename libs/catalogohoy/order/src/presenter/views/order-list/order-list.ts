@@ -78,7 +78,7 @@ import {
   CreditSummaryRow,
   OrderService,
 } from '../../../infrastructure/order.service';
-import { OrderPdfService } from '../../../infrastructure/order-pdf.service';
+import { orderActionErrorMessage, OrderPdfService } from '../../../infrastructure/order-pdf.service';
 import { OrderExcelService } from '../../../infrastructure/order-excel.service';
 import { OrderImportExportHubComponent } from '../order-import-export/order-import-export-hub';
 import { OrderRealtimeService } from '../../../infrastructure/order-realtime.service';
@@ -313,7 +313,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
     if (this.planStore.isFreePlan()) {
       this.toastService.error(
         new Exception(
-          'Disponible en planes pagos. Mejorá tu plan para enviarle mensajes a tus clientes.'
+          'Disponible en planes pagos. Mejora tu plan para enviarles mensajes a tus clientes.'
         )
       );
       return;
@@ -360,47 +360,29 @@ export class OrderListComponent implements OnInit, OnDestroy {
         : 'Enviando recordatorio...'
     );
     try {
-      let pdf: { url: string; filename: string } | undefined;
-      if (action === 'invoice') {
-        // Mismo criterio de Bs que la descarga manual del PDF.
-        const rendered = await this.orderPdf.download(
-          { ...order, totalBs: this.orderBs(order) },
-          undefined,
-          { as: 'blob' }
+      // Mismo criterio de Bs que la descarga manual del PDF.
+      const error =
+        action === 'invoice'
+          ? await this.orderPdf.sendByWhatsApp({
+              ...order,
+              totalBs: this.orderBs(order),
+            })
+          : (await this.orderService.sendOrderAction(order.id, action)).fold(
+              (e): Error | null => e,
+              () => null
+            );
+      if (error) {
+        this.toastService.error(new Exception(orderActionErrorMessage(error)));
+      } else {
+        this.toastService.success(
+          action === 'invoice'
+            ? 'Factura enviada por WhatsApp'
+            : 'Recordatorio enviado por WhatsApp'
         );
-        if (!rendered) throw new Error('pdf_failed');
-        const tenantId = await this.tenantStore.getTenantIdAsync();
-        if (!tenantId) throw new Error('no_tenant');
-        const uploaded = await this.orderService.uploadInvoicePdf(
-          tenantId,
-          order.id,
-          rendered.blob,
-          rendered.filename
-        );
-        if (uploaded.isLeft()) throw uploaded.value;
-        pdf = uploaded.value as { url: string; filename: string };
       }
-      const sent = await this.orderService.sendOrderAction(order.id, action, pdf);
-      sent.fold(
-        (error) => {
-          const msg =
-            error.message === 'plan_required'
-              ? 'Disponible en planes pagos. Mejorá tu plan para enviarle mensajes a tus clientes.'
-              : error.message === 'no_phone'
-                ? 'La orden no tiene un teléfono válido.'
-                : 'No se pudo enviar el mensaje. Probá de nuevo en unos minutos.';
-          this.toastService.error(new Exception(msg));
-        },
-        () =>
-          this.toastService.success(
-            action === 'invoice'
-              ? 'Factura enviada por WhatsApp'
-              : 'Recordatorio enviado por WhatsApp'
-          )
-      );
-    } catch {
+    } catch (e) {
       this.toastService.error(
-        new Exception('No se pudo enviar el mensaje. Probá de nuevo en unos minutos.')
+        new Exception(orderActionErrorMessage(e as Error))
       );
     } finally {
       this.sendingActionId.set(null);

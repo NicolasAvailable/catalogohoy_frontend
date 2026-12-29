@@ -1,5 +1,5 @@
 // Pasos del recorrido (ver mobile-pos-meta.e2e.js).
-module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, setRate, setOrderFail, getMetaStart, H }) => {
+module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, setRate, setOrderFail, getMetaStart, sends, setSendFail, H }) => {
   const tap = async (l) => { await l.tap(); await page.waitForTimeout(500); };
   const at = (p) => new URL(page.url()).pathname === p;
 
@@ -26,9 +26,21 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
   const bar = page.locator('.added-bar');
   step('Al agregar avisa cuántos lleva', /Correa|Filtro/.test(await bar.innerText()) && /Tienes 4 productos en el carrito/.test(await bar.innerText()), (await bar.innerText()).replace(/\n/g, ' '));
   step('Los agregados quedan marcados en la lista', (await page.locator('.ps-qty').count()) === 4);
+  const look = (i) => page.locator('.ps-card').nth(i).evaluate((e) => [getComputedStyle(e).borderColor, getComputedStyle(e).boxShadow].join());
+  step('Los elegidos quedan con borde azul y los demás no', (await page.locator('.ps-card.selected').count()) === 4 && (await look(0)) === (await look(3)) && (await look(0)) !== (await look(5)));
   await shot('3b-agregado'); await noOverflow('Aviso de agregado');
   await tap(bar.getByText('Seguir agregando'));
   step('Seguir agregando deja el buscador abierto con el total a la vista', (await page.locator('.ps-card').count()) > 0 && /Ver carrito \(4\)/.test(await bar.innerText()));
+  const first = page.locator('.ps-card').first();
+  await tap(first.getByLabel('Agregar uno')); await tap(first.locator('.ps-thumb img, .ps-body').first());
+  step('El contador sube al tocar + y al tocar la tarjeta', (await first.locator('.ps-qty').innerText()) === '3', await first.locator('.ps-qty').innerText());
+  await shot('3d-contador');
+  for (const n of [2, 1]) { await tap(first.getByLabel('Quitar uno')); step(`− baja el contador a ${n}`, (await first.locator('.ps-qty').innerText()) === String(n)); }
+  const other = page.locator('.ps-card').nth(3);
+  await tap(other.getByLabel('Quitar uno'));
+  step('En cero deja de estar marcado', !(await other.locator('.ps-qty').count()) && !/selected/.test(await other.getAttribute('class')));
+  await tap(other);
+  if (await bar.getByText('Seguir agregando').count()) await tap(bar.getByText('Seguir agregando'));
   await shot('3c-seguir'); await noOverflow('Seguir agregando');
   await tap(bar.getByText('Ir a cobrar'));
   const cust = page.locator('.customer-modal');
@@ -96,6 +108,12 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
   step('Venta guardada como venta del POS', orders.length === 1 && orders[0].source === 'pos', JSON.stringify(orders[0] ?? {}).slice(0, 90));
   step('La venta queda a nombre del cliente elegido', orders[0].name === 'María Pérez' && orders[0].phone === '+584121112233' && orders[0].nit === 'V-12345678', `${orders[0].name} ${orders[0].phone}`);
   await shot('7-exito');
+  const wa = page.locator('.success-actions button', { hasText: /WhatsApp|Factura enviada|Enviando/ });
+  const popups = []; page.on('popup', (p) => popups.push(p.url()));
+  await tap(wa); await page.getByText('Factura enviada', { exact: true }).waitFor(); await page.waitForTimeout(400);
+  step('Con teléfono: la factura en PDF sale directo a ese número', sends.length === 1 && sends[0].action === 'invoice' && /\.pdf/.test(sends[0].pdfUrl) && sends[0].to === '+584121112233', JSON.stringify(sends[0]));
+  step('Después de enviar no se puede mandar dos veces', await wa.isDisabled());
+  await shot('7a-factura-enviada'); await noOverflow('Factura enviada');
   await tap(page.getByText('Ver recibo'));
   await page.waitForTimeout(2500);
   const opened = await page.evaluate(() => window.__native.filter((m) => m.pluginId === 'Browser'));
@@ -120,8 +138,25 @@ module.exports = async ({ page, go, shot, step, noOverflow, orders, setMeta, set
   await addOne();
   step('La venta siguiente arranca sin cliente', await cust.getByText('Continuar sin cliente').isVisible());
   await tap(cust.getByText('Continuar sin cliente'));
-  await pay();
-  step('Venta sin cliente', orders[2]?.name === 'Venta en tienda' && !orders[2]?.phone, `${orders[2]?.name}`);
+  await tap(page.locator('.pay-method').first()); await tap(page.locator('.modal-card .btn-blue.full')); await page.waitForTimeout(1000);
+  await tap(wa);
+  const ask = page.locator('.send-phone-modal'); const sendBtn = ask.locator('.btn-blue');
+  step('Sin teléfono: lo pide con selector de país', await ask.locator('p-select').isVisible() && /\+58/.test(await ask.innerText()) && await sendBtn.isDisabled());
+  await shot('7e-pedir-telefono'); await noOverflow('Pedir teléfono');
+  await tap(ask.locator('p-select')); await shot('7f-paises');
+  await tap(page.locator('.ui-phone__panel').getByText('Colombia'));
+  await ask.locator('input[type="tel"]').fill('300'); await page.waitForTimeout(200);
+  step('Teléfono incompleto no deja enviar', await sendBtn.isDisabled());
+  await ask.locator('input[type="tel"]').fill('3001234567'); await page.waitForTimeout(200);
+  await shot('7g-telefono-listo');
+  setSendFail('falla'); await tap(sendBtn); await page.waitForTimeout(2500);
+  step('Si WhatsApp falla lo dice y deja reintentar', await page.getByText('No se pudo enviar el mensaje').first().isVisible() && await wa.isEnabled() && sends.length === 1);
+  setSendFail(null); await tap(wa); await page.getByText('Factura enviada', { exact: true }).waitFor();
+  step('La factura va al teléfono escrito, con el país elegido', sends.length === 2 && sends[1].to === '+573001234567', sends[1]?.to);
+  step('Sin nombre el saludo dice "Cliente", no "Venta"', orders[2].name === 'Cliente');
+  step('Nunca abre WhatsApp para escribir a mano', !popups.length && !(await page.evaluate(() => window.__native.some((m) => /wa\.me|whatsapp/.test(m.options?.url ?? '')))));
+  await tap(page.getByText('Nueva venta'));
+  step('Venta sin cliente', orders[2]?.source === 'pos', `${orders[2]?.name}`);
 
   // Tasa personalizada activa y sin valor: cobra con la del BCV y lo avisa.
   setRate({ exchange_rate_type: 'custom', custom_rate: null });

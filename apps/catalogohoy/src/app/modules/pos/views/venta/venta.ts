@@ -20,8 +20,10 @@ import {
   Order,
   OrderItemAddon,
   OrderPdfService,
+  OrderService,
   OrderStatus,
   OrderStore,
+  orderActionErrorMessage,
 } from '@catalogohoy/order';
 import {
   Product,
@@ -133,6 +135,7 @@ export default class PosVenta implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly posPrinter = inject(PosPrinterService);
   private readonly orderPdf = inject(OrderPdfService);
+  private readonly orderService = inject(OrderService);
   private readonly transloco = inject(TranslocoService);
   readonly offline = inject(PosOfflineStore);
 
@@ -198,6 +201,13 @@ export default class PosVenta implements OnInit {
    *  ahí se imprime o se comparte. */
   readonly isNative = isNativeApp();
   readonly openingReceipt = signal(false);
+  /** Envío de la factura por WhatsApp desde "Venta cobrada". */
+  readonly sendingReceipt = signal(false);
+  readonly sentOrderId = signal<number | null>(null);
+  readonly askSendPhone = signal(false);
+  readonly sendPhoneDraft = signal('');
+  readonly sendNameDraft = signal('');
+  readonly canSendPhone = computed(() => this.isFullPhone(this.sendPhoneDraft()));
   // Acciones rápidas (mini-modales)
   readonly showCustomer = signal(false);
   readonly showNote = signal(false);
@@ -618,6 +628,13 @@ export default class PosVenta implements OnInit {
     for (const l of this.cart.lines()) qty[l.productId] = (qty[l.productId] ?? 0) + l.quantity;
     return qty;
   });
+
+  /** "−" de la tarjeta: quita una unidad de lo último agregado de ese producto. */
+  removeOne(p: Product): void {
+    const line = this.cart.lines().filter((l) => l.productId === p.id).pop();
+    if (line) this.cart.decrement(line.key);
+    this.added.set(null);
+  }
 
   keepAdding(): void {
     this.added.set(null);
@@ -1353,6 +1370,7 @@ export default class PosVenta implements OnInit {
 
   /** Cierra la pantalla de éxito para empezar otra venta. */
   newSale(): void {
+    this.askSendPhone.set(false);
     this.showSuccess.set(false);
     this.lastSale.set(null);
     this.amountReceived.set(null);
@@ -1618,57 +1636,64 @@ export default class PosVenta implements OnInit {
       </body></html>`;
   }
 
-  /** Comparte el recibo por WhatsApp como texto. Si el cliente tiene teléfono,
-   *  abre el chat con ese número; si no, abre el selector de contacto. */
-  shareReceiptWhatsApp(): void {
+  /** Teléfono al que se le puede escribir: con código de país. */
+  private isFullPhone(phone: string): boolean {
+    return phone.trim().startsWith('+') && phone.replace(/\D/g, '').length >= 10;
+  }
+
+  /** "Enviar por WhatsApp": le manda la factura en PDF al cliente, igual que
+   *  "Enviar factura" en Órdenes. Sin teléfono (o guardado sin código de país)
+   *  lo pide antes. */
+  sendReceiptWhatsApp(): void {
     const sale = this.lastSale();
-    if (!sale) return;
-    const cs = this.cs();
-    const money = (n: number) => `${cs}${n.toFixed(2)}`;
-    const t = this.settings.ticket();
-    const L = this.receiptLabels();
-    const parts: string[] = [];
-    if (t.header) parts.push(`*${t.header}*`);
-    parts.push(
-      `${L.receipt}${sale.number != null ? ` #${sale.number}` : ''} · ${sale.dateStr}`
-    );
-    if (sale.customer) parts.push(sale.customer);
-    if (sale.nit) parts.push(`${L.nit}: ${sale.nit}`);
-    if (sale.address) parts.push(sale.address);
-    parts.push('');
-    for (const l of sale.lines) {
-      parts.push(`• ${l.qty}× ${l.label} — ${money(l.total)}`);
+    if (!sale || !this.lastOrder() || this.sendingReceipt()) return;
+    if (this.isFullPhone(sale.phone)) {
+      void this.sendInvoice();
+      return;
     }
-    parts.push('');
-    if (sale.discount > 0) parts.push(`${L.discount}: −${money(sale.discount)}`);
-    if (sale.adjustAmount) {
-      parts.push(
-        `${sale.adjustAmount > 0 ? L.surcharge : L.discount} (${sale.method}): ${sale.adjustAmount > 0 ? '+' : '−'}${money(Math.abs(sale.adjustAmount))}`
+    this.sendPhoneDraft.set(sale.phone);
+    this.sendNameDraft.set('');
+    this.askSendPhone.set(true);
+  }
+
+  /** Guarda el teléfono en la venta y envía la factura. */
+  async confirmSendPhone(): Promise<void> {
+    const sale = this.lastSale();
+    const order = this.lastOrder();
+    if (!sale || !order || !this.canSendPhone() || this.sendingReceipt()) return;
+    this.sendingReceipt.set(true);
+    const phone = this.sendPhoneDraft().trim();
+    // Sin nombre el mensaje saludaría "Hola Venta" (de "Venta en tienda").
+    const name = sale.customer || this.sendNameDraft().trim() || 'Cliente';
+    const tenantId = await this.tenantStore.getTenantIdAsync();
+    const saved = tenantId
+      ? await this.orderService.setOrderContact(order.id, tenantId, { phone, name })
+      : null;
+    this.sendingReceipt.set(false);
+    if (!saved || saved.isLeft()) {
+      this.toast.error(
+        'No se pudo guardar el teléfono. Prueba de nuevo.' as unknown as Exception
       );
+      return;
     }
-    if (sale.tax) {
-      parts.push(`${L.taxBase}: ${money(sale.tax.base)}`);
-      parts.push(`${sale.tax.label}: ${money(sale.tax.amount)}`);
+    this.lastOrder.set({ ...order, phone, name });
+    this.lastSale.set({ ...sale, phone, customer: name });
+    this.askSendPhone.set(false);
+    await this.sendInvoice();
+  }
+
+  private async sendInvoice(): Promise<void> {
+    const order = this.lastOrder();
+    if (!order || this.sendingReceipt()) return;
+    this.sendingReceipt.set(true);
+    const error = await this.orderPdf.sendByWhatsApp(order);
+    this.sendingReceipt.set(false);
+    if (error) {
+      this.toast.error(orderActionErrorMessage(error) as unknown as Exception);
+      return;
     }
-    parts.push(`*Total: ${money(sale.total)}*`);
-    if (sale.totalBs > 0) parts.push(`*${L.totalBs}: Bs. ${sale.totalBs.toFixed(2)}*`);
-    if (sale.payments && sale.payments.length) {
-      parts.push(`${L.payment}:`);
-      for (const p of sale.payments)
-        parts.push(`  · ${p.method}: ${money(p.amount)}`);
-    } else if (sale.method) {
-      parts.push(`${L.payment}: ${sale.method}`);
-    }
-    if (t.footer) {
-      parts.push('');
-      parts.push(t.footer);
-    }
-    const text = encodeURIComponent(parts.join('\n'));
-    const phone = sale.phone.replace(/\D/g, '');
-    const url = phone
-      ? `https://wa.me/${phone}?text=${text}`
-      : `https://wa.me/?text=${text}`;
-    window.open(url, '_blank');
+    this.sentOrderId.set(order.id);
+    this.toast.success('Factura enviada por WhatsApp');
   }
 
   // ── Helpers de presentación ──────────────────────────────────────────────
