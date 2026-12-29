@@ -38,7 +38,7 @@ Cambios (todos **aditivos + gateados a nativo**, web intacto — build de `authe
   resuelve slug via `get_my_tenant` → `/admin`; sin sesión → `/inicio`; web = no-op).
 - **Bienvenida `/inicio`** (`apps/catalogohoy/src/app/mobile/native-landing/`, solo nativo por `canMatch`): lo
   primero que ve quien descarga la app. Carrusel de 7 pantallas, blanco con azul y sin fotos de fondo
-  (pedido de Nicolás): primero tres catálogos reales, luego un chat con el Asistente de WhatsApp (`wa-store-bot`) creando un producto, y después Órdenes, Crear producto (venta al mayor), Punto de venta, Métricas y Clientes
+  (pedido de Nicolás): primero tres catálogos reales, luego un chat con el Asistente de WhatsApp (`wa-store-bot`, con Todd de foto como el contacto real) creando un producto, y después Órdenes, Crear producto (venta al mayor), Punto de venta, Métricas y Clientes
   dibujadas en HTML como se ven en la app (datos de ejemplo, se traducen solas; si cambia la pantalla real,
   actualizar el dibujo; tienda ficticia "Gorras del Sur" con el emblema de `comercializadora-ds`, si esa tienda se va
   hay que cambiarlo). Dos botones fijos. Avanza solo hasta que lo tocan. Las tiendas son las que ya publica la rama `landing` (al abrir confirma en `tenants` que

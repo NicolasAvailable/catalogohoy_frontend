@@ -66,10 +66,10 @@ h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -0
 
 /* Asistente: un chat de WhatsApp con sus colores (tema claro). */
 .app--chat { background: #efe7de; font-size: min(100cqw / 34, var(--h) / 34); }
-.app--chat .bar { gap: 0.7em; padding: 0.7em 1em; }
+.app--chat .bar { gap: 0.7em; padding: 0.55em 1em; }
 .app--chat .bar .grow { font-size: 1.1em; }
-.bot { display: grid; place-items: center; width: 2.4em; height: 2.4em; border: 1px solid var(--color-grey-50); border-radius: 2em; }
-.bot img { width: 1.7em; }
+.bot { display: grid; place-items: center; width: 2.7em; height: 2.7em; background: #fafafa; border: 1px solid var(--color-grey-50); border-radius: 2em; }
+.bot img { width: 2.1em; }
 .talk { display: flex; flex: 1; flex-direction: column; gap: 0.6em; min-height: 0; overflow: hidden; padding: 0.8em; }
 .msg { align-self: start; display: grid; flex: none; gap: 0.35em; width: 17em; padding: 0.35em 0.35em 0.4em; border-radius: 0.8em; border-top-left-radius: 0; background: #fff; box-shadow: 0 1px 1px rgb(0 0 0 / 12%); font-size: 0.95em; }
 .msg--me { align-self: end; width: 17em; border-radius: 0.8em; border-top-right-radius: 0; background: #d9fdd3; }
