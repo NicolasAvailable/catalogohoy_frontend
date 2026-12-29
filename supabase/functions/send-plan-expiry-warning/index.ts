@@ -3,13 +3,16 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { AwsClient } from "npm:aws4fetch@1";
 
 // Cron diario (13:00 UTC, pg_cron `send-plan-expiry-warnings-daily`): avisa a
-// los dueños que su plan vence en 6 días. Un solo aviso por renovación (antes
-// salían 4: a los 6/4/2/0 días, y los clientes recibían el mismo mensaje varias
-// veces por email y WhatsApp).
+// los dueños que su plan vence en 3 días. Un solo aviso por renovación (hasta
+// 2026-12-29 salía a los 6 días; antes eran 4: a los 6/4/2/0 días). Si esa
+// renovación ya tuvo un aviso, con los días que sea, no se manda otro.
+// Los avisos de pago fallido son aparte: los manda stripe-webhook.
 // - EMAIL (AWS SES): idempotencia por fila en tenant_expiry_warnings.
 // - WHATSAPP (template plan_expiry_warning, W6): idempotencia propia con
 //   tenant_expiry_warnings.whatsapp_sent_at — permite catch-up el mismo día
 //   sin duplicar emails. Destinatario vía RPC resolve_billing_wa_recipient.
+//
+// Prueba manual: body { tenantId?, dryRun? } — solo ese catálogo / sin enviar.
 //
 // Auth del cron: x-webhook-secret contra el secret `plan_expiry_webhook_secret`
 // en Supabase Vault (o env PLAN_EXPIRY_WEBHOOK_SECRET como override) — nada
@@ -20,7 +23,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-secret",
 };
 
-const THRESHOLDS = [6] as const;
+const THRESHOLDS = [3] as const;
 type Threshold = (typeof THRESHOLDS)[number];
 
 interface Candidate {
@@ -133,7 +136,7 @@ ${note}
 }
 // ---------------------------------------------------------------------------
 
-/** Copy del único aviso (6 días antes del vencimiento / cobro). */
+/** Copy del único aviso (3 días antes del vencimiento / cobro). */
 function copyForThreshold(_days: Threshold, autoRenews: boolean): {
   subject: string;
   headline: string;
@@ -143,11 +146,11 @@ function copyForThreshold(_days: Threshold, autoRenews: boolean): {
 } {
   const cta = autoRenews ? "Ver mis planes" : "Renovar mi plan";
   return {
-    subject: "Tu plan vence en 6 días — CatalogoHoy",
-    headline: "Tu plan vence en 6 días",
+    subject: "Tu plan vence en 3 días — CatalogoHoy",
+    headline: "Tu plan vence en 3 días",
     body: autoRenews
-      ? "En 6 días se cobra automáticamente la renovación de tu plan. Si querés actualizar tu método de pago o cancelar, hacelo desde tu panel."
-      : "Tu plan está por expirar en 6 días. Renovalo cuando puedas para mantener tu catálogo activo.",
+      ? "En 3 días se cobra automáticamente la renovación de tu plan. Si quieres actualizar tu método de pago o cancelar, hazlo desde tu panel."
+      : "Tu plan está por expirar en 3 días. Renuévalo cuando puedas para mantener tu catálogo activo.",
     cta,
     color: "#0ea5e9",
   };
@@ -289,7 +292,7 @@ async function sendViaSes(to: string, subject: string, html: string, text: strin
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      FromEmailAddress: "CatalogoHoy <noreply@catalogohoy.com>",
+      FromEmailAddress: "CatalogoHoy <info@catalogohoy.com>",
       Destination: { ToAddresses: [to] },
       Content: { Simple: {
         Subject: { Data: subject, Charset: "UTF-8" },
@@ -334,6 +337,10 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  const input = await req.json().catch(() => ({})) as { tenantId?: number; dryRun?: boolean };
+  const onlyTenant = typeof input.tenantId === "number" ? input.tenantId : null;
+  const dryRun = input.dryRun === true;
+
   const summary: Array<{
     tenantId: number;
     days: number;
@@ -345,7 +352,7 @@ Deno.serve(async (req: Request) => {
 
   for (const days of THRESHOLDS) {
     // We compare DATEs (not timestamps) so a plan whose expiry is at 02:00
-    // UTC and a cron firing at 13:00 UTC still match the same "6 days from
+    // UTC and a cron firing at 13:00 UTC still match the same "3 days from
     // now" bucket regardless of clock drift inside the same day.
     const { data: rows, error: rowsErr } = await admin.rpc(
       "plan_expiry_candidates",
@@ -357,6 +364,7 @@ Deno.serve(async (req: Request) => {
     }
 
     for (const cand of (rows ?? []) as Candidate[]) {
+      if (onlyTenant !== null && cand.tenant_id !== onlyTenant) continue;
       if (!cand.notify_plan_expiry) {
         summary.push({ tenantId: cand.tenant_id, days, sent: false, skipped: "opted out" });
         continue;
@@ -372,16 +380,21 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      // Idempotency check: if we already logged this exact (tenant, expiry,
-      // days_before) tuple, the EMAIL was sent. El WhatsApp tiene su propia
+      // Idempotency check: si esta renovación (tenant, expiry) ya tiene un aviso,
+      // con cualquier days_before, the EMAIL was sent. El WhatsApp tiene su propia
       // marca (whatsapp_sent_at) para poder hacer catch-up sin re-emails.
       const { data: existing } = await admin
         .from("tenant_expiry_warnings")
         .select("id, whatsapp_sent_at")
         .eq("tenant_id", cand.tenant_id)
         .eq("plan_expires_at", cand.plan_expires_at)
-        .eq("days_before", days)
+        .order("days_before")
+        .limit(1)
         .maybeSingle();
+      if (dryRun) {
+        summary.push({ tenantId: cand.tenant_id, days, sent: false, skipped: existing ? "dry run: already sent" : "dry run: would send" });
+        continue;
+      }
       if (existing) {
         let wa = false;
         if (!(existing as { whatsapp_sent_at?: string | null }).whatsapp_sent_at) {
