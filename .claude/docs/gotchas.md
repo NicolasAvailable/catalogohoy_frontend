@@ -320,3 +320,16 @@ manejar los tipos `edit`/`revoke` en wa-webhook y actualizar el mensaje original
 Lo manda `inbox_agents.personality` / `use_emojis` del tenant 6 (Otto lo lee con caché de 60 s y
 tiene prioridad sobre su prompt base). Desde 2026-12-11, por pedido de Nicolas: sin ¡ ni ¿ de
 apertura (solo el signo de cierre), sin emojis, tono un poco más informal.
+
+## Otto en el WhatsApp de Customer Success: mensajes a mano vs. plantillas (2026-12-14)
+
+- `inbox-agent` decide si "una persona está atendiendo" (y entonces Otto calla y se pausa)
+  ignorando solo las plantillas automáticas de `cs-followups`. El filtro `CS_TEMPLATE_RE`
+  tiene que calzar **solo** con esas plantillas ("…Soy Nicolás de CatalogoHoy y voy a ser tu
+  asesor" / "Por aquí Nicolás de CatalogoHoy otra vez"). Antes calzaba con cualquier
+  "Hola, X! Soy Nicolás de CatalogoHoy", y los mensajes de "Invitar a volver" que Nicolás manda
+  a mano desde la app interna (wa.me) se tomaban como automáticos: Otto le respondía al cliente
+  encima de Nicolás (chat de Stendencia). Si cambian las plantillas, actualizar el regex.
+- `wa-support-agent` (`loadTurns`) descartaba los mensajes nuestros del inicio del chat (la API
+  pide que el primer turno sea del cliente), así que Otto no veía con qué lo abrimos. Ahora se
+  conservan detrás de una nota "(Inicio del chat: lo empezamos nosotros…)".

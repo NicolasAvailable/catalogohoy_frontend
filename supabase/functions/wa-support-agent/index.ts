@@ -584,9 +584,21 @@ async function kbIndex(): Promise<string> {
   return text;
 }
 
+/** Va DESPUÉS de los ajustes del equipo: ahí los ejemplos de estilo traen
+ *  "Hola! En qué le podemos ayudar hoy?" y, como tienen prioridad, Otto lo
+ *  usaba aunque el chat ya tuviera un tema abierto (chat de Stendencia,
+ *  2026-12-14). Esta regla manda sobre esos ejemplos. */
+const THREAD_RULES = `
+# Sigue el hilo de la conversación (tiene prioridad sobre los ejemplos de estilo del equipo)
+- Lee todo el historial antes de responder. Si el último mensaje antes del cliente es nuestro o de [Equipo] (por ejemplo, el chat lo empezamos nosotros), o dejó una pregunta abierta, tu respuesta continúa ESE tema: el del mensaje más reciente, no uno anterior del historial.
+- Si el cliente solo saluda o contesta corto ("hola", "buenos días", "ok", "gracias") después de un mensaje nuestro, devuélvele el saludo y retoma lo pendiente en la misma frase (ej.: "Buenos días, Ana! Pudo ver lo de la renovación? Le sirve más mensual, trimestral o anual?").
+- "En qué le podemos ayudar hoy?" es SOLO para cuando el cliente escribe primero y no hay ningún tema abierto. Si ya hay un tema, no lo uses.
+- No te presentes de nuevo ni repitas lo que ya se le dijo.
+`;
+
 async function systemPrompt(): Promise<string> {
   const [index, cfg] = await Promise.all([kbIndex().catch(() => ""), storeConfig()]);
-  const base = systemBase(agentName(cfg)) + configSection(cfg);
+  const base = systemBase(agentName(cfg)) + configSection(cfg) + THREAD_RULES;
   if (index) {
     return base + "\nArtículos del centro de ayuda (índice). Para el contenido usa search_help:\n" + index;
   }
@@ -1040,6 +1052,14 @@ async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
   const trace: { name: string; input: unknown; output: string }[] = [];
   // El contexto va pegado al último mensaje del cliente.
   const last = turns[turns.length - 1];
+  // El tema abierto es el del ÚLTIMO mensaje nuestro antes del cliente, no uno
+  // más viejo del historial (en las pruebas retomaba una pregunta de días antes).
+  const prevOurs = turns.length > 1 && turns[turns.length - 2].role === "assistant"
+    ? turns[turns.length - 2].content.filter((b) => b.type === "text").map((b) => (b as Anthropic.Beta.BetaTextBlockParam).text).pop()
+    : undefined;
+  if (prevOurs) {
+    context += ` [Nuestro último mensaje antes de que el cliente escribiera: «${prevOurs.replace(/^\[Equipo\] /, "").slice(0, 400)}». Si el cliente solo saluda o contesta corto, retoma ESE tema.]`;
+  }
   last.content = [{ type: "text", text: context }, ...last.content];
   const messages: Anthropic.Beta.BetaMessageParam[] = turns.map((t) => ({ role: t.role, content: t.content }));
 
@@ -1163,6 +1183,15 @@ function mediaBlocks(
 }
 
 // ── Historial desde la bandeja ──────────────────────────────────────────────
+/** Si el chat empieza con mensajes nuestros, agrega una nota del lado del
+ *  cliente al principio (la API pide que el primer turno sea "user") en vez
+ *  de descartarlos. */
+function keepOpeningMessages(turns: Turn[]) {
+  if (turns.length && turns[0].role === "assistant") {
+    turns.unshift({ role: "user", content: [{ type: "text", text: "(Inicio del chat: lo empezamos nosotros, el cliente todavía no había escrito.)" }] });
+  }
+}
+
 async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerWamid: string | null }> {
   const since = new Date(Date.now() - HISTORY_HOURS * 3600_000).toISOString();
   const { data } = await admin.from("chat_messages")
@@ -1214,7 +1243,11 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
     if (prev && prev.role === role) prev.content.push(...blocks);
     else turns.push({ role, content: blocks });
   });
-  while (turns.length && turns[0].role === "assistant") turns.shift();
+  // La API exige que el primer turno sea del cliente. Si el chat lo empezamos
+  // nosotros (plantilla de Customer Success, mensaje de Nicolás, aviso), antes
+  // se descartaban esos mensajes y Otto respondía sin saber de qué se hablaba
+  // (chat de Stendencia, 2026-12-14). Ahora se conservan detrás de una nota.
+  keepOpeningMessages(turns);
   return { turns, lastCustomerWamid: lastCustomer?.wa_message_id ?? null };
 }
 
@@ -1432,6 +1465,7 @@ async function simulate(b: {
     else turns.push({ role, content: blocks });
   }
   if (!turns.length || turns[turns.length - 1].role !== "user") return { error: "El último mensaje debe ser del cliente." };
+  keepOpeningMessages(turns);
   const channel = asChannel(b.channel);
   const ctx: Ctx = { phone: channel === "whatsapp" ? phone : "", chatId: null, simulate: true, sent: [], handoff: null, channel };
   if (b.probe_chat_id) {
