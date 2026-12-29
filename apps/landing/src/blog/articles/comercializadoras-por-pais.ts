@@ -1194,6 +1194,85 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── Uruguay ─────────────────────────────
+  {
+    name: "Uruguay",
+    slug: "uruguay",
+    demonymF: "uruguayas",
+    metaWord: "distribuidoras",
+    currency: "pesos uruguayos",
+    date: "2026-12-29",
+    coverImage: "/blog/equipo-computadora.jpg",
+    bodyImage: "/blog/equipo-trabajando.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en Uruguay: almacenes y autoservicios, precios más IVA, transferencias, cheque diferido, reparto al interior y e-Factura.",
+    excerpt:
+      "Almacenes, autoservicios, reparto por rutas, cheque diferido y e-Factura: así venden al mayor las distribuidoras en Uruguay y cómo ordenar sus pedidos.",
+    keyPoints: [
+      "Las distribuidoras en Uruguay atienden un comercio de locales chicos: los de 1 a 4 trabajadores son poco más del 90 % de los establecimientos minoristas, según CINVE.",
+      "El almacén pierde peso frente a las cadenas (su peso en las compras de los hogares bajó del 31,6 % al 24,2 % entre 2006 y 2017, según el INE), así que cuidar a cada cliente vale más que sumar otro.",
+      "En la lista mayorista hay que aclarar tres cosas: si el precio es en $ o en U$S, si es por unidad o por bulto, y si ya incluye el IVA (22 % o 10 %).",
+      "Se cobra con transferencia, efectivo en el reparto y cheque diferido, que por ley no puede pasar de 180 días entre la emisión y la fecha de pago.",
+      "Desde el 1 de enero de 2025 casi todos los contribuyentes de IVA deben facturar en formato electrónico: el catálogo ordena el pedido y tu sistema emite la e-Factura.",
+    ],
+    intro: [
+      "Las <strong>distribuidoras en Uruguay</strong> trabajan en un mercado chico, concentrado y muy conversado, donde el almacenero conoce a su proveedor por el nombre y cambia de proveedor si le fallan dos entregas. Enfrente tienen a las grandes cadenas: según la encuesta de gastos de los hogares del Instituto Nacional de Estadística, el peso de almacenes y autoservicios bajó de 31,6 % en 2005-2006 a 24,2 % en 2016-2017. Aun así, el comercio de cercanía sigue en cada barrio y en cada pueblo del interior, y necesita que alguien le lleve yerba, bebidas, fiambres, artículos de limpieza o golosinas en cantidades que pueda pagar. Ese es el trabajo de las comercializadoras y distribuidoras uruguayas.",
+      "En esta guía vemos a quién le venden, cómo arman sus precios en pesos uruguayos y qué hacen con el IVA, cómo cobran entre transferencias, efectivo y cheques diferidos, cómo organizan el reparto desde Montevideo y Canelones hacia Maldonado, Salto o Rivera, qué exige la facturación electrónica y qué cambia cuando la lista de precios deja de ser un PDF y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "La mayor parte de la venta al mayor sale de Montevideo y su área metropolitana. La Unidad Agroalimentaria Metropolitana (UAM), inaugurada en febrero de 2021 junto a la ruta 5, es la referencia en frutas y hortalizas y también reúne otros alimentos. El barrio Reus, en Villa Muñoz, es el punto clásico para comprar ropa y textiles por cantidad. Y muchos depósitos de distribuidoras e importadoras están sobre los accesos a la capital o en Canelones, desde donde es fácil salir a las rutas. En el interior, ciudades como Salto, Paysandú, Maldonado, Tacuarembó o Rivera tienen distribuidoras locales que compran en Montevideo y reparten en su zona.",
+      "El día de trabajo se repite en casi todos los rubros. El vendedor o preventista visita cada comercio en un día fijo y toma el pedido; entre visitas, el almacenero escribe por WhatsApp porque se quedó sin algo; en el depósito se juntan los pedidos de los dos canales, se arma la carga y el camión sale al día siguiente. El punto débil está en el medio: pedidos en papel, audios y mensajes sueltos que alguien tiene que pasar en limpio antes de preparar la mercadería.",
+      "Hay además una tensión propia de este mercado. En 2025, Cambadu, la gremial que agrupa a almaceneros, baristas y autoservicistas, reclamó en público porque algunos industriales e importadores venden directo al consumidor a precios más bajos que los de su propia cadena. Para una distribuidora es una oportunidad: el comercio de barrio busca proveedores previsibles, con precios claros y que no compitan con él. Un catálogo pensado para comercios, con precios por bulto y condiciones a la vista, transmite justamente eso.",
+    ],
+    buyers: [
+      ["Almacenes, kioscos y minimercados", "Pedidos chicos y frecuentes de muchas referencias; compran por bulto cerrado o surtido y valoran la entrega en la puerta y un mínimo accesible."],
+      ["Autoservicios y supermercados independientes", "Volumen mayor y planificado; comparan con otros proveedores, piden e-Factura con RUT y negocian plazo."],
+      ["Bares, rotiserías, panaderías y restaurantes", "Reposición varias veces por semana de bebidas, aceite, harina, fiambres y descartables, con entrega temprano."],
+      ["Comercios de la costa en temporada", "Compran fuerte desde diciembre hasta febrero en Maldonado, Rocha y la Costa de Oro; necesitan saber el stock real y el día exacto de entrega."],
+      ["Revendedores por Instagram y WhatsApp", "Compran por docena o surtido y necesitan fotos y precios que puedan usar con sus propios clientes."],
+    ],
+    pains: [
+      "<strong>\"¿Ese precio es más IVA?\":</strong> entre $ 1.000 más IVA y $ 1.000 con IVA incluido hay hasta $ 220 de diferencia. Si la lista no lo aclara, la discusión aparece con la factura en la mano.",
+      "<strong>Pesos y dólares en la misma lista:</strong> un $ y un U$S se confunden fácil en una foto reenviada, sobre todo en artículos importados, bazar o electrónica.",
+      "<strong>El pedido que llega en tres partes:</strong> un audio a la mañana, una foto del cuaderno al mediodía y un \"súmale dos más\" a la noche. Alguien lo arma a mano y algo se pierde.",
+      "<strong>El interior que se entera tarde:</strong> al cliente de Artigas o de Treinta y Tres le confirman que no hay stock cuando el camión ya salió.",
+      "<strong>La temporada que desordena todo:</strong> en verano los pedidos de la costa se multiplican y el mismo equipo tiene que responder precios, confirmar stock y coordinar entregas a la vez.",
+    ],
+    currencyNote:
+      "En Uruguay la venta mayorista de consumo diario se cotiza en pesos, y muchos productos importados se cotizan en dólares. Si manejas las dos monedas, escribe siempre el símbolo completo ($ para pesos, U$S para dólares) y aclara qué cotización usas para cobrar. Con el IVA pasa algo parecido: la tasa básica es del 22 % y la mínima del 10 %, que se aplica a una lista corta donde están el arroz, el aceite, la harina, los fideos, el azúcar, la yerba, el café y la carne. Entre comercios es común hablar de \"precio más IVA\", así que elige un criterio, escríbelo en la descripción del catálogo y mantenlo en todos los productos. Por último, separa las presentaciones: un refresco puede venderse por unidad, por funda o por pallet, y cada una tiene su precio. Una escala por cantidad, como la de este ejemplo, evita tener que explicarlo en cada chat.",
+    payments: [
+      ["Transferencia bancaria", "El cobro natural para un pedido por WhatsApp. Las instantáneas funcionan las 24 horas, todos los días; el tope por operación y el costo dependen de cada banco, así que confírmalos antes de ofrecerlas para pedidos grandes."],
+      ["Efectivo contra entrega", "Sigue siendo habitual en el reparto y en el primer pedido. En operaciones muy grandes la ley limita cuánto se puede pagar en efectivo: consulta el tope vigente con tu contador."],
+      ["Cheque diferido", "Se usa con autoservicios y clientes formales. Entre la fecha de emisión y la de pago no pueden pasar más de 180 días. Acéptalo solo con historial de compra."],
+      ["Mercado Pago, tarjeta o QR", "Práctico en mostrador y para revendedores que compran poco. Calcula la comisión antes de aplicarlo sobre un precio mayorista."],
+    ],
+    credit:
+      "La cuenta corriente es parte del trato con el comercio de barrio: el almacenero recibe hoy y paga en la próxima visita, a los siete o quince días. Con autoservicios y restaurantes formales el plazo suele estirarse a 30 días, a veces con cheque diferido. Los cheques, de todos modos, pierden terreno: según el informe de pagos minoristas del Banco Central, en el segundo semestre de 2025 las operaciones con cheque cayeron 12 % en un año, mientras que las transferencias instantáneas se duplicaron y llegaron a 34 millones. Eso favorece a la distribuidora, porque una transferencia se ve en la cuenta el mismo día. Sirven las reglas simples: las primeras compras de contado, un límite por cliente que sube con el buen pago y ningún pedido nuevo a crédito si el anterior está vencido. La guía para <a href=\"/blog/emprender/como-vender-a-credito-a-clientes-mayoristas-2026\">vender a crédito a clientes mayoristas</a> desarrolla cada una, y si ya tienes atrasos, revisa cómo <a href=\"/blog/ventas-por-whatsapp/como-cobrar-a-clientes-morosos-por-whatsapp-2026\">cobrar a clientes morosos por WhatsApp</a>.",
+    logistics:
+      "En Montevideo y Canelones lo habitual es el reparto propio por zonas y días fijos (\"martes, Cerro y La Teja; jueves, Las Piedras y La Paz\"). Hacia el interior mandan las rutas: la 1 hacia Colonia, la 3 hacia Paysandú y Salto, la 5 hacia Durazno, Tacuarembó y Rivera, la 8 hacia Minas, Treinta y Tres y Melo, y la 9 hacia Rocha y el Chuy. Las distancias son cortas comparadas con las de los países vecinos, pero un camión a medio cargar hasta Artigas igual pierde plata. Por eso muchas distribuidoras hacen esos recorridos una vez por semana o cada quince días y envían los pedidos chicos por agencias de encomiendas como DAC o UES. Publica tus días por ciudad, el monto mínimo para entrega sin cargo y quién paga la encomienda. En diciembre, adelanta el calendario de la costa: el cliente de Punta del Diablo que conoce tu última entrega antes de las fiestas compra a tiempo. Si estás armando los recorridos, sirve la guía para <a href=\"/blog/emprender/como-organizar-las-rutas-de-vendedores-de-una-distribuidora-2026\">organizar las rutas de vendedores</a>.",
+    fiscal:
+      "En Uruguay la <strong>facturación electrónica</strong> ya es la regla. La Dirección General Impositiva (DGI) fijó el 31 de diciembre de 2024 como límite para incorporar a los contribuyentes de IVA que faltaban, incluidos los de IVA Mínimo, y desde el 1 de enero de 2025 quien se inscribe como contribuyente de IVA debe emitir en formato electrónico desde el comienzo. Quedan fuera algunos casos, como el Monotributo y el Monotributo Social MIDES. Para una distribuidora, la diferencia práctica está en el comprobante: la <strong>e-Factura</strong> se usa cuando el cliente es un contribuyente identificado con RUT, y el <strong>e-Ticket</strong> cuando es consumidor final. Pide entonces el RUT y la razón social en el primer pedido y guárdalos con la ficha del cliente. El catálogo digital ordena pedidos y cobros, pero <strong>no emite la factura</strong>: recibes el pedido completo y emites el comprobante en tu sistema de facturación habilitado. Ante cualquier duda sobre tu régimen, confirma con tu contador.",
+    tips: [
+      "<strong>Escribe el criterio de IVA una sola vez y bien visible.</strong> \"Todos los precios son más IVA\" o \"IVA incluido\" en la descripción del catálogo ahorra la pregunta que más se repite.",
+      "<strong>Manda el enlace el día antes del reparto.</strong> Un mensaje corto (\"mañana estamos en Las Piedras, aquí puedes armar tu pedido\") hace que el camión salga con pedidos confirmados y no con suposiciones.",
+      "<strong>Prepara la temporada en noviembre.</strong> Crea una categoría para los productos de verano, carga el stock real y comparte el enlace con tus clientes de la costa antes de que todos pidan a la vez.",
+      "<strong>Demuéstrale al almacenero que no compites con él.</strong> Pon un pedido mínimo, vende por bulto y muéstrale cuánto baja su costo al completar la caja. Es un argumento que un proveedor con venta directa al público no puede dar.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Uruguay a los almacenes y autoservicios?",
+        a: "Con vendedores o preventistas que visitan cada comercio en un día fijo, más pedidos de reposición por WhatsApp entre visitas. En Montevideo y Canelones entregan con reparto propio por zonas; al interior llegan con rutas semanales o quincenales y agencias de encomiendas. Con un catálogo digital, el pedido llega escrito, con presentaciones, cantidades, total y datos de entrega.",
+      },
+      {
+        q: "¿Los precios mayoristas en Uruguay se publican con IVA o sin IVA?",
+        a: "Entre comercios es común cotizar \"más IVA\", mientras que al consumidor final se le muestra el precio con el impuesto incluido. La tasa básica es del 22 % y la mínima del 10 % para algunos alimentos, como arroz, aceite, harina, yerba y azúcar. Lo importante es usar un solo criterio y aclararlo en el catálogo para que no haya diferencias al facturar.",
+      },
+      {
+        q: "¿Una distribuidora en Uruguay está obligada a emitir factura electrónica?",
+        a: "En general, sí. Desde el 1 de enero de 2025 los contribuyentes de IVA, incluidos los de IVA Mínimo, deben ser emisores electrónicos, con excepciones como el Monotributo. Las ventas a empresas con RUT se documentan con e-Factura y las ventas a consumidores finales con e-Ticket. Un catálogo digital no emite comprobantes: ordena el pedido para que lo factures en tu sistema.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [
