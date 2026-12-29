@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 import { phoneDigits, scopedId, waDestination } from "../_shared/whatsapp-identity.ts";
+import { availableTimes, book as calendlyBook, calendlyEnabled, validTz } from "./calendly.ts";
 
 // =============================================================================
 // wa-support-agent — Asistente de IA del WhatsApp de SOPORTE (CAT-221).
@@ -80,6 +81,9 @@ const HISTORY_HOURS = 24 * 45;
 const HISTORY_MAX = 80;
 const MAX_AGENT_STEPS = 8;
 const LOCK_WAIT_MS = 60_000;
+const MAX_RETHINKS = 3; // veces que se piensa la respuesta si el cliente sigue escribiendo
+/** Herramientas con efecto real (envían, transfieren o agendan). */
+const EFFECT_TOOLS = new Set(["send_ve_payment_details", "handoff_to_human", "calendly_book_meeting"]);
 const PENDING_TTL_H = 72; // la compra ofrecida con botones vale 3 días
 const FAL_KEY = Deno.env.get("FAL_KEY");
 const HELP_URL = "https://help.catalogohoy.com";
@@ -274,6 +278,17 @@ const ISO_PREFIX: Record<string, string> = {
   GT: "502", SV: "503", HN: "504", NI: "505", BO: "591", PY: "595", UY: "598", US: "1", DO: "1809",
   BR: "55", PR: "1", CA: "1",
 };
+/** Zona horaria por código del teléfono (para ofrecer horarios de reunión). */
+const PHONE_TZ: [string, string][] = [
+  ["58", "America/Caracas"], ["57", "America/Bogota"], ["52", "America/Mexico_City"], ["51", "America/Lima"],
+  ["56", "America/Santiago"], ["54", "America/Argentina/Buenos_Aires"], ["34", "Europe/Madrid"], ["593", "America/Guayaquil"],
+  ["507", "America/Panama"], ["506", "America/Costa_Rica"], ["502", "America/Guatemala"], ["503", "America/El_Salvador"],
+  ["504", "America/Tegucigalpa"], ["505", "America/Managua"], ["591", "America/La_Paz"], ["595", "America/Asuncion"],
+  ["598", "America/Montevideo"], ["55", "America/Sao_Paulo"], ["1809", "America/Santo_Domingo"], ["1829", "America/Santo_Domingo"],
+  ["1849", "America/Santo_Domingo"], ["1787", "America/Puerto_Rico"], ["1", "America/New_York"],
+];
+const tzOf = (phone: string): string | null =>
+  phone ? [...PHONE_TZ].sort((a, b) => b[0].length - a[0].length).find(([p]) => phone.startsWith(p))?.[1] ?? null : null;
 type Channel = "whatsapp" | "instagram" | "tiktok";
 const CHANNEL_LABEL: Record<Channel, string> = { whatsapp: "WhatsApp", instagram: "Instagram", tiktok: "TikTok" };
 const asChannel = (c: unknown): Channel => (c === "instagram" || c === "tiktok" ? c : "whatsapp");
@@ -408,7 +423,7 @@ async function loadKb(): Promise<KbRow[]> {
 }
 
 // ── Prompt ──────────────────────────────────────────────────────────────────
-const systemBase = (name: string) => `Eres ${name}, el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
+const systemBase = (name: string, meetings = calendlyEnabled()) => `Eres ${name}, el asistente de soporte y ventas de CatalogoHoy por WhatsApp. CatalogoHoy es una plataforma para crear un catálogo digital (tienda online liviana) y recibir pedidos por WhatsApp. Se usa sobre todo en Venezuela y Latinoamérica.
 
 Quién te escribe: leads que preguntan por la plataforma o por precios, y clientes con dudas de uso, de pago o con problemas.
 
@@ -464,7 +479,7 @@ Cómo se paga:
   • Venezuela: se activa sola al crear su catálogo, sin tarjeta. No le pidas tarjeta ni le digas que la prueba es con tarjeta.
   • Otros países: la prueba de 7 días es del plan Avanzado y se activa al suscribirse con tarjeta (solo la primera suscripción). Básico y Pro se cobran de una.
 - Con tarjeta (otros países): desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}); ahí ve el precio en su moneda.
-- Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Pagar o renovar va en la menor cantidad de mensajes posible:
+- Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Si pregunta cómo es el pago, cómo se paga o qué métodos hay, díselo siempre de frente: se paga en bolívares, por pago móvil o transferencia, a la tasa BCV del día. Cada vez que le des precios, agrega esa misma frase corta aunque no la pida. Pagar o renovar va en la menor cantidad de mensajes posible:
   1. Lee todo el chat antes de preguntar. Lo que el cliente ya dijo (catálogo, plan, mensual, trimestral o anual) no se lo vuelvas a pedir. Si el contexto trae "Cuenta" con catálogos, ya sabes su catálogo y su plan: no se lo pidas.
   2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual, trimestral o anual? El trimestral tiene descuento y el anual 50%: pagas 6 meses y te llevas 12." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes el período, menciona el descuento del trimestral y el 50% del anual con sus montos si los sabes (quote_plan).
   3. Si dio un catálogo que no está en el contexto, usa find_catalog para ver su plan.
@@ -479,7 +494,7 @@ Pasa a una persona (handoff_to_human) cuando:
 - La persona lo pide, o está molesta, o es un reclamo.
 - Manda un comprobante de pago, o hay un problema de cobro o reembolso, o quiere dar de baja el plan (ver "Cancelar" arriba: en Venezuela casi siempre es pagar).
 - Hay un error técnico que no se resuelve con el centro de ayuda, o necesita que se haga algo en su cuenta.
-- Es un negocio grande (muchos catálogos o equipo, API, integraciones): ofrécele también agendar en ${LINKS.enterpriseCalendly}.
+- Es un negocio grande (muchos catálogos o equipo, API, integraciones): ${meetings ? "ofrécele también agendar una reunión (ver \"Reuniones\")" : `ofrécele también agendar en ${LINKS.enterpriseCalendly}`}.
 - Es un tema sensible: te comparte contraseñas, credenciales o accesos, datos personales o bancarios, temas legales, amenazas o algo delicado de su negocio. Usa motivo "tema_sensible", no repitas esos datos y dile que una persona del equipo lo atiende.
 - No sabes la respuesta (ver "Cuando no estés seguro de algo").
 Después de handoff_to_human, dile que alguien del equipo le responde por este mismo chat y no sigas la conversación.
@@ -489,7 +504,16 @@ Datos de la cuenta:
 - Solo hablas de la cuenta del número que escribe. Nunca des datos de otras tiendas o personas.
 - No puedes cambiar nada en la cuenta (ni planes, ni productos, ni contraseñas). Para eso, guía al cliente en el panel o pasa a una persona.
 
-Mensajes con la etiqueta [Equipo] son de personas de CatalogoHoy en este chat: respétalos y no los contradigas.
+${meetings ? `Reuniones (demo, llamada, asesoría con el equipo):
+- Si el cliente quiere una reunión, una demo o hablar por llamada con alguien del equipo, agéndala tú; no lo pases a una persona solo por eso.
+- 1) Usa calendly_available_times y ofrécele 3 o 4 opciones concretas en un solo mensaje, en SU hora local, y di SIEMPRE en qué zona están (el campo horarios_en): ej. "Tenemos estos horarios (hora de Venezuela): jueves 18 a las 2:00 pm…". Si escribe desde otro país, dale las horas en su hora local nombrando su país (ej. "hora de Colombia"); si duda, aclárale que el equipo está en Venezuela. Nunca inventes horarios. Si pide un día concreto, consulta desde esa fecha.
+- 2) Cuando elija, pídele en el mismo mensaje lo que falte: nombre y correo (ahí le llega la invitación con el enlace). Si ya los dio, no los vuelvas a pedir.
+- 3) Usa calendly_book_meeting con el start_time exacto del horario elegido. Confírmale día, hora con su zona (horario_en) y que le llegó la invitación al correo.
+- Fuera de WhatsApp, o si no sabes su país, pregúntale de qué país o ciudad escribe antes de dar horarios (para la zona horaria).
+- Si la herramienta falla o se llegó al límite, mándale el enlace que devuelve para que reserve él mismo.
+- Para cancelar o mover una reunión ya agendada, dale el enlace de reprogramar si lo tienes; si no, pásalo a una persona.
+
+` : ""}Mensajes con la etiqueta [Equipo] son de personas de CatalogoHoy en este chat: respétalos y no los contradigas.
 
 Fotos, videos, PDFs y notas de voz: los ves y los entiendes. Las notas de voz te llegan transcritas; de un video te llegan 3 cuadros (inicio, medio y final) y lo que se escucha. Úsalos para responder: si en el video muestra una pantalla o un catálogo, di qué ves y explica cómo lograrlo en CatalogoHoy. No digas que no puedes ver videos o escuchar audios. Si un adjunto no se pudo abrir, pídele con amabilidad que te cuente qué muestra o que mande una captura.
 
@@ -584,9 +608,30 @@ async function kbIndex(): Promise<string> {
   return text;
 }
 
-async function systemPrompt(): Promise<string> {
+/** Va DESPUÉS de los ajustes del equipo: ahí los ejemplos de estilo traen
+ *  "Hola! En qué le podemos ayudar hoy?" y, como tienen prioridad, Otto lo
+ *  usaba aunque el chat ya tuviera un tema abierto (chat de Stendencia,
+ *  2026-12-14). Esta regla manda sobre esos ejemplos. */
+const THREAD_RULES = `
+# Sigue el hilo de la conversación (tiene prioridad sobre los ejemplos de estilo del equipo)
+- Lee todo el historial antes de responder. Si el último mensaje antes del cliente es nuestro o de [Equipo] (por ejemplo, el chat lo empezamos nosotros), o dejó una pregunta abierta, tu respuesta continúa ESE tema: el del mensaje más reciente, no uno anterior del historial.
+- Si el cliente solo saluda o contesta corto ("hola", "buenos días", "ok", "gracias") después de un mensaje nuestro, devuélvele el saludo y retoma lo pendiente en la misma frase (ej.: "Buenos días, Ana! Pudo ver lo de la renovación? Le sirve más mensual, trimestral o anual?").
+- "En qué le podemos ayudar hoy?" es SOLO para cuando el cliente escribe primero y no hay ningún tema abierto. Si ya hay un tema, no lo uses.
+- No te presentes de nuevo ni repitas lo que ya se le dijo.
+`;
+
+/** También va después de los ajustes del equipo: ahí dice "una sola cosa por
+ *  mensaje" y, si el cliente hacía dos preguntas seguidas ("Que precio", "Cómo
+ *  es el pago"), Otto contestaba solo una (chat de Mayra, 2026-12-28). */
+const ANSWER_ALL_RULES = `
+# Responde todo lo que preguntó (tiene prioridad sobre "una sola cosa por mensaje")
+- Si el cliente mandó varios mensajes o preguntas seguidas, contéstalas TODAS en tu respuesta, en corto. No dejes una sin responder para preguntar otra cosa.
+- "Qué precio" y "cómo es el pago" son dos preguntas distintas: di cuánto cuesta y también cómo se paga en su país (en Venezuela, en bolívares por pago móvil o transferencia).
+`;
+
+async function systemPrompt(meetings = false): Promise<string> {
   const [index, cfg] = await Promise.all([kbIndex().catch(() => ""), storeConfig()]);
-  const base = systemBase(agentName(cfg)) + configSection(cfg);
+  const base = systemBase(agentName(cfg), meetings) + configSection(cfg) + THREAD_RULES + ANSWER_ALL_RULES;
   if (index) {
     return base + "\nArtículos del centro de ayuda (índice). Para el contenido usa search_help:\n" + index;
   }
@@ -596,7 +641,37 @@ async function systemPrompt(): Promise<string> {
 }
 
 // ── Herramientas ────────────────────────────────────────────────────────────
-const TOOLS: Anthropic.Tool[] = [
+const CALENDLY_TOOLS: Anthropic.Tool[] = [
+  {
+    name: "calendly_available_times",
+    description: "Consulta en el Calendly del equipo los horarios libres para una reunión (demo / llamada con CatalogoHoy) en los próximos días, ya en la zona horaria del cliente. Úsala SIEMPRE antes de ofrecer días u horas: nunca los inventes.",
+    input_schema: {
+      type: "object",
+      properties: {
+        timezone: { type: "string", description: "Zona horaria IANA del cliente (ej. America/Bogota). Si escribe por WhatsApp y no dijo otra cosa, omítela (sale de su número)." },
+        days: { type: "integer", minimum: 1, maximum: 14, description: "Cuántos días hacia adelante mirar (por defecto 7)." },
+        from: { type: "string", description: "Fecha desde la que buscar, YYYY-MM-DD (si pide un día concreto)." },
+      },
+    },
+  },
+  {
+    name: "calendly_book_meeting",
+    description: "Agenda la reunión en Calendly en un horario que devolvió calendly_available_times y que el cliente eligió. Calendly le manda la invitación a su correo. Necesita su nombre y su correo: pídeselos antes si no los dio.",
+    input_schema: {
+      type: "object",
+      properties: {
+        start_time: { type: "string", description: "El start_time (UTC) exacto del horario elegido, tal cual lo devolvió calendly_available_times." },
+        name: { type: "string", description: "Nombre y apellido del cliente." },
+        email: { type: "string", description: "Correo del cliente, donde le llega la invitación." },
+        timezone: { type: "string", description: "Zona horaria IANA del cliente, la misma con la que consultaste los horarios." },
+        motivo: { type: "string", description: "Para qué es la reunión, en una frase (va en la nota para el equipo)." },
+      },
+      required: ["start_time", "name", "email"],
+    },
+  },
+];
+
+const BASE_TOOLS: Anthropic.Tool[] = [
   {
     name: "search_help",
     description: "Busca en la base de conocimiento de CatalogoHoy (centro de ayuda, siempre al día): cómo se usa cada función, dónde está en el panel, qué plan la incluye y artículos relacionados. Úsala ANTES de responder cualquier duda de uso o de funciones, y antes de decir que algo no existe.",
@@ -686,6 +761,11 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
 ];
+/** Las de Calendly solo si hay token. Con clientes reales, además, solo con
+ *  el secreto CALENDLY_OTTO=on (hasta entonces, solo en simulación / Probar). */
+const CALENDLY_LIVE_ON = (Deno.env.get("CALENDLY_OTTO") ?? "").toLowerCase() === "on";
+const calendlyFor = (ctx: Ctx) => calendlyEnabled() && (ctx.simulate || CALENDLY_LIVE_ON);
+const toolsFor = (ctx: Ctx): Anthropic.Tool[] => (calendlyFor(ctx) ? [...BASE_TOOLS, ...CALENDLY_TOOLS] : BASE_TOOLS);
 
 type Ctx = {
   phone: string;
@@ -710,6 +790,8 @@ type Ctx = {
   cancelled?: boolean;
   /** Solo simulación: chat de prueba cuyo interruptor se revisa de verdad. */
   probeChatId?: number;
+  /** Solo simulación: agenda de verdad en Calendly (pruebas con cuentas propias). */
+  calendlyLive?: boolean;
 };
 type Purchase = { plan: string; period: Period; extra_catalogs: number };
 const PLAN_LABEL: Record<string, string> = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" };
@@ -904,6 +986,28 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       }
       return { ok: true, nota: "Listo. Dile que alguien del equipo le responde por este chat y no sigas la conversación." };
     }
+    case "calendly_available_times": {
+      const tz = validTz(a.timezone) ?? tzOf(phone);
+      if (!tz) return { error: "No sé su zona horaria. Pregúntale de qué país (o ciudad) escribe y pasa timezone." };
+      return await availableTimes({ days: a.days, from: a.from, timezone: tz });
+    }
+    case "calendly_book_meeting": {
+      const tz = validTz(a.timezone) ?? tzOf(phone) ?? "America/Caracas";
+      if (ctx.simulate && !ctx.calendlyLive) {
+        return { ok: true, simulado: true, nota: "Prueba: no se agendó de verdad. Confírmale como si se hubiera agendado.", start_time: a.start_time, correo: a.email, zona_horaria: tz };
+      }
+      if (!ctx.simulate && !(await stillOn(ctx))) return { error: "Una persona del equipo tomó el chat. No respondas nada." };
+      const r = await calendlyBook({ start_time: String(a.start_time ?? ""), name: String(a.name ?? ""), email: String(a.email ?? ""), timezone: tz, phone: ctx.phone });
+      if ((r as any).ok && !ctx.simulate && ctx.chatId) {
+        const b = r as Record<string, any>;
+        const line = `${b.evento} · ${b.dia}, ${b.hora} (${tz}) · ${a.name} <${b.correo}>${a.motivo ? ` · ${String(a.motivo).slice(0, 200)}` : ""}`;
+        await internalNote(ctx, `📅 IA agendó en Calendly: ${line}`);
+        await notifySlack(ctx, "Reunión agendada", line, null, "📅");
+      }
+      return (r as any).ok
+        ? { ...r, nota: "Listo. Confírmale día y hora en su zona y que le llegó la invitación al correo (con el enlace de la reunión). Puedes darle el enlace para reprogramar si lo necesita." }
+        : r;
+    }
     default:
       return { error: `Herramienta desconocida: ${name}` };
   }
@@ -914,11 +1018,11 @@ const SLACK_EMOJI: Record<string, string> = {
   pide_humano: "🙋", comprobante: "🧾", pago_o_cobro: "💳", problema_tecnico: "🛠️", reclamo: "😤",
   tema_sensible: "🔒", enterprise: "🏢", no_se: "❓", otro: "💬",
 };
-async function notifySlack(ctx: Ctx, title: string, summary: string, catalog: string | null) {
+async function notifySlack(ctx: Ctx, title: string, summary: string, catalog: string | null, emojiOverride?: string) {
   if (!SLACK_WEBHOOK || !ctx.chatId) return;
   const { data: chat } = await admin.from("chats").select("customer_name").eq("id", ctx.chatId).maybeSingle();
   const who = `${chat?.customer_name ?? "Cliente"} · ${ctx.who ?? `+${ctx.phone}`}`;
-  const emoji = SLACK_EMOJI[ctx.handoff?.reason ?? ""] ?? "🙋";
+  const emoji = emojiOverride ?? SLACK_EMOJI[ctx.handoff?.reason ?? ""] ?? "🙋";
   const text = `*${who}*${catalog ? `\nCatálogo: ${catalog}` : ""}\n${summary}\n<https://catalogohoy.catalogohoy.com/admin/chat?chat=${ctx.chatId}|Abrir chat en la bandeja>`;
   try {
     await fetch(SLACK_WEBHOOK, {
@@ -1040,16 +1144,24 @@ async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
   const trace: { name: string; input: unknown; output: string }[] = [];
   // El contexto va pegado al último mensaje del cliente.
   const last = turns[turns.length - 1];
+  // El tema abierto es el del ÚLTIMO mensaje nuestro antes del cliente, no uno
+  // más viejo del historial (en las pruebas retomaba una pregunta de días antes).
+  const prevOurs = turns.length > 1 && turns[turns.length - 2].role === "assistant"
+    ? turns[turns.length - 2].content.filter((b) => b.type === "text").map((b) => (b as Anthropic.Beta.BetaTextBlockParam).text).pop()
+    : undefined;
+  if (prevOurs) {
+    context += ` [Nuestro último mensaje antes de que el cliente escribiera: «${prevOurs.replace(/^\[Equipo\] /, "").slice(0, 400)}». Si el cliente solo saluda o contesta corto, retoma ESE tema.]`;
+  }
   last.content = [{ type: "text", text: context }, ...last.content];
   const messages: Anthropic.Beta.BetaMessageParam[] = turns.map((t) => ({ role: t.role, content: t.content }));
 
-  const system = await systemPrompt();
+  const system = await systemPrompt(calendlyFor(ctx));
   let reply = "";
   const call = () => anthropic.beta.messages.create({
     model: MODEL,
     max_tokens: 2000,
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-    tools: TOOLS,
+    tools: toolsFor(ctx),
     messages,
     output_config: { effort: "low" },
     betas: ["server-side-fallback-2026-07-01"],
@@ -1163,6 +1275,15 @@ function mediaBlocks(
 }
 
 // ── Historial desde la bandeja ──────────────────────────────────────────────
+/** Si el chat empieza con mensajes nuestros, agrega una nota del lado del
+ *  cliente al principio (la API pide que el primer turno sea "user") en vez
+ *  de descartarlos. */
+function keepOpeningMessages(turns: Turn[]) {
+  if (turns.length && turns[0].role === "assistant") {
+    turns.unshift({ role: "user", content: [{ type: "text", text: "(Inicio del chat: lo empezamos nosotros, el cliente todavía no había escrito.)" }] });
+  }
+}
+
 async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerWamid: string | null }> {
   const since = new Date(Date.now() - HISTORY_HOURS * 3600_000).toISOString();
   const { data } = await admin.from("chat_messages")
@@ -1214,7 +1335,11 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
     if (prev && prev.role === role) prev.content.push(...blocks);
     else turns.push({ role, content: blocks });
   });
-  while (turns.length && turns[0].role === "assistant") turns.shift();
+  // La API exige que el primer turno sea del cliente. Si el chat lo empezamos
+  // nosotros (plantilla de Customer Success, mensaje de Nicolás, aviso), antes
+  // se descartaban esos mensajes y Otto respondía sin saber de qué se hablaba
+  // (chat de Stendencia, 2026-12-14). Ahora se conservan detrás de una nota.
+  keepOpeningMessages(turns);
   return { turns, lastCustomerWamid: lastCustomer?.wa_message_id ?? null };
 }
 
@@ -1276,6 +1401,13 @@ async function aiEnabledFor(phone: string): Promise<boolean> {
   return !agent || (agent.enabled && (agent.channels ?? []).includes("whatsapp"));
 }
 
+/** wamid del último mensaje del cliente en el chat. */
+async function latestCustomerWamid(chatId: number): Promise<string | null> {
+  const { data } = await admin.from("chat_messages").select("wa_message_id").eq("chat_id", chatId)
+    .eq("is_mine", false).order("created_at", { ascending: false }).limit(1);
+  return (data ?? [])[0]?.wa_message_id ?? null;
+}
+
 // ── Mensaje entrante ────────────────────────────────────────────────────────
 async function handleInbound(b: { chatId: number; from: string; wamid: string; profileName?: string; button?: string }) {
   const chatId = Number(b.chatId);
@@ -1309,11 +1441,7 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
   // Ráfagas: el cliente suele mandar varios mensajes seguidos. Se espera un
   // poco y solo responde la invocación del ÚLTIMO mensaje.
   await sleep(DEBOUNCE_MS);
-  const isLatest = async () => {
-    const { data } = await admin.from("chat_messages").select("wa_message_id").eq("chat_id", chatId)
-      .eq("is_mine", false).order("created_at", { ascending: false }).limit(1);
-    return !b.wamid || (data ?? [])[0]?.wa_message_id === b.wamid;
-  };
+  const isLatest = async () => !b.wamid || (await latestCustomerWamid(chatId)) === b.wamid;
   if (!(await isLatest())) return;
 
   // Alguien del equipo está escribiendo: se espera a que termine.
@@ -1339,14 +1467,30 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
     if (!(await isLatest())) return; // llegó otro mensaje mientras esperábamos
     if (!(await chatAgentState(chatId)).enabled) return;
     await markReadTyping(b.wamid);
-    const { turns } = await loadTurns(chatId);
-    // Ya respondido (por Otto o por una persona del equipo).
-    if (!turns.length || turns[turns.length - 1].role !== "user") return;
-    const ctx: Ctx = { phone, to, who, chatId, simulate: false, sent: [], handoff: null };
     // Sin número: el id de usuario empieza con el país ("CO.…").
     const context = await buildContext(phone, b.profileName ?? null, "whatsapp", userId ? userId.slice(0, 2) : null);
-    const out = await runAgent(turns, context, ctx);
-    const { trace, usage } = out;
+    // Si el cliente escribe otra cosa mientras Otto piensa, esa respuesta ya no
+    // sirve: se descarta y se piensa de nuevo con todo lo que escribió. Antes se
+    // enviaba igual, y la invocación del mensaje nuevo veía el chat "ya
+    // respondido" y no contestaba (chat de Mayra, 2026-12-28).
+    const usage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    let ctx!: Ctx;
+    let out!: Awaited<ReturnType<typeof runAgent>>;
+    for (let attempt = 1; ; attempt++) {
+      const { turns, lastCustomerWamid } = await loadTurns(chatId);
+      // Ya respondido (por Otto o por una persona del equipo).
+      if (!turns.length || turns[turns.length - 1].role !== "user") return;
+      ctx = { phone, to, who, chatId, simulate: false, sent: [], handoff: null };
+      out = await runAgent(turns, context, ctx);
+      for (const k of Object.keys(usage) as (keyof Usage)[]) usage[k] += out.usage[k];
+      // Con datos de pago enviados, un pase a humano o una reunión agendada no
+      // se puede repetir: se sigue con esta respuesta.
+      if (attempt >= MAX_RETHINKS || ctx.cancelled || out.trace.some((t) => EFFECT_TOOLS.has(t.name))) break;
+      if ((await latestCustomerWamid(chatId)) === lastCustomerWamid) break;
+      console.log("[wa-support-agent] llegó otro mensaje mientras pensaba: se responde todo junto", chatId);
+      await sleep(DEBOUNCE_MS);
+    }
+    const { trace } = out;
     // Si pasó a humano pero no escribió despedida, se avisa igual al cliente.
     const reply = out.reply || (ctx.handoff ? "Te paso con alguien del equipo. Te responde por este mismo chat en cuanto pueda 🙌" : "");
     // Si mientras pensaba alguien apagó el agente o empezó a escribir, no se envía.
@@ -1396,6 +1540,9 @@ async function simulate(b: {
   /** Prueba del corte: chat de prueba del soporte cuyo interruptor se revisa
    *  de verdad antes de "enviar" (en simulación nunca se envía nada). */
   probe_chat_id?: number;
+  /** Agenda de verdad en Calendly (pruebas con correos propios; requiere el
+   *  secreto interno o el de pruebas). Sin esto, calendly_book_meeting no reserva. */
+  calendly_live?: boolean;
 }) {
   const phone = digits(b.phone ?? "");
   if ((b.button === "bot_pm" || b.button === "bot_transf") && b.pending) {
@@ -1432,8 +1579,9 @@ async function simulate(b: {
     else turns.push({ role, content: blocks });
   }
   if (!turns.length || turns[turns.length - 1].role !== "user") return { error: "El último mensaje debe ser del cliente." };
+  keepOpeningMessages(turns);
   const channel = asChannel(b.channel);
-  const ctx: Ctx = { phone: channel === "whatsapp" ? phone : "", chatId: null, simulate: true, sent: [], handoff: null, channel };
+  const ctx: Ctx = { phone: channel === "whatsapp" ? phone : "", chatId: null, simulate: true, sent: [], handoff: null, channel, calendlyLive: !!b.calendly_live };
   if (b.probe_chat_id) {
     const { data: pc } = await admin.from("chats").select("tenant_id").eq("id", Number(b.probe_chat_id)).maybeSingle();
     if (Number(pc?.tenant_id) === SUPPORT_TENANT_ID) ctx.probeChatId = Number(b.probe_chat_id);
@@ -1482,7 +1630,7 @@ Deno.serve(async (req) => {
   const internal = req.headers.get("x-internal-secret") === SERVICE_ROLE_KEY;
   if (body?.simulate && (internal || await validTestSecret(req.headers.get("x-test-secret")))) {
     try {
-      return json(await simulate(body));
+      return json(await simulate({ ...body, calendly_live: body.calendly_live === true }));
     } catch (e) {
       return json({ error: e instanceof Error ? e.message : String(e) }, 500);
     }

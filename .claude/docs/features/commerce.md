@@ -133,7 +133,13 @@
   cliente).
 - **Stores/serv**: `OrderStore` (list filtrable + `pendingCount` separado para el badge del
   sidebar), `OrderRealtimeService` / `OrderBadgeRealtimeService` (Supabase realtime),
-  `OrderPdfService` (PDF). El select de productos al crear orden tiene **buscador** (`[filter]`).
+  `OrderPdfService` (PDF).
+  **Datos del cliente en el PDF** (CAT-271/CAT-268, 2026-12-28): además de nombre, teléfono y
+  cédula/NIT (siempre que existan), salen dirección y correo solo si el catálogo los tiene
+  visibles en `customer_fields` (`orderCustomerExtras`). La dirección va a la izquierda, bajo el
+  nombre del negocio (así lo pidió Moto Fox), rotulada "Dirección del cliente". Vale para el
+  admin, la factura por WhatsApp y la factura pública. El servicio llama a
+  `configStore.loadConfig` porque `/orders` no lo hace. El select de productos al crear orden tiene **buscador** (`[filter]`).
   **Agotados no se pueden agregar** (crear y editar orden, 2026-12-09, caso Motofox): el select
   lista los productos agotados (misma regla que la tarjeta del catálogo: `isSoldOut` o
   `publicStockOf() ≤ 0`) con la etiqueta "Agotado" pero deshabilitados (`optionDisabled` de
@@ -273,6 +279,12 @@
   "Cuentas de compradores" abajo). Sale de `get_customer_accounts_by_tenant` (2º RPC en paralelo;
   si falla, la lista sale igual).
 
+**Copias de seguridad y "Borrar todos"** (Exportar/Importar → Clientes, pedido de Moto Fox): tabla `customer_backups`
+(migración `20261228170000`; el navegador solo lee). `delete_all_customers` es **solo del dueño** y crea la copia y borra en la
+misma transacción. `restore_customer_backup` solo agrega los que faltan (mismo teléfono = ya está), con su id, etiquetas y
+cuenta del catálogo. Importar también crea copia antes; si la copia falla, no importa. Se guardan las 20 últimas + las 3 últimas
+de "Borrar todos". Las órdenes no se tocan; un cliente borrado reaparece si vuelve a comprar (`trg_sync_customer_from_order`).
+
 ## Cuentas de compradores en el catálogo (CAT-239, 2026-12-09)
 
 - **Qué es**: el comprador entra al catálogo con un **código de 6 dígitos al correo** (sin
@@ -308,6 +320,13 @@
 - **Íconos de arriba** (plantillas no clásicas): siempre 3. Con "Mi cuenta": compartir, WhatsApp y
   cuenta; sin ella: corazón, compartir y WhatsApp (Nicolas, 2026-12-21). Mientras llega la config se
   ven 3 círculos de carga, así ninguno aparece después que los demás.
+- **Solo Pro, Avanzado y Enterprise** (Nicolas, 2026-12-28), igual que **Importar clientes**.
+  `CUSTOMER_TOOLS_PLANS` / `isCustomerToolsLocked` (`plan/domain/customer-tools-access.ts`); la edge
+  `buyer-auth` repite la lista (cambiar las dos). En gratis/básico el aviso de Clientes, "Importar" y
+  el interruptor del editor dicen "Disponible en los planes Pro y Avanzado" y llevan a Planes. Si la
+  tienda baja de plan, el ajuste queda guardado pero el catálogo lo apaga (`get_public_catalog`
+  devuelve `plan.id`) y vuelve solo al subir. Exportar, copias y "Borrar todos" siguen en todos los
+  planes. El bloqueo de importar es solo del panel (el upsert va directo a `customers`).
 - **NO usa Supabase Auth** (auth.users es de los dueños y la vitrina comparte app con el panel):
   edge `buyer-auth` manda/valida el código (SES, remitente con el nombre de la tienda) y emite un
   token opaco de 180 días; en la base solo su sha256 (`customer_sessions`). El front lo guarda en
@@ -379,11 +398,19 @@
 
 ## POS — Punto de Venta (`apps/catalogohoy/src/app/modules/pos/`, ruta `/pos`)
 
-- Full-screen fuera del layout admin; gate por plan (Avanzado/Enterprise, `posEnabledGuard`).
+- Full-screen fuera del layout admin; gate por plan (Pro/Avanzado/Enterprise desde
+  2026-12-28, `POS_ENABLED_PLANS` en `posEnabledGuard`).
   Settings en `pos-settings.store.ts` (localStorage por tenant): medios de pago, ticket
   (header/footer/logo), impresora térmica (WebUSB ESC/POS, 58/80 mm) y **tamaño del recibo
   imprimible** (`ticket.format`: 58 | 80 | media-carta | carta — los dos últimos con layout de
   factura; generadores `ticketReceiptHtml`/`sheetReceiptHtml` en `views/venta/venta.ts`).
+- **Tasa personalizada sin valor (2026-12-28)**: `exchange_rate_type='custom'` con `custom_rate` null
+  daba tasa 0 y bloqueaba todo cobro; ahora cobra con BCV USD y lo avisa en el pago (`customRateMissing`).
+- **Cliente al cobrar (2026-12-28)**: "Cobrar" pasa primero por un paso OPCIONAL de cliente
+  (`openCobrar` → modal `customerStep` pick/form → `openPayment`): buscar uno guardado, crearlo o
+  "Continuar sin cliente". Con cliente ya asignado va directo al pago, que permite cambiarlo. No hay
+  insert propio: el trigger `sync_customer_from_order` guarda/actualiza el cliente si la venta lleva
+  teléfono. Sin permiso `clientes:view` no se muestra la lista, solo el formulario.
 - **IVA (CAT-84)**: `buildTaxLine` (venta.ts) agrega el desglose informativo del impuesto del
   catálogo (`tenant_ecommerce_config.tax_rate/tax_label`) a los 3 formatos de recibo.
 - **Offline F1+F2 (CAT-85)** — `offline/pos-offline.store.ts`:

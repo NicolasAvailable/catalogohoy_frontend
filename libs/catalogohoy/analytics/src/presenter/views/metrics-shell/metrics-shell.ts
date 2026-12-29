@@ -1,13 +1,14 @@
-import { Component, computed, inject, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { MetricsPeriodPickerComponent } from '@catalogohoy/order';
+import { MetricsPeriodPickerComponent, OrderMetricsPeriodStore } from '@catalogohoy/order';
 import { PlanStore } from '@catalogohoy/plan';
 import { IconComponent } from '@ui';
 import { filter, map } from 'rxjs';
 import { MetricsLockedComponent } from '../../components/metrics-locked/metrics-locked';
 import { MetricsPage, metricsPageLock } from '../../../domain';
+import { AnalyticsStore } from '../../../infrastructure';
 
 export const METRICS_TABS: { page: MetricsPage; label: string; icon: string }[] = [
   { page: 'overview', label: 'Visión general', icon: 'activity' },
@@ -68,6 +69,19 @@ export const METRICS_TABS: { page: MetricsPage; label: string; icon: string }[] 
       } @else {
       <!-- Un solo periodo para todas las pestañas -->
       <lib-metrics-period-picker />
+      @if (page() !== 'sales') {
+      @if (analytics.isRefreshing()) {
+      <p class="flex items-center gap-1.5 -mt-2 text-xs text-grey-400" data-testid="metrics-refreshing">
+        <ui-icon name="loader-circle" styleClass="size-3 animate-spin" /> {{ 'Actualizando visitas…' | transloco }}
+      </p>
+      } @else if (analytics.error()) {
+      <p class="-mt-2 text-xs text-amber-600" data-testid="metrics-visits-error">
+        {{ (analytics.data()
+          ? 'No pudimos actualizar las visitas. Ves los últimos datos guardados.'
+          : 'No pudimos cargar las visitas. Vuelve a intentarlo en un momento.') | transloco }}
+      </p>
+      }
+      }
       <router-outlet />
       }
     </div>
@@ -77,6 +91,16 @@ export class MetricsShellComponent {
   private readonly router = inject(Router);
   private readonly planStore = inject(PlanStore);
   protected readonly tabs = METRICS_TABS;
+  protected readonly analytics = inject(AnalyticsStore);
+  private readonly period = inject(OrderMetricsPeriodStore);
+
+  /** Las visitas son lo más lento: se piden al entrar a Métricas, desde
+   *  cualquier pestaña, para que ya estén al pasar a las otras. */
+  private readonly preloadVisits = effect(() => {
+    const range = this.period.current();
+    if (!range || !this.planStore.tenantPlanUsage() || this.lockOf('visits')) return;
+    untracked(() => this.analytics.ensureLoaded(range));
+  });
 
   /** Gratis: todo bloqueado. Básico: Visión general y Productos piden Pro. */
   private readonly plan = computed(() => ({

@@ -19,6 +19,9 @@
 | **basico** | $11.99 | 100 | 1 | 1 | 3 | **200** | sí (volvió a la venta, 2026-10) |
 | **enterprise** | a medida (sin checkout) | ilimitados | 10 | 50 | 100 | **2000** | no (flag) |
 
+- **Punto de Venta (2026-12-28)**: desde Pro, en la app y en la web (antes solo Avanzado).
+- **Importar clientes y Registro de clientes en el catálogo (2026-12-28)**: solo Pro, Avanzado y
+  Enterprise (`CUSTOMER_TOOLS_PLANS`). Exportar, copias y "Borrar todos los clientes": todos los planes.
 - **Free trial (2026-09)**: 7 días con tarjeta en la 1ª suscripción de Pro/Avanzado
   (`trial_period_days` en `create-checkout-session`, gate por `tenants.trial_used_at`
   + no tener sub previa). El webhook estampa `trial_used_at` cuando el trial arranca
@@ -43,6 +46,19 @@
   `enterprise.model.ts` (admin), `apps/landing/src/lib/enterprise-lead.ts` (landing) y la edge
   function (fuente de verdad de lo persistido). Se asigna manualmente desde el panel interno
   (tier con precio sugerido $99.99 SIEMPRE ajustable al deal).
+- **Precio real en métricas internas (2026-12-04)**: los clientes antiguos que pagan a
+  mano conservan su precio viejo (Básico $9.99 si renuevan sin cortar más de 15 días,
+  Avanzado $20 o $29.99, anuales negociados). Ese monto va en `tenants.internal_mrr_usd`
+  (ver `database.md`); los catálogos adicionales que comparten plan van en 0.
+- **Un plan = un pago (2026-12-21)**: los catálogos del mismo dueño que entran en el cupo
+  del plan (Avanzado incluye 2) se cuentan **una sola vez** en MRR/ARR/clientes que pagan,
+  aunque el operador haya registrado el pago en ambos. Regla en `_shared_plan_tenants()`;
+  si uno paga aparte de verdad, cárgale su "Precio real". Los pagos anuales se dividen entre 12.
+- **Adicionales desde el panel interno**: "Editar plan / Ajustar plan" guarda catálogos,
+  miembros ($4.99/mes c/u, sin el descuento anual), reportes por mes (sin precio definido) y
+  créditos ($0.019 c/u, cobro único, no es MRR). En "Plan pagado" el monto ya los incluye; en
+  "Adicionales" se cobran aparte (`tenant_limits.extras_mrr_usd`) sin renovar el plan. Si
+  paga con Stripe, los catálogos extra solo se cambian desde su suscripción.
 - **Billing**: mensual / **trimestral (−10%)** / anual (−50%, "6 meses gratis"). El
   trimestral se retiró en 2026-09 y **volvió el 2026-12-11** (landing, app, checkout y Otto).
   Precios trimestrales vivos en Stripe (cuenta CatalogoHoy): Básico $32.37, Pro $53.97,
@@ -151,9 +167,9 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   `manual_trial_ends_at` (llega `stripe_subscription_id`, `iap_subscription_status='active'` o cambia
   `plan_expires_at`), así `expire_manual_trials()` no lo baja a Gratis. El primer pago después de la
   prueba cuenta para referidos (`is_trial` no cuenta como pago previo).
-- **Avisos** (`send-trial-ending-reminders`, cron `send-trial-ending-reminders-daily` 13:00 UTC): a 3 días,
-  1 día, el último día y al terminar, por email (SES), WhatsApp (plantillas UTILITY `trial_ending` /
-  `trial_ended`) y push a la app. Idempotente por `trial_reminders`. Respeta `notify_plan_expiry`.
+- **Avisos** (`send-trial-ending-reminders`, cron `send-trial-ending-reminders-daily` 13:00 UTC): **solo dos**
+  desde 2026-12-23 (antes cuatro): **3 días antes** (`d3`) y **un día antes** (`d1`), por email (SES),
+  WhatsApp (plantilla UTILITY `trial_ending`) y push a la app. Idempotente por `trial_reminders`. Respeta `notify_plan_expiry`.
 
 ## Programa de referidos con retiro en efectivo (2026-12-14)
 

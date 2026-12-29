@@ -15,9 +15,8 @@ import { cycleLabel, tierLabel } from '../shared/plan-cycle.model';
 import { countryLabel } from '../shared/country.util';
 import {
   AssignPlanDialog,
-  AssignPlanPayload,
 } from './components/assign-plan-dialog/assign-plan-dialog';
-import { Tenant } from './tenants.model';
+import { AssignPlanPayload, Tenant } from './tenants.model';
 import { TenantsStore } from './tenants.store';
 import { OriginBadges } from '../shared/origin/origin-badges';
 import { OriginStore } from '../shared/origin/origin.store';
@@ -352,17 +351,7 @@ export class Tenants implements OnInit, OnDestroy {
   }
 
   protected async onAssign(payload: AssignPlanPayload): Promise<void> {
-    if (payload.trialDays) {
-      await this.store.assignTrial(payload.tenantId, payload.tier, payload.trialDays);
-      return;
-    }
-    await this.store.assignPlan(
-      payload.tenantId,
-      payload.tier,
-      payload.cycle,
-      payload.amountUsd,
-      payload.consumeCreditUsd
-    );
+    await this.store.savePlan(payload);
   }
 
   protected async onRemove(tenantId: number): Promise<void> {

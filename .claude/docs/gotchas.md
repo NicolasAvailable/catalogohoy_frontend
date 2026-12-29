@@ -335,3 +335,15 @@ manejar los tipos `edit`/`revoke` en wa-webhook y actualizar el mensaje original
 Lo manda `inbox_agents.personality` / `use_emojis` del tenant 6 (Otto lo lee con caché de 60 s y
 tiene prioridad sobre su prompt base). Desde 2026-12-11, por pedido de Nicolas: sin ¡ ni ¿ de
 apertura (solo el signo de cierre), sin emojis, tono un poco más informal.
+
+## Otto (`wa-support-agent`): preguntas que llegan mientras piensa (2026-12-28)
+
+- El cliente manda "Que precio" y 9 s después "Cómo es el pago". La primera respuesta ya se
+  estaba generando, salía igual, y la invocación del segundo mensaje veía un mensaje nuestro
+  al final del chat ("ya respondido") y no contestaba. Ahora, antes de enviar, se compara el
+  último mensaje del cliente: si cambió, se descarta la respuesta y se piensa de nuevo con todo
+  (`MAX_RETHINKS`), salvo que ya haya corrido una herramienta con efecto real (`EFFECT_TOOLS`).
+- Los ajustes del equipo (`inbox_agents.personality`) tienen prioridad en el prompt y dicen "una
+  sola cosa por mensaje". Lo que no pueda romper ese estilo va en un bloque DESPUÉS de
+  `configSection` (`THREAD_RULES`, `ANSWER_ALL_RULES`).
+- Prueba sin WhatsApp: `scripts/otto-staging/` (función `wa-support-agent-staging`).

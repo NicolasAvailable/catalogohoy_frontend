@@ -22,9 +22,16 @@ export class SonnerToasterService {
     toast.success(this.translate.translate(message));
   }
 
-  public error(exception: Exception) {
+  /** Acepta también texto simple: varias pantallas pasan el mensaje como string
+   *  y, leyéndole `.message`, el aviso salía vacío. Nunca se muestra sin texto. */
+  public error(exception: Exception | string) {
     this.dismissWait();
-    toast.error(this.translate.translate(exception.message, exception.params));
+    const message =
+      (typeof exception === 'string' ? exception : exception?.message) ||
+      'Error inesperado';
+    const params =
+      typeof exception === 'string' ? undefined : exception?.params;
+    toast.error(this.translate.translate(message, params));
   }
 
   public warning(message: string) {

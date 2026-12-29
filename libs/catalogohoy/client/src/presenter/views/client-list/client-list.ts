@@ -16,6 +16,8 @@ import {
   SUPPORTED_COUNTRIES,
   TenantCurrencyStore,
 } from '@catalogohoy/ecommerce-config';
+import { isCustomerToolsLocked, PlanStore } from '@catalogohoy/plan';
+import { TeamPermissionsStore } from '@catalogohoy/teams';
 import { TenantStore } from '@catalogohoy/tenant';
 import { ToastService } from '@shared/infrastructure';
 import {
@@ -34,10 +36,12 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { debounceTime, distinctUntilChanged, Subject, Subscription } from 'rxjs';
 import { Client } from '../../../domain/client.model';
 import { ClientImportPlan, planClientImport } from '../../../domain/client-excel';
+import { ClientBackupService } from '../../../infrastructure/client-backup.service';
 import { ClientExcelService } from '../../../infrastructure/client-excel.service';
 import { ClientRealtimeService } from '../../../infrastructure/client-realtime.service';
 import { CustomerSignupSettingService } from '../../../infrastructure/customer-signup-setting.service';
 import { ClientStore } from '../../../infrastructure/client.store';
+import { ClientBackupsDialogComponent } from '../../components/client-backups-dialog/client-backups-dialog';
 import { ClientFormDialogComponent } from '../../components/client-form-dialog/client-form-dialog';
 import { ClientRowTagsComponent } from '../../components/client-row-tags/client-row-tags';
 import { ClientTagCreateRowComponent } from '../../components/client-tag-create-row/client-tag-create-row';
@@ -58,6 +62,7 @@ import { ClientTagCreateRowComponent } from '../../components/client-tag-create-
     ConfirmDialogComponent,
     SelectComponent,
     CustomerSignupTourComponent,
+    ClientBackupsDialogComponent,
     ClientFormDialogComponent,
     ClientTagCreateRowComponent,
     ClientRowTagsComponent,
@@ -99,6 +104,15 @@ export default class ClientListComponent implements OnInit, OnDestroy {
   @ViewChild('assignDialog') private assignDialog!: DialogComponent;
   @ViewChild('importDialog') private importDialog!: DialogComponent;
   private readonly excel = inject(ClientExcelService);
+  private readonly planStore = inject(PlanStore);
+  /** Importar y registro de clientes son de Pro y Avanzado. */
+  public readonly customerToolsLocked = computed(() =>
+    isCustomerToolsLocked(this.planStore.currentPlan()?.id)
+  );
+  public readonly planLoaded = computed(() => !!this.planStore.currentPlan());
+  private readonly backupService = inject(ClientBackupService);
+  /** Borrar todos los clientes es solo del dueño (la RPC también lo exige). */
+  public readonly isOwner = inject(TeamPermissionsStore).isOwner;
 
   // ------------------------------- Registro de clientes (CAT-239) ---
   private readonly signupSetting = inject(CustomerSignupSettingService);
@@ -140,6 +154,10 @@ export default class ClientListComponent implements OnInit, OnDestroy {
    * maneja desde Editar catálogo → Registro de clientes.
    */
   openSignup() {
+    if (this.customerToolsLocked()) {
+      this.goToPlans();
+      return;
+    }
     if (!CustomerSignupTourComponent.wasSeen()) {
       this.openSignupTour();
       return;
@@ -151,7 +169,26 @@ export default class ClientListComponent implements OnInit, OnDestroy {
     this.signupTour.show();
   }
 
+  goToPlans() {
+    void this.router.navigate(['/admin/plans']);
+  }
+
+  /** Tocar Importar: abre el selector de archivo o, si el plan no lo incluye, los planes. */
+  onImportClick(input: HTMLInputElement) {
+    if (this.customerToolsLocked()) {
+      this.importExportDialog.hide();
+      this.goToPlans();
+      return;
+    }
+    input.click();
+  }
+
   async enableSignup() {
+    if (this.customerToolsLocked()) {
+      this.signupTour.hide();
+      this.goToPlans();
+      return;
+    }
     const tid = this.signupTenantId;
     if (!tid || this.signupSaving()) return;
     this.signupSaving.set(true);
@@ -216,10 +253,16 @@ export default class ClientListComponent implements OnInit, OnDestroy {
 
   async confirmImport() {
     const plan = this.importPlan();
-    if (!plan || this.importing()) return;
+    if (!plan || this.importing() || this.customerToolsLocked()) return;
     const tid = await this.tenantStore.getTenantIdAsync();
     if (!tid) return;
     this.importing.set(true);
+    const backup = await this.backupService.create('before_import');
+    if (backup.isLeft()) {
+      this.importing.set(false);
+      this.toast.warning('No importamos nada: no se pudo guardar la copia de tus clientes. Intenta de nuevo.');
+      return;
+    }
     const res = await this.excel.applyImport(Number(tid), plan, this.clientStore.clientList().items);
     this.importing.set(false);
     if (res.isLeft()) {
@@ -340,6 +383,7 @@ export default class ClientListComponent implements OnInit, OnDestroy {
 
     this.clientStore.loadClients();
     this.clientStore.loadTags();
+    void this.planStore.loadTenantPlanUsage();
     this.clientRealtime.subscribe();
   }
 
@@ -437,6 +481,13 @@ export default class ClientListComponent implements OnInit, OnDestroy {
     this.confirmMode.set('client');
     this.pendingClientId.set(client.id);
     this.confirmDialog.warning();
+  }
+
+  /** Se borró o se restauró una copia. */
+  async onBackupsChanged() {
+    this.clearSelection();
+    this.pageFirst.set(0);
+    await this.clientStore.loadClients();
   }
 
   onSaved() {
