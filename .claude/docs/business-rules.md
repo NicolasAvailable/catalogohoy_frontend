@@ -19,6 +19,7 @@
 | **basico** | $11.99 | 100 | 1 | 1 | 3 | **200** | sí (volvió a la venta, 2026-10) |
 | **enterprise** | a medida (sin checkout) | ilimitados | 10 | 50 | 100 | **2000** | no (flag) |
 
+- **Punto de Venta (2026-12-28)**: desde Pro, en la app y en la web (antes solo Avanzado).
 - **Importar clientes y Registro de clientes en el catálogo (2026-12-28)**: solo Pro, Avanzado y
   Enterprise (`CUSTOMER_TOOLS_PLANS`). Exportar, copias y "Borrar todos los clientes": todos los planes.
 - **Free trial (2026-09)**: 7 días con tarjeta en la 1ª suscripción de Pro/Avanzado

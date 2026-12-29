@@ -95,6 +95,11 @@ export class PosService {
       phone: (r['phone'] as string) ?? undefined,
       paymentMethod: (r['payment_method'] as string) ?? undefined,
       deliveryDate: String(r['delivery_date'] ?? ''),
+      // La factura los imprime (si faltan, saldría distinta a la de Órdenes).
+      nit: (r['nit'] as string) ?? undefined,
+      comments: (r['comments'] as string) ?? undefined,
+      shippingAddress: (r['shipping_address'] as string) ?? null,
+      shippingFee: num(r['shipping_fee'] as number | string | null) || undefined,
     };
   }
 
