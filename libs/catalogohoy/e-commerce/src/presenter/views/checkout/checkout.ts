@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { MetaPixelService } from '@catalogohoy/core';
+import { ToastService } from '@shared/infrastructure';
 import {
   DEFAULT_PAYMENT_PROOF,
   flagEmoji,
@@ -100,6 +101,7 @@ export default class Checkout {
   );
   private buyerPrefilled = false;
   private readonly transloco = inject(TranslocoService);
+  private readonly toaster = inject(ToastService);
 
   /** Rendered inside the catalog-editor preview iframe (?preview=true). In that
    *  mode there's no real cart, so the empty-cart guard must not bounce out —
@@ -1162,6 +1164,7 @@ export default class Checkout {
     if (!file || orderId == null || !this.proofToken || this.isUploadingProof()) return;
     this.isUploadingProof.set(true);
     this.proofError.set(null);
+    this.toaster.wait('Subiendo comprobante...');
     const result = await this.ecommerceStore.uploadPaymentProof(
       orderId,
       this.proofToken,
@@ -1171,8 +1174,10 @@ export default class Checkout {
     this.isUploadingProof.set(false);
     if (result.isLeft()) {
       this.proofError.set(this.transloco.translate(result.value.message));
+      this.toaster.error(result.value.message);
       return;
     }
+    this.toaster.success('Comprobante enviado');
     // El vendedor recibe el link del comprobante en el mismo mensaje.
     const message = `${this.pendingMessage()}\n\n*${this.transloco.translate('Comprobante de pago')}:* ${result.value.url}`;
     this.pendingMessage.set(message);

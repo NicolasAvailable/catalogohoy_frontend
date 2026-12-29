@@ -3834,5 +3834,8 @@
   "Lo subió tu cliente al hacer el pedido": "Uploaded by your customer when ordering",
   "Abrir en otra pestaña": "Open in a new tab",
   "Con comprobante": "With proof",
-  "Ver comprobante de pago del cliente": "See the customer's proof of payment"
+  "Ver comprobante de pago del cliente": "See the customer's proof of payment",
+  "Subiendo comprobante...": "Uploading proof of payment...",
+  "Comprobante enviado": "Proof of payment sent",
+  "Elegir archivo": "Choose file"
 }

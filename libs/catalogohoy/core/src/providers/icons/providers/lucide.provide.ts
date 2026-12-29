@@ -200,12 +200,14 @@ import {
   RotateCw,
   FlipHorizontal2,
   Redo2,
+  ImageUp,
 } from 'lucide-angular';
 
 export const provideLucideIcons = (): EnvironmentProviders => {
   return importProvidersFrom(
     LucideAngularModule.pick({
       Activity,
+      ImageUp,
       Handshake,
       ArrowDownToLine,
       ArrowLeft,

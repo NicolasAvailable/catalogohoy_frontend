@@ -3834,5 +3834,8 @@
   "Lo subió tu cliente al hacer el pedido": "Enviado pelo seu cliente ao fazer o pedido",
   "Abrir en otra pestaña": "Abrir em outra aba",
   "Con comprobante": "Com comprovante",
-  "Ver comprobante de pago del cliente": "Ver comprovante de pagamento do cliente"
+  "Ver comprobante de pago del cliente": "Ver comprovante de pagamento do cliente",
+  "Subiendo comprobante...": "Enviando comprovante...",
+  "Comprobante enviado": "Comprovante enviado",
+  "Elegir archivo": "Escolher arquivo"
 }

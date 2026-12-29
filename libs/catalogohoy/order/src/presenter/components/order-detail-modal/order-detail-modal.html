@@ -265,6 +265,17 @@
         </div>
         }
         @if (order.customerPaymentProof; as proof) {
+        @if (proof.contentType !== 'application/pdf' && !proof.url.toLowerCase().endsWith('.pdf')) {
+        <a
+          [href]="proof.url"
+          target="_blank"
+          rel="noopener"
+          class="block w-28 aspect-[3/4] rounded-xl overflow-hidden border border-grey-100 bg-grey-50 cursor-zoom-in"
+          data-testid="order-detail-proof-thumb"
+        >
+          <img [src]="proof.url" [alt]="'Comprobante de pago del cliente' | transloco" class="w-full h-full object-cover" loading="lazy" />
+        </a>
+        }
         <a
           [href]="proof.url"
           target="_blank"

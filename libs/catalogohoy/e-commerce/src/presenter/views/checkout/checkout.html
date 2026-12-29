@@ -607,18 +607,28 @@
       (dragleave)="proofDragOver.set(false)"
       (drop)="onProofDrop($event)"
     >
-      <ui-icon name="upload" size="28" />
+      <span class="checkout__proof-drop-icon"><ui-icon name="image-up" size="30" /></span>
       <span class="checkout__proof-drop-title">{{ 'Toca para adjuntar tu comprobante' | transloco }}</span>
       <span class="checkout__proof-drop-hint">{{ 'Captura o foto del pago (JPG, PNG) o PDF, hasta 10 MB' | transloco }}</span>
+      <span class="checkout__proof-drop-cta"><ui-icon name="paperclip" size="15" /> {{ 'Elegir archivo' | transloco }}</span>
     </button>
     } @else {
-    <div class="checkout__proof-file" data-testid="payment-proof-file">
-      @if (proofPreviewUrl(); as url) {
-      <img [src]="url" alt="" class="checkout__proof-thumb" />
-      } @else {
-      <div class="checkout__proof-pdf"><ui-icon name="file-text" size="28" /></div>
-      }
+    <div class="checkout__proof-file" [class.checkout__proof-file--busy]="isUploadingProof()" data-testid="payment-proof-file">
+      <div class="checkout__proof-preview">
+        @if (proofPreviewUrl(); as url) {
+        <img [src]="url" alt="" class="checkout__proof-thumb" />
+        } @else {
+        <div class="checkout__proof-pdf"><ui-icon name="file-text" size="40" /><span>PDF</span></div>
+        }
+        @if (isUploadingProof()) {
+        <div class="checkout__proof-uploading" data-testid="payment-proof-uploading">
+          <span class="checkout__proof-spinner"></span>
+          <span>{{ 'Subiendo comprobante...' | transloco }}</span>
+        </div>
+        }
+      </div>
       <div class="checkout__proof-file-info">
+        <ui-icon name="paperclip" size="14" />
         <span class="checkout__proof-file-name">{{ proofFile()?.name }}</span>
         <button type="button" class="checkout__proof-change" [disabled]="isUploadingProof()" (click)="proofInput.click()">
           {{ 'Cambiar archivo' | transloco }}
@@ -638,7 +648,7 @@
       [disabled]="!proofFile() || isUploadingProof()"
       (click)="submitProof()"
     >
-      @if (isUploadingProof()) { {{ 'Enviando...' | transloco }} } @else { {{ 'Enviar comprobante' | transloco }} }
+      @if (isUploadingProof()) { {{ 'Subiendo comprobante...' | transloco }} } @else { {{ 'Enviar comprobante' | transloco }} }
     </button>
     @if (!proofRequired()) {
     <button

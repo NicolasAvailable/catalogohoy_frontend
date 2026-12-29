@@ -3834,5 +3834,8 @@
   "Lo subió tu cliente al hacer el pedido": "Téléversée par votre client lors de la commande",
   "Abrir en otra pestaña": "Ouvrir dans un nouvel onglet",
   "Con comprobante": "Avec preuve",
-  "Ver comprobante de pago del cliente": "Voir la preuve de paiement du client"
+  "Ver comprobante de pago del cliente": "Voir la preuve de paiement du client",
+  "Subiendo comprobante...": "Envoi du justificatif...",
+  "Comprobante enviado": "Justificatif envoyé",
+  "Elegir archivo": "Choisir un fichier"
 }
