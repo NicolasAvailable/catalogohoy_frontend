@@ -208,6 +208,15 @@
   line-height: 1.5;
 }
 
+.catalog__retry {
+  margin-top: 1rem;
+  padding: 0.625rem 1.5rem;
+  border-radius: 0.5rem;
+  background: var(--color-primary-500);
+  color: #fff;
+  font-weight: 600;
+}
+
 /* Category skeleton */
 .catalog__category-skeleton {
   display: flex;

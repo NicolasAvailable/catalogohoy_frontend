@@ -35,6 +35,8 @@ CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-signup node scripts/cuba/cus
 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/onboarding-source.e2e.js
 # Peso del catálogo (Evania): xlsx/jsPDF no bajan al inicio y QR, recibo y Excel de órdenes siguen funcionando. Contra el build de producción servido en BASE
 BASE=http://localhost:8081 CHROME_PATH=/opt/pw-browsers/chromium OUT=/tmp/cuba-shots node scripts/cuba/lazy-exports.e2e.js
+# Apertura del catálogo: datos adelantados desde index.html, precio siempre fresco y respuestas perdidas que se reintentan. Tiendas reales en solo lectura
+PORT=8082 STORES=evania,ale-phone-tech OUT=/tmp/cuba-shots node scripts/cuba/early-data.e2e.js
 ```
 
 - `mock.js`: `setupMock(page, { log, routes })`. Con `log: true` imprime cada request para

@@ -1,6 +1,7 @@
 import { isDevMode } from '@angular/core';
 import { environment } from '@catalogohoy/env';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { resilientFetch } from './resilient-fetch';
 
 // Dev storage — delegates directly to localStorage. Previously removeItem
 // was a no-op to "preserve manually pasted tokens", but that caused
@@ -24,6 +25,7 @@ export class SupabaseClientProvider {
 
   private static build(): SupabaseClient {
     return createClient(environment.supabaseUrl, environment.supabaseKey, {
+      global: { fetch: resilientFetch },
       // Heartbeat del realtime en un Web Worker (blob inline de realtime-js):
       // los navegadores estrangulan los timers del hilo principal en ventanas
       // sin foco/tapadas y el heartbeat dejaba de llegar → el servidor cerraba
