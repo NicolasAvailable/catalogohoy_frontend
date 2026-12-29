@@ -16,6 +16,7 @@ import {
   TenantCurrencyStore,
 } from '@catalogohoy/ecommerce-config';
 import {
+  Order,
   OrderItem,
   OrderItemAddon,
   OrderStatus,
@@ -28,7 +29,10 @@ import {
   ProductStore,
   ProductVariant,
 } from '@catalogohoy/product';
+import { Client, ClientStore } from '@catalogohoy/client';
 import { ExchangeRate, RateStore } from '@catalogohoy/rate';
+import { isNativeApp } from '@catalogohoy/core';
+import { TeamPermissionsStore } from '@catalogohoy/teams';
 import { TenantStore } from '@catalogohoy/tenant';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -54,6 +58,10 @@ import { PosCajaStore } from '../../pos-caja.store';
 import { PosSettingsStore } from '../../pos-settings.store';
 import { PosPrinterService } from '../../pos-printer.service';
 import { PosScanner } from '../../components/scanner/scanner';
+import {
+  PosSendInvoice,
+  WALK_IN_NAME,
+} from '../../components/send-invoice/send-invoice';
 
 /** Un medio de pago ofrecido en el modal de cobro. */
 interface PayMethod {
@@ -104,6 +112,7 @@ interface PosSaleReceipt {
     IconComponent,
     InputPhoneComponent,
     PosScanner,
+    PosSendInvoice,
     RouterLink,
     TranslocoPipe,
     TooltipModule,
@@ -162,6 +171,8 @@ export default class PosVenta implements OnInit {
 
   // ── UI state ────────────────────────────────────────────────────────────
   readonly search = signal('');
+  /** Cámara para leer códigos: solo en la web. En la app se quitó el botón
+   *  (Nicolás, 28-dic-2026) porque no leía bien. */
   readonly showScanner = signal(false);
   /** Producto cuyas variantes/tallas/adicionales se están eligiendo. */
   readonly optionsProduct = signal<Product | null>(null);
@@ -184,11 +195,43 @@ export default class PosVenta implements OnInit {
   /** Pantalla de éxito con el comprobante, tras cobrar. */
   readonly showSuccess = signal(false);
   readonly lastSale = signal<PosSaleReceipt | null>(null);
+  /** Orden guardada de la última venta (null si se cobró sin conexión). */
+  readonly lastOrder = signal<Order | null>(null);
+  /** En la app no se ofrece escanear productos. */
+  readonly isNative = isNativeApp();
   // Acciones rápidas (mini-modales)
   readonly showCustomer = signal(false);
   readonly showNote = signal(false);
   readonly showDiscount = signal(false);
   readonly showCreateProduct = signal(false);
+  /** Paso del modal de cliente: elegir uno guardado o llenar los datos. */
+  readonly customerStep = signal<'pick' | 'form'>('pick');
+  /** El modal se abrió desde "Cobrar": al terminar (con o sin cliente) sigue
+   *  al medio de pago. */
+  readonly customerForCharge = signal(false);
+  readonly customerSearch = signal('');
+  readonly clientStore = inject(ClientStore);
+  private readonly permissions = inject(TeamPermissionsStore);
+  /** Quien no puede ver Clientes no ve la lista: solo escribe los datos. */
+  readonly canPickClient = computed(
+    () => this.permissions.isOwner() || this.permissions.can()('clientes', 'view')
+  );
+  /** Clientes guardados (los de compra más reciente primero), por nombre,
+   *  apodo, documento o teléfono. */
+  readonly clientResults = computed<Client[]>(() => {
+    const q = this.customerSearch().trim();
+    const digits = /^[\d\s+().-]+$/.test(q) ? q.replace(/\D/g, '') : '';
+    return this.clientStore
+      .clientList()
+      .items.filter(
+        (c) =>
+          !q ||
+          matchesSearch(`${c.name} ${c.nickname ?? ''} ${c.document ?? ''}`, q) ||
+          (!!digits &&
+            `${c.phone} ${c.document ?? ''}`.replace(/\D/g, '').includes(digits))
+      )
+      .slice(0, 30);
+  });
   readonly customerNameDraft = signal('');
   readonly customerPhoneDraft = signal('');
   readonly customerNitDraft = signal('');
@@ -260,6 +303,18 @@ export default class PosVenta implements OnInit {
       '$'
   );
 
+  /** "Tasa personalizada" activa pero sin valor: sin esto la tasa daba 0 y el
+   *  cobro quedaba bloqueado para siempre. Se cobra con la del BCV y se avisa. */
+  readonly customRateMissing = computed(() => {
+    const rate = this.rateStore.rate();
+    return (
+      this.tenantCurrency.showDualCurrency() &&
+      rate?.active_rate === 'custom' &&
+      !(Number(rate.custom_rate) > 0) &&
+      Number(rate.bcv_usd) > 0
+    );
+  });
+
   /** Tasa activa (solo relevante para VE; 0 en el resto → totalBs 0). */
   private readonly exchangeRate = computed(() => {
     const rate = this.rateStore.rate();
@@ -267,7 +322,7 @@ export default class PosVenta implements OnInit {
     const map: Record<string, number> = {
       bcv_usd: rate.bcv_usd ?? 0,
       bcv_eur: rate.bcv_eur ?? 0,
-      custom: rate.custom_rate ?? 0,
+      custom: (this.customRateMissing() ? rate.bcv_usd : rate.custom_rate) ?? 0,
     };
     return map[rate.active_rate] ?? 0;
   });
@@ -465,6 +520,7 @@ export default class PosVenta implements OnInit {
       // Un código real: ráfaga veloz de ≥3 caracteres.
       if (fast && code.length >= 3) {
         e.preventDefault(); // evita el salto de foco del Tab
+        this.cameraFlow = false;
         this.onScan(code);
       }
       return;
@@ -541,12 +597,44 @@ export default class PosVenta implements OnInit {
    *  la unidad, avisa en vez de confirmar (CAT-164). */
   private notifyAdded(added: boolean, label: string): void {
     if (added) {
-      this.toast.success(`${label} agregado`);
+      // Buscando o escaneando no se ve el carrito: se muestra cuánto lleva y
+      // las dos salidas (seguir o cobrar). Con lector USB basta el aviso corto.
+      if (this.showProductSearch() || this.cameraFlow) this.added.set(label);
+      else this.toast.success(`${label} agregado`);
       return;
     }
     this.toast.warning(
       `Llegaste al límite de stock de ${label}: no hay más unidades disponibles.`
     );
+  }
+
+  /** Último producto agregado desde el buscador o la cámara (null = sin aviso). */
+  readonly added = signal<string | null>(null);
+  /** El próximo agregado viene de la cámara (puede pasar antes por opciones). */
+  private cameraFlow = false;
+
+  /** Unidades en el carrito por producto, para marcarlas en el buscador. */
+  readonly inCart = computed(() => {
+    const qty: Record<string, number> = {};
+    for (const l of this.cart.lines()) qty[l.productId] = (qty[l.productId] ?? 0) + l.quantity;
+    return qty;
+  });
+
+  /** "−" de la tarjeta: quita una unidad de lo último agregado de ese producto. */
+  removeOne(p: Product): void {
+    const line = this.cart.lines().filter((l) => l.productId === p.id).pop();
+    if (line) this.cart.decrement(line.key);
+    this.added.set(null);
+  }
+
+  keepAdding(): void {
+    this.added.set(null);
+    if (!this.showProductSearch()) this.openScanner();
+  }
+
+  goToCharge(): void {
+    this.closeProductSearch();
+    this.openCobrar();
   }
 
   /** +1 desde el carrito; con stock limitado no pasa de lo disponible. */
@@ -699,11 +787,17 @@ export default class PosVenta implements OnInit {
 
   // ── Escáner ────────────────────────────────────────────────────────────────
   openScanner(): void {
+    this.added.set(null);
     this.showScanner.set(true);
   }
 
   closeScanner(): void {
     this.showScanner.set(false);
+  }
+
+  onCameraScan(code: string): void {
+    this.cameraFlow = true;
+    this.onScan(code);
   }
 
   /** Un código detectado (o SKU ingresado): busca el producto/variante/talla y
@@ -791,7 +885,15 @@ export default class PosVenta implements OnInit {
   }
 
   // ── Acciones rápidas ───────────────────────────────────────────────────────
-  openCustomer(): void {
+  openCustomer(forCharge = false): void {
+    this.customerForCharge.set(forCharge);
+    this.customerSearch.set('');
+    this.customerStep.set(
+      this.canPickClient() && !this.cart.customerName() ? 'pick' : 'form'
+    );
+    if (this.canPickClient() && this.offline.online()) {
+      this.clientStore.loadClients();
+    }
     this.customerNameDraft.set(this.cart.customerName());
     this.customerPhoneDraft.set(this.cart.customerPhone());
     this.customerNitDraft.set(this.cart.customerNit());
@@ -799,19 +901,43 @@ export default class PosVenta implements OnInit {
     this.showCustomer.set(true);
   }
 
+  /** Cliente guardado: la venta queda a su nombre. */
+  pickClient(c: Client): void {
+    this.cart.setCustomer(c.name, c.phone, c.document ?? '', c.address ?? '');
+    this.finishCustomer();
+  }
+
+  /** "Crear cliente": lo que se escribió en el buscador pasa al formulario. */
+  newCustomer(): void {
+    const q = this.customerSearch().trim();
+    const isPhone = /^[\d\s+().-]+$/.test(q);
+    this.customerNameDraft.set(isPhone ? '' : q);
+    this.customerPhoneDraft.set(isPhone ? q : '');
+    this.customerNitDraft.set('');
+    this.customerAddressDraft.set('');
+    this.customerStep.set('form');
+  }
+
+  /** Cierra el modal; si venía de "Cobrar", sigue al medio de pago. */
+  finishCustomer(): void {
+    this.showCustomer.set(false);
+    if (this.customerForCharge()) this.openPayment();
+  }
+
   saveCustomer(): void {
+    if (!this.customerNameDraft().trim()) return;
     this.cart.setCustomer(
       this.customerNameDraft().trim(),
       this.customerPhoneDraft().trim(),
       this.customerNitDraft().trim(),
       this.customerAddressDraft().trim()
     );
-    this.showCustomer.set(false);
+    this.finishCustomer();
   }
 
   clearCustomer(): void {
     this.cart.setCustomer('', '', '', '');
-    this.showCustomer.set(false);
+    this.finishCustomer();
   }
 
   openNote(): void {
@@ -836,10 +962,10 @@ export default class PosVenta implements OnInit {
     this.discountDraft.set(pct);
   }
 
-  /** "Sin descuento": limpia los dos borradores del modal. */
-  clearDiscountDraft(): void {
-    this.discountDraft.set(0);
-    this.discountFixedDraft.set(null);
+  /** "Quitar": saca el descuento de la venta y cierra el modal. */
+  removeDiscount(): void {
+    this.cart.clearDiscount();
+    this.showDiscount.set(false);
   }
 
   saveDiscount(): void {
@@ -879,10 +1005,13 @@ export default class PosVenta implements OnInit {
   // ── Buscar en el catálogo (modal) ──────────────────────────────────────────
   openProductSearch(): void {
     this.search.set('');
+    this.added.set(null);
+    this.cameraFlow = false;
     this.showProductSearch.set(true);
   }
 
   closeProductSearch(): void {
+    this.added.set(null);
     this.showProductSearch.set(false);
   }
 
@@ -903,8 +1032,21 @@ export default class PosVenta implements OnInit {
   }
 
   // ── Cobro ────────────────────────────────────────────────────────────────
+  /** Cobrar: primero ofrece asignar un cliente (opcional) y luego el pago. Si
+   *  la venta ya tiene cliente, va directo al pago. */
   openCobrar(): void {
     if (this.cart.isEmpty()) return;
+    if (this.cart.customerName()) this.openPayment();
+    else this.openCustomer(true);
+  }
+
+  /** Desde el pago: cambiar o agregar el cliente y volver al pago. */
+  changeCustomer(): void {
+    this.showCobrar.set(false);
+    this.openCustomer(true);
+  }
+
+  private openPayment(): void {
     if (!this.cart.paymentMethod()) {
       this.cart.setPaymentMethod(this.payMethods()[0]?.label ?? 'Efectivo');
     }
@@ -1030,6 +1172,8 @@ export default class PosVenta implements OnInit {
     // pendientes → subcontaría Bs para siempre. Pedimos reintentar.
     const totalBs = this.chargeTotalBs();
     if (this.tenantCurrency.showDualCurrency() && totalBs <= 0) {
+      // Si la carga falló, el reintento que pide el aviso tiene que servir.
+      if (this.offline.online() && !this.rateStore.isLoading()) this.rateStore.loadRates();
       // Offline sin tasa espejada: "probá en un momento" sería mentira — la
       // tasa no va a llegar hasta que vuelva la red.
       this.toast.error(
@@ -1043,7 +1187,7 @@ export default class PosVenta implements OnInit {
     // Una venta en tienda nace cerrada (completada): descuenta stock y genera el
     // recibo, igual que "Registrar venta".
     const orderData = {
-      name: this.cart.customerName() || 'Venta en tienda',
+      name: this.cart.customerName() || WALK_IN_NAME,
       phone: this.cart.customerPhone() || undefined,
       // Datos de factura del cliente (cédula/RIF + dirección, opcionales).
       nit: this.cart.customerNit() || undefined,
@@ -1094,6 +1238,7 @@ export default class PosVenta implements OnInit {
           this.lastSale.set(
             this.buildReceipt(order.orderNumber ?? order.id ?? null, totalBs)
           );
+          this.lastOrder.set(order);
           this.lastSaleOffline.set(false);
           this.toast.success('Venta cobrada ✓');
           // Si la venta se imputó a una caja, refresca su arqueo.
@@ -1117,6 +1262,7 @@ export default class PosVenta implements OnInit {
     try {
       await this.offline.enqueue(orderData);
       this.lastSale.set(this.buildReceipt(null, totalBs));
+      this.lastOrder.set(null);
       this.lastSaleOffline.set(true);
       this.toast.success('Venta guardada sin conexión ✓');
       this.finishSale();
@@ -1464,57 +1610,12 @@ export default class PosVenta implements OnInit {
       </body></html>`;
   }
 
-  /** Comparte el recibo por WhatsApp como texto. Si el cliente tiene teléfono,
-   *  abre el chat con ese número; si no, abre el selector de contacto. */
-  shareReceiptWhatsApp(): void {
-    const sale = this.lastSale();
-    if (!sale) return;
-    const cs = this.cs();
-    const money = (n: number) => `${cs}${n.toFixed(2)}`;
-    const t = this.settings.ticket();
-    const L = this.receiptLabels();
-    const parts: string[] = [];
-    if (t.header) parts.push(`*${t.header}*`);
-    parts.push(
-      `${L.receipt}${sale.number != null ? ` #${sale.number}` : ''} · ${sale.dateStr}`
+  /** Se guardó el teléfono al enviar la factura: el recibo también lo muestra. */
+  onSaleContact(order: Order): void {
+    this.lastOrder.set(order);
+    this.lastSale.update(
+      (s) => s && { ...s, phone: order.phone ?? '', customer: order.name }
     );
-    if (sale.customer) parts.push(sale.customer);
-    if (sale.nit) parts.push(`${L.nit}: ${sale.nit}`);
-    if (sale.address) parts.push(sale.address);
-    parts.push('');
-    for (const l of sale.lines) {
-      parts.push(`• ${l.qty}× ${l.label} — ${money(l.total)}`);
-    }
-    parts.push('');
-    if (sale.discount > 0) parts.push(`${L.discount}: −${money(sale.discount)}`);
-    if (sale.adjustAmount) {
-      parts.push(
-        `${sale.adjustAmount > 0 ? L.surcharge : L.discount} (${sale.method}): ${sale.adjustAmount > 0 ? '+' : '−'}${money(Math.abs(sale.adjustAmount))}`
-      );
-    }
-    if (sale.tax) {
-      parts.push(`${L.taxBase}: ${money(sale.tax.base)}`);
-      parts.push(`${sale.tax.label}: ${money(sale.tax.amount)}`);
-    }
-    parts.push(`*Total: ${money(sale.total)}*`);
-    if (sale.totalBs > 0) parts.push(`*${L.totalBs}: Bs. ${sale.totalBs.toFixed(2)}*`);
-    if (sale.payments && sale.payments.length) {
-      parts.push(`${L.payment}:`);
-      for (const p of sale.payments)
-        parts.push(`  · ${p.method}: ${money(p.amount)}`);
-    } else if (sale.method) {
-      parts.push(`${L.payment}: ${sale.method}`);
-    }
-    if (t.footer) {
-      parts.push('');
-      parts.push(t.footer);
-    }
-    const text = encodeURIComponent(parts.join('\n'));
-    const phone = sale.phone.replace(/\D/g, '');
-    const url = phone
-      ? `https://wa.me/${phone}?text=${text}`
-      : `https://wa.me/?text=${text}`;
-    window.open(url, '_blank');
   }
 
   // ── Helpers de presentación ──────────────────────────────────────────────
