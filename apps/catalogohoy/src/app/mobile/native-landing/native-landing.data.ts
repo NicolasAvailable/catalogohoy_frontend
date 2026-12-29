@@ -15,6 +15,7 @@ export const FEATURED_STORES = [
 
 export const SLIDES = [
   { id: 'catalogo', text: 'Crea tu catálogo digital en minutos.' },
+  { id: 'asistente', text: 'Arma tu catálogo hablando con IA en WhatsApp.' },
   { id: 'pedidos', text: 'Recibe pedidos por WhatsApp.' },
   { id: 'productos', text: 'Crea tus productos por unidad y al mayor.' },
   { id: 'pos', text: 'Cobra en tu local con el punto de venta.' },

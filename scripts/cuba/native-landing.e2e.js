@@ -50,10 +50,10 @@ const fits = (page, i) => page.evaluate((n) => {
   const box = (e) => e.getBoundingClientRect();
   const s = document.querySelectorAll('app-native-landing .slide')[n];
   const screen = box(s.querySelector('.app, .catalog')), copy = box(s.querySelector('.copy')), cta = box(document.querySelector('.cta')), top = box(document.querySelector('.brand'));
-  // Dentro de la pantalla dibujada nada se sale a los lados, y en el POS se ve todo el carrito.
-  const rows = [...s.querySelectorAll('.title, .row, .line, .card, .tier, .kpis, .checkout')].every((e) => e.scrollWidth <= e.clientWidth + 1);
+  // Dentro de la pantalla dibujada nada se sale a los lados, y se ven completos el carrito del POS y el chat.
+  const rows = [...s.querySelectorAll('.title, .row, .line, .card, .tier, .msg, .kpis, .checkout')].every((e) => e.scrollWidth <= e.clientWidth + 1);
   const fields = [...s.querySelectorAll('.tier .field')].every((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right <= box(e).right - 1; });
-  const cart = s.querySelector('.cart');
+  const cart = s.querySelector('.cart, .talk');
   return document.documentElement.scrollWidth <= innerWidth && screen.height > 150 && screen.left >= -1 && screen.right <= innerWidth + 1 && screen.top >= top.bottom - 1 && screen.bottom <= copy.top + 1 && copy.bottom <= cta.top + 1 && cta.bottom <= innerHeight + 1 && rows && fields && (!cart || cart.scrollHeight <= cart.clientHeight + 1);
 }, i);
 const brokenImages = async (page) => {
@@ -66,7 +66,7 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
   const browser = await chromium.launch();
   const run = (name, fn) => fn().catch((e) => step(name, false, e.message.split('\n').slice(0, 3).join(' ')));
 
-  await run('Recorrido', async () => {
+  const tour = run('Recorrido', async () => {
     const { ctx, page, errors, opened } = await open(browser, { video: 'video' });
     await page.waitForURL(/\/inicio$/, { timeout: 25000 });
     const h1 = page.locator(`${L} h2`).first(); await h1.waitFor();
@@ -74,9 +74,9 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
     step('Sin sesión: la app abre en la bienvenida', /minutos/.test(await h1.innerText()));
     step('Todas las imágenes cargan', !broken.length, broken.join());
     step('La primera pantalla muestra tres catálogos', (await slide(page, 0).locator('.catalog').count()) === 3);
-    step('Órdenes, Productos, Punto de venta, Métricas y Clientes van dibujadas, sin capturas', (await page.locator(`${L} .app`).count()) === 5 && !(await page.locator(`${L} .app img:not([src*="producto-"], [src*="tienda-logo"])`).count()));
+    step('Asistente, Órdenes, Productos, Punto de venta, Métricas y Clientes van dibujadas, sin capturas', (await page.locator(`${L} .app`).count()) === 6 && !(await page.locator(`${L} .app img:not([src*="producto-"], [src*="tienda-logo"], [src$="/logo.svg"])`).count()));
     step('Sin precios de planes', !/11.99|19.99|34.99|USD/.test(await page.locator(L).innerText()));
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await page.waitForFunction((n) => document.querySelectorAll('.dots button')[n].classList.contains('on'), i, { timeout: 7000 });
       await page.waitForTimeout(900);
       step(`Pantalla ${i + 1}: avanza sola y todo cabe`, await fits(page, i), (await slide(page, i).locator('h2').innerText()));
@@ -110,11 +110,12 @@ const onDot = (page) => page.evaluate(() => [...document.querySelectorAll('.dots
   });
 
   await Promise.all([
+    tour,
     ...[['pequeño', 320, 568], ['grande', 430, 932]].map(([n, width, height]) => run('Teléfono ' + n, async () => {
       const { ctx, page } = await open(browser, { width, height });
       await page.locator(`${L} h2`).first().waitFor({ timeout: 25000 });
       const ok = [];
-      for (let i = 0; i < 6; i++) { await page.locator('.dots button').nth(i).tap(); await page.waitForTimeout(900); ok.push(await fits(page, i)); await page.screenshot({ path: path.join(OUT, `${n}-${i + 1}.png`) }); }
+      for (let i = 0; i < 7; i++) { await page.locator('.dots button').nth(i).tap(); await page.waitForTimeout(900); ok.push(await fits(page, i)); await page.screenshot({ path: path.join(OUT, `${n}-${i + 1}.png`) }); }
       step(`Teléfono ${n} (${width}×${height}): todo cabe`, ok.every(Boolean), ok.join());
       await ctx.close();
     })),

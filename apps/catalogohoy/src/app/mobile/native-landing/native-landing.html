@@ -16,6 +16,30 @@
           }
         </div>
         }
+        @case ('asistente') {
+        <div class="app app--chat">
+          <div class="bar"><ui-icon name="chevron-left" styleClass="ico" /><span class="bot"><img src="/images/bienvenida/logo.svg" alt="" /></span><b class="grow">CatalogoHoy</b><ui-icon name="phone" styleClass="ico" /></div>
+          <div class="talk">
+            <div class="msg msg--me">
+              <img class="shot" src="/images/bienvenida/producto-1.webp" alt="" />
+              <p>{{ 'Crea la Gorra Ranch. Cuesta $15 y tengo 20 unidades.' | transloco }}</p>
+              <small>3:50 <ui-icon name="check-check" styleClass="ico" /></small>
+            </div>
+            <div class="msg">
+              <div class="link"><img src="/images/bienvenida/producto-1.webp" alt="" /><p><b>Gorra Ranch</b>$15.00 · {{ shopName }}</p></div>
+              <p>{{ 'Listo, creé tu producto' | transloco }} 🧢</p>
+              <ul><li>{{ 'Precio: $15' | transloco }}</li><li>{{ 'Stock: 20 unidades' | transloco }}</li><li>{{ 'Con tu foto y su descripción' | transloco }}</li></ul>
+              <p>🔗 <u>{{ 'Ver en tu catálogo' | transloco }}</u></p>
+              <small>3:51</small>
+            </div>
+            <div class="msg msg--me">
+              <p>{{ 'Ahora sube las gorras 10%' | transloco }}</p>
+              <small>3:52 <ui-icon name="check-check" styleClass="ico" /></small>
+            </div>
+          </div>
+          <div class="write"><ui-icon name="plus" styleClass="ico" /><span></span><ui-icon name="camera" styleClass="ico" /><i><ui-icon name="mic" styleClass="ico" /></i></div>
+        </div>
+        }
         @case ('pedidos') {
         <div class="app">
           <ng-container [ngTemplateOutlet]="appBar" />
