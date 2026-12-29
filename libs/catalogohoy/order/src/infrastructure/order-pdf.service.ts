@@ -16,6 +16,15 @@ import {
 } from '../domain';
 import { OrderService } from './order.service';
 
+/** Texto para el comercio según el código que devuelve `send-order-action`. */
+export function orderActionErrorMessage(error: Error): string {
+  if (error.message === 'plan_required')
+    return 'Disponible en planes pagos. Mejora tu plan para enviarles mensajes a tus clientes.';
+  if (error.message === 'no_phone')
+    return 'La orden no tiene un teléfono válido.';
+  return 'No se pudo enviar el mensaje. Prueba de nuevo en unos minutos.';
+}
+
 const PAYMENT_LABELS: Record<string, string> = {
   efectivo: 'Efectivo',
   transferencia: 'Transferencia',
@@ -653,6 +662,33 @@ export class OrderPdfService {
       return { blob: doc.output('blob') as Blob, filename };
     }
     doc.save(filename);
+  }
+
+  /** "Enviar factura": genera el PDF, lo sube y se lo manda por WhatsApp al
+   *  teléfono de la orden con la plantilla `order_invoice`. Lo usan Órdenes y
+   *  el Punto de venta. El error trae el código (ver orderActionErrorMessage). */
+  async sendByWhatsApp(order: Order): Promise<Error | null> {
+    try {
+      const rendered = await this.download(order, undefined, { as: 'blob' });
+      if (!rendered) return new Error('pdf_failed');
+      const tenantId = await this.tenantStore.getTenantIdAsync();
+      if (!tenantId) return new Error('no_tenant');
+      const uploaded = await this.orderService.uploadInvoicePdf(
+        tenantId,
+        order.id,
+        rendered.blob,
+        rendered.filename
+      );
+      if (uploaded.isLeft()) return uploaded.value;
+      const sent = await this.orderService.sendOrderAction(
+        order.id,
+        'invoice',
+        uploaded.value as { url: string; filename: string }
+      );
+      return sent.isLeft() ? sent.value : null;
+    } catch (e) {
+      return e instanceof Error ? e : new Error(String(e));
+    }
   }
 
   /** Foto → thumbnail JPEG (~256px de lado, fondo blanco porque JPEG no tiene
