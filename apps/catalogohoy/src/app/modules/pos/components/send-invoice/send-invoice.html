@@ -1,0 +1,39 @@
+<button type="button" class="btn-outline" [disabled]="sending() || sent()" (click)="start()">
+  @if (sending()) {
+    <ui-icon name="loader-circle" styleClass="size-4 animate-spin" />
+    {{ 'Enviando la factura…' | transloco }}
+  } @else if (sent()) {
+    <ui-icon name="check" styleClass="size-4" />
+    {{ 'Factura enviada' | transloco }}
+  } @else {
+    <ui-icon name="message-circle" styleClass="size-4" />
+    {{ 'Enviar por WhatsApp' | transloco }}
+  }
+</button>
+
+@if (askPhone()) {
+  <div class="modal-backdrop">
+    <div class="modal-card sm send-phone-modal">
+      <header class="modal-head">
+        <h3>{{ 'Enviar factura por WhatsApp' | transloco }}</h3>
+        <button type="button" class="modal-x" (click)="askPhone.set(false)" [attr.aria-label]="'Cerrar' | transloco">
+          <ui-icon name="x" styleClass="size-6" />
+        </button>
+      </header>
+      <p class="modal-sub">{{ 'Escribe el WhatsApp del cliente y le mandamos la factura en PDF.' | transloco }}</p>
+      <div class="field">
+        <span>{{ 'Teléfono' | transloco }}</span>
+        <ui-input-phone [ngModel]="phoneDraft()" (ngModelChange)="phoneDraft.set($event ?? '')" [defaultCountry]="defaultCountry()" />
+      </div>
+      @if (noCustomer()) {
+        <label class="field">
+          <span>{{ 'Nombre' | transloco }} <em>({{ 'opcional' | transloco }})</em></span>
+          <input type="text" maxlength="80" [ngModel]="nameDraft()" (ngModelChange)="nameDraft.set($event)" [placeholder]="'Nombre del cliente' | transloco" />
+        </label>
+      }
+      <button type="button" class="btn-blue full" [disabled]="!canSend() || sending()" (click)="confirmPhone()">
+        {{ (sending() ? 'Enviando la factura…' : 'Enviar factura') | transloco }}
+      </button>
+    </div>
+  </div>
+}

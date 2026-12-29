@@ -116,5 +116,9 @@
         <strong>{{ money(o.totalUsd) }}</strong>
       </div>
     </section>
+
+    @if (!isReturn(o)) {
+      <pos-send-invoice [order]="o" (orderChange)="onContact($event)" />
+    }
   }
 </div>

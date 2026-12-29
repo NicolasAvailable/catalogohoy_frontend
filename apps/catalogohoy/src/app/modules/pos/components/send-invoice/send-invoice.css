@@ -1,0 +1,142 @@
+/* El botón queda como un hijo más de la pantalla que lo usa. */
+:host {
+  --blue: #1e43c0;
+  --blue-hover: #17359b;
+  --blue-soft: #e9effc;
+  --surface: #ffffff;
+  --border: #e1e3e8;
+  --text: #2e3138;
+  --text-soft: #6b7280;
+
+  display: contents;
+  color: var(--text);
+}
+.btn-blue,
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  flex-shrink: 0;
+  padding: 0.9rem 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-blue {
+  background: var(--blue);
+  color: #fff;
+}
+.btn-blue:hover:not(:disabled) {
+  background: var(--blue-hover);
+}
+.btn-blue:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.btn-outline {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn-outline:hover:not(:disabled) {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.btn-outline:disabled {
+  cursor: default;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 24, 33, 0.5);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  z-index: 60;
+}
+.modal-card {
+  width: min(32rem, 100%);
+  max-height: 92vh;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 1.1rem;
+  color: var(--text);
+  text-align: left;
+}
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.modal-head h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.modal-x {
+  display: grid;
+  place-items: center;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.modal-sub {
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  margin-top: -0.4rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.field > span {
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+.field em {
+  color: var(--text-soft);
+  font-style: normal;
+  font-weight: 500;
+}
+.field > input {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.05rem;
+}
+.field > input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
+
+@media (max-width: 60rem) {
+  .modal-backdrop {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .modal-card {
+    width: 100%;
+    max-height: calc(100dvh - var(--safe-area-top, 0px) - 1rem);
+    padding: 1.5rem 1.25rem calc(1.5rem + var(--safe-area-bottom, 0px));
+    border-radius: 1.25rem 1.25rem 0 0;
+    overscroll-behavior: contain;
+  }
+  .modal-x {
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

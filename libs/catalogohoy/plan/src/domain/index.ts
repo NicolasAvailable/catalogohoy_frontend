@@ -6,3 +6,4 @@ export * from './plan.model';
 export * from './plan.service';
 export * from './plan-limits';
 export * from './trial.service';
+export * from './customer-tools-access';

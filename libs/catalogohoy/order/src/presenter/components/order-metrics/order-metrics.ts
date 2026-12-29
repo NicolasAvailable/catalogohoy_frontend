@@ -40,6 +40,7 @@ import { IdleStockProduct, idleStock } from '../../../domain/idle-stock';
 import { OrderStageStore } from '../../../infrastructure/order-stage.store';
 import { OrderRealtimeService } from '../../../infrastructure/order-realtime.service';
 import { OrderStore } from '../../../infrastructure/order.store';
+import { OrderMetricsCache, orderMetricsKey } from '../../../infrastructure/order-metrics-cache';
 import { OrderMetricsPeriodStore } from '../../../infrastructure/order-metrics-period.store';
 import { OrderDetailModal } from '../order-detail-modal/order-detail-modal';
 import { MetricsSkeletonComponent } from '../metrics-skeleton/metrics-skeleton';
@@ -406,12 +407,12 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
 
   /** KPIs de la pestaña Productos. */
   protected readonly productKpis = computed(() => {
-    const top = this.topProducts();
+    const sold = this.soldProducts();
     const idle = this.idleStockRows();
     return {
-      units: top.reduce((n, r) => n + r.quantity, 0),
-      revenue: top.reduce((n, r) => n + r.revenue, 0),
-      profit: this.metricsProfit(),
+      units: sold.reduce((n, r) => n + r.quantity, 0),
+      revenue: sold.reduce((n, r) => n + r.revenue, 0),
+      distinct: sold.length,
       idleProducts: idle.length,
       idleUnits: idle.reduce((n, r) => n + r.stock, 0),
       idleValue: idle.reduce((n, r) => n + r.value, 0),
@@ -479,7 +480,11 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
   /** Productos más vendidos del periodo (estados de la ganancia): unidades, ventas y
    *  ganancia estimada (ventas − costo actual × unidades). `profit` es null si
    *  el producto no tiene costo registrado o es una línea manual. */
-  public readonly topProducts = computed(() => {
+  public readonly topProducts = computed(() => this.soldProducts().slice(0, 10));
+
+  /** Todos los productos vendidos del periodo (los KPIs de Productos suman
+   *  sobre esta lista; la gráfica y la tabla muestran solo los 10 primeros). */
+  public readonly soldProducts = computed(() => {
     const costs = this.productCosts();
     const byKey = new Map<
       string,
@@ -511,8 +516,7 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
       }
     }
     return [...byKey.values()]
-      .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue)
-      .slice(0, 10);
+      .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue);
   });
 
   // ── Ventas por producto (CAT-219, pedido Motofox) ──────────────────────
@@ -622,24 +626,39 @@ export class OrderMetricsComponent implements OnInit, OnDestroy {
     // Skeleton mientras carga un periodo nuevo; el refresco en tiempo real
     // (`silent`) actualiza sin taparlo.
     const request = ++this.skeletonRequest;
-    if (!silent) this.showSkeleton.set(true);
-    Promise.all([this.orderStore.loadOrderMetrics(range), this.loadMetricsOrders(range, silent)]).finally(() => {
+    const key = orderMetricsKey(this.tenantStore.tenantId(), range, range.useBs);
+    // Mismo periodo ya visto (se volvió a la pestaña): se pinta de una vez y se
+    // actualiza por detrás.
+    const seen = key !== null && this.cache.orders?.key === key ? this.cache.orders : null;
+    if (seen) this.metricsOrders.set(seen.orders);
+    const hasMetrics = key !== null && this.cache.metricsKey === key && !!this.orderStore.metrics();
+    const isSales = this.section() === 'sales';
+    if (!silent) this.showSkeleton.set(isSales ? !hasMetrics : !seen);
+    const metrics = this.orderStore.loadOrderMetrics(range).then(() => {
+      if (request === this.skeletonRequest) this.cache.metricsKey = key;
+    });
+    const orders = this.loadMetricsOrders(range, silent || !!seen, key);
+    // Ventas pinta los totales apenas llegan; la lista de órdenes (más pesada)
+    // tiene su propia carga. Productos sale entero de esa lista.
+    (isSales ? metrics : orders).finally(() => {
       if (request === this.skeletonRequest) this.showSkeleton.set(false);
     });
   }
   protected readonly showSkeleton = signal(true);
+  private readonly cache = inject(OrderMetricsCache);
   private skeletonRequest = 0;
 
   /** Trae las órdenes del periodo (con sus productos) para el desglose y la
    *  ganancia estimada del rango. Reusa la ganancia por orden ya definida. */
   private metricsOrdersRequest = 0;
-  private async loadMetricsOrders(range: { start: string; end: string }, silent = false): Promise<void> {
+  private async loadMetricsOrders(range: { start: string; end: string }, silent = false, key: string | null = null): Promise<void> {
     const request = ++this.metricsOrdersRequest;
     if (!silent) this.isLoadingMetricsOrders.set(true);
     const orders = await this.orderStore.fetchOrdersInRange(range.start, range.end);
     // Si mientras tanto se pidió otro rango, esta respuesta ya no vale.
     if (request !== this.metricsOrdersRequest) return;
     this.metricsOrders.set(orders);
+    this.cache.orders = key ? { key, orders } : null;
     this.isLoadingMetricsOrders.set(false);
   }
 

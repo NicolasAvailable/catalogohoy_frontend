@@ -35,8 +35,9 @@ const PRODUCTS = [
 ];
 // Inventario: costo y stock. Kit de embrague y Radiador no se venden → stock parado.
 const INVENTORY = [
-  ...PRODUCTS.map(([id, name, price], i) => ({ id, name, price, production_cost: [22, 4, 18, 40, 25, 80][i], stock: [12, 30, 8, 0, 5, 3][i] })),
-  { id: 'p7', name: 'Kit de embrague', price: 160, production_cost: 95, stock: 4 },
+  // NOCOST=1: tienda sin costos cargados (la ganancia muestra "—" y cómo verla).
+  ...PRODUCTS.map(([id, name, price], i) => ({ id, name, price, production_cost: process.env.NOCOST ? null : [22, 4, 18, 40, 25, 80][i], stock: [12, 30, 8, 0, 5, 3][i] })),
+  { id: 'p7', name: 'Kit de embrague', price: 160, production_cost: process.env.NOCOST ? null : 95, stock: 4 },
   { id: 'p8', name: 'Radiador', price: 140, production_cost: null, stock: 2 },
 ].map((p, i) => ({ ...p, tenant_id: 1, position: i, photos: [], is_hidden: false, is_sold_out: false, is_sized: false, sizes: [], is_variant: false, variants: [], sell_base: true, created_at: '2026-01-01T00:00:00Z', product_categories: [] }));
 const CUSTOMERS = ['María Pérez', 'Carlos Gómez', 'Ana Rodríguez', 'Luis Fernández', 'Sofía Martínez', 'Jorge Díaz', 'Valentina Ruiz'];
@@ -61,6 +62,20 @@ const ORDERS = RAW.map(([ago, hour, c, status, st, items, pay], i) => {
     created_at: d.toISOString(), updated_at: d.toISOString(), payment_method: pay, delivery_date: d.toISOString().slice(0, 10),
   };
 });
+
+// Orden con 6 productos adicionales (líneas manuales) → 12 productos vendidos en 30 días:
+// los KPIs de Productos tienen que sumar todos, no solo los 10 de la gráfica.
+{
+  const d = new Date(now - 3 * DAY); d.setHours(11, 40, 0, 0);
+  const products = ['Tapa de radiador', 'Fusible 15A', 'Bombillo H4', 'Limpiaparabrisas', 'Refrigerante 1L', 'Tornillo de rueda']
+    .map((name, i) => ({ productId: null, isCustom: true, name, price: 5 + i, quantity: 1, total: 5 + i }));
+  const total = products.reduce((a, p) => a + p.total, 0);
+  ORDERS.push({
+    id: 12200, order_number: 104, tenant_id: 1, name: CUSTOMERS[6], phone: '+10000000006', products, status: 'completed',
+    stage_id: null, total_usd: total, total_bs: total, created_at: d.toISOString(), updated_at: d.toISOString(),
+    payment_method: 'Efectivo', delivery_date: d.toISOString().slice(0, 10),
+  });
+}
 
 const inRange = (o, start, end) => (!start || o.created_at >= start) && (!end || o.created_at < end);
 const dayKey = (s) => { const d = new Date(s); d.setHours(0, 0, 0, 0); return d.toISOString(); };
@@ -262,6 +277,10 @@ async function run(browser, tag) {
       await page.getByTestId('metrics-tabs').getByText('Ventas y clientes').click();
       await page.getByTestId('metrics-skeleton').first().waitFor({ timeout: 5000 });
       await page.getByTestId('orders-status-daily-chart').locator('.apexcharts-bar-area').first().waitFor({ state: 'attached', timeout: 15000 });
+      const profit = page.getByTestId('metrics-sales-profit');
+      await profit.getByText('Ganancia total').waitFor({ timeout: 5000 });
+      if (process.env.NOCOST) await profit.getByText('Carga el costo de tus productos para verla').waitFor({ timeout: 5000 });
+      else await profit.getByText(/^\$\d/).first().waitFor({ timeout: 5000 });
       await pause(1200); await shot('3-ventas');
       const c = page.getByTestId('metrics-top-customers');
       await c.scrollIntoViewIfNeeded();
@@ -278,7 +297,11 @@ async function run(browser, tag) {
       await page.getByTestId('metrics-tabs').getByText('Productos').click();
       await page.getByTestId('metrics-top-products-chart').locator('.apexcharts-bar-area').first().waitFor({ timeout: 15000 });
       await page.getByText('Pastillas de freno delanteras').first().waitFor();
-      await page.getByTestId('metrics-product-kpis').getByText('Ganancia total').waitFor();
+      if (await page.getByTestId('metrics-product-kpis').getByText('Ganancia total').count()) throw new Error('Ganancia total sigue en Productos');
+      // 24 unidades de catálogo + 6 adicionales; 12 productos (la gráfica solo muestra 10).
+      const kpis = page.getByTestId('metrics-product-kpis');
+      await kpis.getByText('12 productos distintos').waitFor({ timeout: 10000 });
+      await kpis.getByText('30', { exact: true }).waitFor({ timeout: 5000 });
       await page.getByTestId('metrics-idle-kpi').getByText(/6 unidades en 2 productos/).waitFor({ timeout: 10000 });
       await pause(1200); await shot('5-productos');
       const idle = page.getByTestId('metrics-idle-stock');
