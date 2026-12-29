@@ -5,8 +5,7 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { PlanCycle, PlanTier } from '../shared/plan-cycle.model';
-import { Tenant } from './tenants.model';
+import { AssignPlanPayload, Tenant } from './tenants.model';
 import { TenantsService } from './tenants.service';
 
 const PAGE_SIZE = 100;
@@ -101,36 +100,9 @@ export const TenantsStore = signalStore(
         );
       },
 
-      async assignPlan(
-        tenantId: number,
-        tier: PlanTier,
-        cycle: PlanCycle,
-        amountUsd: number,
-        consumeCreditUsd: number | null = null
-      ): Promise<void> {
+      async savePlan(payload: AssignPlanPayload): Promise<void> {
         patchState(store, { isMutating: true, error: null });
-        const result = await tenantsService.assignPlan(
-          tenantId,
-          tier,
-          cycle,
-          amountUsd,
-          consumeCreditUsd
-        );
-        patchState(store, { isMutating: false });
-        if (result.isLeft()) {
-          patchState(store, { error: result.value.message });
-          return;
-        }
-        await refresh();
-      },
-
-      async assignTrial(
-        tenantId: number,
-        tier: PlanTier,
-        days: number
-      ): Promise<void> {
-        patchState(store, { isMutating: true, error: null });
-        const result = await tenantsService.assignTrial(tenantId, tier, days);
+        const result = await tenantsService.savePlan(payload);
         patchState(store, { isMutating: false });
         if (result.isLeft()) {
           patchState(store, { error: result.value.message });
