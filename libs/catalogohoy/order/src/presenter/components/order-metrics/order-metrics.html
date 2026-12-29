@@ -77,7 +77,9 @@
         </div>
         <div class="min-w-0">
           <p class="text-grey-400 text-xs font-medium uppercase tracking-wider">{{ 'Ganancia total' | transloco }}</p>
-          @if (hasCostData()) {
+          @if (isLoadingMetricsOrders()) {
+          <p class="text-2xl font-bold text-grey-300">…</p>
+          } @else if (hasCostData()) {
           <p class="text-2xl font-bold" [class.text-emerald-600]="metricsProfit() >= 0" [class.text-red-500]="metricsProfit() < 0">{{ metricSymbol() }}{{ metricsProfit() | number:'1.2-2' }}</p>
           <p class="text-xs text-grey-400">{{ '{count} órdenes' | transloco: { count: profitOrders().length } }} · {{ 'ventas' | transloco }} {{ cs() }}{{ profitSales() | number:'1.2-2' }}</p>
           } @else {
@@ -243,6 +245,9 @@
     </div>
 
 
+    @if (isLoadingMetricsOrders()) {
+    <lib-metrics-skeleton [kpis]="3" [charts]="1" [rows]="6" />
+    } @else {
     <!-- Clientes del periodo: nuevos vs. recurrentes + mejores clientes -->
     <div class="flex flex-col gap-3" data-testid="metrics-top-customers">
       <h3 class="text-sm font-bold text-grey-500 uppercase tracking-wider">
@@ -352,11 +357,7 @@
       </p>
 
       <div class="bg-white rounded-xl border border-grey-100 shadow-sm overflow-hidden">
-        @if (isLoadingMetricsOrders()) {
-        <div class="p-8 flex items-center justify-center text-sm text-grey-300">
-          <ui-icon name="loader-circle" styleClass="size-4 animate-spin mr-2" /> {{ 'Cargando...' | transloco }}
-        </div>
-        } @else if (profitOrders().length === 0) {
+        @if (profitOrders().length === 0) {
         <div class="p-8 text-center text-sm text-grey-300">
           {{ (metricsOrders().length === 0 ? 'Sin órdenes en el periodo' : 'Ninguna orden del periodo está en los estados elegidos') | transloco }}
         </div>
@@ -437,6 +438,7 @@
         }
       </div>
     </div>
+    }
     } @else {
 
     <!-- Resumen de productos del periodo -->
