@@ -23,6 +23,11 @@ export interface BaseAuthenticationService {
   resetPassword(
     input: ResetPasswordCredentials
   ): Promise<E.Either<Error, void>>;
+  activateAccount(input: {
+    tokenHash: string;
+    password: string;
+    isNew: boolean;
+  }): Promise<E.Either<Error, string>>;
   checkEmailExists(email: string): Promise<boolean>;
   checkUserHasStore(): Promise<boolean>;
   logout(): Promise<E.Either<Error, void>>;

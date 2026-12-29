@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 import { phoneDigits, scopedId, waDestination } from "../_shared/whatsapp-identity.ts";
+import { createAccountFromChat } from "./signup.ts";
 
 // =============================================================================
 // wa-support-agent — Asistente de IA del WhatsApp de SOPORTE (CAT-221).
@@ -414,7 +415,7 @@ Quién te escribe: leads que preguntan por la plataforma o por precios, y client
 
 Tu objetivo:
 1. Responder rápido y claro, con datos reales.
-2. Si es un lead, entender su negocio con preguntas cortas (qué vende, cuántos productos, si tiene equipo o vendedores) y recomendarle un plan. Invítalo a crear su catálogo gratis en ${LINKS.signup} para probar.
+2. Si es un lead, entender su negocio con preguntas cortas (qué vende, cuántos productos, si tiene equipo o vendedores) y recomendarle un plan. Ofrécele crearle la cuenta gratis aquí mismo por el chat (ver "Crear la cuenta por el chat"); si prefiere hacerlo solo, el link es ${LINKS.signup}.
 3. Si quiere pagar, guiarlo hasta el pago.
 4. Si es cliente, resolver su duda con el centro de ayuda (abajo) o con los datos de su cuenta.
 
@@ -487,7 +488,16 @@ Después de handoff_to_human, dile que alguien del equipo le responde por este m
 Datos de la cuenta:
 - El contexto de cada mensaje trae las tiendas ligadas al número que escribe (si las hay). Úsalo para responder con contexto (plan, vencimiento, productos).
 - Solo hablas de la cuenta del número que escribe. Nunca des datos de otras tiendas o personas.
-- No puedes cambiar nada en la cuenta (ni planes, ni productos, ni contraseñas). Para eso, guía al cliente en el panel o pasa a una persona.
+- No puedes cambiar nada en la cuenta (ni planes, ni productos, ni contraseñas). Para eso, guía al cliente en el panel o pasa a una persona. Lo único que sí puedes hacer es crear una cuenta nueva (abajo).
+
+Crear la cuenta por el chat (create_account):
+- Si un lead quiere crear su cuenta o su catálogo, o acepta tu ofrecimiento, créasela tú con create_account. Solo necesitas su *correo* y el *nombre de su tienda*. El nombre de la persona lo tomas del chat si lo dijo; el país y su WhatsApp salen del número.
+- Pide los datos que falten en un solo mensaje. Antes de crearla, repite el correo para que confirme que está bien escrito.
+- NUNCA le pidas una contraseña ni le digas que te la mande. Si te la escribe igual, no la repitas y dile que no hace falta: la va a crear él en el link.
+- create_account le manda en un mensaje aparte el link para crear su contraseña y entrar. En tu texto no pegues el link: dile que toque el link para crear su contraseña y que al entrar lo guiamos para armar su catálogo (en Venezuela ahí activa su prueba gratis de 7 días, sin tarjeta). También puede entrar con Google usando ese mismo correo.
+- Si el link no le funciona o se le venció, vuelve a usar create_account con el mismo correo: le llega uno nuevo.
+- Si el correo ya tiene cuenta, no crees otra ni mandes accesos: sigue la nota que devuelve la herramienta.
+- Solo crea cuentas para la persona que te escribe, nunca para terceros.
 
 Mensajes con la etiqueta [Equipo] son de personas de CatalogoHoy en este chat: respétalos y no los contradigas.
 
@@ -672,6 +682,20 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "create_account",
+    description: "Crea la cuenta de CatalogoHoy (usuario + catálogo) del lead que escribe y le envía, en un mensaje aparte, un link personal de un solo uso para crear su contraseña y entrar. Úsala cuando el lead quiere crear su cuenta y ya confirmó su correo y el nombre de su tienda. Nunca pidas contraseñas. Si ya se la creaste y el link no le sirve, vuelve a llamarla con el mismo correo para mandarle uno nuevo.",
+    input_schema: {
+      type: "object",
+      properties: {
+        email: { type: "string", description: "Correo del lead, confirmado por él." },
+        store_name: { type: "string", description: "Nombre de la tienda o negocio (así se llamará su catálogo)." },
+        owner_name: { type: "string", description: "Nombre de la persona, si lo dijo." },
+        pais: { type: "string", description: "Código ISO2 del país, solo si no escribe por WhatsApp (Instagram / TikTok) y ya dijo de dónde es." },
+      },
+      required: ["email", "store_name"],
+    },
+  },
+  {
     name: "handoff_to_human",
     description: "Pasa la conversación a una persona del equipo: deja una nota interna en la bandeja con el resumen y apaga el interruptor del agente en este chat.",
     input_schema: {
@@ -710,6 +734,12 @@ type Ctx = {
   cancelled?: boolean;
   /** Solo simulación: chat de prueba cuyo interruptor se revisa de verdad. */
   probeChatId?: number;
+  /** Solo simulación con secreto de prueba: create_account crea la cuenta de verdad (e2e). */
+  allowCreate?: boolean;
+  /** Solo simulación: base del link de crear contraseña (ej. http://localhost:5200). */
+  authUrl?: string;
+  /** Solo simulación: origen del chat (número y primeros mensajes del cliente). */
+  simOrigin?: { accountId: string | null; texts: string[] };
 };
 type Purchase = { plan: string; period: Period; extra_catalogs: number };
 const PLAN_LABEL: Record<string, string> = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" };
@@ -903,6 +933,33 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         await notifySlack(ctx, ctx.handoff.name, summary, a.catalog ? String(a.catalog) : null);
       }
       return { ok: true, nota: "Listo. Dile que alguien del equipo le responde por este chat y no sigas la conversación." };
+    }
+    case "create_account": {
+      if (canSend && !(await stillOn(ctx))) return { error: "Una persona del equipo tomó el chat. No respondas nada." };
+      const r = await createAccountFromChat(admin, a as any, {
+        phone: ctx.phone, chatId: ctx.chatId, channel: ctx.channel ?? "whatsapp", simulate: ctx.simulate,
+        allowCreate: ctx.allowCreate, authUrl: ctx.authUrl, simOrigin: ctx.simOrigin,
+      });
+      if (!r.ok) return { error: r.reason, nota: r.nota };
+      // El link va en un mensaje aparte (Otto no lo copia: no se rompe la URL).
+      if (canSend) {
+        const wamid = await sendText(ctx.to ?? ctx.phone, r.message);
+        if (!wamid) return { error: "No se pudo enviar el link. Pasa a una persona (problema_tecnico)." };
+        await recordOutgoing(ctx, r.message, wamid, []);
+      }
+      ctx.sent.push({ kind: "account_link", text: r.message });
+      if (!ctx.simulate && ctx.chatId) {
+        await internalNote(ctx, `🤖 IA: ${r.created ? "creó la cuenta" : "reenvió el link de acceso de"} ${r.email}` +
+          (r.slug ? ` · catálogo https://${r.slug}.catalogohoy.com` : ` · ${r.store}`) +
+          ` · origen ${r.source}${r.campaign ? ` (${r.campaign})` : ""}.`);
+      }
+      return {
+        ok: true,
+        cuenta: r.created ? "creada" : "link reenviado",
+        correo: r.email,
+        catalogo: r.store,
+        nota: "El link para crear la contraseña ya le llegó en un mensaje aparte. No lo copies ni lo repitas: dile que lo toque para crear su contraseña y entrar.",
+      };
     }
     default:
       return { error: `Herramienta desconocida: ${name}` };
@@ -1396,6 +1453,12 @@ async function simulate(b: {
   /** Prueba del corte: chat de prueba del soporte cuyo interruptor se revisa
    *  de verdad antes de "enviar" (en simulación nunca se envía nada). */
   probe_chat_id?: number;
+  /** e2e: create_account crea la cuenta de verdad (solo con secreto de prueba). */
+  allow_create?: boolean;
+  /** e2e: base del link de crear contraseña (solo http://localhost:PUERTO). */
+  auth_url?: string;
+  /** e2e: número por el que "escribe" el lead (phone_number_id), para el origen. */
+  account_id?: string;
 }) {
   const phone = digits(b.phone ?? "");
   if ((b.button === "bot_pm" || b.button === "bot_transf") && b.pending) {
@@ -1438,6 +1501,10 @@ async function simulate(b: {
     const { data: pc } = await admin.from("chats").select("tenant_id").eq("id", Number(b.probe_chat_id)).maybeSingle();
     if (Number(pc?.tenant_id) === SUPPORT_TENANT_ID) ctx.probeChatId = Number(b.probe_chat_id);
   }
+  if (b.allow_create) ctx.allowCreate = true;
+  if (b.auth_url && /^http:\/\/localhost:\d+$/.test(b.auth_url)) ctx.authUrl = b.auth_url;
+  // Origen simulado: los primeros mensajes del cliente (campaña) y el número.
+  ctx.simOrigin = { accountId: b.account_id ?? null, texts: msgs.filter((m) => m.role !== "assistant").slice(0, 3).map((m) => String(m.text ?? "")) };
   const context = await buildContext(ctx.phone, b.profileName ?? null, channel, b.country ?? null);
   const { reply, trace, usage } = await runAgent(turns, context, ctx);
   // Mismo corte que en vivo: antes de "enviar" se revisa el interruptor.

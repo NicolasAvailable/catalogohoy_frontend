@@ -1,6 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   BaseComponent,
@@ -23,6 +23,7 @@ import { ResetPasswordCredentials } from '../../../domain';
     InputMessageComponent,
     ButtonComponent,
     TranslocoPipe,
+    RouterLink,
   ],
   templateUrl: './reset-password.html',
 })
@@ -46,8 +47,20 @@ export class ResetPassword extends BaseComponent implements OnInit {
 
   private accessToken: string | null = null;
   private refreshToken: string | null = null;
+  /** Link de "crea tu contraseña" de una cuenta hecha por Otto en WhatsApp
+   *  (?th=<token_hash>&nueva=1). El token se canjea recién al confirmar. */
+  public readonly tokenHash = signal<string | null>(null);
+  public readonly isNewAccount = signal(false);
+  public readonly linkError = signal<string | null>(null);
 
   ngOnInit() {
+    const query = this.route.snapshot.queryParamMap;
+    const th = query.get('th');
+    if (th) {
+      this.tokenHash.set(th);
+      this.isNewAccount.set(query.get('nueva') === '1');
+      return;
+    }
     this.route.fragment.subscribe((fragment) => {
       const params = new URLSearchParams(fragment as string);
       const error = params.get('error');
@@ -65,8 +78,26 @@ export class ResetPassword extends BaseComponent implements OnInit {
   }
 
   public async send() {
-    if (this.form.valid && this.accessToken) {
-      const { password } = this.form.value;
+    if (!this.form.valid) return;
+    const { password } = this.form.value;
+    const tokenHash = this.tokenHash();
+    if (tokenHash) {
+      this.linkError.set(null);
+      const result = await this.authenticationFacade.activateAccount({
+        tokenHash,
+        password: password as string,
+        isNew: this.isNewAccount(),
+      });
+      result
+        .mapRight((url) => (window.location.href = url))
+        .mapLeft(() =>
+          this.linkError.set(
+            'Este link ya se usó o venció. Pídele uno nuevo a Otto por WhatsApp o'
+          )
+        );
+      return;
+    }
+    if (this.accessToken) {
       const result = await this.authenticationFacade.resetPassword({
         password: password,
         accessToken: this.accessToken,

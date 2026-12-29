@@ -89,6 +89,11 @@ export class AuthenticationFacade {
     return new ResetPasswordUseCase(this.authenticationService).execute(input);
   }
 
+  /** Crear contraseña de una cuenta hecha por Otto en WhatsApp (link con token_hash). */
+  public activateAccount(input: { tokenHash: string; password: string; isNew: boolean }) {
+    return this.authenticationService.activateAccount(input);
+  }
+
   public validateInviteToken(token: string) {
     return this.authenticationService.validateInviteToken(token);
   }
