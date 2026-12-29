@@ -321,6 +321,25 @@ export class OrderService {
     }
   }
 
+  /** Guarda el teléfono (y el nombre) en una orden ya creada. La edge
+   *  `send-order-action` le escribe al teléfono de la orden, no a uno suelto. */
+  async setOrderContact(
+    orderId: number,
+    tenantId: number,
+    contact: { phone: string; name?: string }
+  ): Promise<E.Either<Error, void>> {
+    const { data, error } = await this.client
+      .from('orders')
+      .update(contact)
+      .eq('id', orderId)
+      .eq('tenant_id', tenantId)
+      .select('id');
+    if (error) return E.left(new Error(error.message));
+    // Sin permiso la RLS no da error: simplemente no actualiza ninguna fila.
+    if (!data?.length) return E.left(new Error('not_updated'));
+    return E.right(undefined);
+  }
+
   /** CAT-80: acción hacia el cliente final por WhatsApp (plantilla desde el
    *  número de la plataforma) vía edge `send-order-action`. El gate de plan
    *  pago y la membresía se validan server-side; acá solo mapeamos errores. */

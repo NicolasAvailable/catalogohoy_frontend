@@ -13,6 +13,13 @@ export const DEV_TENANT_SLUG = 'catalogohoy';
  */
 export const META_CHANNEL_ALLOWED_SLUGS: string[] | null = null;
 
+/** true dentro de la app de iPhone/Android, que carga este mismo código. En la
+ *  rama de las apps esta función usa `@capacitor/core`; acá no hace falta. */
+export const isNativeApp = (): boolean =>
+  !!(
+    window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }
+  ).Capacitor?.isNativePlatform?.();
+
 /**
  * Reserved subdomains that redirect to other apps instead of loading a catalog.
  * Key: subdomain slug, Value: target URL.

@@ -2,7 +2,7 @@
   <!-- ══ Panel izquierdo: agregar productos ══ -->
   <section class="venta-left">
     @if (caja.loaded() && !caja.hasOpenSession()) {
-      <div class="cash-banner">
+      <div class="cash-banner" [class.busy]="!cart.isEmpty()">
         <ui-icon name="info" styleClass="size-5 shrink-0" />
         <span>{{ 'Iniciá la caja para seguir los saldos y movimientos por medio de pago.' | transloco }}</span>
         <a class="cash-banner-btn" routerLink="/pos/caja">{{ 'Iniciar caja' | transloco }}</a>
@@ -16,12 +16,18 @@
         <ui-icon name="search" styleClass="size-5 search-ico" />
         <span class="search-ph">{{ 'Buscar por nombre, descripción o SKU' | transloco }}</span>
       </button>
-      <button type="button" class="scan-btn" (click)="openScanner()" [pTooltip]="'Escanear' | transloco" tooltipPosition="bottom">
-        <ui-icon name="scan-barcode" styleClass="size-6" />
-      </button>
+      @if (!isNative) {
+        <button type="button" class="scan-btn" (click)="openScanner()" [pTooltip]="'Escanear' | transloco" tooltipPosition="bottom">
+          <ui-icon name="scan-barcode" styleClass="size-6" />
+        </button>
+      }
     </div>
 
     <div class="action-tiles">
+      <button type="button" class="tile tile-main" (click)="openProductSearch()">
+        <span class="tile-ico"><ui-icon name="plus" styleClass="size-6" /></span>
+        <span class="tile-label">{{ 'Agregar productos' | transloco }}</span>
+      </button>
       <button type="button" class="tile" (click)="openCustomer()">
         <span class="tile-ico"><ui-icon name="user" styleClass="size-6" /></span>
         <span class="tile-label">{{ cart.customerName() || ('Agregar cliente' | transloco) }}</span>
@@ -74,16 +80,18 @@
         <div class="cart-empty">
           <ui-icon name="shopping-cart" styleClass="size-12 cart-empty-ico" />
           <h3>{{ 'Carrito vacío' | transloco }}</h3>
-          <p>{{ 'Escaneá o buscá los productos que el cliente quiere comprar' | transloco }}</p>
+          <p>{{ (isNative ? 'Busca los productos que el cliente quiere comprar' : 'Escaneá o buscá los productos que el cliente quiere comprar') | transloco }}</p>
           <div class="empty-actions">
             <button type="button" class="btn-blue" (click)="openProductSearch()">
               <ui-icon name="search" styleClass="size-4" />
               {{ 'Buscar productos' | transloco }}
             </button>
-            <button type="button" class="btn-outline" (click)="openScanner()">
-              <ui-icon name="scan-barcode" styleClass="size-4" />
-              {{ 'Escanear productos' | transloco }}
-            </button>
+            @if (!isNative) {
+              <button type="button" class="btn-outline" (click)="openScanner()">
+                <ui-icon name="scan-barcode" styleClass="size-4" />
+                {{ 'Escanear productos' | transloco }}
+              </button>
+            }
           </div>
         </div>
       } @else {
@@ -188,9 +196,11 @@
           [placeholder]="'Buscar por nombre, descripción o SKU' | transloco"
           [attr.autofocus]="autofocus ? '' : null"
         />
-        <button type="button" class="ps-scan" (click)="closeProductSearch(); openScanner()" [title]="'Escanear' | transloco">
-          <ui-icon name="scan-barcode" styleClass="size-6" />
-        </button>
+        @if (!isNative) {
+          <button type="button" class="ps-scan" (click)="closeProductSearch(); openScanner()" [title]="'Escanear' | transloco">
+            <ui-icon name="scan-barcode" styleClass="size-6" />
+          </button>
+        }
       </div>
 
       @if (productStore.isLoading()) {
@@ -207,7 +217,7 @@
         <div class="ps-grid">
           @for (p of products(); track p.id) {
             @let stock = stockLabel(p);
-            <div class="ps-card" role="button" tabindex="0" (click)="onProductClick(p)" (keydown.enter)="onProductClick(p)">
+            <div class="ps-card" [class.selected]="inCart()[p.id]" role="button" tabindex="0" (click)="onProductClick(p)" (keydown.enter)="onProductClick(p)">
               <div class="ps-thumb">
                 @if (p.photos[0]) {
                   <img [src]="p.photos[0]" [alt]="p.name" loading="lazy" />
@@ -216,6 +226,17 @@
                 }
                 @if (p.isVariant || p.isSized) {
                   <span class="ps-badge">{{ 'Opciones' | transloco }}</span>
+                }
+                @if (inCart()[p.id]; as qty) {
+                  <div class="ps-stepper" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                    <button type="button" (click)="removeOne(p)" [attr.aria-label]="'Quitar uno' | transloco">
+                      <ui-icon name="minus" styleClass="size-5" />
+                    </button>
+                    <span class="ps-qty" [attr.aria-label]="'En el carrito' | transloco">{{ qty }}</span>
+                    <button type="button" (click)="onProductClick(p)" [attr.aria-label]="'Agregar uno' | transloco">
+                      <ui-icon name="plus" styleClass="size-5" />
+                    </button>
+                  </div>
                 }
               </div>
               <div class="ps-body">
@@ -227,6 +248,57 @@
           }
         </div>
       }
+
+      @if (added(); as name) {
+        <div class="added-bar" role="status">
+        <div class="added-info">
+          <span class="added-check"><ui-icon name="check" styleClass="size-5" /></span>
+          <div>
+            <strong>{{ name }}</strong>
+            <p>
+              {{ cart.count() === 1
+                ? ('Agregado. Tienes 1 producto en el carrito' | transloco)
+                : ('Agregado. Tienes {count} productos en el carrito' | transloco: { count: cart.count() }) }}
+            </p>
+          </div>
+        </div>
+        <div class="added-actions">
+          <button type="button" class="btn-outline" (click)="keepAdding()">{{ 'Seguir agregando' | transloco }}</button>
+          <button type="button" class="btn-blue" (click)="goToCharge()">{{ 'Ir a cobrar' | transloco }}</button>
+        </div>
+        </div>
+      } @else if (!cart.isEmpty()) {
+        <div class="added-bar slim">
+          <button type="button" class="added-cart" (click)="closeProductSearch()">
+            <ui-icon name="shopping-cart" styleClass="size-5" />
+            <span>{{ 'Ver carrito' | transloco }} ({{ cart.count() }}) · {{ cs() }}{{ displayTotal() | number: '1.2-2' }}</span>
+          </button>
+          <button type="button" class="btn-blue" (click)="goToCharge()">{{ 'Ir a cobrar' | transloco }}</button>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- ══ Aviso: producto agregado con la cámara ══ -->
+@if (!showProductSearch() && !showScanner() && added(); as name) {
+  <div class="modal-backdrop" (click)="added.set(null)">
+    <div class="modal-card sm added-modal" role="status" (click)="$event.stopPropagation()">
+        <div class="added-info">
+          <span class="added-check"><ui-icon name="check" styleClass="size-5" /></span>
+          <div>
+            <strong>{{ name }}</strong>
+            <p>
+              {{ cart.count() === 1
+                ? ('Agregado. Tienes 1 producto en el carrito' | transloco)
+                : ('Agregado. Tienes {count} productos en el carrito' | transloco: { count: cart.count() }) }}
+            </p>
+          </div>
+        </div>
+        <div class="added-actions">
+          <button type="button" class="btn-outline" (click)="keepAdding()">{{ 'Escanear otro' | transloco }}</button>
+          <button type="button" class="btn-blue" (click)="goToCharge()">{{ 'Ir a cobrar' | transloco }}</button>
+        </div>
     </div>
   </div>
 }
@@ -329,16 +401,57 @@
   </div>
 }
 
-<!-- ══ Modal: cliente ══ -->
+<!-- ══ Modal: cliente (desde el chip o como paso opcional de "Cobrar") ══ -->
 @if (showCustomer()) {
   <div class="modal-backdrop" (click)="showCustomer.set(false)">
-    <div class="modal-card sm" (click)="$event.stopPropagation()">
+    <div class="modal-card sm customer-modal" [class.searching]="customerSearch().trim()" (click)="$event.stopPropagation()">
       <header class="modal-head">
-        <h3>{{ 'Agregar cliente' | transloco }}</h3>
-        <button type="button" class="modal-x" (click)="showCustomer.set(false)">
+        <h3>{{ (customerStep() === 'pick' ? 'Cliente de la venta' : cart.customerName() ? 'Cliente' : 'Crear cliente') | transloco }}</h3>
+        <button type="button" class="modal-x" (click)="showCustomer.set(false)" [attr.aria-label]="'Cerrar' | transloco">
           <ui-icon name="x" styleClass="size-6" />
         </button>
       </header>
+      @if (customerStep() === 'pick') {
+      <p class="modal-sub cust-sub">{{ 'Es opcional: puedes cobrar sin asignar un cliente.' | transloco }}</p>
+      <label class="field cust-search">
+        <ui-icon name="search" styleClass="size-5" />
+        <input type="search" [ngModel]="customerSearch()" (ngModelChange)="customerSearch.set($event)" [placeholder]="'Buscar por nombre o teléfono' | transloco" />
+      </label>
+      <button type="button" class="cust-row cust-new" (click)="newCustomer()">
+        <span class="cust-ico"><ui-icon name="user-plus" styleClass="size-5" /></span>
+        <span class="cust-txt"><strong>{{ 'Crear cliente' | transloco }}</strong></span>
+        <ui-icon name="chevron-right" styleClass="size-4" />
+      </button>
+      <div class="cust-list">
+        @for (c of clientResults(); track c.id) {
+          <button type="button" class="cust-row" (click)="pickClient(c)">
+            <span class="cust-ico">{{ c.name.charAt(0).toUpperCase() }}</span>
+            <span class="cust-txt">
+              <strong>{{ c.name }}</strong>
+              <small>{{ c.phone }}</small>
+            </span>
+            <ui-icon name="chevron-right" styleClass="size-4" />
+          </button>
+        } @empty {
+          <p class="cust-empty">
+            @if (clientStore.isLoading()) {
+              <ui-icon name="loader-circle" styleClass="size-5 animate-spin" />
+            } @else {
+              {{ (customerSearch().trim() ? 'No encontramos clientes' : 'Todavía no tienes clientes guardados') | transloco }}
+            }
+          </p>
+        }
+      </div>
+      @if (customerForCharge()) {
+        <button type="button" class="btn-outline full" (click)="finishCustomer()">{{ 'Continuar sin cliente' | transloco }}</button>
+      }
+      } @else {
+      @if (canPickClient()) {
+        <button type="button" class="cust-back" (click)="customerStep.set('pick')">
+          <ui-icon name="arrow-left" styleClass="size-4" />
+          {{ 'Buscar en mis clientes' | transloco }}
+        </button>
+      }
       <label class="field">
         <span>{{ 'Nombre' | transloco }}</span>
         <input type="text" [ngModel]="customerNameDraft()" (ngModelChange)="customerNameDraft.set($event)" [placeholder]="'Nombre del cliente' | transloco" />
@@ -355,13 +468,16 @@
         <span>{{ 'Dirección' | transloco }} <em>({{ 'opcional' | transloco }})</em></span>
         <input type="text" maxlength="160" [ngModel]="customerAddressDraft()" (ngModelChange)="customerAddressDraft.set($event)" [placeholder]="'Dirección del cliente' | transloco" />
       </label>
-      <p class="field-hint">{{ 'Salen en el recibo y la factura.' | transloco }}</p>
+      <p class="field-hint">{{ 'Salen en el recibo y la factura.' | transloco }} {{ 'Con el teléfono, queda guardado en tus Clientes al cobrar.' | transloco }}</p>
       <div class="modal-actions">
         @if (cart.customerName()) {
           <button type="button" class="btn-ghost" (click)="clearCustomer()">{{ 'Quitar' | transloco }}</button>
+        } @else if (customerForCharge()) {
+          <button type="button" class="btn-ghost" (click)="finishCustomer()">{{ 'Continuar sin cliente' | transloco }}</button>
         }
-        <button type="button" class="btn-blue" (click)="saveCustomer()">{{ 'Guardar' | transloco }}</button>
+        <button type="button" class="btn-blue" [disabled]="!customerNameDraft().trim()" (click)="saveCustomer()">{{ (customerForCharge() ? 'Continuar' : 'Guardar') | transloco }}</button>
       </div>
+      }
     </div>
   </div>
 }
@@ -422,7 +538,7 @@
         </label>
       }
       <div class="modal-actions between">
-        <button type="button" class="btn-ghost" (click)="clearDiscountDraft()">{{ 'Sin descuento' | transloco }}</button>
+        <button type="button" class="btn-ghost" (click)="removeDiscount()">{{ 'Quitar' | transloco }}</button>
         <button type="button" class="btn-blue" data-testid="pos-discount-save" [disabled]="isCheckingCoupon()" (click)="saveDiscount()">{{ (discountTab() === 'coupon' ? 'Aplicar cupón' : 'Aplicar descuento') | transloco }}</button>
       </div>
     </div>
@@ -532,6 +648,16 @@
           <strong>Bs. {{ chargeTotalBs() | number: '1.2-2' }}</strong>
         </p>
       }
+
+      @if (customRateMissing()) {
+        <p class="field-hint">{{ 'Tu tasa personalizada no tiene valor: usamos la del dólar BCV. Puedes cambiarla en Tasas del día.' | transloco }}</p>
+      }
+
+      <button type="button" class="cobrar-customer" (click)="changeCustomer()">
+        <ui-icon name="user" styleClass="size-4" />
+        <span>{{ cart.customerName() || ('Sin cliente' | transloco) }}</span>
+        <em>{{ (cart.customerName() ? 'Cambiar' : 'Agregar') | transloco }}</em>
+      </button>
 
       @if (!splitMode()) {
         <p class="modal-sub">{{ 'Medio de pago' | transloco }}</p>
@@ -669,6 +795,9 @@
 @if (showSuccess() && lastSale(); as sale) {
   <div class="modal-backdrop">
     <div class="modal-card sm success-card">
+      <button type="button" class="modal-x success-x" (click)="newSale()" [attr.aria-label]="'Cerrar' | transloco">
+        <ui-icon name="x" styleClass="size-6" />
+      </button>
       <div class="success-check">
         <ui-icon name="circle-check-big" styleClass="size-10" />
       </div>
@@ -707,12 +836,11 @@
           <ui-icon name="printer" styleClass="size-4" />
           {{ 'Imprimir recibo' | transloco }}
         </button>
-        <button type="button" class="btn-outline with-icon" (click)="shareReceiptWhatsApp()">
-          <ui-icon name="message-circle" styleClass="size-4" />
-          {{ 'Enviar por WhatsApp' | transloco }}
-        </button>
+        @if (lastOrder(); as order) {
+          <pos-send-invoice [order]="order" (orderChange)="onSaleContact($event)" />
+        }
         <button type="button" class="btn-blue full" (click)="newSale()">
-          {{ 'Nueva venta' | transloco }}
+          {{ 'Cerrar' | transloco }}
         </button>
       </div>
     </div>
@@ -721,5 +849,5 @@
 
 <!-- ══ Escáner de código de barras ══ -->
 @if (showScanner()) {
-  <pos-scanner (detected)="onScan($event)" (closed)="closeScanner()" />
+  <pos-scanner (detected)="onCameraScan($event)" (closed)="closeScanner()" />
 }

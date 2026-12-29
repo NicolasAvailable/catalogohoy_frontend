@@ -515,6 +515,11 @@
   border-color: var(--blue);
   box-shadow: 0 0 0 1px var(--blue);
 }
+/* Ya está en el carrito: queda marcado mientras se siguen agregando otros. */
+.ps-card.selected {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue);
+}
 .ps-card:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -577,6 +582,91 @@
 }
 
 /* ══ Modales genéricos ══ */
+/* Aviso de agregado: qué se agregó, cuánto lleva y a dónde seguir. */
+.ps-stepper {
+  position: absolute;
+  inset-inline: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  cursor: default;
+}
+.ps-stepper button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: inherit;
+  cursor: pointer;
+}
+.ps-qty {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.added-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.added-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.added-info strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.added-info p {
+  margin: 0.1rem 0 0;
+  color: var(--text-soft);
+}
+.added-check {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+.added-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.6rem;
+}
+.added-modal .added-actions {
+  margin-top: 1.25rem;
+}
+.added-modal .added-actions > button {
+  flex: 1;
+  padding-inline: 0.75rem;
+}
+.added-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.75rem 0;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1032,6 +1122,10 @@
   align-items: center;
   text-align: center;
 }
+.success-x {
+  align-self: flex-end;
+  margin-bottom: -2.75rem;
+}
 .success-check {
   display: grid;
   place-items: center;
@@ -1087,6 +1181,126 @@
   gap: 0.55rem;
   width: 100%;
   margin-top: 0.35rem;
+}
+
+.customer-modal .btn-outline.full {
+  flex-shrink: 0;
+}
+.cust-search {
+  position: relative;
+  flex-shrink: 0;
+}
+.cust-search ui-icon {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-soft);
+  pointer-events: none;
+}
+.cust-search input {
+  padding-left: 2.75rem;
+}
+/* Al buscar, los resultados van pegados al buscador: con el teclado del
+   teléfono abierto solo queda a la vista la parte de arriba. */
+.searching .cust-sub {
+  display: none;
+}
+.searching .cust-new,
+.searching .cust-new ~ .btn-outline {
+  order: 1;
+}
+.cust-list {
+  max-height: 20rem;
+  flex-shrink: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cust-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  flex-shrink: 0;
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+}
+.cust-row > ui-icon {
+  color: var(--text-soft);
+}
+.cust-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--bg);
+  font-weight: 650;
+}
+.cust-new .cust-ico,
+.cust-new strong {
+  color: var(--blue);
+}
+.cust-txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.cust-txt strong,
+.cust-txt small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cust-txt strong {
+  font-weight: 600;
+}
+.cust-txt small,
+.cust-empty {
+  color: var(--text-soft);
+}
+.cust-empty {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem 0;
+}
+.cust-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.4rem;
+  color: var(--blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cobrar-customer {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+.cobrar-customer span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.cobrar-customer em {
+  color: var(--blue);
+  font-style: normal;
+  font-weight: 600;
 }
 
 @media (max-width: 60rem) {
@@ -1152,4 +1366,202 @@
   font-style: normal;
   font-size: 0.8rem;
   color: #c0392b;
+}
+
+/* ══ Teléfonos ══ Una sola columna con scroll: buscar, acciones rápidas en una
+   tira, carrito y "Cobrar" siempre fijo abajo. Los modales suben desde abajo. */
+@media (max-width: 40rem) {
+  .venta {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+  }
+  .venta-left {
+    flex-shrink: 0;
+    padding: 1rem 1rem 0.75rem;
+    overflow: visible;
+    background: var(--bg);
+  }
+  /* Con productos cargados manda el carrito; "Sin caja" ya se ve arriba. */
+  .cash-banner.busy,
+  .left-title,
+  .cart-empty .empty-actions {
+    display: none;
+  }
+  .cash-banner {
+    margin-bottom: 1rem;
+  }
+  .search-row {
+    margin-bottom: 0.85rem;
+  }
+  .search-field {
+    min-width: 0;
+  }
+  .search-ph {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scan-btn {
+    flex-shrink: 0;
+  }
+
+  .action-tiles {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0 -1rem;
+    padding: 0 1rem 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .action-tiles::-webkit-scrollbar {
+    display: none;
+  }
+  .tile {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 16rem;
+    padding: 0.7rem 1rem;
+    border-radius: 999px;
+  }
+  .tile-ico {
+    width: auto;
+    height: auto;
+    background: none;
+  }
+  .tile-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+  }
+
+  .venta-right {
+    flex: 1 0 auto;
+    border-top: 1px solid var(--border);
+  }
+  .cart-head {
+    padding: 1rem 1rem 0.25rem;
+  }
+  .cart-head h1 {
+    font-size: 1.2rem;
+  }
+  .cart-clear {
+    padding: 0.5rem 0;
+    font-size: 1rem;
+  }
+  .cart-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0 1rem;
+    overflow: visible;
+  }
+  .cart-empty {
+    flex: 1;
+    height: auto;
+    padding: 2rem 1rem;
+  }
+  .cart-line {
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
+  }
+  .line-thumb {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .line-info {
+    flex: 1 1 60%;
+  }
+  .line-name {
+    font-size: 1.05rem;
+  }
+  .line-variant,
+  .line-unit {
+    font-size: 0.92rem;
+  }
+  .line-right {
+    width: 100%;
+    padding-left: 4rem;
+  }
+  .line-total {
+    flex: 1;
+    font-size: 1.1rem;
+  }
+  .stepper button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .line-remove {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .cart-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding: 0.85rem 1rem 1rem;
+    background: var(--surface);
+  }
+
+  .ps-backdrop {
+    padding: 0;
+  }
+  .ps-modal {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    padding-top: var(--safe-area-top, 0px);
+  }
+  .added-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1rem 1rem calc(1rem + var(--safe-area-bottom, 0px));
+    box-shadow: 0 -0.5rem 1.5rem rgba(20, 24, 33, 0.1);
+  }
+  .added-bar.slim {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 0.75rem;
+  }
+  .added-bar.slim .btn-blue {
+    flex-shrink: 0;
+    padding: 0.8rem 1.1rem;
+  }
+  .added-actions > button {
+    flex: 1;
+    padding-inline: 0.75rem;
+  }
+  .tile-main {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: #fff;
+  }
+  .tile-main .tile-ico {
+    color: inherit;
+  }
+
+  .modal-backdrop {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .modal-card,
+  .modal-card.sm {
+    width: 100%;
+    max-height: calc(100dvh - var(--safe-area-top, 0px) - 1rem);
+    padding: 1.5rem 1.25rem calc(1.5rem + var(--safe-area-bottom, 0px));
+    border-radius: 1.25rem 1.25rem 0 0;
+    overscroll-behavior: contain;
+  }
+  .modal-actions > button {
+    flex: 1;
+  }
+  .modal-x {
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
 }
