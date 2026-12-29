@@ -3,9 +3,9 @@ import { Component, computed, effect, inject, OnInit, signal, untracked } from '
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { EcommerceConfigStore, TenantCurrencyStore } from '@catalogohoy/ecommerce-config';
-import { heatmapOptions, MetricsRange, MetricsSkeletonComponent, OrderMetrics, OrderMetricsPeriodStore, OrderService, previousRange } from '@catalogohoy/order';
+import { heatmapOptions, MetricsRange, MetricsSkeletonComponent, OrderMetrics, OrderMetricsCache, orderMetricsKey, OrderMetricsPeriodStore, OrderService, previousRange } from '@catalogohoy/order';
 import { TenantStore } from '@catalogohoy/tenant';
-import { IconComponent } from '@ui';
+import { IconComponent, SkeletonListComponent } from '@ui';
 import { ApexOptions, NgApexchartsModule } from 'ng-apexcharts';
 import { localUtcOffsetHours, shiftHourMatrix, TimeSeriesPoint } from '../../../domain';
 import { AnalyticsStore } from '../../../infrastructure';
@@ -13,10 +13,12 @@ import { AnalyticsStore } from '../../../infrastructure';
 interface Kpi {
   label: string;
   hint: string;
-  value: number;
+  /** null = todavía no hay dato (la carga falló). */
+  value: number | null;
   previous: number | null;
   format: 'int' | 'money' | 'pct';
   testId: string;
+  loading: boolean;
 }
 
 const DAYS_LONG = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
@@ -29,7 +31,7 @@ const DAYS_LONG = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viern
 @Component({
   selector: 'lib-metrics-overview',
   standalone: true,
-  imports: [NgApexchartsModule, DecimalPipe, IconComponent, TranslocoPipe, RouterLink, MetricsSkeletonComponent],
+  imports: [NgApexchartsModule, DecimalPipe, IconComponent, TranslocoPipe, RouterLink, MetricsSkeletonComponent, SkeletonListComponent],
   templateUrl: './metrics-overview.html',
 })
 export class MetricsOverviewComponent implements OnInit {
@@ -54,6 +56,7 @@ export class MetricsOverviewComponent implements OnInit {
   });
 
   private readonly period = inject(OrderMetricsPeriodStore);
+  private readonly cache = inject(OrderMetricsCache);
   private tenantId: number | null = null;
   private ordersRequest = 0;
 
@@ -78,7 +81,12 @@ export class MetricsOverviewComponent implements OnInit {
   private async loadOrders(range: MetricsRange): Promise<void> {
     if (!this.tenantId) return;
     const request = ++this.ordersRequest;
-    this.loadingOrders.set(true);
+    // Ya visto: se pinta de una vez y se actualiza por detrás.
+    const key = orderMetricsKey(this.tenantId, range, this.useBs());
+    const seen = key !== null && this.cache.overview?.key === key ? this.cache.overview : null;
+    this.current.set(seen?.current ?? null);
+    this.previous.set(seen?.previous ?? null);
+    this.loadingOrders.set(!seen);
     const prev = previousRange(range);
     const [cur, before] = await Promise.all([
       this.orderService.getOrderMetrics(this.tenantId, range.start, range.end, range.todayStart, this.useBs()),
@@ -87,6 +95,8 @@ export class MetricsOverviewComponent implements OnInit {
     if (request !== this.ordersRequest) return;
     cur.mapRight((m) => this.current.set(m));
     before.mapRight((m) => this.previous.set(m));
+    const current = this.current();
+    if (key && current) this.cache.overview = { key, current, previous: this.previous() };
     this.loadingOrders.set(false);
   }
 
@@ -96,7 +106,7 @@ export class MetricsOverviewComponent implements OnInit {
     return !!d && !d.range && this.period.preset() !== 'last_30';
   });
 
-  protected readonly visitors = computed(() => this.analytics.data()?.users?.amount ?? 0);
+  protected readonly visitors = computed(() => this.analytics.data()?.users?.amount ?? null);
   protected readonly prevVisitors = computed(() => this.analytics.data()?.previous?.uniqueUsers ?? null);
 
   private conversion(orders: number, visitors: number): number {
@@ -108,25 +118,29 @@ export class MetricsOverviewComponent implements OnInit {
     const p = this.previous();
     const v = this.visitors();
     const pv = this.prevVisitors();
+    // Cada número espera solo a lo suyo: las visitas tardan mucho más.
+    const visits = this.analytics.isLoading();
+    const orders = this.loadingOrders();
     return [
-      { label: 'Visitantes únicos', hint: 'Personas distintas que abrieron tu catálogo', value: v, previous: pv, format: 'int', testId: 'kpi-visitors' },
-      { label: 'Órdenes', hint: 'Órdenes creadas en el periodo', value: c?.rangeTotalOrders ?? 0, previous: p ? p.rangeTotalOrders : null, format: 'int', testId: 'kpi-orders' },
-      { label: 'Facturación', hint: 'Monto total de las órdenes del periodo', value: c?.rangeTotalAmount ?? 0, previous: p ? p.rangeTotalAmount : null, format: 'money', testId: 'kpi-revenue' },
-      { label: 'Ticket promedio', hint: 'Monto promedio por orden', value: c?.rangeAvgTicket ?? 0, previous: p ? p.rangeAvgTicket : null, format: 'money', testId: 'kpi-ticket' },
+      { label: 'Visitantes únicos', hint: 'Personas distintas que abrieron tu catálogo', value: v, previous: pv, format: 'int', testId: 'kpi-visitors', loading: visits },
+      { label: 'Órdenes', hint: 'Órdenes creadas en el periodo', value: c?.rangeTotalOrders ?? null, previous: p ? p.rangeTotalOrders : null, format: 'int', testId: 'kpi-orders', loading: orders },
+      { label: 'Facturación', hint: 'Monto total de las órdenes del periodo', value: c?.rangeTotalAmount ?? null, previous: p ? p.rangeTotalAmount : null, format: 'money', testId: 'kpi-revenue', loading: orders },
+      { label: 'Ticket promedio', hint: 'Monto promedio por orden', value: c?.rangeAvgTicket ?? null, previous: p ? p.rangeAvgTicket : null, format: 'money', testId: 'kpi-ticket', loading: orders },
       {
         label: 'Conversión',
         hint: 'Órdenes por cada 100 visitantes',
-        value: this.conversion(c?.rangeTotalOrders ?? 0, v),
+        value: c && v !== null ? this.conversion(c.rangeTotalOrders, v) : null,
         previous: p && pv !== null ? this.conversion(p.rangeTotalOrders, pv) : null,
         format: 'pct',
         testId: 'kpi-conversion',
+        loading: visits || orders,
       },
     ];
   });
 
   /** Variación % vs. el periodo anterior (null si no hay base para comparar). */
   protected variation(k: Kpi): number | null {
-    if (k.previous === null) return null;
+    if (k.previous === null || k.value === null) return null;
     if (k.previous === 0) return k.value === 0 ? 0 : null;
     return ((k.value - k.previous) / k.previous) * 100;
   }
