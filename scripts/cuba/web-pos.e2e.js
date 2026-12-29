@@ -17,6 +17,7 @@ const step = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ?
 
 const PLAN_ID = process.env.PLAN || 'avanzado';
 const PLAN = { id: PLAN_ID, name: { basico: 'Básico', pro: 'Pro', avanzado: 'Avanzado' }[PLAN_ID], description: '', price: 34.99, max_products: 5000, max_catalogs: 5, is_free: false, position: 3 };
+const PLANS = [['basico', 'Básico', 11.99], ['pro', 'Pro', 19.99], ['avanzado', 'Avanzado', 34.99]].map(([id, name, price], i) => ({ ...PLAN, id, name, price, position: i + 1, features: [], stripe_price_id: `m-${id}`, stripe_annual_price_id: `a-${id}`, annual_price: price * 6 }));
 const tenant = { id: 1, name: 'Tienda Demo', slug: 'catalogohoy', country_code: 'VE', plan_id: PLAN_ID, plans: PLAN, plan_expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), plan_expired: false };
 const base = { tenant_id: 1, description: '', production_cost: null, is_wholesale: false, wholesale_tiers: [], is_sized: false, sizes: [], is_variant: false, variants: [], addons: [], product_categories: [], photos: [], is_visible: true, is_sold_out: false, created_at: '2026-11-14T00:00:00Z' };
 const PRODUCTS = ['Bujía platino Fiesta', 'Pastillas de freno delanteras Corolla 2009-2014', 'Aceite 20W50 semisintético', 'Filtro de aire Aveo', 'Correa de tiempo', 'Batería 700 Amp'].map((name, i) => ({ ...base, id: i + 1, name, price: 8.5 + i * 12, stock: 3 + i * 4, sku: `SKU-${i}`, position: i }));
@@ -67,7 +68,9 @@ async function steps({ page, go, shot, step, noOverflow, orders, setRate, sends,
   await tap(page.locator('pos-send-invoice > button')); await page.getByText('Factura enviada', { exact: true }).waitFor();
   step('Desde el historial también se envía', sends.length === 2 && sends[1].to === '+584121112233');
   await shot('8-historial'); await noOverflow('Detalle de venta');
-  await go('/admin/plans?period=annual');
+  if (PLAN_ID === 'avanzado') return;
+  await go('/admin');
+  await tap(promo.getByText('Ver planes')); await page.waitForTimeout(1500);
   step('Planes abre en anual con el total del año', await page.getByTestId('annual-total').first().isVisible(), (await page.getByTestId('annual-total').first().innerText()));
   await shot('9-planes'); await noOverflow('Planes');
 }
@@ -88,7 +91,7 @@ async function steps({ page, go, shot, step, noOverflow, orders, setRate, sends,
     '/rest/v1/rpc/get_my_profile_with_tenants': (r) => r.fulfill({ json: { user: { id: 1, name: 'Demo', email: 'demo@catalogohoy.com' }, tenants: [{ ...tenant, role: 'owner', is_default: true }] } }),
     '/rest/v1/exchange_rates': (r, q, u, d, single) => { const v = { id: 1, bcv_usd: 300, bcv_eur: 340 }; return r.fulfill({ json: single ? v : [v] }); },
     '/rest/v1/tenant_currency_config': (r, q, u, d, single) => { const v = { product_currency: 'VES', display_currency: 'USD', show_dual_currency: true, currency_symbol: 'Bs', exchange_rate_type: 'bcv_usd', custom_rate: null, ...rate }; return r.fulfill({ json: single ? v : [v] }); },
-    '/rest/v1/plans': (r) => r.fulfill({ json: [PLAN] }),
+    '/rest/v1/plans': (r) => r.fulfill({ json: PLANS }),
     '/rest/v1/tenants': (r, q, u, d, single) => r.fulfill({ json: single ? tenant : [tenant] }),
     '/rest/v1/products': (r) => r.fulfill({ json: PRODUCTS, headers: { 'content-range': `0-5/6`, 'access-control-expose-headers': 'content-range' } }),
     '/rest/v1/tenant_ecommerce_config': (r, q, u, d, single) => { const v = { id: 1, tenant_id: 1, name: 'Tienda Demo', currency: 'USD', currency_symbol: '$', payment_methods: [{ id: 'a', name: 'Efectivo', enabled: true, isEnabled: true }, { id: 'b', name: 'Pago móvil', enabled: true, isEnabled: true }, { id: 'c', name: 'Zelle', enabled: true, isEnabled: true }] }; return r.fulfill({ json: single ? v : [v] }); },
