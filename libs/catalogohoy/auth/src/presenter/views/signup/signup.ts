@@ -472,6 +472,10 @@ export class Signup extends BaseComponent implements OnInit, OnDestroy {
     // trigger meta_platform_signup): Meta cuenta un solo registro.
     const { data } = await this.supabase.auth.getSession().catch(() => ({ data: null }));
     const authId = data?.session?.user?.id;
+    // Datos del usuario en el pixel ANTES del evento (external_id, email…).
+    if (authId) {
+      await this.metaPixel.identifyUser(authId, data?.session?.user?.email ?? null);
+    }
     await this.metaPixel.trackPlatformConversion(
       'CompleteRegistration',
       undefined,

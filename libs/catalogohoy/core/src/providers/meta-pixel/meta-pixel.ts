@@ -100,6 +100,23 @@ export class MetaPixelService {
     }
   }
 
+  /** Carga YA los datos del usuario en el pixel (advanced matching), sin
+   *  esperar al listener de la sesión. El signup lo llama antes del
+   *  CompleteRegistration del navegador: sin esto el evento salía antes de
+   *  tener el perfil y llegaba sin external_id/email (Meta: 0% de los registros
+   *  del navegador con external_id). Espera como máximo `maxWaitMs`. */
+  async identifyUser(
+    authId: string,
+    authEmail: string | null,
+    maxWaitMs = 1500
+  ): Promise<void> {
+    if (!this.enabled) return;
+    await Promise.race([
+      this.refreshUserData(authId, authEmail),
+      new Promise((resolve) => setTimeout(resolve, maxWaitMs)),
+    ]);
+  }
+
   /** Lee el perfil del usuario (users) y actualiza el advanced matching. */
   private async refreshUserData(
     authId: string,
