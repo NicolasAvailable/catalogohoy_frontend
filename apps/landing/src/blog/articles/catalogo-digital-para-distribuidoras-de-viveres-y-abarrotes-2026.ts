@@ -48,7 +48,7 @@ export const catalogoParaDistribuidorasDeViveres2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Si tu distribuidora maneja varias líneas además de víveres, la guía general de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a> cubre el panorama completo. Aquí nos enfocamos en lo propio del consumo masivo.",
+      html: "Si tu distribuidora maneja varias líneas además de víveres, la guía general de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a> cubre el panorama completo. Y si también vendes carne, pollo o jamones, revisa la de <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-carnes-y-embutidos-2026\">distribuidora de carnes y embutidos</a>, que explica cómo manejar el peso variable. Aquí nos enfocamos en lo propio del consumo masivo.",
     },
 
     { type: "h2", id: "presentaciones", text: "Precios por unidad, display y bulto: cómo cargarlos" },
