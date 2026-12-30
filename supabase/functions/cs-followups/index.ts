@@ -8,7 +8,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // Pasos (uno por lead, idempotente en customer_success_sends
 // `cs_wa_<step>:<tenantId>`):
 //   welcome_advisor     10 min después de terminar el onboarding (≤48 h)
-//   onboarding_pending  1 h después del registro sin terminar el onboarding (≤72 h)
+//   onboarding_pending  30 min después del registro sin terminar el onboarding (≤24 h)
 //   first_product       24 h después del onboarding sin productos (≤7 días)
 //
 // Pasos activos: env CS_ENABLED_STEPS (coma). Por defecto SOLO welcome_advisor
@@ -99,17 +99,20 @@ const TEMPLATES: Record<Step, Tpl> = {
   },
   // Meta clasificó como MARKETING todas las versiones de este aviso, incluso
   // la redactada como estado de cuenta: se pide MARKETING directamente.
+  // v1 "catálogo incompleto" (pedido de Nicolas 2026-12-30): a la media hora,
+  // ofrece terminar el catálogo por WhatsApp; Otto tiene herramientas para
+  // cargar productos y cerrar el onboarding (wa-support-agent, catalog_*).
   onboarding_pending: {
-    name: "cs_registro_incompleto_v4",
-    fallbacks: ["cs_registro_incompleto_v3"],
+    name: "cs_catalogo_incompleto_v1",
+    fallbacks: ["cs_registro_incompleto_v4", "cs_registro_incompleto_v3"],
     category: "MARKETING",
     body:
       "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
-      "Vi que empezaste a crear tu catálogo pero no lo terminaste de configurar.\n\n" +
-      "Todo bien? Si te trabaste en algo o la app te dio algún problema, cuéntame por aquí y lo resolvemos juntos.",
+      "Vi que todavía no terminaste tu catálogo. Si quieres, te ayudo a terminarlo por aquí mismo.\n\n" +
+      "Mándame tus productos con sus precios, unas fotos o tu catálogo en PDF, y te lo dejamos listo.",
     example: ["María"],
-    urlButton: { text: "Terminar mi catálogo", url: "https://auth.catalogohoy.com" },
-    buttons: ["Tuve un problema"],
+    urlButton: { text: "Terminarlo yo", url: "https://auth.catalogohoy.com" },
+    buttons: ["Sí, ayúdame"],
   },
   first_product: {
     name: "cs_primer_producto_v4",
@@ -125,9 +128,14 @@ const TEMPLATES: Record<Step, Tpl> = {
 };
 
 // Cuerpos de las versiones anteriores (para dejar en la bandeja el texto real).
+const REGISTRO_INCOMPLETO_V4 =
+  "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
+  "Vi que empezaste a crear tu catálogo pero no lo terminaste de configurar.\n\n" +
+  "Todo bien? Si te trabaste en algo o la app te dio algún problema, cuéntame por aquí y lo resolvemos juntos.";
 const FALLBACK_BODIES: Record<string, string> = {
   cs_asesor_bienvenida_v3: TEMPLATES.welcome_advisor.body.replace("tu asesor.\n", "tu asesor 🙌\n"),
-  cs_registro_incompleto_v3: TEMPLATES.onboarding_pending.body.replace("tu asesor.\n", "tu asesor 🙌\n"),
+  cs_registro_incompleto_v4: REGISTRO_INCOMPLETO_V4,
+  cs_registro_incompleto_v3: REGISTRO_INCOMPLETO_V4.replace("tu asesor.\n", "tu asesor 🙌\n"),
   cs_primer_producto_v3: TEMPLATES.first_product.body.replace("otra vez.\n", "otra vez 👋\n"),
 };
 
@@ -143,7 +151,26 @@ const WINBACK: Tpl = {
   example: ["María", "Tienda María"],
   buttons: ["Quiero reactivarlo", "Tengo una duda"],
 };
-const ALL_TEMPLATES: Tpl[] = [...Object.values(TEMPLATES), WINBACK];
+// Bienvenida para números de Venezuela (+58): igual, y cierra recordando el pago
+// en bolívares (pedido de Nicolas 2026-12-30). Si no está aprobada, va la normal.
+const WELCOME_VE: Tpl = {
+  ...TEMPLATES.welcome_advisor,
+  name: "cs_asesor_bienvenida_ve_v1",
+  fallbacks: undefined,
+  body: TEMPLATES.welcome_advisor.body +
+    "\n\nY recuerda que puedes pagar tu plan en bolívares, con pago móvil o transferencia, a la tasa BCV del día.",
+};
+FALLBACK_BODIES[WELCOME_VE.name] = WELCOME_VE.body;
+const ALL_TEMPLATES: Tpl[] = [...Object.values(TEMPLATES), WELCOME_VE, WINBACK];
+
+/** Plantilla para este teléfono: la de Venezuela si aplica y está aprobada. */
+function templateFor(step: Step, phone: string, picked: Picked, approved: Set<string>): string | null {
+  if (step === "welcome_advisor" && phone.startsWith("58") && approved.has(WELCOME_VE.name)) return WELCOME_VE.name;
+  return picked[step];
+}
+/** Plantillas nuevas cuyo texto no reconoce CS_TEMPLATE_RE de inbox-agent: se
+ *  registran como enviadas por el agente para que Otto conteste. */
+const LOG_AS_AGENT = new Set([WELCOME_VE.name, TEMPLATES.onboarding_pending.name]);
 const renderWinback = (vars: string[]) => WINBACK.body.replace(/\{\{(\d+)\}\}/g, (_, n) => vars[Number(n) - 1] ?? "");
 
 /** Nombre de plantilla a usar por paso: la preferida si está aprobada, si no la
@@ -182,7 +209,7 @@ function resolveStep(c: Cand, now: number): Step | null {
   const created = Date.parse(c.created_at);
   if (c.onboarding_step != null) {
     const age = now - created;
-    return ENABLED_STEPS.has("onboarding_pending") && age >= 1 * H && age <= 72 * H ? "onboarding_pending" : null;
+    return ENABLED_STEPS.has("onboarding_pending") && age >= 30 * 60_000 && age <= 24 * H ? "onboarding_pending" : null;
   }
   if (!c.onboarding_completed_at) return null; // tiendas anteriores a este cambio
   const since = now - Date.parse(c.onboarding_completed_at);
@@ -393,11 +420,12 @@ Deno.serve(async (req) => {
     if (!TEMPLATES[step]) return json({ error: "step inválido" }, 400);
     if (!TEST_PHONES.has(phone)) return json({ error: "Solo se puede probar con números propios (CS_TEST_PHONES)" }, 403);
     const vars = varsFor(step, { owner_name: opts.name ?? "Nicolas", catalog_name: opts.catalog ?? "Tienda de prueba" });
-    const tplName = opts.template ?? pickTemplates(await approvedNames(token, acct.waba_id))[step];
+    const approvedNow = await approvedNames(token, acct.waba_id);
+    const tplName = opts.template ?? templateFor(step, phone, pickTemplates(approvedNow), approvedNow);
     if (!tplName) return json({ error: "Ninguna versión de la plantilla está aprobada todavía" }, 409);
     const r = await sendTemplate(token, phone, tplName, vars);
     const wamid = r.body?.messages?.[0]?.id ?? null;
-    const p = r.ok ? await persist(admin, phone, opts.name ?? null, render(step, vars, tplName), wamid) : null;
+    const p = r.ok ? await persist(admin, phone, opts.name ?? null, render(step, vars, tplName), wamid, LOG_AS_AGENT.has(tplName) ? tplName : undefined) : null;
     return json({ ok: r.ok, status: r.status, template: tplName, wamid, meta: r.ok ? undefined : r.body, chatId: p?.chatId });
   }
 
@@ -466,21 +494,21 @@ Deno.serve(async (req) => {
     for (const c of cands) byStep[c.step] = (byStep[c.step] ?? 0) + 1;
     return json({
       dryRun: true, inSendingHours: inSendingHours(now), enabledSteps: [...ENABLED_STEPS], using: picked, count: cands.length, byStep,
-      sample: cands.slice(0, 20).map((c) => ({ tenant_id: c.tenant_id, slug: c.slug, step: c.step, phone: mask(c.phone), text: render(c.step, varsFor(c.step, c), picked[c.step]) })),
+      sample: cands.slice(0, 20).map((c) => ({ tenant_id: c.tenant_id, slug: c.slug, step: c.step, phone: mask(c.phone), template: templateFor(c.step, c.phone, picked, approved), text: render(c.step, varsFor(c.step, c), templateFor(c.step, c.phone, picked, approved)) })),
     });
   }
 
   const summary = [];
   for (const c of cands) {
     const vars = varsFor(c.step, c);
-    const tplName = picked[c.step]!;
+    const tplName = templateFor(c.step, c.phone, picked, approved)!;
     const r = await sendTemplate(token, c.phone, tplName, vars);
     const wamid = r.body?.messages?.[0]?.id ?? null;
     if (r.ok) {
       await admin.from("customer_success_sends").insert({
         tenant_id: c.tenant_id, event_key: `cs_wa_${c.step}:${c.tenant_id}`, channel: "whatsapp", recipient: c.phone,
       });
-      await persist(admin, c.phone, c.owner_name, render(c.step, vars, tplName), wamid);
+      await persist(admin, c.phone, c.owner_name, render(c.step, vars, tplName), wamid, LOG_AS_AGENT.has(tplName) ? tplName : undefined);
     }
     summary.push({ tenant_id: c.tenant_id, step: c.step, template: tplName, ok: r.ok, error: r.ok ? undefined : r.body?.error?.message });
   }
