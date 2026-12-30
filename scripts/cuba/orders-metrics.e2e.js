@@ -1,4 +1,4 @@
-// Órdenes → Métricas: gráfica "Órdenes por día y estado" (incluye estados
+// Métricas › Ventas y clientes (antes Órdenes → Métricas): gráfica "Órdenes por día y estado" (incluye estados
 // propios) contra el dev server local con backend falso.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -67,9 +67,9 @@ const metrics = {
     catch (e) { results.push(`❌ ${name}: ${e.message.split('\n').slice(0, 3).join(' / ')}`); await shot('fallo'); }
   };
 
-  await page.goto('http://localhost:4200/admin/orders');
-  await step('Abre Órdenes → Métricas', async () => {
-    await page.getByText('Métricas', { exact: true }).first().click({ timeout: 20000 });
+  await page.goto('http://localhost:4200/admin/metrics/sales');
+  await step('Abre Métricas › Ventas y clientes', async () => {
+    await page.getByTestId('metrics-tabs').waitFor({ timeout: 20000 });
   });
   const chart = page.getByTestId('orders-status-daily-chart');
   await step('Gráfica por día y estado con estados propios', async () => {

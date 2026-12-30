@@ -78,6 +78,11 @@ export const INTERNAL_NAV: InternalNavItem[] = [
     routerLink: '/orders',
   },
   {
+    label: 'Referidos y retiros',
+    icon: 'banknote',
+    routerLink: '/referidos',
+  },
+  {
     label: 'Cupones',
     icon: 'ticket-percent',
     routerLink: '/coupons',

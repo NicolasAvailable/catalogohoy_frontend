@@ -93,13 +93,19 @@ export const adminRoutes: Route[] = [
       import('@catalogohoy/plan').then((m) => m.planRoutes),
   },
   {
-    path: 'analytics',
-    title: 'Analíticas',
-    // Free-plan users can enter — the view renders a premium-upgrade prompt
-    // instead of the dashboard, so they discover what they're missing.
+    // Métricas (Visión general, Ventas y clientes, Productos, Visitas).
+    // Plan gratis entra y ve el mockup bloqueado (la vista no pide datos).
+    path: 'metrics',
+    title: 'Métricas',
     canActivate: [teamPermissionGuard('analiticas', 'view')],
     loadChildren: () =>
-      import('@catalogohoy/analytics').then((m) => m.ANALYTICS_ROUTES),
+      import('@catalogohoy/analytics').then((m) => m.METRICS_ROUTES),
+  },
+  {
+    // Link viejo de "Analíticas" (emails, marcadores, app): ahora es Métricas → Visitas.
+    path: 'analytics',
+    pathMatch: 'full',
+    redirectTo: 'metrics/visits',
   },
   {
     path: 'reports',
