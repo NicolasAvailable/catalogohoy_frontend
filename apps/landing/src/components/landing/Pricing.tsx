@@ -2,7 +2,6 @@ import { Check, X, PlusCircle, CreditCard, Smartphone, Gift, Landmark } from "lu
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { isVenezuela, useVisitorCountry } from "@/hooks/use-visitor-country";
-import BolivaresNotice from "@/components/landing/BolivaresNotice";
 import PlanComparison from "@/components/landing/PlanComparison";
 
 /* ═══════════════════════════════════════
@@ -301,9 +300,6 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
             </div>
           </div>
         </motion.header>
-
-        {/* Venezuela: se paga en bolívares */}
-        <BolivaresNotice variant="pricing" />
 
         {/* ═══ GRID ═══ */}
         <motion.div

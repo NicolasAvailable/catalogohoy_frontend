@@ -1,5 +1,4 @@
 import { ArrowRight, Play } from "lucide-react";
-import BolivaresNotice from "@/components/landing/BolivaresNotice";
 
 // Logo de Meta (infinito): path de Simple Icons, color oficial #0081FB.
 const MetaGlyph = ({ className = "h-6 w-6" }: { className?: string }) => (
@@ -37,7 +36,6 @@ const Hero = () => (
           <a className="catalog-primary" href="https://auth.catalogohoy.com/signup">Comenzar gratis <ArrowRight size={18} /></a>
           <a className="catalog-secondary" href="#how-it-works"><Play size={15} /> Ver cómo funciona</a>
         </div>
-        <BolivaresNotice variant="hero" />
       </div>
       <BusinessProof />
       <MetaBadge />
