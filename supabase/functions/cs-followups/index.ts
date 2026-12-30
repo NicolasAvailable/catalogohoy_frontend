@@ -68,6 +68,9 @@ type Step = "welcome_advisor" | "onboarding_pending" | "first_product";
 const ENABLED_STEPS = new Set(
   (Deno.env.get("CS_ENABLED_STEPS") ?? "welcome_advisor").split(",").map((s) => s.trim()).filter(Boolean),
 );
+// Catálogo incompleto a los 30 min: activo siempre (pedido de Nicolas 2026-12-30),
+// ahora que Otto puede terminar el catálogo por WhatsApp. Se apaga con CS_ONBOARDING_OFF=1.
+if (Deno.env.get("CS_ONBOARDING_OFF") !== "1") ENABLED_STEPS.add("onboarding_pending");
 
 // --- Plantillas ----------------------------------------------------------------
 type Tpl = {
