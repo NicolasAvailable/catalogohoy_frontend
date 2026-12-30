@@ -121,6 +121,15 @@ edites a ciegas**; el repo puede estar atrás de prod.
     visto"), y si una cuenta nueva ya tiene catálogo cuando llegan los datos (el trigger casi siempre sale
     antes: solo ~30% de los registros server-side traían IP), `platform-capi` reenvía el
     `CompleteRegistration` con el mismo event_id y los datos completos (una vez, flag `meta_match.regResent`).
+    **Ojo (2026-12-30):** Meta se queda con el PRIMER envío server-side de un event_id y descarta los
+    siguientes, así que ese reenvío no servía (Registro seguía con IP/UA en ~60%). Ahora el modo `signup`, si
+    todavía no hay user agent, responde enseguida y espera 90 s en segundo plano (`EdgeRuntime.waitUntil`):
+    si en ese rato llega MatchData sale primero el reenvío con los datos completos; si no, sale igual como
+    `system_generated`. `regResent` se marca en cualquier envío con navegador (signup web directo, trigger o
+    reenvío) y los demás caminos no repiten. El signup web llama `MetaPixelService.identifyUser()` antes del
+    evento del navegador, para que lleve external_id/email (antes salía sin perfil: 0% external_id).
+    Los PageView "server" del dataset NO los manda nuestro código (ninguna fn manda PageView): los
+    diagnósticos de IP compartida / IPv6 de PageView no se arreglan de nuestro lado.
     `fetchOwnerMatchData` suma ese navegador + ciudad/estado de `tenant_ecommerce_config` → las compras de
     Stripe y RevenueCat llegan con IP/UA/fbp/fbc. `buildUserData` saca el apellido de la última palabra de
     `name` si `last_name` está vacío (casi siempre) y manda `ct`/`st` normalizados (a-z sin acentos).

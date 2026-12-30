@@ -44,6 +44,8 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 const DAY_MS = 24 * 3600 * 1000;
+/** Cuánto espera el registro del trigger a que lleguen los datos del navegador. */
+const SIGNUP_DEFER_MS = 90_000;
 const json = (b: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
@@ -141,6 +143,13 @@ Deno.serve(async (req) => {
       }
       : {}),
   });
+  // El registro ya salió desde el navegador con IP y user agent: es el PRIMER
+  // envío server-side con este event_id, el que Meta se queda. El trigger y el
+  // reenvío del onboarding ya no lo mandan de nuevo (Meta descarta los
+  // duplicados server-side posteriores, así que no sumaban nada).
+  if (eventName === "CompleteRegistration" && ua && (result as { ok?: boolean })?.ok) {
+    await markRegistrationSent(admin, user.id).catch(() => undefined);
+  }
   return json({ success: true, ...result });
 });
 
@@ -173,9 +182,40 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
   }
 
   // Datos del navegador guardados por el modo MatchData (signup web u
-  // onboarding tras Google). Con user agent el evento es "website"; sin
-  // navegador conocido (app nativa) queda system_generated.
+  // onboarding tras Google). Meta se queda con el PRIMER envío server-side de
+  // un event_id y descarta los siguientes, así que el registro tiene que salir
+  // la primera vez con IP y user agent. Medido el 2026-12-30: el trigger salía
+  // casi siempre ANTES de que llegara MatchData (system_generated, sin IP) y el
+  // reenvío del onboarding se descartaba → solo ~60% de los registros tenían
+  // IP/navegador. Ahora, sin datos del navegador, esperamos a que lleguen.
   const m = readMatchData(au?.user?.app_metadata);
+  if (m?.regResent) return json({ success: true, skipped: true, reason: "ya enviado" });
+  if (m?.ua) {
+    const result = await sendSignup(admin, u, au.user, m);
+    return json({ success: true, mode: "signup", ...result });
+  }
+  // Respondemos ya (pg_net no espera) y mandamos en segundo plano: si en ese
+  // rato llega MatchData, el reenvío del onboarding sale primero con los datos
+  // completos y acá no se manda nada. Si no llega (app nativa vieja, cerró la
+  // app), sale igual como system_generated.
+  const deferred = (async () => {
+    await new Promise((r) => setTimeout(r, SIGNUP_DEFER_MS));
+    const { data: fresh } = await admin.auth.admin.getUserById(u.auth_user_id);
+    const m2 = readMatchData(fresh?.user?.app_metadata);
+    if (m2?.regResent) return;
+    await sendSignup(admin, u, fresh?.user ?? au.user, m2);
+  })().catch((err) => console.warn("[platform-capi] deferred signup", String(err)));
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(deferred);
+  else await deferred;
+  return json({ success: true, mode: "signup", deferred: true });
+}
+
+/** Manda el CompleteRegistration server-side del dueño (con el navegador si
+ *  lo tenemos) y, si salió con IP/user agent, lo marca como enviado. */
+// deno-lint-ignore no-explicit-any
+async function sendSignup(admin: any, u: any, authUser: any, m: MatchData | null): Promise<Record<string, unknown>> {
   const result = await sendPlatformEvent({
     eventName: "CompleteRegistration",
     eventId: `CompleteRegistration-${u.auth_user_id}`,
@@ -184,7 +224,7 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
     ...(m?.ua
       ? { clientIp: m.ip, clientUserAgent: m.ua, fbp: m.fbp, fbc: m.fbc, sourceUrl: m.sourceUrl }
       : {}),
-    email: u.email ?? au?.user?.email ?? null,
+    email: u.email ?? authUser?.email ?? null,
     phone: u.phone ?? null,
     firstName: u.name ?? null,
     lastName: u.last_name ?? null,
@@ -192,12 +232,24 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
     externalId: u.auth_user_id,
   });
   // Ya salió con los datos del navegador: el onboarding no lo reenvía.
-  if (m?.ua && (result as { ok?: boolean })?.ok && au?.user) {
-    await admin.auth.admin.updateUserById(au.user.id, {
-      app_metadata: { ...(au.user.app_metadata ?? {}), meta_match: { ...m, regResent: true } },
-    }).catch(() => undefined);
+  if (m?.ua && (result as { ok?: boolean })?.ok) {
+    await markRegistrationSent(admin, u.auth_user_id).catch(() => undefined);
   }
-  return json({ success: true, mode: "signup", ...result });
+  return result;
+}
+
+/** Marca en app_metadata.meta_match que el registro ya salió con los datos
+ *  del navegador (relee el usuario para no pisar datos recién guardados). */
+// deno-lint-ignore no-explicit-any
+async function markRegistrationSent(admin: any, authUserId: string): Promise<void> {
+  const { data } = await admin.auth.admin.getUserById(authUserId);
+  const user = data?.user;
+  if (!user) return;
+  const prev = user.app_metadata?.meta_match ?? {};
+  if (prev.regResent === true) return;
+  await admin.auth.admin.updateUserById(authUserId, {
+    app_metadata: { ...(user.app_metadata ?? {}), meta_match: { ...prev, regResent: true } },
+  });
 }
 
 interface MatchData {
@@ -230,9 +282,10 @@ async function ownerPlace(admin: any, authUserId: string): Promise<{ city?: stri
   }
 }
 
-/** Cuenta nueva que ya tiene catálogo: el trigger mandó el registro, casi
- *  siempre antes de que llegaran estos datos del navegador. Lo reenviamos con
- *  el MISMO event_id (Meta deduplica y se queda con los datos completos). */
+/** Cuenta nueva que ya tiene catálogo y cuyo registro todavía no salió con
+ *  datos del navegador (el trigger lo está esperando): lo mandamos ahora, con
+ *  el MISMO event_id. Si ya salió (regResent), no se repite: Meta descarta los
+ *  duplicados server-side posteriores. */
 // deno-lint-ignore no-explicit-any
 async function resendRegistration(admin: any, user: any, m: MatchData): Promise<string | null> {
   try {
@@ -268,9 +321,7 @@ async function resendRegistration(admin: any, user: any, m: MatchData): Promise<
       fbc: m.fbc,
     });
     if (result?.ok) {
-      await admin.auth.admin.updateUserById(user.id, {
-        app_metadata: { ...(user.app_metadata ?? {}), meta_match: { ...m, regResent: true } },
-      });
+      await markRegistrationSent(admin, user.id);
       return "CompleteRegistration";
     }
     return null;
