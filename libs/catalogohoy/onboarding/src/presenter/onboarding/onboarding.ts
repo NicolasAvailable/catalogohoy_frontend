@@ -43,7 +43,7 @@ import {
   ShippingMethodType,
   THEME_COLORS,
 } from '@catalogohoy/ecommerce-config';
-import { PosthogService, SupabaseClientProvider } from '@catalogohoy/core';
+import { MetaPixelService, PosthogService, SupabaseClientProvider } from '@catalogohoy/core';
 import { CreateProductInput, ProductService } from '@catalogohoy/product';
 import { ProfileStore } from '@catalogohoy/profile';
 import { TenantService, TenantStore } from '@catalogohoy/tenant';
@@ -174,6 +174,7 @@ export class Onboarding implements OnInit {
   public readonly categoryStore = inject(CategoryStore);
   private readonly productService = inject(ProductService);
   private readonly posthog = inject(PosthogService);
+  private readonly metaPixel = inject(MetaPixelService);
 
   public readonly themeColors = THEME_COLORS;
   /** Lista de pasos + índice actual: la numeración (Paso 1/3) sale de acá. */
@@ -1179,6 +1180,11 @@ export class Onboarding implements OnInit {
     // cualquier request en vuelo, y si el NULL no llegó, el próximo login
     // vuelve a mandar al wizard (onboarding_step quedó seteado).
     await this.tenantService.setOnboardingStep(null);
+    // Registro para Meta (pixel + Conversions API, mismo event_id): sale acá y
+    // no en el signup, porque recién ahora tenemos todos los datos del dueño y
+    // del catálogo (mejor calidad de coincidencia) y solo cuenta a quien
+    // realmente armó su tienda. Antes de navegar: el redirect corta requests.
+    await this.trackRegistration();
     this.writeSavedSlug('');
     if (this.tenantId) {
       try {
@@ -1207,6 +1213,25 @@ export class Onboarding implements OnInit {
     }
 
     this.router.navigate(['/bienvenida']);
+  }
+
+  /** CompleteRegistration del dueño al terminar el onboarding. El eventID es
+   *  CompleteRegistration-<auth uuid>, el mismo que manda el servidor (trigger
+   *  al cerrar el onboarding) → Meta cuenta uno solo. Nunca bloquea el cierre. */
+  private async trackRegistration(): Promise<void> {
+    try {
+      const { data } = await SupabaseClientProvider.getInstance().auth.getSession();
+      const user = data?.session?.user;
+      if (!user) return;
+      await this.metaPixel.identifyUser(user.id, user.email ?? null);
+      await this.metaPixel.trackPlatformConversion(
+        'CompleteRegistration',
+        undefined,
+        `CompleteRegistration-${user.id}`
+      );
+    } catch {
+      /* el tracking nunca rompe el onboarding */
+    }
   }
 }
 

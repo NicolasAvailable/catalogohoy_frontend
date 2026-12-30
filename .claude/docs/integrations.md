@@ -128,6 +128,13 @@ edites a ciegas**; el repo puede estar atrás de prod.
     `system_generated`. `regResent` se marca en cualquier envío con navegador (signup web directo, trigger o
     reenvío) y los demás caminos no repiten. El signup web llama `MetaPixelService.identifyUser()` antes del
     evento del navegador, para que lleve external_id/email (antes salía sin perfil: 0% external_id).
+    **Desde 2026-12-30 (tarde) el registro cuenta al TERMINAR EL ONBOARDING**, no al crear la cuenta (pedido de
+    Nicolas: mandar el evento cuando ya tenemos todos los datos). El navegador lo dispara desde
+    `OnboardingComponent.complete()` (identifyUser + trackPlatformConversion, event_id
+    `CompleteRegistration-<auth uuid>`); el signup ya no lo manda. Server: trigger `trg_meta_platform_registration`
+    en `tenants` (onboarding_step → NULL) reemplaza a `trg_meta_platform_signup` (users_tenants). Ventana de 7
+    días, suma ciudad/estado del catálogo, y el reenvío de MatchData solo aplica con onboarding terminado.
+    ~68% de las cuentas nuevas terminan el onboarding: el volumen de Registro en Meta baja, pero es más real.
     Los PageView "server" del dataset NO los manda nuestro código (ninguna fn manda PageView): los
     diagnósticos de IP compartida / IPv6 de PageView no se arreglan de nuestro lado.
     `fetchOwnerMatchData` suma ese navegador + ciudad/estado de `tenant_ecommerce_config` → las compras de
