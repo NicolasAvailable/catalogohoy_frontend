@@ -85,17 +85,18 @@ type Tpl = {
 // robot", con un salto de línea entre cada idea y sin emojis (pedido de Nicolas
 // 2026-12-10: "se ve poco profesional"). v1–v3 quedaron sin usar.
 const TEMPLATES: Record<Step, Tpl> = {
+  // v5 (pedido de Nicolas 2026-12-30): sin ofrecer la llamada ni el botón
+  // "Agendar una llamada"; Otto igual puede agendar si el cliente lo pide.
   welcome_advisor: {
-    name: "cs_asesor_bienvenida_v4",
-    fallbacks: ["cs_asesor_bienvenida_v3"],
-    category: "UTILITY",
+    name: "cs_asesor_bienvenida_v5",
+    fallbacks: ["cs_asesor_bienvenida_v4", "cs_asesor_bienvenida_v3"],
+    category: "MARKETING",
     body:
       "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
       "Vi que ya terminaste de configurar *{{2}}*, felicidades!\n\n" +
-      "Cualquier duda que tengas, escríbeme por aquí que yo te ayudo.\n\n" +
-      "Y si quieres, agendamos una llamadita y te muestro todo lo que puedes hacer con tu catálogo.",
+      "Cualquier duda que tengas, o si quieres que te ayude a cargar tus productos, escríbeme por aquí que yo te ayudo.",
     example: ["María", "Tienda María"],
-    buttons: ["Agendar una llamada", "Tengo una duda"],
+    buttons: ["Cargar mis productos", "Tengo una duda"],
   },
   // Meta clasificó como MARKETING todas las versiones de este aviso, incluso
   // la redactada como estado de cuenta: se pide MARKETING directamente.
@@ -132,8 +133,14 @@ const REGISTRO_INCOMPLETO_V4 =
   "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
   "Vi que empezaste a crear tu catálogo pero no lo terminaste de configurar.\n\n" +
   "Todo bien? Si te trabaste en algo o la app te dio algún problema, cuéntame por aquí y lo resolvemos juntos.";
+const BIENVENIDA_V4 =
+  "Hola, {{1}}! Soy Nicolás de CatalogoHoy y voy a ser tu asesor.\n\n" +
+  "Vi que ya terminaste de configurar *{{2}}*, felicidades!\n\n" +
+  "Cualquier duda que tengas, escríbeme por aquí que yo te ayudo.\n\n" +
+  "Y si quieres, agendamos una llamadita y te muestro todo lo que puedes hacer con tu catálogo.";
 const FALLBACK_BODIES: Record<string, string> = {
-  cs_asesor_bienvenida_v3: TEMPLATES.welcome_advisor.body.replace("tu asesor.\n", "tu asesor 🙌\n"),
+  cs_asesor_bienvenida_v4: BIENVENIDA_V4,
+  cs_asesor_bienvenida_v3: BIENVENIDA_V4.replace("tu asesor.\n", "tu asesor 🙌\n"),
   cs_registro_incompleto_v4: REGISTRO_INCOMPLETO_V4,
   cs_registro_incompleto_v3: REGISTRO_INCOMPLETO_V4.replace("tu asesor.\n", "tu asesor 🙌\n"),
   cs_primer_producto_v3: TEMPLATES.first_product.body.replace("otra vez.\n", "otra vez 👋\n"),
@@ -155,7 +162,7 @@ const WINBACK: Tpl = {
 // en bolívares (pedido de Nicolas 2026-12-30). Si no está aprobada, va la normal.
 const WELCOME_VE: Tpl = {
   ...TEMPLATES.welcome_advisor,
-  name: "cs_asesor_bienvenida_ve_v1",
+  name: "cs_asesor_bienvenida_ve_v2", // v1 ofrecía la llamada
   fallbacks: undefined,
   body: TEMPLATES.welcome_advisor.body +
     "\n\nY recuerda que puedes pagar tu plan en bolívares, con pago móvil o transferencia, a la tasa BCV del día.",
