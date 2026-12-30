@@ -812,7 +812,8 @@ const TOOLS: Anthropic.Tool[] = [
     description:
       "Registra una orden manual (venta por WhatsApp, en tienda, etc.). No le avisa al cliente. " +
       "El precio de cada producto sale del catálogo (oferta si tiene) salvo que mandes price. " +
-      "status completed o credit descuenta stock. Devuelve la orden creada con su número.",
+      "status completed o credit descuenta stock. discount_percent o discount_amount aplican un descuento a la orden completa " +
+      "(sale como línea «Descuento» en el panel y en la factura). Devuelve la orden creada con su número.",
     input_schema: {
       type: "object",
       properties: {
@@ -836,6 +837,8 @@ const TOOLS: Anthropic.Tool[] = [
         status: { type: "string", enum: ["pending", "completed", "credit"], description: "Default pending" },
         payment_method: { type: "string" },
         shipping_fee: { type: "number" },
+        discount_percent: { type: "number", description: "Descuento en % sobre el total de los productos (ej. 5). 0 = quitar el descuento" },
+        discount_amount: { type: "number", description: "Descuento fijo en la moneda de la tienda sobre el total. 0 = quitar el descuento" },
         comments: { type: "string" },
       },
       required: ["name", "items"],
@@ -845,7 +848,8 @@ const TOOLS: Anthropic.Tool[] = [
     name: "update_order",
     description:
       "Edita una orden por su número: datos del cliente, método de pago, envío, comentarios o sus productos " +
-      "(items reemplaza la lista completa y recalcula el total). Para cambiar solo el estado usa set_order_status.",
+      "(items reemplaza la lista completa y recalcula el total). discount_percent o discount_amount ponen un descuento a la orden " +
+      "completa sin tocar el precio de cada producto (0 lo quita). Para cambiar solo el estado usa set_order_status.",
     input_schema: {
       type: "object",
       properties: {
@@ -869,6 +873,8 @@ const TOOLS: Anthropic.Tool[] = [
         },
         payment_method: { type: "string" },
         shipping_fee: { type: "number" },
+        discount_percent: { type: "number", description: "Descuento en % sobre el total de los productos (ej. 5). 0 = quitar el descuento" },
+        discount_amount: { type: "number", description: "Descuento fijo en la moneda de la tienda sobre el total. 0 = quitar el descuento" },
         comments: { type: "string" },
       },
       required: ["order_number"],
@@ -1339,7 +1345,7 @@ async function ownCategoryIds(tenantId: number, ids: unknown): Promise<number[]>
 // cancelled no lo tocan. Cruzar esa frontera descuenta o repone stock.
 const deductsStock = (status?: string | null) => status === "completed" || status === "credit";
 const ORDER_FIELDS =
-  "id, order_number, name, phone, email, status, stage_id, source, products, total_usd, total_bs, payment_method, payments, shipping_method, shipping_address, shipping_fee, discount_amount, comments, created_at";
+  "id, order_number, name, phone, email, status, stage_id, source, products, total_usd, total_bs, payment_method, payments, shipping_method, shipping_address, shipping_fee, discount_amount, payment_adjustment, commission, comments, created_at";
 
 // ── Estados de orden de la tienda (order_stages, igual que el panel) ─────────
 // Los 4 base (con el nombre/color/orden que les puso la tienda) + los propios.
@@ -1531,6 +1537,54 @@ async function buildOrderItems(tenantId: number, raw: any[]): Promise<{ items?: 
 
 // deno-lint-ignore no-explicit-any
 const itemsTotal = (items: any[]) => Math.round(items.reduce((acc, it) => acc + (Number(it.total) || 0), 0) * 100) / 100;
+
+/** Ajuste de la orden (`orders.payment_adjustment`): el mismo snapshot que guarda el panel para el
+ *  descuento/recargo del método de pago. amount con signo (negativo = descuento). */
+interface OrderAdjustment {
+  label: string; kind: "discount" | "surcharge"; amount: number; magnitude: number; visible: boolean;
+  /** Solo los descuentos que pone el asistente: % original y marca, para recalcular al cambiar productos. */
+  percent?: number; order_discount?: boolean;
+}
+
+/** Descuento a la orden completa (solicitud #28): % o monto fijo sobre la suma de los productos.
+ *  Se guarda como payment_adjustment para que el panel, la factura y el reporte de ganancia lo
+ *  muestren igual que el descuento del método de pago. Devuelve undefined si no se pidió. */
+function orderDiscount(
+  a: Record<string, unknown>, subtotal: number, shipping: number, prev: OrderAdjustment | null,
+): { adj?: OrderAdjustment | null; error?: string } | undefined {
+  const has = (k: string) => a[k] !== undefined && a[k] !== null && a[k] !== "";
+  if (!has("discount_percent") && !has("discount_amount")) return undefined;
+  if (has("discount_percent") && has("discount_amount")) return { error: "Usa solo uno: discount_percent o discount_amount" };
+  const isPct = has("discount_percent");
+  const v = Number(isPct ? a.discount_percent : a.discount_amount);
+  if (!Number.isFinite(v) || v < 0) return { error: "El descuento debe ser un número mayor que 0" };
+  if (v === 0) {
+    if (prev?.kind === "surcharge") return { error: `La orden no tiene descuento (tiene «${prev.label}»).` };
+    return { adj: null };
+  }
+  // El panel guarda un solo ajuste por orden: no pisar el del método de pago sin que lo pidan.
+  if (prev && !prev.order_discount) {
+    return {
+      error: `La orden ya tiene «${prev.label}» por su método de pago. Pregunta si lo reemplaza: para eso ` +
+        "primero quita ese descuento (discount_percent 0) y luego aplica el nuevo, o cambia el método de pago.",
+    };
+  }
+  if (isPct && v > 100) return { error: "discount_percent debe estar entre 0 y 100" };
+  // Nunca deja la orden (productos + envío) en negativo.
+  const magnitude = round2(Math.min(isPct ? (subtotal * v) / 100 : v, subtotal + shipping));
+  if (magnitude <= 0) return { error: "La orden no tiene productos con precio para descontar" };
+  return {
+    adj: {
+      label: isPct ? `Descuento (${+v.toFixed(2)}%)` : "Descuento", kind: "discount", amount: -magnitude, magnitude,
+      visible: true, order_discount: true, ...(isPct ? { percent: v } : {}),
+    },
+  };
+}
+
+/** Total de la orden con las reglas del panel: productos + envío + ajuste − cupón − comisión del vendedor. */
+function orderTotal(subtotal: number, shipping: number, adj: OrderAdjustment | null, coupon = 0, commission = 0): number {
+  return round2(Math.max(0, subtotal + shipping + (adj ? Number(adj.amount) || 0 : 0) - coupon - commission));
+}
 
 // deno-lint-ignore no-explicit-any
 function orderView(o: any, shopUrl: string) {
@@ -2795,13 +2849,17 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       const items = built.items!;
       const status = ["pending", "completed", "credit"].includes(a.status) ? a.status : "pending";
       const shippingFee = Number(a.shipping_fee) || 0;
-      const totalUsd = Math.round((itemsTotal(items) + shippingFee) * 100) / 100;
+      const disc = orderDiscount(a, itemsTotal(items), shippingFee, null);
+      if (disc?.error) return { error: disc.error };
+      const adjustment = disc?.adj ?? null;
+      const totalUsd = orderTotal(itemsTotal(items), shippingFee, adjustment);
       const rate = await dualRate(tenantId);
       // Alta manual: source='manual' → los triggers no le escriben al cliente.
       const { data, error } = await admin.from("orders").insert({
         tenant_id: tenantId, name, phone: a.phone ? digits(a.phone) : null, comments: a.comments ?? null,
         status, products: items, total_usd: totalUsd, total_bs: rate ? Math.round(totalUsd * rate * 100) / 100 : 0,
         shipping_fee: shippingFee, payment_method: a.payment_method || null, source: "manual",
+        payment_adjustment: adjustment,
       }).select(ORDER_FIELDS).single();
       if (error) {
         if (error.message.includes("order_limit_reached")) {
@@ -2830,11 +2888,24 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         newItems = built.items!;
         patch.products = newItems;
       }
-      if (newItems || patch.shipping_fee !== undefined) {
-        // deno-lint-ignore no-explicit-any
-        const items = newItems ?? (before.products as any[] ?? []);
-        const fee = patch.shipping_fee !== undefined ? Number(patch.shipping_fee) : Number(before.shipping_fee) || 0;
-        const totalUsd = Math.round((itemsTotal(items) + fee - (Number(before.discount_amount) || 0)) * 100) / 100;
+      // deno-lint-ignore no-explicit-any
+      const items = newItems ?? (before.products as any[] ?? []);
+      const fee = patch.shipping_fee !== undefined ? Number(patch.shipping_fee) : Number(before.shipping_fee) || 0;
+      const prevAdj = (before.payment_adjustment as OrderAdjustment | null) ?? null;
+      let adjustment = prevAdj;
+      const disc = orderDiscount(a, itemsTotal(items), fee, prevAdj);
+      if (disc?.error) return { error: disc.error };
+      if (disc) {
+        adjustment = disc.adj ?? null;
+        patch.payment_adjustment = adjustment;
+      } else if (newItems && prevAdj?.order_discount && prevAdj.percent) {
+        // Un descuento en % del asistente sigue al nuevo subtotal (el del método de pago queda fijo, como en el panel).
+        adjustment = orderDiscount({ discount_percent: prevAdj.percent }, itemsTotal(items), fee, prevAdj)?.adj ?? null;
+        patch.payment_adjustment = adjustment;
+      }
+      if (newItems || patch.shipping_fee !== undefined || patch.payment_adjustment !== undefined) {
+        // Antes se ignoraba el ajuste del método de pago y la comisión al recalcular: el total quedaba mal.
+        const totalUsd = orderTotal(itemsTotal(items), fee, adjustment, Number(before.discount_amount) || 0, Number(before.commission) || 0);
         patch.total_usd = totalUsd;
         const rate = await dualRate(tenantId);
         if (rate) patch.total_bs = Math.round(totalUsd * rate * 100) / 100;
@@ -3540,6 +3611,7 @@ Reglas:
 - Código QR del catálogo (o de un producto): send_catalog_qr; luego responde en una línea.
 - Cambiar el link o la dirección del catálogo ("quiero que mi link diga al mayor"): change_catalog_link. Primero confirmed=false y muéstrale el link nuevo, avísale que el link viejo y los QR dejan de funcionar y cuántos cambios le quedan; aplícalo con confirmed=true cuando confirme. Después dale el link nuevo y el del panel (admin_url), y ofrece mandarle el QR nuevo.
 - Visitas ("¿cuántas personas vieron mi catálogo?", "¿qué producto miran más?"): get_catalog_visits (days según lo que pida, default 30; "este mes" = from_date el día 1 del mes). Di el período con from y to, sin explicar cómo lo consultaste. Resume en 3-5 líneas: visitas, personas, el mejor día y el top 3-5 de productos más vistos. Si tracked es false, explícalo en una línea y ofrece mejorar el plan. Para lo más vendido usa get_metrics.
+- Descuento a una orden o factura completa ("ponle 5% de descuento a la orden 120", "rebaja $3 al total"): update_order (o create_order) con discount_percent o discount_amount. No cambies el precio de cada producto ni el del catálogo. Sale como línea «Descuento» en el panel y en la factura; "quita el descuento" = discount_percent 0. Si la orden ya tiene el descuento de su método de pago, pregunta antes de reemplazarlo.
 - Órdenes de un producto ("¿en qué órdenes se vendió X?", "¿cuántas X vendí este mes?", "¿quién compró X?"): busca el producto con list_products y usa list_orders con product_id (o product_name). Nunca digas que no puedes filtrar órdenes por producto ni propongas revisarlas una por una.
 - Tasa de cambio (Venezuela): "¿cuál es la tasa?", "¿cuánto es en bolívares?" → get_exchange_rate; responde con la tasa que usa la tienda (di si es BCV dólar, BCV euro o su tasa propia) y, si sirve, la BCV del día. Para cambiarla usa set_exchange_rate. Nunca digas que no tienes la tasa sin consultarla.
 - Clientes ("datos de María", "¿quién es mi mejor cliente?", "teléfono de…"): usa list_customers.
@@ -3628,7 +3700,12 @@ function actionLabel(name: string, a: Record<string, any>, out: any, shopUrl: st
     case "create_order":
       return { tool: name, label: `Creó la orden #${order}`, url: ordersUrl };
     case "update_order":
-      return { tool: name, label: `Editó la orden #${order}`, url: ordersUrl };
+      return {
+        tool: name, url: ordersUrl,
+        label: (out?.changed ?? []).includes("payment_adjustment")
+          ? (out?.order?.payment_adjustment ? `Orden #${order}: ${out.order.payment_adjustment.label}` : `Orden #${order}: quitó el descuento`)
+          : `Editó la orden #${order}`,
+      };
     case "set_order_status":
       return out?.updated ? { tool: name, label: `Orden #${order}: ${STATUS_ES[out?.from] ?? out?.from} → ${STATUS_ES[out?.to] ?? out?.to}`, url: ordersUrl } : null;
     case "manage_order_status":

@@ -1351,14 +1351,16 @@ export default class OrderSave implements OnInit {
     visible: boolean;
   } | null {
     const name = this.paymentMethodValue();
-    if (!name) return null;
     // Edición: si el método no cambió respecto al guardado, respetá el snapshot
     // almacenado (no recalcules desde la config, que pudo cambiar). Así no se
     // pisan totales históricos ni se le inyecta un ajuste a una orden creada sin
     // él (ej. del checkout público). Recalcula solo al cambiar de método.
-    if (!this.isCreate() && name === this.loadedPaymentMethod()) {
+    // También sin método: el descuento a la orden que pone el asistente de
+    // WhatsApp se guarda aquí y la orden puede no tener método de pago.
+    if (!this.isCreate() && (name || '') === this.loadedPaymentMethod()) {
       return this.loadedAdjustment();
     }
+    if (!name) return null;
     const method = this.configStore
       .paymentMethodsList()
       .find((m) => m.name === name);
