@@ -112,6 +112,19 @@ export const CATALOG_TOOLS: Anthropic.Tool[] = [
     },
   },
   {
+    name: "catalog_delete_products",
+    description: "Borra productos del catálogo (p. ej. uno de prueba o uno que el cliente cargó mal). Solo con su confirmación: confirmed=true.",
+    input_schema: {
+      type: "object",
+      properties: {
+        catalog_id: { type: "integer" },
+        product_ids: { type: "array", items: { type: "integer" } },
+        confirmed: { type: "boolean", description: "true solo si el cliente ya dijo que sí" },
+      },
+      required: ["catalog_id", "product_ids"],
+    },
+  },
+  {
     name: "catalog_update_store",
     description: "Cambia el nombre del catálogo, su descripción o el logo (logo_photo_number = foto del chat).",
     input_schema: {
@@ -243,6 +256,16 @@ export async function runCatalogTool(admin: Admin, name: string, a: Record<strin
       }
     }
     return { actualizado: true, id: cur.id, cambios: [...Object.keys(patch), ...(a.category ? ["category"] : [])] };
+  }
+
+  if (name === "catalog_delete_products") {
+    if (a.confirmed !== true) return { error: "Pregúntale antes si quiere borrarlos y vuelve a llamar con confirmed=true." };
+    const ids = (Array.isArray(a.product_ids) ? a.product_ids : []).map(Number).filter(Boolean).slice(0, 100);
+    if (!ids.length) return { error: "Indica los productos." };
+    if (cc.dryRun) return { simulado: true, se_borrarian: ids.length };
+    const { error, count } = await admin.from("products").delete({ count: "exact" }).eq("tenant_id", t.id).in("id", ids);
+    if (error) return { error: error.message };
+    return { borrados: count ?? 0 };
   }
 
   if (name === "catalog_update_store") {

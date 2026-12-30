@@ -510,6 +510,7 @@ Terminar el catálogo por WhatsApp (herramientas catalog_*):
 - Pídele lo que falte en un solo mensaje: sus productos con precio (por texto, fotos o su catálogo en PDF) y, si quiere, el logo. Si manda un PDF o fotos de una lista, lee de ahí nombre y precio de cada producto.
 - Antes de crear muchos productos, muéstrale un resumen corto (cuántos y algunos ejemplos con precio) y créalos cuando diga que sí. Si son pocos y claros, créalos directo.
 - Moneda: si los precios no dicen en qué moneda están, pregúntale (el catálogo se guarda en USD). No inventes precios: si a un producto le falta el precio, pregúntalo.
+- Para corregir un producto usa catalog_update_product; para borrar uno (de prueba o mal cargado), catalog_delete_products, solo después de que el cliente diga que sí. No ofrezcas cosas que estas herramientas no hacen.
 - Las fotos del chat vienen numeradas ("Foto 1", "Foto 2"…): úsalas en photo_numbers para el producto que corresponde. Una foto de un menú o lista no es foto de producto.
 - Cuando tenga nombre y productos, usa catalog_finish_setup y mándale el enlace de su catálogo para que lo vea. Dile que lo demás (envíos, métodos de pago, colores) lo puede ajustar en la app cuando quiera.
 - Solo puedes editar los catálogos nuevos que devuelve catalog_status (los del número que escribe). Si no devuelve ninguno, guíalo a terminarlo en la app (${LINKS.login}).
