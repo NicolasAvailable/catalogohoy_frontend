@@ -52,17 +52,17 @@ const PRICE_MAP: Record<string, Record<string, string>> = {
   basico: {
     monthly:   "price_1UBcws85rys2QLXd2VNxshFD",
     quarterly: "price_1UBcwt85rys2QLXd9plZqrRK",
-    annual:    "price_1UBcwt85rys2QLXdstJ7waFV", // $71.94 (-50% anual)
+    annual:    "PENDIENTE_basico_anual_40", // $86.33 (-40% anual, 2027-01) — falta el price ID de Stripe
   },
   pro: {
     monthly:   "price_1UOJEz85rys2QLXdD2qy2sbm", // $19.99
     quarterly: "price_1TyBl585rys2QLXdKk3w7yGm",
-    annual:    "price_1UOJFA85rys2QLXd5NgVNHLY", // $119.94 (-50% anual)
+    annual:    "PENDIENTE_pro_anual_40", // $143.93 (-40% anual, 2027-01) — falta el price ID de Stripe
   },
   avanzado: {
     monthly:   "price_1UOJFK85rys2QLXdN1DNC5Uh", // $34.99
     quarterly: "price_1TyBl785rys2QLXdp7nbigVf", // $80.97 (de cuando costaba 29.99; se mantiene, 2026-12-11)
-    annual:    "price_1UOJFV85rys2QLXdkcOdcw0T", // $209.94 (-50% anual)
+    annual:    "PENDIENTE_avanzado_anual_40", // $251.93 (-40% anual, 2027-01) — falta el price ID de Stripe
   },
 };
 

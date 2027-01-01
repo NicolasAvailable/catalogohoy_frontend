@@ -27,7 +27,7 @@ export const PLAN_CYCLES: PlanCycleOption[] = [
     label: 'Anual',
     description: 'Cobro una vez al año',
     months: 12,
-    badge: '50% OFF',
+    badge: '40% OFF',
   },
 ];
 
@@ -123,7 +123,7 @@ export const cycleMonths = (cycle: PlanCycle): number =>
 const CYCLE_DISCOUNT: Record<PlanCycle, number> = {
   monthly: 0,
   quarterly: 0.1,
-  annual: 0.5,
+  annual: 0.4,
 };
 
 /**

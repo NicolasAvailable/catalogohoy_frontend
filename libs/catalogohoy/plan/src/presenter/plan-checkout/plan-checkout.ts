@@ -46,9 +46,9 @@ const BILLING_CONFIG: Record<
   annual:    { label: 'año',       months: 12, discount: 0    },
 };
 
-// Anual: 50% de descuento — se paga la mitad del año (6 de 12 meses) en todos los planes.
-const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 6, pro: 6, avanzado: 6 };
-const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 6;
+// Anual: 40% de descuento desde 2027-01 (antes 50%) — se pagan 7,2 de 12 meses en todos los planes.
+const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 4.8, pro: 4.8, avanzado: 4.8 };
+const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 4.8;
 
 // Trimestral con precio propio en Stripe: el de Avanzado se creó cuando costaba
 // $29.99 y se decidió mantenerlo (2026-12-11) → $80.97 cada 3 meses, no 3×34.99−10%.
@@ -173,11 +173,11 @@ export class PlanCheckout implements OnInit {
   private readonly metaPixel = inject(MetaPixelService);
   private readonly supabase = SupabaseClientProvider.getInstance();
 
-  // Mensual, trimestral (−10%, vuelve 2026-12) y anual (−50%).
+  // Mensual, trimestral (−10%, vuelve 2026-12) y anual (−40%).
   public readonly billingOptions: { key: BillingPeriod; label: string; savingsLabel?: string }[] = [
     { key: 'monthly',   label: 'Mensual' },
     { key: 'quarterly', label: 'Trimestral', savingsLabel: '-10%' },
-    { key: 'annual',    label: 'Anual', savingsLabel: '-50%' },
+    { key: 'annual',    label: 'Anual', savingsLabel: '-40%' },
   ];
 
   public readonly planId               = signal<string>('');
@@ -590,8 +590,8 @@ export class PlanCheckout implements OnInit {
   /** El anual no es "% off" sino "N meses gratis" → el desglose usa otro label. */
   public readonly isAnnual = computed(() => this.billingPeriod() === 'annual');
 
-  /** Gancho anual: 50% de descuento (equivale a 6 meses pagos de 12). */
-  public readonly annualFreeLabel = computed(() => '50% de descuento');
+  /** Gancho anual: 40% de descuento (equivale a 7,2 meses pagos de 12). */
+  public readonly annualFreeLabel = computed(() => '40% de descuento');
 
   async ngOnInit(): Promise<void> {
     const planId = this.route.snapshot.paramMap.get('planId') ?? '';

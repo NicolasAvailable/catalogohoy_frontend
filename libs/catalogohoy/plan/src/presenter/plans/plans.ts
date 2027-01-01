@@ -39,9 +39,9 @@ const BILLING_CONFIG: Record<BillingPeriod, { label: string; months: number; dis
   annual:    { label: 'Anual',       months: 12, discount: 0    },
 };
 
-// Anual: 50% de descuento — se paga la mitad del año (6 de 12 meses) en todos los planes.
-const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 6, pro: 6, avanzado: 6 };
-const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 6;
+// Anual: 40% de descuento desde 2027-01 (antes 50%) — se pagan 7,2 de 12 meses en todos los planes.
+const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 4.8, pro: 4.8, avanzado: 4.8 };
+const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 4.8;
 
 // Trimestral con precio propio en Stripe: el de Avanzado se creó cuando costaba
 // $29.99 y se decidió mantenerlo (2026-12-11) → $80.97 cada 3 meses, no 3×34.99−10%.
@@ -179,12 +179,12 @@ export class Plans implements OnInit {
     el.scrollBy({ left: dir * amount, behavior: 'smooth' });
   }
 
-  // Mensual, trimestral (−10%) y anual (−50%). El trimestral se retiró en
+  // Mensual, trimestral (−10%) y anual (−40%). El trimestral se retiró en
   // 2026-09 y volvió a ofrecerse en 2026-12.
   public readonly billingOptions: { key: BillingPeriod; label: string; savingsLabel?: string }[] = [
     { key: 'monthly',   label: 'Mensual' },
     { key: 'quarterly', label: 'Trimestral', savingsLabel: '-10%' },
-    { key: 'annual',    label: 'Anual', savingsLabel: '-50%' },
+    { key: 'annual',    label: 'Anual', savingsLabel: '-40%' },
   ];
 
   // Resolve the currency we'll charge in, driven by the tenant's country.
@@ -391,9 +391,9 @@ export class Plans implements OnInit {
     return this.isAnnual() && !plan.isFree && !this.isGrandfathered(plan) && !this.isUpgradePlan(plan);
   }
 
-  /** Gancho anual: 50% de descuento (equivale a 6 meses pagos de 12). */
+  /** Gancho anual: 40% de descuento (equivale a 7,2 meses pagos de 12). */
   public annualFreeLabel(plan: PlanDisplay): string {
-    return plan.id === 'gratis' ? '' : '50% de descuento';
+    return plan.id === 'gratis' ? '' : '40% de descuento';
   }
 
   /** El prorrateo ("solo pagás la diferencia") aplica SOLO si al plan actual le
