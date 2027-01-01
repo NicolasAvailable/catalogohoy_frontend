@@ -33,3 +33,15 @@ export function firstImageUrl(urls: readonly string[] | null | undefined): strin
   }
   return null;
 }
+
+const CDN_PREFIX = 'https://cdn.catalogohoy.com/';
+
+/** Miniatura (600 px) de una foto del CDN, o `null` si no aplica (videos y
+ *  URLs externas). La genera la edge `product-thumbs` después de guardar el
+ *  producto, así que puede no existir todavía: usar siempre con la original
+ *  como respaldo (`fallbackUrl` de ui-product-media). */
+export function productThumbUrl(url: string | null | undefined): string | null {
+  if (!url?.startsWith(CDN_PREFIX) || !isImageUrl(url)) return null;
+  const key = url.slice(CDN_PREFIX.length).split(/[?#]/)[0];
+  return key ? `${CDN_PREFIX}thumbs/${key}.webp` : null;
+}

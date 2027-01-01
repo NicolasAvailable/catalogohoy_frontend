@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { Product, publicStockOf, variantStock } from '@catalogohoy/product';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { firstImageUrl, isVideoUrl } from '@shared/domain';
+import { firstImageUrl, isVideoUrl, productThumbUrl } from '@shared/domain';
 import { StripHtmlPipe } from '@shared/presenter';
 import {
   DialogService,
@@ -59,6 +59,10 @@ export class ProductCard {
     const list = this.product().photos ?? [];
     return firstImageUrl(list) ?? list[0] ?? '';
   });
+
+  /** La tarjeta pide la miniatura; la foto completa solo se descarga al abrir
+   *  el producto (o como respaldo si la miniatura no existe todavía). */
+  public readonly thumbUrl = computed(() => productThumbUrl(this.coverUrl()) ?? this.coverUrl());
 
   public readonly hasVideo = computed(() =>
     (this.product().photos ?? []).some((url) => isVideoUrl(url))
