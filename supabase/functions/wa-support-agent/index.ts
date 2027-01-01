@@ -3,6 +3,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.132.1";
 import { phoneDigits, scopedId, waDestination } from "../_shared/whatsapp-identity.ts";
 import { availableTimes, book as calendlyBook, calendlyEnabled, validTz } from "./calendly.ts";
+import { CATALOG_TOOL_NAMES, CATALOG_TOOLS, runCatalogTool } from "./catalog.ts";
 
 // =============================================================================
 // wa-support-agent — Asistente de IA del WhatsApp de SOPORTE (CAT-221).
@@ -502,7 +503,17 @@ Después de handoff_to_human, dile que alguien del equipo le responde por este m
 Datos de la cuenta:
 - El contexto de cada mensaje trae las tiendas ligadas al número que escribe (si las hay). Úsalo para responder con contexto (plan, vencimiento, productos).
 - Solo hablas de la cuenta del número que escribe. Nunca des datos de otras tiendas o personas.
-- No puedes cambiar nada en la cuenta (ni planes, ni productos, ni contraseñas). Para eso, guía al cliente en el panel o pasa a una persona.
+- No puedes cambiar planes ni contraseñas. Para eso, guía al cliente en el panel o pasa a una persona.
+
+Terminar el catálogo por WhatsApp (herramientas catalog_*):
+- A quien se registró y no terminó su catálogo le ofrecimos terminarlo por aquí. Si acepta ("Sí, ayúdame") o manda productos, fotos o un PDF, usa catalog_status y ayúdalo a dejarlo listo.
+- Pídele lo que falte en un solo mensaje: sus productos con precio (por texto, fotos o su catálogo en PDF) y, si quiere, el logo. Si manda un PDF o fotos de una lista, lee de ahí nombre y precio de cada producto.
+- Antes de crear muchos productos, muéstrale un resumen corto (cuántos y algunos ejemplos con precio) y créalos cuando diga que sí. Si son pocos y claros, créalos directo.
+- Moneda: si los precios no dicen en qué moneda están, pregúntale (el catálogo se guarda en USD). No inventes precios: si a un producto le falta el precio, pregúntalo.
+- Para corregir un producto usa catalog_update_product; para borrar uno (de prueba o mal cargado), catalog_delete_products, solo después de que el cliente diga que sí. No ofrezcas cosas que estas herramientas no hacen.
+- Las fotos del chat vienen numeradas ("Foto 1", "Foto 2"…): úsalas en photo_numbers para el producto que corresponde. Una foto de un menú o lista no es foto de producto.
+- Cuando tenga nombre y productos, usa catalog_finish_setup y mándale el enlace de su catálogo para que lo vea. Dile que lo demás (envíos, métodos de pago, colores) lo puede ajustar en la app cuando quiera.
+- Solo puedes editar los catálogos nuevos que devuelve catalog_status (los del número que escribe). Si no devuelve ninguno, guíalo a terminarlo en la app (${LINKS.login}).
 
 ${meetings ? `Reuniones (demo, llamada, asesoría con el equipo):
 - Si el cliente quiere una reunión, una demo o hablar por llamada con alguien del equipo, agéndala tú; no lo pases a una persona solo por eso.
@@ -765,7 +776,16 @@ const BASE_TOOLS: Anthropic.Tool[] = [
  *  el secreto CALENDLY_OTTO=on (hasta entonces, solo en simulación / Probar). */
 const CALENDLY_LIVE_ON = (Deno.env.get("CALENDLY_OTTO") ?? "").toLowerCase() === "on";
 const calendlyFor = (ctx: Ctx) => calendlyEnabled() && (ctx.simulate || CALENDLY_LIVE_ON);
-const toolsFor = (ctx: Ctx): Anthropic.Tool[] => (calendlyFor(ctx) ? [...BASE_TOOLS, ...CALENDLY_TOOLS] : BASE_TOOLS);
+/** Las de catálogo, solo por WhatsApp con el número del cliente (actúan sobre sus catálogos nuevos). */
+const CATALOG_TEST_PHONES = new Set(
+  (Deno.env.get("CS_TEST_PHONES") ?? "584124807708,584220240947").split(",").map((x) => x.replace(/\D/g, "")).filter(Boolean),
+);
+const catalogFor = (ctx: Ctx) => (ctx.channel ?? "whatsapp") === "whatsapp" && !!ctx.phone;
+const toolsFor = (ctx: Ctx): Anthropic.Tool[] => [
+  ...BASE_TOOLS,
+  ...(calendlyFor(ctx) ? CALENDLY_TOOLS : []),
+  ...(catalogFor(ctx) ? CATALOG_TOOLS : []),
+];
 
 type Ctx = {
   phone: string;
@@ -792,6 +812,10 @@ type Ctx = {
   probeChatId?: number;
   /** Solo simulación: agenda de verdad en Calendly (pruebas con cuentas propias). */
   calendlyLive?: boolean;
+  /** Fotos del cliente en el chat, en orden ("Foto 1" = photos[0]), para catalog_*. */
+  photos?: string[];
+  /** Solo simulación: las herramientas catalog_* escriben de verdad (pruebas con cuentas propias). */
+  catalogLive?: boolean;
 };
 type Purchase = { plan: string; period: Period; extra_catalogs: number };
 const PLAN_LABEL: Record<string, string> = { basico: "Básico", pro: "Pro", avanzado: "Avanzado" };
@@ -846,6 +870,10 @@ const effPhone = (ctx: Ctx, a: Record<string, any>) =>
   ctx.phone || ISO_PREFIX[String(a?.pais ?? "").toUpperCase()] || "";
 
 async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<unknown> {
+  if (CATALOG_TOOL_NAMES.has(name)) {
+    if (!catalogFor(ctx)) return { error: "Solo por WhatsApp, con el número del dueño del catálogo." };
+    return await runCatalogTool(admin, name, a, { phone: ctx.phone, photos: ctx.photos ?? [], dryRun: ctx.simulate && !ctx.catalogLive });
+  }
   const phone = effPhone(ctx, a);
   const canSend = ctx.sendable !== false && !ctx.simulate;
   switch (name) {
@@ -1159,7 +1187,7 @@ async function runAgent(turns: Turn[], context: string, ctx: Ctx) {
   let reply = "";
   const call = () => anthropic.beta.messages.create({
     model: MODEL,
-    max_tokens: 2000,
+    max_tokens: 8000, // cargar un catálogo (catalog_add_products) lleva listas largas
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     tools: toolsFor(ctx),
     messages,
@@ -1242,13 +1270,20 @@ function mediaBlocks(
   r: { is_mine?: boolean; message_type?: string | null; media_url?: string | null; transcript?: string | null },
   recent: boolean,
   video?: VideoInfo,
+  /** Número de la foto en el chat ("Foto N"), para las herramientas catalog_*. */
+  photoNo?: number,
 ): { blocks: Anthropic.Beta.BetaContentBlockParam[]; text: string } {
   const blocks: Anthropic.Beta.BetaContentBlockParam[] = [];
   const url = /^https:\/\//.test(r.media_url ?? "") ? r.media_url! : "";
   const type = r.message_type ?? "";
   if (r.is_mine || !["image", "sticker", "video", "document"].includes(type)) return { blocks, text: "" };
   if (type === "image" || type === "sticker") {
-    if (recent && url) { blocks.push({ type: "image", source: { type: "url", url } }); return { blocks, text: "" }; }
+    if (recent && url) {
+      if (photoNo) blocks.push({ type: "text", text: `Foto ${photoNo}:` });
+      blocks.push({ type: "image", source: { type: "url", url } });
+      return { blocks, text: "" };
+    }
+    if (type === "image" && photoNo) return { blocks, text: `(Foto ${photoNo}, la mandó antes)` };
     return { blocks, text: type === "image" ? "(Mandó una foto antes)" : "(Sticker)" };
   }
   if (type === "video") {
@@ -1268,6 +1303,7 @@ function mediaBlocks(
     return { blocks, text: "(PDF adjunto)" };
   }
   if (recent && url && IMG_OK.test(url)) {
+    if (photoNo) blocks.push({ type: "text", text: `Foto ${photoNo}:` });
     blocks.push({ type: "image", source: { type: "url", url } });
     return { blocks, text: "" };
   }
@@ -1284,7 +1320,19 @@ function keepOpeningMessages(turns: Turn[]) {
   }
 }
 
-async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerWamid: string | null }> {
+/** Fotos del cliente numeradas ("Foto 1"…) en el orden del chat: url → número. */
+function numberPhotos(rows: { is_mine?: boolean; message_type?: string | null; media_url?: string | null }[]) {
+  const photos: string[] = [];
+  const nums = new Map<number, number>();
+  rows.forEach((r, i) => {
+    const url = /^https:\/\//.test(r.media_url ?? "") ? r.media_url! : "";
+    const isPhoto = r.message_type === "image" || (r.message_type === "document" && IMG_OK.test(url));
+    if (!r.is_mine && url && isPhoto) { photos.push(url); nums.set(i, photos.length); }
+  });
+  return { photos, nums };
+}
+
+async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerWamid: string | null; photos: string[] }> {
   const since = new Date(Date.now() - HISTORY_HOURS * 3600_000).toISOString();
   const { data } = await admin.from("chat_messages")
     .select("id, content, is_mine, is_internal, message_type, media_url, transcript, wa_message_id, created_at")
@@ -1319,6 +1367,7 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
     }),
   ]);
 
+  const { photos, nums: photoNums } = numberPhotos(rows);
   const turns: Turn[] = [];
   rows.forEach((r, i) => {
     const role: Turn["role"] = r.is_mine ? "assistant" : "user";
@@ -1326,7 +1375,7 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
     let text = String(r.content ?? "").trim();
     if (r.message_type === "audio") text = r.transcript ? `(Nota de voz) ${r.transcript}` : "(Nota de voz sin transcribir)";
     if (r.is_mine && !(r.wa_message_id && aiSet.has(r.wa_message_id)) && !isLegacyBot(r.content)) text = `[Equipo] ${text}`;
-    const blk = mediaBlocks(r, i > lastMineIdx, videos.get(r.id));
+    const blk = mediaBlocks(r, i > lastMineIdx, videos.get(r.id), photoNums.get(i));
     blocks.push(...blk.blocks);
     if (blk.text) text = text && !/^(📷|🎥|📄|🎤|🖼)/u.test(text) ? `${blk.text}\n${text}` : blk.text;
     if (text) blocks.push({ type: "text", text });
@@ -1340,7 +1389,7 @@ async function loadTurns(chatId: number): Promise<{ turns: Turn[]; lastCustomerW
   // se descartaban esos mensajes y Otto respondía sin saber de qué se hablaba
   // (chat de Stendencia, 2026-12-14). Ahora se conservan detrás de una nota.
   keepOpeningMessages(turns);
-  return { turns, lastCustomerWamid: lastCustomer?.wa_message_id ?? null };
+  return { turns, lastCustomerWamid: lastCustomer?.wa_message_id ?? null, photos };
 }
 
 /** Interruptor del chat y "estás escribiendo" (bandeja). */
@@ -1477,10 +1526,10 @@ async function handleInbound(b: { chatId: number; from: string; wamid: string; p
     let ctx!: Ctx;
     let out!: Awaited<ReturnType<typeof runAgent>>;
     for (let attempt = 1; ; attempt++) {
-      const { turns, lastCustomerWamid } = await loadTurns(chatId);
+      const { turns, lastCustomerWamid, photos } = await loadTurns(chatId);
       // Ya respondido (por Otto o por una persona del equipo).
       if (!turns.length || turns[turns.length - 1].role !== "user") return;
-      ctx = { phone, to, who, chatId, simulate: false, sent: [], handoff: null };
+      ctx = { phone, to, who, chatId, simulate: false, sent: [], handoff: null, photos };
       out = await runAgent(turns, context, ctx);
       for (const k of Object.keys(usage) as (keyof Usage)[]) usage[k] += out.usage[k];
       // Con datos de pago enviados, un pase a humano o una reunión agendada no
@@ -1543,6 +1592,8 @@ async function simulate(b: {
   /** Agenda de verdad en Calendly (pruebas con correos propios; requiere el
    *  secreto interno o el de pruebas). Sin esto, calendly_book_meeting no reserva. */
   calendly_live?: boolean;
+  /** Las herramientas catalog_* escriben de verdad (pruebas con números propios). */
+  catalog_live?: boolean;
 }) {
   const phone = digits(b.phone ?? "");
   if ((b.button === "bot_pm" || b.button === "bot_transf") && b.pending) {
@@ -1554,6 +1605,9 @@ async function simulate(b: {
   const msgs = b.messages ?? [];
   const lastMine = msgs.map((m) => m.role === "assistant").lastIndexOf(true);
   const mediaInfo: Record<string, unknown>[] = [];
+  const { photos, nums: photoNums } = numberPhotos(msgs.map((m) => ({
+    is_mine: m.role === "assistant", message_type: m.media?.type ?? null, media_url: m.media?.url ?? null,
+  })));
   for (const [i, m] of msgs.entries()) {
     const role: Turn["role"] = m.role === "assistant" ? "assistant" : "user";
     const blocks: Anthropic.Beta.BetaContentBlockParam[] = [];
@@ -1567,7 +1621,7 @@ async function simulate(b: {
       } else {
         const v = r.message_type === "video" ? await videoInfo(null, r.media_url) : undefined;
         if (v) mediaInfo.push({ type: "video", ...v });
-        const blk = mediaBlocks(r, i > lastMine, v);
+        const blk = mediaBlocks(r, i > lastMine, v, photoNums.get(i));
         blocks.push(...blk.blocks);
         if (blk.text) text = text ? `${blk.text}\n${text}` : blk.text;
       }
@@ -1581,7 +1635,11 @@ async function simulate(b: {
   if (!turns.length || turns[turns.length - 1].role !== "user") return { error: "El último mensaje debe ser del cliente." };
   keepOpeningMessages(turns);
   const channel = asChannel(b.channel);
-  const ctx: Ctx = { phone: channel === "whatsapp" ? phone : "", chatId: null, simulate: true, sent: [], handoff: null, channel, calendlyLive: !!b.calendly_live };
+  const ctx: Ctx = {
+    phone: channel === "whatsapp" ? phone : "", chatId: null, simulate: true, sent: [], handoff: null, channel,
+    // catalog_live solo con números propios: en simulación el teléfono lo pone quien llama.
+    calendlyLive: !!b.calendly_live, photos, catalogLive: !!b.catalog_live && CATALOG_TEST_PHONES.has(phone),
+  };
   if (b.probe_chat_id) {
     const { data: pc } = await admin.from("chats").select("tenant_id").eq("id", Number(b.probe_chat_id)).maybeSingle();
     if (Number(pc?.tenant_id) === SUPPORT_TENANT_ID) ctx.probeChatId = Number(b.probe_chat_id);
@@ -1609,7 +1667,8 @@ async function replyOnly(b: { chatId?: number; country?: string }) {
     phone, chatId, simulate: false, sendable: false, channel, sent: [], handoff: null,
     who: `${CHANNEL_LABEL[channel]}${handle ? ` ${handle}` : phone ? ` +${phone}` : ""}`,
   };
-  const { turns } = await loadTurns(chatId);
+  const { turns, photos } = await loadTurns(chatId);
+  ctx.photos = photos;
   if (!turns.length || turns[turns.length - 1].role !== "user") return { reply: "", sent: [], handoff: null, skipped: "el último mensaje no es del cliente" };
   const context = await buildContext(phone, chat.customer_name ?? handle, channel, b.country ?? null);
   const { reply, trace, usage } = await runAgent(turns, context, ctx);
@@ -1630,7 +1689,7 @@ Deno.serve(async (req) => {
   const internal = req.headers.get("x-internal-secret") === SERVICE_ROLE_KEY;
   if (body?.simulate && (internal || await validTestSecret(req.headers.get("x-test-secret")))) {
     try {
-      return json(await simulate({ ...body, calendly_live: body.calendly_live === true }));
+      return json(await simulate({ ...body, calendly_live: body.calendly_live === true, catalog_live: body.catalog_live === true }));
     } catch (e) {
       return json({ error: e instanceof Error ? e.message : String(e) }, 500);
     }

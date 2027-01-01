@@ -422,6 +422,25 @@
       </span>
     </div>
     }
+    <!-- Agente en pausa en este chat: "Reanudar" le devuelve la conversación
+         (si el cliente quedó esperando, el agente responde solo). -->
+    @if (agentAvailable() && !chatStore.selectedChat()!.agentEnabled && composerMode() === 'message') {
+    <div data-testid="agent-paused-banner" class="px-4 py-2 bg-grey-50 border-t border-grey-100 shrink-0 flex items-center gap-2.5">
+      <ui-icon name="pause" size="15" styleClass="text-grey-500 shrink-0" />
+      <span class="text-xs sm:text-sm text-grey-600 flex-1 leading-snug">
+        {{ 'El agente IA está en pausa: respondes tú en este chat.' | transloco }}
+      </span>
+      <button
+        type="button"
+        data-testid="agent-resume"
+        (click)="resumeAgent()"
+        class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-600 text-white text-xs font-semibold hover:bg-primary-700 transition-colors cursor-pointer"
+      >
+        <ui-icon name="sparkles" size="13" />
+        {{ 'Reanudar IA' | transloco }}
+      </button>
+    </div>
+    }
     <!-- Ventana de 24h cerrada: el texto libre no se entrega; se sugiere usar
          una plantilla (Meta la exige fuera de la ventana de servicio). -->
     @if (windowClosed() && composerMode() !== 'whisper') {
