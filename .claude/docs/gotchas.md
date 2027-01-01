@@ -338,8 +338,8 @@ apertura (solo el signo de cierre), sin emojis, tono un poco más informal.
 - Ese número pasa por `inbox-agent` (trigger `cs_wa_inbound_agent`), no por el flujo directo de
   `wa-support-agent`. Tardaba ~18 s (mediana de 690 respuestas): 7 s de debounce + hasta 6 s de
   "escribiendo…" con la respuesta ya lista + ~5,6 s de Otto, consultas y envío.
-- Ahora: espera propia `INBOX_AGENT_CS_WA_DEBOUNCE_MS` (2,5 s) y el tiempo de pensar cuenta como
-  tecleo (`typingSince`). Instagram y TikTok siguen con `INBOX_AGENT_DEBOUNCE_MS` (7 s).
+- Ahora: espera propia `INBOX_AGENT_CS_WA_DEBOUNCE_MS` (2,5 s) y la espera y el tiempo de
+  pensar cuentan como tecleo (`typingSince`). Instagram y TikTok siguen con `INBOX_AGENT_DEBOUNCE_MS` (7 s).
 - El re-chequeo (`readyToReply`) va DESPUÉS de la pausa y pegado al envío: antes, un mensaje que
   llegaba durante el "escribiendo…" quedaba sin respuesta.
 - Medir: `inbox_agent_log.created_at` menos el último mensaje del cliente en `chat_messages`.

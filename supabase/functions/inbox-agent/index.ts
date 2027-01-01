@@ -669,13 +669,12 @@ async function handleInbound(chatId: number) {
   }
 
   // Debounce: si el cliente manda varios mensajes seguidos, responde solo al último.
+  const typingSince = Date.now(); // la espera y el tiempo de pensar cuentan como tecleo
   const trigger = await lastCustomerMessageId(chatId);
   await sleep(csWa ? CS_WA_DEBOUNCE_MS : DEBOUNCE_MS);
   const ready = await readyToReply(chatId, trigger);
   if (!ready.ok) return { skipped: ready.reason };
   if (!(await claimTrigger(chatId, trigger))) return { skipped: "otra invocación ya tomó este mensaje" };
-  // "escribiendo…" desde que empieza a pensar: ese tiempo cuenta como tecleo.
-  const typingSince = Date.now();
   if (csWa) EdgeRuntime.waitUntil(csReadTyping(chatId, trigger));
 
   const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
