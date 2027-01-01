@@ -43,6 +43,10 @@ export class InstagramConnectComponent implements OnInit {
     this.router.navigate(['/admin/chat/connect']);
   }
 
+  goToComments(): void {
+    this.router.navigate(['/admin/chat/comments']);
+  }
+
   goToInbox(): void {
     this.router.navigate(['/admin/chat/conversations']);
   }
