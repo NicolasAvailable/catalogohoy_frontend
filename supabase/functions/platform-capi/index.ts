@@ -11,8 +11,12 @@
 // Requiere JWT del usuario recién registrado (el email/país salen de la DB, no
 // del body). Pagos NO pasan por acá: salen de stripe-webhook / revenuecat-webhook.
 //
-// Modo servidor (trigger `meta_platform_signup` en users_tenants): cuando se crea
-// el PRIMER catálogo de un dueño, la DB llama acá con header x-webhook-secret
+// Desde 2026-12-30 el registro cuenta al TERMINAR EL ONBOARDING (no al crear la
+// cuenta): el navegador lo manda desde el cierre del onboarding y la DB desde el
+// trigger `trg_meta_platform_registration` en tenants (onboarding_step → NULL).
+//
+// Modo servidor (antes: trigger al crear el primer catálogo; ahora: trigger al
+// cerrar el onboarding): la DB llama acá con header x-webhook-secret
 // (el mismo secreto de Vault que usa meta-capi) y { mode: "signup", userId }.
 // Así cuenta el registro aunque venga de Google, de la app nativa o de una
 // versión vieja de la app, que no disparan el evento del navegador.
@@ -44,6 +48,9 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 const DAY_MS = 24 * 3600 * 1000;
+/** Ventana del registro: Meta acepta eventos de hasta 7 días y hay quien
+ *  termina el onboarding días después de crear la cuenta. */
+const REGISTRATION_WINDOW_MS = 7 * DAY_MS;
 /** Cuánto espera el registro del trigger a que lleguen los datos del navegador. */
 const SIGNUP_DEFER_MS = 90_000;
 const json = (b: Record<string, unknown>, status = 200) =>
@@ -76,7 +83,7 @@ Deno.serve(async (req) => {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null;
   const ua = req.headers.get("user-agent");
   const createdMs = user.created_at ? Date.parse(user.created_at) : 0;
-  const isNewAccount = !!createdMs && Date.now() - createdMs <= DAY_MS;
+  const isNewAccount = !!createdMs && Date.now() - createdMs <= REGISTRATION_WINDOW_MS;
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   if (eventName === "MatchData" || eventName === "CompleteRegistration") {
@@ -97,9 +104,14 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "bad_event" }, 400);
   }
 
-  // Un registro por cuenta: si la cuenta tiene más de 1 día, no es un registro.
+  // Un registro por cuenta: si la cuenta tiene más de 7 días, no es un registro.
   if (eventName === "CompleteRegistration" && createdMs && !isNewAccount) {
     return json({ success: true, skipped: true, reason: "cuenta antigua" });
+  }
+  // Ya salió (p. ej. un segundo catálogo que vuelve a pasar por el onboarding):
+  // Meta descartaría el duplicado server-side igual.
+  if (eventName === "CompleteRegistration" && readMatchData(user.app_metadata)?.regResent) {
+    return json({ success: true, skipped: true, reason: "ya enviado" });
   }
 
   const { data: u } = await admin
@@ -114,8 +126,9 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "bad_value" }, 400);
   }
   const isCheckout = eventName === "InitiateCheckout";
-  // Ciudad/estado del catálogo para pagos y checkout (no para el registro).
-  const place = eventName === "CompleteRegistration" ? {} : await ownerPlace(admin, user.id);
+  // Ciudad/estado del catálogo (el registro sale al terminar el onboarding,
+  // cuando el catálogo ya está armado).
+  const place = await ownerPlace(admin, user.id);
   const result = await sendPlatformEvent({
     eventName: eventName as "CompleteRegistration" | "Purchase" | "InitiateCheckout",
     eventId,
@@ -177,7 +190,7 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
 
   const { data: au } = await admin.auth.admin.getUserById(u.auth_user_id);
   const createdMs = au?.user?.created_at ? Date.parse(au.user.created_at) : 0;
-  if (!createdMs || Date.now() - createdMs > DAY_MS) {
+  if (!createdMs || Date.now() - createdMs > REGISTRATION_WINDOW_MS) {
     return json({ success: true, skipped: true, reason: "cuenta antigua" });
   }
 
@@ -216,6 +229,7 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
  *  lo tenemos) y, si salió con IP/user agent, lo marca como enviado. */
 // deno-lint-ignore no-explicit-any
 async function sendSignup(admin: any, u: any, authUser: any, m: MatchData | null): Promise<Record<string, unknown>> {
+  const place = await ownerPlace(admin, u.auth_user_id);
   const result = await sendPlatformEvent({
     eventName: "CompleteRegistration",
     eventId: `CompleteRegistration-${u.auth_user_id}`,
@@ -230,6 +244,7 @@ async function sendSignup(admin: any, u: any, authUser: any, m: MatchData | null
     lastName: u.last_name ?? null,
     country: u.country_code ?? null,
     externalId: u.auth_user_id,
+    ...place,
   });
   // Ya salió con los datos del navegador: el onboarding no lo reenvía.
   if (m?.ua && (result as { ok?: boolean })?.ok) {
@@ -296,14 +311,18 @@ async function resendRegistration(admin: any, user: any, m: MatchData): Promise<
       .eq("auth_user_id", user.id)
       .maybeSingle();
     if (!u?.id) return null;
+    // Solo si ya terminó el onboarding (el registro cuenta desde ahí). Si no,
+    // lo mandará el cierre del onboarding con estos datos.
     const { data: owner } = await admin
       .from("users_tenants")
-      .select("tenant_id")
+      .select("tenant_id, tenants!inner(onboarding_completed_at)")
       .eq("user_id", u.id)
       .eq("role", "owner")
+      .not("tenants.onboarding_completed_at", "is", null)
       .limit(1)
       .maybeSingle();
-    if (!owner?.tenant_id) return null; // aún sin catálogo: el trigger lo mandará con estos datos
+    if (!owner?.tenant_id) return null;
+    const place = await ownerPlace(admin, user.id);
     const result = await sendPlatformEvent({
       eventName: "CompleteRegistration",
       eventId: `CompleteRegistration-${user.id}`,
@@ -319,6 +338,7 @@ async function resendRegistration(admin: any, user: any, m: MatchData): Promise<
       clientUserAgent: m.ua,
       fbp: m.fbp,
       fbc: m.fbc,
+      ...place,
     });
     if (result?.ok) {
       await markRegistrationSent(admin, user.id);

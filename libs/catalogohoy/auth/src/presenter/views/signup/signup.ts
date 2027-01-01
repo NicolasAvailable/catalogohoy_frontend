@@ -3,7 +3,7 @@ import { Subscription } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { MetaPixelService, SupabaseClientProvider } from '@catalogohoy/core';
+import { SupabaseClientProvider } from '@catalogohoy/core';
 import { SUPPORTED_COUNTRIES } from '@catalogohoy/ecommerce-config';
 import { BaseComponent, whiteSpacesValidator } from '@shared/presenter';
 import { LocationService } from '@shared/infrastructure';
@@ -51,7 +51,6 @@ export class Signup extends BaseComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly metaPixel = inject(MetaPixelService);
   private readonly locationService = inject(LocationService);
   private readonly supabase = SupabaseClientProvider.getInstance();
 
@@ -465,22 +464,11 @@ export class Signup extends BaseComponent implements OnInit, OnDestroy {
     this._startResendCooldown();
   }
 
-  /** Cierre común del registro: pixel + limpiar cookie ref + registrar la
-   *  aceptación de términos y redirigir (al onboarding). */
+  /** Cierre común del registro: limpiar cookie ref + registrar la aceptación
+   *  de términos y redirigir (al onboarding). El evento CompleteRegistration de
+   *  Meta ya NO sale acá: sale al terminar el onboarding (OnboardingComponent),
+   *  cuando ya tenemos todos los datos del dueño y del catálogo. */
   private async _finishRegistration(url: string): Promise<void> {
-    // eventID fijo por cuenta (= el que manda el server al crear el catálogo,
-    // trigger meta_platform_signup): Meta cuenta un solo registro.
-    const { data } = await this.supabase.auth.getSession().catch(() => ({ data: null }));
-    const authId = data?.session?.user?.id;
-    // Datos del usuario en el pixel ANTES del evento (external_id, email…).
-    if (authId) {
-      await this.metaPixel.identifyUser(authId, data?.session?.user?.email ?? null);
-    }
-    await this.metaPixel.trackPlatformConversion(
-      'CompleteRegistration',
-      undefined,
-      authId ? `CompleteRegistration-${authId}` : undefined
-    );
     this._clearReferralCookie();
     await this._recordTermsAcceptance();
     window.location.href = url;
