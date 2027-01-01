@@ -155,8 +155,13 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 - **Por qué el cliente escribe primero (2027-01-01):** la bienvenida automática de `cs-followups` es
   plantilla MARKETING (≈ $0,074 por mensaje en Venezuela). Si
   escribe el cliente no hay plantilla: las respuestas son mensajes de servicio, 1.000 gratis al mes por
-  número y después ≈ $0,011 en Venezuela. Al publicar el botón, apagar la bienvenida con el secret
-  `CS_ENABLED_STEPS=none` (el aviso de catálogo incompleto sigue activo por separado).
+  número y después ≈ $0,011 en Venezuela. La bienvenida automática **sigue encendida** (decisión
+  de Nicolas 2027-01-01) y el botón se suma: a quien escribe antes de los 10 min no se le manda la plantilla.
+
+### Avisos de órdenes por WhatsApp según el plan (2027-01-01)
+
+- Básico, Pro, Avanzado, Enterprise y prueba: sí. **Gratis: no.** El panel ya lo mostraba bloqueado, pero
+  el envío no miraba el plan; ahora `send-whatsapp-notification` lo salta (`skipped`, "plan gratis").
 
 ### Fin de la prueba (2026-12-06)
 

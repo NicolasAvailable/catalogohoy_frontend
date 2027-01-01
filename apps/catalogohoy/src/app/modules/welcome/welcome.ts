@@ -23,8 +23,8 @@ import { TenantStore } from '@catalogohoy/tenant';
 import { IconComponent } from '@ui';
 
 /** WhatsApp del asesor (Customer Success, Nicolás). El cliente escribe primero:
- *  la conversación no paga plantilla de marketing. Reemplaza a la bienvenida
- *  automática de `cs-followups` (paso `welcome_advisor`). */
+ *  la conversación no paga plantilla de marketing. Se suma a la bienvenida
+ *  automática de `cs-followups`, que no sale si el cliente ya escribió. */
 const ADVISOR_WHATSAPP = '584144893123';
 
 /** `ready`: catálogo sin oferta de prueba (ya la usó, tiene plan o requiere tarjeta). */

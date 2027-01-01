@@ -203,6 +203,24 @@ Deno.serve(async (req) => {
       });
       return jsonResponse({ success: true, skipped: true });
     }
+
+    // Plan Gratis: sin avisos de órdenes por WhatsApp (el panel ya lo muestra
+    // bloqueado; acá se hace cumplir también para la config que quedó guardada
+    // del signup, de la prueba o de un plan anterior). La prueba tiene plan_id
+    // pago, así que sí los recibe. Los avisos de cobro no se tocan. Si falla la
+    // consulta se envía igual: no perder un pedido de una tienda que paga.
+    if (templateType === "order_received" || templateType === "order_completed") {
+      const { data: tenant, error: planError } = await admin
+        .from("tenants")
+        .select("plan_id")
+        .eq("id", tenantId)
+        .maybeSingle();
+      if (planError) console.error("plan lookup error:", planError.message);
+      if (tenant && (tenant.plan_id ?? "gratis") === "gratis") {
+        await logAttempt({ status: "skipped", recipient: phone, error: "plan gratis" });
+        return jsonResponse({ success: true, skipped: true, reason: "free_plan" });
+      }
+    }
     templateName = setting.meta_template_name;
     languageCode = setting.language_code ?? "es";
   }
