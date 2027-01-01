@@ -40,6 +40,10 @@ export interface SavedCustomer {
 }
 
 /** Igualdad de teléfonos por dígitos, ignorando formato (+58 412… ≡ 0412…). */
+/** Respuesta del modal al prender el agente en un chat: `yes` = retoma y le
+ *  contesta al cliente que quedó esperando, `no` = solo se enciende. */
+const AGENT_RESUME_HEADER = 'x-agent-resume';
+
 const sameDigits = (a: string | null, b: string | null): boolean => {
   const da = (a ?? '').replace(/\D/g, '');
   return da.length > 0 && da === (b ?? '').replace(/\D/g, '');
@@ -568,8 +572,14 @@ export class ChatService {
     return E.right(undefined);
   }
 
-  async setAgentEnabled(chatId: number, enabled: boolean): Promise<E.Either<Error, void>> {
-    const { error } = await this.client.from('chats').update({ agent_enabled: enabled }).eq('id', chatId);
+  /** `resume` = lo que eligió el equipo en el modal "¿Quieres que el agente
+   *  retome la conversación?" al prenderlo. Viaja en el header
+   *  `x-agent-resume: yes|no` que lee el trigger chats_agent_resume_reply;
+   *  sin header (undefined) el agente retoma como antes. */
+  async setAgentEnabled(chatId: number, enabled: boolean, resume?: boolean): Promise<E.Either<Error, void>> {
+    let query = this.client.from('chats').update({ agent_enabled: enabled }).eq('id', chatId);
+    if (resume !== undefined) query = query.setHeader(AGENT_RESUME_HEADER, resume ? 'yes' : 'no');
+    const { error } = await query;
     if (error) return E.left(new Error(error.message));
     return E.right(undefined);
   }

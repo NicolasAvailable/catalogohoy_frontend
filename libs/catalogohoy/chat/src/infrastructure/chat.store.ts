@@ -832,11 +832,11 @@ export const ChatStore = signalStore(
       },
 
       /** Interruptor "Agente" de la conversación (optimista). */
-      async setAgentEnabled(chatId: number, enabled: boolean) {
+      async setAgentEnabled(chatId: number, enabled: boolean, resume?: boolean) {
         patchState(store, {
           chats: store.chats().map((c) => (c.id === chatId ? { ...c, agentEnabled: enabled } : c)),
         });
-        const result = await chatService.setAgentEnabled(chatId, enabled);
+        const result = await chatService.setAgentEnabled(chatId, enabled, resume);
         if (result.isLeft()) {
           patchState(store, {
             chats: store.chats().map((c) => (c.id === chatId ? { ...c, agentEnabled: !enabled } : c)),

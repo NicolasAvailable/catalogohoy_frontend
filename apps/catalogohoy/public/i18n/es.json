@@ -3803,5 +3803,11 @@
   "Enviando la factura…": "Enviando la factura…",
   "Factura enviada": "Factura enviada",
   "Enviar factura por WhatsApp": "Enviar factura por WhatsApp",
-  "Escribe el WhatsApp del cliente y le mandamos la factura en PDF.": "Escribe el WhatsApp del cliente y le mandamos la factura en PDF."
+  "Escribe el WhatsApp del cliente y le mandamos la factura en PDF.": "Escribe el WhatsApp del cliente y le mandamos la factura en PDF.",
+  "Sí, que responda": "Sí, que responda",
+  "No, solo encender": "No, solo encender",
+  "¿Quieres que Otto retome la conversación?": "¿Quieres que Otto retome la conversación?",
+  "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.": "El cliente está esperando respuesta. Si eliges <b>Sí</b>, Otto lee la conversación y le responde a su último mensaje. Si eliges <b>No</b>, Otto queda encendido y responde desde el próximo mensaje del cliente.",
+  "Otto retomó la conversación y le va a responder al cliente.": "Otto retomó la conversación y le va a responder al cliente.",
+  "Otto quedó encendido. Responde desde el próximo mensaje del cliente.": "Otto quedó encendido. Responde desde el próximo mensaje del cliente."
 }
