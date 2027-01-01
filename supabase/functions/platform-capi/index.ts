@@ -11,8 +11,12 @@
 // Requiere JWT del usuario recién registrado (el email/país salen de la DB, no
 // del body). Pagos NO pasan por acá: salen de stripe-webhook / revenuecat-webhook.
 //
-// Modo servidor (trigger `meta_platform_signup` en users_tenants): cuando se crea
-// el PRIMER catálogo de un dueño, la DB llama acá con header x-webhook-secret
+// Desde 2026-12-30 el registro cuenta al TERMINAR EL ONBOARDING (no al crear la
+// cuenta): el navegador lo manda desde el cierre del onboarding y la DB desde el
+// trigger `trg_meta_platform_registration` en tenants (onboarding_step → NULL).
+//
+// Modo servidor (antes: trigger al crear el primer catálogo; ahora: trigger al
+// cerrar el onboarding): la DB llama acá con header x-webhook-secret
 // (el mismo secreto de Vault que usa meta-capi) y { mode: "signup", userId }.
 // Así cuenta el registro aunque venga de Google, de la app nativa o de una
 // versión vieja de la app, que no disparan el evento del navegador.
@@ -44,6 +48,11 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 const DAY_MS = 24 * 3600 * 1000;
+/** Ventana del registro: Meta acepta eventos de hasta 7 días y hay quien
+ *  termina el onboarding días después de crear la cuenta. */
+const REGISTRATION_WINDOW_MS = 7 * DAY_MS;
+/** Cuánto espera el registro del trigger a que lleguen los datos del navegador. */
+const SIGNUP_DEFER_MS = 90_000;
 const json = (b: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
@@ -74,7 +83,7 @@ Deno.serve(async (req) => {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null;
   const ua = req.headers.get("user-agent");
   const createdMs = user.created_at ? Date.parse(user.created_at) : 0;
-  const isNewAccount = !!createdMs && Date.now() - createdMs <= DAY_MS;
+  const isNewAccount = !!createdMs && Date.now() - createdMs <= REGISTRATION_WINDOW_MS;
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   if (eventName === "MatchData" || eventName === "CompleteRegistration") {
@@ -95,9 +104,14 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "bad_event" }, 400);
   }
 
-  // Un registro por cuenta: si la cuenta tiene más de 1 día, no es un registro.
+  // Un registro por cuenta: si la cuenta tiene más de 7 días, no es un registro.
   if (eventName === "CompleteRegistration" && createdMs && !isNewAccount) {
     return json({ success: true, skipped: true, reason: "cuenta antigua" });
+  }
+  // Ya salió (p. ej. un segundo catálogo que vuelve a pasar por el onboarding):
+  // Meta descartaría el duplicado server-side igual.
+  if (eventName === "CompleteRegistration" && readMatchData(user.app_metadata)?.regResent) {
+    return json({ success: true, skipped: true, reason: "ya enviado" });
   }
 
   const { data: u } = await admin
@@ -112,8 +126,9 @@ Deno.serve(async (req) => {
     return json({ success: false, error: "bad_value" }, 400);
   }
   const isCheckout = eventName === "InitiateCheckout";
-  // Ciudad/estado del catálogo para pagos y checkout (no para el registro).
-  const place = eventName === "CompleteRegistration" ? {} : await ownerPlace(admin, user.id);
+  // Ciudad/estado del catálogo (el registro sale al terminar el onboarding,
+  // cuando el catálogo ya está armado).
+  const place = await ownerPlace(admin, user.id);
   const result = await sendPlatformEvent({
     eventName: eventName as "CompleteRegistration" | "Purchase" | "InitiateCheckout",
     eventId,
@@ -141,6 +156,13 @@ Deno.serve(async (req) => {
       }
       : {}),
   });
+  // El registro ya salió desde el navegador con IP y user agent: es el PRIMER
+  // envío server-side con este event_id, el que Meta se queda. El trigger y el
+  // reenvío del onboarding ya no lo mandan de nuevo (Meta descarta los
+  // duplicados server-side posteriores, así que no sumaban nada).
+  if (eventName === "CompleteRegistration" && ua && (result as { ok?: boolean })?.ok) {
+    await markRegistrationSent(admin, user.id).catch(() => undefined);
+  }
   return json({ success: true, ...result });
 });
 
@@ -168,14 +190,46 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
 
   const { data: au } = await admin.auth.admin.getUserById(u.auth_user_id);
   const createdMs = au?.user?.created_at ? Date.parse(au.user.created_at) : 0;
-  if (!createdMs || Date.now() - createdMs > DAY_MS) {
+  if (!createdMs || Date.now() - createdMs > REGISTRATION_WINDOW_MS) {
     return json({ success: true, skipped: true, reason: "cuenta antigua" });
   }
 
   // Datos del navegador guardados por el modo MatchData (signup web u
-  // onboarding tras Google). Con user agent el evento es "website"; sin
-  // navegador conocido (app nativa) queda system_generated.
+  // onboarding tras Google). Meta se queda con el PRIMER envío server-side de
+  // un event_id y descarta los siguientes, así que el registro tiene que salir
+  // la primera vez con IP y user agent. Medido el 2026-12-30: el trigger salía
+  // casi siempre ANTES de que llegara MatchData (system_generated, sin IP) y el
+  // reenvío del onboarding se descartaba → solo ~60% de los registros tenían
+  // IP/navegador. Ahora, sin datos del navegador, esperamos a que lleguen.
   const m = readMatchData(au?.user?.app_metadata);
+  if (m?.regResent) return json({ success: true, skipped: true, reason: "ya enviado" });
+  if (m?.ua) {
+    const result = await sendSignup(admin, u, au.user, m);
+    return json({ success: true, mode: "signup", ...result });
+  }
+  // Respondemos ya (pg_net no espera) y mandamos en segundo plano: si en ese
+  // rato llega MatchData, el reenvío del onboarding sale primero con los datos
+  // completos y acá no se manda nada. Si no llega (app nativa vieja, cerró la
+  // app), sale igual como system_generated.
+  const deferred = (async () => {
+    await new Promise((r) => setTimeout(r, SIGNUP_DEFER_MS));
+    const { data: fresh } = await admin.auth.admin.getUserById(u.auth_user_id);
+    const m2 = readMatchData(fresh?.user?.app_metadata);
+    if (m2?.regResent) return;
+    await sendSignup(admin, u, fresh?.user ?? au.user, m2);
+  })().catch((err) => console.warn("[platform-capi] deferred signup", String(err)));
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(deferred);
+  else await deferred;
+  return json({ success: true, mode: "signup", deferred: true });
+}
+
+/** Manda el CompleteRegistration server-side del dueño (con el navegador si
+ *  lo tenemos) y, si salió con IP/user agent, lo marca como enviado. */
+// deno-lint-ignore no-explicit-any
+async function sendSignup(admin: any, u: any, authUser: any, m: MatchData | null): Promise<Record<string, unknown>> {
+  const place = await ownerPlace(admin, u.auth_user_id);
   const result = await sendPlatformEvent({
     eventName: "CompleteRegistration",
     eventId: `CompleteRegistration-${u.auth_user_id}`,
@@ -184,20 +238,33 @@ async function handleSignupHook(req: Request, secret: string): Promise<Response>
     ...(m?.ua
       ? { clientIp: m.ip, clientUserAgent: m.ua, fbp: m.fbp, fbc: m.fbc, sourceUrl: m.sourceUrl }
       : {}),
-    email: u.email ?? au?.user?.email ?? null,
+    email: u.email ?? authUser?.email ?? null,
     phone: u.phone ?? null,
     firstName: u.name ?? null,
     lastName: u.last_name ?? null,
     country: u.country_code ?? null,
     externalId: u.auth_user_id,
+    ...place,
   });
   // Ya salió con los datos del navegador: el onboarding no lo reenvía.
-  if (m?.ua && (result as { ok?: boolean })?.ok && au?.user) {
-    await admin.auth.admin.updateUserById(au.user.id, {
-      app_metadata: { ...(au.user.app_metadata ?? {}), meta_match: { ...m, regResent: true } },
-    }).catch(() => undefined);
+  if (m?.ua && (result as { ok?: boolean })?.ok) {
+    await markRegistrationSent(admin, u.auth_user_id).catch(() => undefined);
   }
-  return json({ success: true, mode: "signup", ...result });
+  return result;
+}
+
+/** Marca en app_metadata.meta_match que el registro ya salió con los datos
+ *  del navegador (relee el usuario para no pisar datos recién guardados). */
+// deno-lint-ignore no-explicit-any
+async function markRegistrationSent(admin: any, authUserId: string): Promise<void> {
+  const { data } = await admin.auth.admin.getUserById(authUserId);
+  const user = data?.user;
+  if (!user) return;
+  const prev = user.app_metadata?.meta_match ?? {};
+  if (prev.regResent === true) return;
+  await admin.auth.admin.updateUserById(authUserId, {
+    app_metadata: { ...(user.app_metadata ?? {}), meta_match: { ...prev, regResent: true } },
+  });
 }
 
 interface MatchData {
@@ -230,9 +297,10 @@ async function ownerPlace(admin: any, authUserId: string): Promise<{ city?: stri
   }
 }
 
-/** Cuenta nueva que ya tiene catálogo: el trigger mandó el registro, casi
- *  siempre antes de que llegaran estos datos del navegador. Lo reenviamos con
- *  el MISMO event_id (Meta deduplica y se queda con los datos completos). */
+/** Cuenta nueva que ya tiene catálogo y cuyo registro todavía no salió con
+ *  datos del navegador (el trigger lo está esperando): lo mandamos ahora, con
+ *  el MISMO event_id. Si ya salió (regResent), no se repite: Meta descarta los
+ *  duplicados server-side posteriores. */
 // deno-lint-ignore no-explicit-any
 async function resendRegistration(admin: any, user: any, m: MatchData): Promise<string | null> {
   try {
@@ -243,14 +311,18 @@ async function resendRegistration(admin: any, user: any, m: MatchData): Promise<
       .eq("auth_user_id", user.id)
       .maybeSingle();
     if (!u?.id) return null;
+    // Solo si ya terminó el onboarding (el registro cuenta desde ahí). Si no,
+    // lo mandará el cierre del onboarding con estos datos.
     const { data: owner } = await admin
       .from("users_tenants")
-      .select("tenant_id")
+      .select("tenant_id, tenants!inner(onboarding_completed_at)")
       .eq("user_id", u.id)
       .eq("role", "owner")
+      .not("tenants.onboarding_completed_at", "is", null)
       .limit(1)
       .maybeSingle();
-    if (!owner?.tenant_id) return null; // aún sin catálogo: el trigger lo mandará con estos datos
+    if (!owner?.tenant_id) return null;
+    const place = await ownerPlace(admin, user.id);
     const result = await sendPlatformEvent({
       eventName: "CompleteRegistration",
       eventId: `CompleteRegistration-${user.id}`,
@@ -266,11 +338,10 @@ async function resendRegistration(admin: any, user: any, m: MatchData): Promise<
       clientUserAgent: m.ua,
       fbp: m.fbp,
       fbc: m.fbc,
+      ...place,
     });
     if (result?.ok) {
-      await admin.auth.admin.updateUserById(user.id, {
-        app_metadata: { ...(user.app_metadata ?? {}), meta_match: { ...m, regResent: true } },
-      });
+      await markRegistrationSent(admin, user.id);
       return "CompleteRegistration";
     }
     return null;

@@ -268,6 +268,9 @@
   `sendViaSes` se salta esos destinatarios sin llamar a SES (cuidar la reputación).
   Si agregás un dominio, cambialo en todas las copias. Rebotes reales: tabla
   `ses_email_events` (columna `bounced_at`, `diagnostic`).
+- Los avisos de "buzón lleno" llegan ~14 h después del envío (SES reintenta 840
+  min antes de rendirse) y todos juntos. No son un fallo nuestro ni cuentan para
+  la tasa de rebote de SES, que solo mira los permanentes.
 
 ## Posiciones de producto repetidas (2026-10-28)
 `products.position` no es único. Reordenar con búsqueda o filtro de categoría activo renumeraba solo ese subconjunto desde 0 y chocaba con el resto; el catálogo paginado por rangos repetía/saltaba productos (Tu Cotillón "veía 95" teniendo 100). Ahora el arrastre se desactiva con filtro/búsqueda y las consultas desempatan por `id`. ~100 tiendas aún tienen posiciones repetidas en datos (solo se renumeró tenant 3090).

@@ -11,29 +11,44 @@ import {
 import { FormsModule } from '@angular/forms';
 import { DialogComponent, IconComponent } from '@ui';
 import {
+  CREDIT_PRICE_USD,
+  cycleMonths,
   defaultAmountUsd,
+  EXTRA_CATALOG_MONTHLY_USD,
+  EXTRA_TEAM_MEMBER_MONTHLY_USD,
+  extrasMonthlyUsd,
   PLAN_CYCLES,
   PLAN_TIERS,
   PlanCycle,
   PlanTier,
 } from '../../../shared/plan-cycle.model';
-import { Tenant } from '../../tenants.model';
+import {
+  AssignMode,
+  AssignPlanPayload,
+  PlanExtrasInput,
+  Tenant,
+  TenantPlanExtras,
+} from '../../tenants.model';
 import { ReferralContext, TenantsService } from '../../tenants.service';
-
-export interface AssignPlanPayload {
-  tenantId: number;
-  tier: PlanTier;
-  cycle: PlanCycle;
-  amountUsd: number;
-  consumeCreditUsd: number | null;
-  /** Si viene, es un free trial manual de N días (se ignoran ciclo y monto). */
-  trialDays: number | null;
-}
-
-export type AssignMode = 'paid' | 'trial';
 
 /** Atajos de duración del free trial. */
 const TRIAL_PRESETS = [7, 14, 30];
+
+type ExtraKey = 'catalogs' | 'teamMembers' | 'reports';
+
+const NO_EXTRAS: Record<ExtraKey, number> = {
+  catalogs: 0,
+  teamMembers: 0,
+  reports: 0,
+};
+
+/** Topes que también valida `admin_save_tenant_plan`. */
+const EXTRA_MAX: Record<ExtraKey, number> = {
+  catalogs: 100,
+  teamMembers: 100,
+  reports: 1000,
+};
+const CREDITS_MAX = 50_000;
 
 @Component({
   selector: 'app-assign-plan-dialog',
@@ -41,7 +56,7 @@ const TRIAL_PRESETS = [7, 14, 30];
   imports: [DialogComponent, IconComponent, FormsModule, DecimalPipe, DatePipe],
   template: `
     <ui-dialog
-      headerTitle="Asignar plan"
+      headerTitle="Ajustar plan"
       styleClass="!w-[32rem] !max-w-[95vw]"
     >
       @if (currentTenant(); as tenant) {
@@ -121,7 +136,41 @@ const TRIAL_PRESETS = [7, 14, 30];
             }
           }
 
-          <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-grey-25 border border-grey-50">
+          @if (extras(); as ex) {
+            @if (ex.sharesPlan) {
+              <div
+                data-testid="shares-plan"
+                class="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-blue-50 border border-blue-100 text-xs leading-snug text-blue-700"
+              >
+                <ui-icon name="info" size="16" styleClass="text-blue-500 mt-0.5 shrink-0" />
+                <span>
+                  @if (ex.sharesPlanWith) {
+                    Usa el plan de <strong>{{ ex.sharesPlanWith }}</strong>, del mismo dueño.
+                  } @else {
+                    Comparte el plan de otro catálogo del mismo dueño.
+                  }
+                  No suma otro plan al MRR.
+                </span>
+              </div>
+            } @else if (ex.internalMrrUsd !== null) {
+              <div
+                class="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-100 text-xs leading-snug text-amber-700"
+              >
+                <ui-icon name="info" size="16" styleClass="text-amber-500 mt-0.5 shrink-0" />
+                <span>
+                  Tiene un precio real fijo de
+                  <strong>\${{ ex.internalMrrUsd | number: '1.2-2' }}/mes</strong>. El MRR usa ese
+                  valor, no el monto que registres acá. Se cambia en el detalle del catálogo.
+                </span>
+              </div>
+            }
+          }
+
+          <div
+            class="grid gap-1 p-1 rounded-lg bg-grey-25 border border-grey-50"
+            [class.grid-cols-2]="!canEditExtrasOnly()"
+            [class.grid-cols-3]="canEditExtrasOnly()"
+          >
             <button
               type="button"
               data-testid="mode-paid"
@@ -135,6 +184,21 @@ const TRIAL_PRESETS = [7, 14, 30];
               <ui-icon name="credit-card" size="14" />
               Plan pagado
             </button>
+            @if (canEditExtrasOnly()) {
+              <button
+                type="button"
+                data-testid="mode-extras"
+                (click)="mode.set('extras')"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer"
+                [class.bg-white]="mode() === 'extras'"
+                [class.shadow-sm]="mode() === 'extras'"
+                [class.text-grey-700]="mode() === 'extras'"
+                [class.text-grey-400]="mode() !== 'extras'"
+              >
+                <ui-icon name="plus" size="14" />
+                Adicionales
+              </button>
+            }
             <button
               type="button"
               data-testid="mode-trial"
@@ -150,6 +214,7 @@ const TRIAL_PRESETS = [7, 14, 30];
             </button>
           </div>
 
+          @if (mode() !== 'extras') {
           <div class="flex flex-col gap-2">
             <span
               class="text-xs text-grey-400 uppercase font-semibold tracking-wide"
@@ -186,6 +251,8 @@ const TRIAL_PRESETS = [7, 14, 30];
               }
             </div>
           </div>
+
+          }
 
           @if (mode() === 'trial') {
           <div class="flex flex-col gap-2">
@@ -237,7 +304,7 @@ const TRIAL_PRESETS = [7, 14, 30];
               </span>
             </div>
           </div>
-          } @else {
+          } @else if (mode() === 'paid') {
           <div class="flex flex-col gap-2">
             <span
               class="text-xs text-grey-400 uppercase font-semibold tracking-wide"
@@ -273,6 +340,124 @@ const TRIAL_PRESETS = [7, 14, 30];
             </div>
           </div>
 
+          }
+
+          @if (mode() !== 'trial') {
+            @if (extras(); as ex) {
+              <div class="flex flex-col gap-2" data-testid="extras">
+                <span class="text-xs text-grey-400 uppercase font-semibold tracking-wide">
+                  Adicionales
+                </span>
+                <div class="flex flex-col rounded-lg border border-grey-50 divide-y divide-grey-50">
+                  @for (row of extraRows(); track row.key) {
+                    <div class="flex items-center justify-between gap-3 px-4 py-3">
+                      <div class="flex flex-col min-w-0">
+                        <strong class="text-sm font-semibold text-grey-700">{{ row.label }}</strong>
+                        <span class="text-xs text-grey-400 leading-snug">{{ row.hint }}</span>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Quitar uno: ' + row.label"
+                          [disabled]="row.locked || qty()[row.key] <= 0"
+                          (click)="setQty(row.key, qty()[row.key] - 1)"
+                          class="w-8 h-8 rounded-md border border-grey-50 text-grey-500 font-semibold hover:bg-grey-25 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >−</button>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputmode="numeric"
+                          [attr.aria-label]="row.label"
+                          [attr.data-testid]="'extra-' + row.key"
+                          [disabled]="row.locked"
+                          class="w-14 h-8 text-center rounded-md border border-grey-50 outline-none focus:border-primary-500 text-sm text-grey-700 bg-transparent disabled:opacity-50"
+                          [ngModel]="qty()[row.key]"
+                          (ngModelChange)="setQty(row.key, $event)"
+                        />
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Sumar uno: ' + row.label"
+                          [disabled]="row.locked"
+                          (click)="setQty(row.key, qty()[row.key] + 1)"
+                          class="w-8 h-8 rounded-md border border-grey-50 text-grey-500 font-semibold hover:bg-grey-25 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >+</button>
+                      </div>
+                    </div>
+                  }
+                  <div class="flex items-center justify-between gap-3 px-4 py-3">
+                    <div class="flex flex-col min-w-0">
+                      <strong class="text-sm font-semibold text-grey-700">Créditos de IA a sumar ahora</strong>
+                      <span class="text-xs text-grey-400 leading-snug" data-testid="credits-hint">
+                        El dueño tiene {{ ex.creditsBalance | number }}.
+                        @if (addCredits() > 0) {
+                          Quedará en {{ ex.creditsBalance + addCredits() | number }}.
+                          Cobro único sugerido:
+                          \${{ addCredits() * creditPrice | number: '1.2-2' }}, aparte del plan.
+                        } @else {
+                          No vencen y se cobran una sola vez.
+                        }
+                      </span>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      step="100"
+                      inputmode="numeric"
+                      aria-label="Créditos de IA a sumar ahora"
+                      data-testid="extra-credits"
+                      class="w-24 h-8 shrink-0 text-center rounded-md border border-grey-50 outline-none focus:border-primary-500 text-sm text-grey-700 bg-transparent"
+                      [ngModel]="addCredits()"
+                      (ngModelChange)="onCreditsChange($event)"
+                    />
+                  </div>
+                </div>
+              </div>
+            } @else if (extrasError()) {
+              <div class="px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-100 text-xs leading-snug text-amber-700">
+                No se pudieron cargar los adicionales ({{ extrasError() }}). Puedes registrar el
+                plan; los adicionales quedan como están.
+              </div>
+            } @else {
+              <span class="text-xs text-grey-400">Cargando adicionales…</span>
+            }
+          }
+
+          @if (mode() === 'extras') {
+            <div class="flex flex-col gap-2">
+              <span class="text-xs text-grey-400 uppercase font-semibold tracking-wide">
+                Cobro mensual por adicionales (USD)
+              </span>
+              <div
+                class="flex items-center gap-2 px-3 py-2 rounded-lg border border-grey-50 focus-within:border-primary-500 transition-colors"
+              >
+                <span class="text-grey-400 text-sm font-semibold">$</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputmode="decimal"
+                  data-testid="extras-monthly"
+                  class="flex-1 outline-none text-sm text-grey-700 bg-transparent"
+                  [ngModel]="extrasMonthly()"
+                  (ngModelChange)="onExtrasMonthlyChange($event)"
+                />
+                <button
+                  type="button"
+                  (click)="extrasTouched.set(false)"
+                  class="text-[10px] font-semibold text-primary-500 hover:text-primary-600 uppercase tracking-wide cursor-pointer"
+                >
+                  Sugerido
+                </button>
+              </div>
+              <span class="text-[11px] text-grey-400 leading-tight">
+                Se suma al MRR aparte del plan. Pon <strong>0</strong> si es cortesía. No renueva el
+                plan ni cambia su vencimiento.
+              </span>
+            </div>
+          }
+
+          @if (mode() === 'paid') {
           <div class="flex flex-col gap-2">
             <span
               class="text-xs text-grey-400 uppercase font-semibold tracking-wide"
@@ -289,6 +474,7 @@ const TRIAL_PRESETS = [7, 14, 30];
                 step="0.01"
                 inputmode="decimal"
                 class="flex-1 outline-none text-sm text-grey-700 bg-transparent"
+                data-testid="paid-amount"
                 [ngModel]="amountUsd()"
                 (ngModelChange)="onAmountChange($event)"
               />
@@ -301,6 +487,9 @@ const TRIAL_PRESETS = [7, 14, 30];
               </button>
             </div>
             <span class="text-[11px] text-grey-400 leading-tight">
+              @if (extrasInAmount() > 0) {
+                El sugerido incluye \${{ extrasInAmount() | number: '1.2-2' }} de adicionales.
+              }
               Se guarda como monto cobrado de la suscripción. Puede ser
               <strong>0</strong> si es una cuenta de prueba o cortesía.
             </span>
@@ -338,12 +527,13 @@ const TRIAL_PRESETS = [7, 14, 30];
             </button>
             <button
               type="button"
+              data-testid="confirm-plan"
               (click)="onConfirm()"
               [disabled]="!canConfirm()"
               class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary-500 text-white text-sm font-semibold hover:bg-primary-600 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ui-icon name="check" size="14" styleClass="text-white" />
-              {{ mode() === 'trial' ? 'Dar free trial' : 'Asignar' }}
+              {{ confirmLabel() }}
             </button>
           </div>
         </div>
@@ -383,6 +573,101 @@ export class AssignPlanDialog {
    *  tenant es referrer con creditAvailableUsd > 0. */
   protected readonly consumeCredit = signal<boolean>(false);
 
+  /** Adicionales actuales; null mientras cargan o si fallaron. */
+  protected readonly extras = signal<TenantPlanExtras | null>(null);
+  protected readonly extrasError = signal<string | null>(null);
+  /** Cantidades finales que se van a guardar. */
+  protected readonly qty = signal<Record<ExtraKey, number>>(NO_EXTRAS);
+  protected readonly addCredits = signal<number>(0);
+  protected readonly creditPrice = CREDIT_PRICE_USD;
+  private readonly extrasMonthlyEdit = signal<number>(0);
+  protected readonly extrasTouched = signal<boolean>(false);
+
+  protected readonly canEditExtrasOnly = computed(
+    () => !!this.extras() && this.currentTenant()?.plan.tier !== 'gratis'
+  );
+
+  protected readonly confirmLabel = computed(
+    () =>
+      ({ paid: 'Asignar', extras: 'Guardar adicionales', trial: 'Dar free trial' })[
+        this.mode()
+      ]
+  );
+
+  protected readonly extraRows = computed(() => {
+    const ex = this.extras();
+    const tenant = this.currentTenant();
+    if (!ex || !tenant) return [];
+    const q = this.qty();
+    const tier =
+      this.mode() === 'extras' ? tenant.plan.tier : this.selectedTier();
+    const limits = ex.planLimits[tier];
+    const otherExtras = ex.accountExtraCatalogs - ex.catalogs;
+    const catalogTotal =
+      limits?.catalogs == null
+        ? null
+        : limits.catalogs + otherExtras + q.catalogs;
+    const memberTotal =
+      limits?.teamMembers == null ? null : limits.teamMembers + q.teamMembers;
+    const rows: { key: ExtraKey; label: string; hint: string; locked: boolean }[] = [
+      {
+        key: 'catalogs',
+        label: 'Catálogos',
+        locked: ex.stripeManaged,
+        hint: ex.stripeManaged
+          ? 'Paga con Stripe: los compra desde su panel.'
+          : `$${EXTRA_CATALOG_MONTHLY_USD}/mes c/u. ` +
+            (catalogTotal === null
+              ? ''
+              : `La cuenta usa ${ex.ownedCatalogs} de ${catalogTotal}.`),
+      },
+      {
+        key: 'teamMembers',
+        label: 'Miembros de equipo',
+        locked: false,
+        hint:
+          `$${EXTRA_TEAM_MEMBER_MONTHLY_USD}/mes c/u. ` +
+          (memberTotal === null ? '' : `Podrá tener ${memberTotal} en total.`),
+      },
+      {
+        key: 'reports',
+        label: 'Reportes por mes',
+        locked: false,
+        hint: 'Se suman a los del plan. Sin precio definido.',
+      },
+    ];
+    return rows;
+  });
+
+  /** Parte del monto sugerido que corresponde a los adicionales. Con Stripe los
+   *  catálogos extra ya se cobran en la suscripción. */
+  protected readonly extrasInAmount = computed(() => {
+    const q = this.qty();
+    const catalogs = this.extras()?.stripeManaged ? 0 : q.catalogs;
+    const monthly = extrasMonthlyUsd(catalogs, q.teamMembers);
+    return this.round(monthly * cycleMonths(this.selectedCycle()));
+  });
+
+  private readonly suggestedAmount = computed(() =>
+    this.round(
+      defaultAmountUsd(this.selectedTier(), this.selectedCycle()) +
+        this.extrasInAmount()
+    )
+  );
+
+  /** Lo que ya se cobra aparte ± lo que cambia ahora: así no se vuelve a cobrar
+   *  lo que ya venía incluido en el pago del plan. */
+  protected readonly extrasMonthly = computed(() => {
+    if (this.extrasTouched()) return this.extrasMonthlyEdit();
+    const ex = this.extras();
+    if (!ex) return 0;
+    const q = this.qty();
+    const delta =
+      extrasMonthlyUsd(q.catalogs, q.teamMembers) -
+      extrasMonthlyUsd(ex.catalogs, ex.teamMembers);
+    return Math.max(0, this.round(ex.extrasMrrUsd + delta));
+  });
+
   protected readonly creditToConsume = computed(() => {
     const ref = this.referral();
     if (!ref || !this.consumeCredit()) return 0;
@@ -396,7 +681,10 @@ export class AssignPlanDialog {
   protected readonly canConfirm = computed(() =>
     this.mode() === 'trial'
       ? !!this.selectedTier() && this.isValidTrialDays(this.trialDays())
-      : !!this.selectedTier() &&
+      : this.mode() === 'extras'
+      ? !!this.extras()
+      : (!!this.extras() || !!this.extrasError()) &&
+        !!this.selectedTier() &&
         !!this.selectedCycle() &&
         this.amountUsd() !== null &&
         this.amountUsd() !== undefined &&
@@ -406,14 +694,11 @@ export class AssignPlanDialog {
   private readonly dialog = viewChild.required(DialogComponent);
 
   constructor() {
-    // Auto-update suggested amount when tier/cycle change and the user
+    // Auto-update suggested amount when tier/cycle/extras change and the user
     // hasn't manually edited the field.
     effect(() => {
-      const tier = this.selectedTier();
-      const cycle = this.selectedCycle();
-      if (!this.amountTouched()) {
-        this.amountUsd.set(defaultAmountUsd(tier, cycle));
-      }
+      const suggested = this.suggestedAmount();
+      if (!this.amountTouched()) this.amountUsd.set(suggested);
     });
   }
 
@@ -425,7 +710,11 @@ export class AssignPlanDialog {
     this.amountTouched.set(false);
     this.selectedTier.set(tier);
     this.selectedCycle.set(cycle);
-    this.amountUsd.set(defaultAmountUsd(tier, cycle));
+    this.extras.set(null);
+    this.extrasError.set(null);
+    this.qty.set(NO_EXTRAS);
+    this.addCredits.set(0);
+    this.extrasTouched.set(false);
     this.referral.set(null);
     this.consumeCredit.set(false);
     this.mode.set('paid');
@@ -435,6 +724,24 @@ export class AssignPlanDialog {
     this.tenantsService.getReferralContext(tenant.id).then((res) => {
       res.mapRight((ctx) => this.referral.set(ctx));
     });
+    void this.loadExtras(tenant);
+  }
+
+  private async loadExtras(tenant: Tenant): Promise<void> {
+    const res = await this.tenantsService.getPlanExtras(tenant.id);
+    // Se abrió otro catálogo mientras cargaba.
+    if (this.currentTenant() !== tenant) return;
+    res.fold(
+      (err) => this.extrasError.set(err.message),
+      (ex) => {
+        this.extras.set(ex);
+        this.qty.set({
+          catalogs: ex.catalogs,
+          teamMembers: ex.teamMembers,
+          reports: ex.reports,
+        });
+      }
+    );
   }
 
   public hide(): void {
@@ -442,7 +749,7 @@ export class AssignPlanDialog {
   }
 
   protected resetAmount(): void {
-    this.amountUsd.set(defaultAmountUsd(this.selectedTier(), this.selectedCycle()));
+    this.amountUsd.set(this.suggestedAmount());
     this.amountTouched.set(false);
   }
 
@@ -450,6 +757,30 @@ export class AssignPlanDialog {
     const parsed = value === null || value === undefined || value === '' ? 0 : Number(value);
     this.amountUsd.set(Number.isFinite(parsed) ? parsed : 0);
     this.amountTouched.set(true);
+  }
+
+  protected setQty(key: ExtraKey, value: number | string | null): void {
+    const next = this.clampInt(value, EXTRA_MAX[key]);
+    this.qty.update((q) => ({ ...q, [key]: next }));
+  }
+
+  protected onCreditsChange(value: number | string | null): void {
+    this.addCredits.set(this.clampInt(value, CREDITS_MAX));
+  }
+
+  protected onExtrasMonthlyChange(value: number | string | null): void {
+    const parsed = Number(value ?? 0);
+    this.extrasMonthlyEdit.set(Number.isFinite(parsed) ? Math.max(0, parsed) : 0);
+    this.extrasTouched.set(true);
+  }
+
+  private clampInt(value: number | string | null, max: number): number {
+    const parsed = Math.trunc(Number(value ?? 0));
+    return Number.isFinite(parsed) ? Math.min(max, Math.max(0, parsed)) : 0;
+  }
+
+  private round(value: number): number {
+    return Math.round(value * 100) / 100;
   }
 
   protected onTrialDaysChange(value: number | string | null): void {
@@ -464,26 +795,25 @@ export class AssignPlanDialog {
   protected onConfirm(): void {
     const tenant = this.currentTenant();
     if (!tenant) return;
-    if (this.mode() === 'trial') {
-      this.assign.emit({
-        tenantId: tenant.id,
-        tier: this.selectedTier(),
-        cycle: 'monthly',
-        amountUsd: 0,
-        consumeCreditUsd: null,
-        trialDays: this.trialDays(),
-      });
-      this.hide();
-      return;
-    }
-    const consume = this.creditToConsume();
+    const mode = this.mode();
+    const isPaid = mode === 'paid';
+    const consume = isPaid ? this.creditToConsume() : 0;
+    const extras: PlanExtrasInput | null = this.extras()
+      ? {
+          ...this.qty(),
+          addCredits: this.addCredits(),
+          monthlyUsd: this.extrasMonthly(),
+        }
+      : null;
     this.assign.emit({
+      mode,
       tenantId: tenant.id,
       tier: this.selectedTier(),
-      cycle: this.selectedCycle(),
-      amountUsd: Number(this.amountUsd()) || 0,
+      cycle: isPaid ? this.selectedCycle() : 'monthly',
+      amountUsd: isPaid ? Number(this.amountUsd()) || 0 : 0,
       consumeCreditUsd: consume > 0 ? consume : null,
-      trialDays: null,
+      trialDays: mode === 'trial' ? this.trialDays() : null,
+      extras: mode === 'trial' ? null : extras,
     });
     this.hide();
   }
