@@ -39,9 +39,11 @@ export const cuenta: Category = {
         {
           type: "list",
           items: [
-            "**Gratis:** `1 catálogo`, edición limitada y `1 reporte por mes`. Ideal para empezar.",
-            "**Básico:** `1 catálogo` con todos los módulos disponibles, analíticas, diseño personalizable, más reportes por mes y soporte prioritario.",
-            "**Avanzado:** hasta `2 catálogos`, productos ilimitados, más reportes, **dominio personalizado** y soporte dedicado.",
+            "**Gratis:** `1 catálogo`, hasta 10 productos y 25 órdenes por mes, edición limitada y `1 reporte por mes`. No vence. Ideal para empezar.",
+            "**Básico:** `1 catálogo`, hasta 100 productos, órdenes ilimitadas, todos los módulos (incluidas ventas a crédito, reportes, gastos y facturas), analíticas, notificaciones de órdenes por WhatsApp, Catálogo de Meta (Instagram y Facebook) y soporte prioritario.",
+            "**Pro:** todo lo del Básico con hasta 500 productos, 2 miembros de equipo, más reportes y créditos de IA, y **vendedores con comisión** (hasta 3).",
+            "**Avanzado:** hasta `2 catálogos`, productos ilimitados, **CRM de chats** (WhatsApp, Instagram, TikTok y Messenger), **Punto de Venta**, **dominio personalizado**, hasta 10 vendedores y soporte dedicado.",
+            "**Enterprise:** a medida para negocios grandes (muchos catálogos o equipo). Se coordina con nuestro equipo.",
           ],
         },
         {

@@ -19,6 +19,13 @@ import {
   Info,
   TriangleAlert,
   BookOpen,
+  MessagesSquare,
+  HandCoins,
+  Store,
+  Handshake,
+  BarChart3,
+  Receipt,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -43,6 +50,13 @@ const MAP: Record<string, LucideIcon> = {
   Info,
   TriangleAlert,
   BookOpen,
+  MessagesSquare,
+  HandCoins,
+  Store,
+  Handshake,
+  BarChart3,
+  Receipt,
+  Sparkles,
 };
 
 export const Icon = ({

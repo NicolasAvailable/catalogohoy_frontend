@@ -44,7 +44,7 @@ export const productos: Category = {
           text: "Usa fotos verticales y con buena luz: son las que mejor se ven en el catálogo y en móvil.",
         },
       ],
-      related: ["fotos-y-video", "precio-y-promocion", "categorias-organizar"],
+      related: ["fotos-y-video", "precio-y-promocion", "asignar-productos-a-categorias"],
     },
     {
       slug: "fotos-y-video",
@@ -171,6 +171,35 @@ export const productos: Category = {
         },
       ],
       related: ["crear-producto"],
+    },
+    {
+      slug: "importar-exportar-y-edicion-masiva",
+      title: "Importar productos y editarlos en masa",
+      description: "Carga muchos productos desde Excel, Google Sheets o PDF y cambia precios o stock en una grilla.",
+      related: ["crear-producto", "stock-y-tallas", "precio-y-promocion"],
+      blocks: [
+        {
+          type: "heading",
+          text: "Importar",
+        },
+        {
+          type: "paragraph",
+          text: "En **Productos** presiona **Importar** y sube tu archivo de Excel, Google Sheets o PDF, o tus fotos. El archivo puede traer variantes, tallas y adicionales en sus columnas. La importación sigue corriendo mientras usas el resto del panel y al terminar te avisamos (también por correo). No cierres la pestaña hasta que termine.",
+        },
+        {
+          type: "heading",
+          text: "Edición masiva",
+        },
+        {
+          type: "paragraph",
+          text: "Con **Edición masiva** (en computadora) ves todos tus productos en una grilla tipo Excel: una fila por producto, variante y talla. Cambias nombre, inventario, SKU, precio, precio promocional, costo, visible o agotado, e incluso pegas columnas copiadas de Excel. Al guardar solo se envían los cambios.",
+        },
+        {
+          type: "note",
+          variant: "info",
+          text: "Para exportar tus productos a Excel, toca **Exportar** y te lo enviamos por WhatsApp de soporte. Disponible en los planes pagos.",
+        },
+      ],
     },
   ],
 };
