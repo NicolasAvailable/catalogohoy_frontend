@@ -35,6 +35,12 @@
     (`totalStockOf()` suma tallas/variantes) y modal (stock de la selección − carrito), y
     "Stock: N" en el carrito. Los TOPES de stock aplican siempre, con o sin el toggle; el
     `maxStock` de cada línea se persiste en localStorage.
+  - **Ocultar productos agotados** (`customer_fields.hideSoldOut`): el producto entero sale
+    del catálogo cuando su stock público (`publicStockOf`) es 0. **Variantes** (caso Sajamax,
+    2026-12-10): con la opción encendida, una variante con stock propio en 0 (`variantStock`)
+    tampoco aparece en "Selecciona una opción" del modal; con la opción apagada se ve con
+    "Agotado", deshabilitada. Antes seguía saliendo y elegible, y el dueño la ocultaba a mano
+    (`isHidden`). E2E: `scripts/cuba/storefront-hide-sold-out-variant.e2e.js` (MODE=antes = bug).
   - **Revalidación del carrito** (pedido de un cliente, 2026-10-29): el carrito vive en
     localStorage y el comprador puede pagar días después. Al abrir el carrito, al pulsar "Ir a
     pagar", al entrar al checkout y justo antes de crear la orden, `CartStore.revalidate()` trae
