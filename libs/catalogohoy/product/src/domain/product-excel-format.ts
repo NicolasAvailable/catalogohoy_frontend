@@ -306,3 +306,41 @@ export function mergeExcelAddons(
     };
   });
 }
+
+/** Separa las URLs de una celda ("url1 | url2", saltos de línea o comas antes
+ *  de otra URL). Solo deja http(s) — texto suelto se ignora. */
+export function parseExcelImageUrls(value: unknown): string[] {
+  const urls = String(value ?? '')
+    .split(/\s*\|\s*|\s+|,\s*(?=https?:\/\/)/i)
+    .map((u) => u.trim())
+    .filter((u) => /^https?:\/\/\S+$/i.test(u));
+  return [...new Set(urls)];
+}
+
+/** Líneas que el PDF de una orden dibuja DEBAJO del nombre del producto
+ *  ("SKU: FOX-136", "Talla XL", "Variante · Talla", "+ Adicional"). Cuando
+ *  alguien convierte ese PDF a Excel quedan pegadas al nombre ("NOMBRE\nSKU: X")
+ *  o como filas sueltas. */
+const SKU_LINE = /^\s*(?:sku|c[oó]d(?:igo)?)\s*[:#]\s*(\S.*?)\s*$/i;
+const SUB_LINE = /^\s*(?:talla\s+\S|\+\s)/i;
+
+/** Limpia una fila importada que viene de un PDF/Excel de orden convertido:
+ *  el nombre queda en su 1ª línea, el "SKU: X" pasa a la columna sku (si venía
+ *  vacía) y se descartan las demás sub-líneas. Devuelve `null` si la fila es
+ *  solo un fragmento (ej. una fila "SKU: MF-F001" o "Talla L" suelta). */
+export function normalizeImportedRow<T extends { name: string; sku: string | null }>(
+  row: T
+): T | null {
+  const lines = String(row.name ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return row;
+  const skuFromName = lines.map((l) => l.match(SKU_LINE)?.[1]).find(Boolean) ?? null;
+  const nameLines = lines.filter((l) => !SKU_LINE.test(l) && !SUB_LINE.test(l));
+  if (nameLines.length === 0) return null;
+  const name = nameLines[0];
+  const sku = row.sku?.trim() ? row.sku : skuFromName ?? row.sku;
+  if (name === row.name && sku === row.sku) return row;
+  return { ...row, name, sku };
+}

@@ -185,17 +185,14 @@ export class OrderImportExportHubComponent {
 
   protected async downloadBackup(backup: OrderBackup): Promise<void> {
     const res = await this.backupService.getSnapshot(backup.id);
-    res.fold(
+    if (res.isLeft()) {
+      this.toast.error(new Exception(res.value.message));
+      return;
+    }
+    const orders = OrderMapper.toDomainList(res.value);
+    (await this.excel.exportOrders(orders, this.currencySymbol())).fold(
       (error) => this.toast.error(new Exception(error.message)),
-      (rows) => {
-        const orders = OrderMapper.toDomainList(rows);
-        this.excel
-          .exportOrders(orders, this.currencySymbol())
-          .fold(
-            (error) => this.toast.error(new Exception(error.message)),
-            () => this.toast.success(`${orders.length} órdenes exportadas a Excel`)
-          );
-      }
+      () => this.toast.success(`${orders.length} órdenes exportadas a Excel`)
     );
   }
 

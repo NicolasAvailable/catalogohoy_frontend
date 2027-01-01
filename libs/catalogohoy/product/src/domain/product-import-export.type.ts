@@ -16,6 +16,9 @@ export interface ProductExcelRow {
   variants?: ExcelVariant[];
   addons?: ExcelAddon[];
   wholesaleTiers?: WholesaleTier[];
+  /** URLs de imágenes (columna `imagenes`). Vacío = no trae → al actualizar no
+   *  se tocan; al crear el producto nace con esas fotos. */
+  photos?: string[];
 }
 
 export type ImportRowStatus = 'pending' | 'importing' | 'success' | 'error';
