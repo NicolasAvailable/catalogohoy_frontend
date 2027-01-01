@@ -78,7 +78,7 @@
     </p>
     }
 
-    <!-- ═══ Hablar con soporte ═══ -->
+    <!-- ═══ Escribir a mi asesor ═══ -->
     <div class="w-full flex flex-col items-center gap-3">
       <div class="flex items-center gap-3 w-full text-grey-300">
         <span class="flex-1 h-px bg-grey-100"></span>
@@ -86,24 +86,7 @@
         <span class="flex-1 h-px bg-grey-100"></span>
       </div>
 
-      <button
-        type="button"
-        data-testid="trial-support"
-        class="w-full flex items-center justify-between gap-4 rounded-2xl border border-grey-200 bg-white px-5 py-4 text-left enabled:hover:border-grey-300 enabled:hover:shadow-sm transition-all enabled:cursor-pointer disabled:opacity-60"
-        [disabled]="isWorking()"
-        (click)="talkToSupport()"
-      >
-        <span class="flex items-center gap-3 min-w-0">
-          <span class="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center text-green-600 shrink-0">
-            <ui-icon name="message-circle" styleClass="size-5" />
-          </span>
-          <span class="flex flex-col min-w-0">
-            <span class="text-sm font-semibold text-grey-800">{{ 'Hablar con soporte' | transloco }}</span>
-            <span class="text-xs text-grey-500">{{ 'Te ayudamos por WhatsApp a configurar tu catálogo' | transloco }}</span>
-          </span>
-        </span>
-        <ui-icon name="arrow-right" size="18" styleClass="text-grey-400 shrink-0" />
-      </button>
+      <ng-container [ngTemplateOutlet]="advisorButton" />
 
       <button
         type="button"
@@ -140,8 +123,52 @@
         <ui-icon name="arrow-right" size="16" />
       </button>
     </div>
+    <ng-container [ngTemplateOutlet]="advisorButton" />
+    }
+
+    @case ('ready') {
+    <div class="w-full flex flex-col items-center text-center gap-4 rounded-2xl bg-white p-8 border border-grey-100 shadow-md" data-testid="welcome-ready">
+      <span class="w-14 h-14 rounded-full bg-green-50 flex items-center justify-center text-green-600">
+        <ui-icon name="circle-check-big" styleClass="size-8" />
+      </span>
+      <h1 class="text-2xl font-bold text-grey-800 leading-tight text-balance">
+        {{ '¡Tu catálogo está listo!' | transloco }}
+      </h1>
+      <button
+        type="button"
+        data-testid="welcome-go-panel"
+        class="mt-2 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-primary-500 text-white hover:bg-primary-600 cursor-pointer"
+        (click)="goToPanel()"
+      >
+        {{ 'Ir a mi panel' | transloco }}
+        <ui-icon name="arrow-right" size="16" />
+      </button>
+    </div>
+    <ng-container [ngTemplateOutlet]="advisorButton" />
     }
     }
 
   </div>
 </div>
+
+<!-- El cliente escribe primero: no gasta plantilla de marketing. -->
+<ng-template #advisorButton>
+      <button
+        type="button"
+        data-testid="advisor-whatsapp"
+        class="w-full flex items-center justify-between gap-4 rounded-2xl border border-grey-200 bg-white px-5 py-4 text-left enabled:hover:border-grey-300 enabled:hover:shadow-sm transition-all enabled:cursor-pointer disabled:opacity-60"
+        [disabled]="isWorking()"
+        (click)="writeToAdvisor()"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <span class="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center text-green-600 shrink-0">
+            <ui-icon name="message-circle" styleClass="size-5" />
+          </span>
+          <span class="flex flex-col min-w-0">
+            <span class="text-sm font-semibold text-grey-800">{{ 'Escribir a mi asesor' | transloco }}</span>
+            <span class="text-xs text-grey-500">{{ 'Nicolás te ayuda por WhatsApp a dejar tu catálogo listo' | transloco }}</span>
+          </span>
+        </span>
+        <ui-icon name="arrow-right" size="18" styleClass="text-grey-400 shrink-0" />
+      </button>
+</ng-template>
