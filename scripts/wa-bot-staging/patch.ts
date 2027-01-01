@@ -19,7 +19,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (path.endsWith("/media")) {
       const file = (init?.body as FormData)?.get?.("file") as File | null;
       const bytes = file ? new Uint8Array(await file.arrayBuffer()) : new Uint8Array();
-      captured.push({ kind: "media", id: "m" + captured.length, type: file?.type, name: file?.name, size: bytes.length, base64: bytes.length < 600000 ? b64(bytes) : null });
+      captured.push({ kind: "media", id: "m" + captured.length, type: file?.type, name: file?.name, size: bytes.length, base64: bytes.length < 12_000_000 ? b64(bytes) : null });
       return ok({ id: "m" + (captured.length - 1) });
     }
     if (path.endsWith("/messages")) {
@@ -30,6 +30,8 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (inbound.has(id)) return ok({ url: "https://staging.invalid/" + id, mime_type: inbound.get(id)!.mime });
     return ok({});
   }
+  // Las miniaturas del catálogo en PDF también salen del código de la rama.
+  if (url.endsWith("/functions/v1/wa-catalog-thumbs")) return realFetch(url + "-staging", init);
   return realFetch(input, init);
 }) as typeof fetch;
 
