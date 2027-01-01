@@ -13,6 +13,11 @@ export const INTERNAL_NAV: InternalNavItem[] = [
     exact: true,
   },
   {
+    label: 'Resumen',
+    icon: 'bar-chart-3',
+    routerLink: '/resumen',
+  },
+  {
     label: 'Métricas de negocio',
     icon: 'line-chart',
     routerLink: '/business-metrics',
