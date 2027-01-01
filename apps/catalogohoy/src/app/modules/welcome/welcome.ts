@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PosthogService } from '@catalogohoy/core';
@@ -21,10 +22,13 @@ import { findCountryByCode, TenantCurrencyStore } from '@catalogohoy/ecommerce-c
 import { TenantStore } from '@catalogohoy/tenant';
 import { IconComponent } from '@ui';
 
-/** WhatsApp de soporte de CatalogoHoy (el mismo de plan-checkout / banners). */
-const SUPPORT_WHATSAPP = '584220240947';
+/** WhatsApp del asesor (Customer Success, Nicolás). El cliente escribe primero:
+ *  la conversación no paga plantilla de marketing. Reemplaza a la bienvenida
+ *  automática de `cs-followups` (paso `welcome_advisor`). */
+const ADVISOR_WHATSAPP = '584144893123';
 
-type View = 'loading' | 'offer' | 'activated';
+/** `ready`: catálogo sin oferta de prueba (ya la usó, tiene plan o requiere tarjeta). */
+type View = 'loading' | 'offer' | 'activated' | 'ready';
 
 /** Plataforma nativa de Capacitor (sin depender del paquete JS: la app
  *  inyecta `window.Capacitor`). `null` en navegador. */
@@ -46,16 +50,17 @@ const nativePlatform = (): string | null => {
  *     - Resto de países → pide tarjeta: checkout de Stripe del plan Avanzado
  *       (la edge function ya aplica el trial de 7 días en la 1ª suscripción).
  *       En la app nativa (iOS/Android) va a `/admin/plans`: compra de la tienda.
- *  2. **Hablar con soporte**: abre el WhatsApp de CatalogoHoy.
+ *  2. **Escribir a mi asesor**: abre el WhatsApp del asesor con un mensaje listo.
  *
  * Quién es "Venezuela" y si el catálogo todavía puede probar lo decide el
- * servidor (`get_my_trial_offer`). Si ya no es elegible (usó su prueba, ya
- * tiene plan o ya pagó) se va directo al panel.
+ * servidor (`get_my_trial_offer`). Si no hay oferta (usó su prueba, ya tiene
+ * plan, ya pagó o es de un país con tarjeta) ve solo el botón del asesor y el
+ * acceso al panel.
  */
 @Component({
   selector: 'app-welcome',
   standalone: true,
-  imports: [IconComponent, TranslocoPipe],
+  imports: [IconComponent, NgTemplateOutlet, TranslocoPipe],
   templateUrl: './welcome.html',
   styleUrl: './welcome.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,9 +100,9 @@ export default class Welcome implements OnInit {
       .mapRight((offer) => {
         // Por ahora solo Venezuela (sin tarjeta) ve la oferta: la prueba con
         // tarjeta para el resto de países está en pausa hasta que Nicolas lo
-        // defina (2026-12-05). Fuera de Venezuela se entra al panel como antes.
+        // defina (2026-12-05). Sin oferta se muestra solo el botón del asesor.
         if (!offer.eligible || offer.requiresCard) {
-          this.goToPanel();
+          this.view.set('ready');
           return;
         }
         this.offer.set(offer);
@@ -188,17 +193,18 @@ export default class Welcome implements OnInit {
       });
   }
 
-  /** "Hablar con soporte": WhatsApp de CatalogoHoy. Se queda en Gratis. */
-  public talkToSupport(): void {
-    this.posthog.captureOnboarding('trial_offer_support_clicked', {
-      requires_card: this.requiresCard(),
+  /** "Escribir a mi asesor": abre WhatsApp con el mensaje escrito. */
+  public writeToAdvisor(): void {
+    this.posthog.captureOnboarding('advisor_whatsapp_clicked', {
+      view: this.view(),
       country_code: this.offer()?.countryCode,
+      platform: nativePlatform() ?? 'web',
     });
     const slug = localStorage.getItem('slug') ?? this.tenantStore.tenantSlug() ?? '';
     const text = encodeURIComponent(
-      `Hola, acabo de crear mi catálogo en CatalogoHoy (${slug}) y tengo una pregunta sobre la prueba gratuita del plan Avanzado.`
+      `Hola Nicolás, acabo de crear mi catálogo en CatalogoHoy (${slug}) y quiero que me ayudes a dejarlo listo.`
     );
-    window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${ADVISOR_WHATSAPP}?text=${text}`, '_blank');
   }
 
   /** "Seguir con el plan gratuito" / "Ir a mi panel". */

@@ -136,8 +136,8 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
 ## Prueba gratuita al terminar el onboarding (CAT-226, 2026-12-05)
 
 - Al cerrar el wizard (`onboarding.ts → complete()`) se va a **`/bienvenida`** (`modules/welcome`):
-  "Activar mi prueba gratuita" (siempre **Avanzado, 7 días**) o "Hablar con soporte" (WhatsApp
-  584220240947). Un link chico "Seguir con el plan gratuito" lleva al panel.
+  "Activar mi prueba gratuita" (siempre **Avanzado, 7 días**) o "Escribir a mi asesor" (WhatsApp
+  de Customer Success 584144893123, con el mensaje escrito; también sale tras activar la prueba). Un link chico "Seguir con el plan gratuito" lleva al panel.
 - **Venezuela → sin tarjeta**, un botón: RPC `start_self_service_trial(tenant)` (mismo modelo que los
   manuales: `manual_trial_ends_at`, `trial_used_at`, fila `$0` `is_trial`, nota "Free trial automático
   onboarding"). Vence con el mismo cron `expire-manual-trials` → Gratis sin gracia.
@@ -148,9 +148,15 @@ Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por e
   WhatsApp de ventas (`whatsapp_buttons[0].number`) vacío o `+58`. El 2º chequeo existe porque
   `handle_new_user` siembra `'VE'` si el signup no mandó país.
 - Elegible solo si: dueño del catálogo, plan `gratis`, `trial_used_at IS NULL`, sin sub de Stripe/IAP
-  y sin pagos manuales > $0. Si no, `/bienvenida` sigue sola al `/admin`.
+  y sin pagos manuales > $0. Si no, `/bienvenida` muestra solo "Escribir a mi asesor" e "Ir a mi panel".
 - PostHog (`captureOnboarding`): `trial_offer_shown`, `trial_activated`, `trial_card_checkout_started`,
-  `trial_offer_support_clicked`.
+  `advisor_whatsapp_clicked`
+  (antes `trial_offer_support_clicked`).
+- **Por qué el cliente escribe primero (2027-01-01):** la bienvenida automática de `cs-followups` es
+  plantilla MARKETING (≈ $0,074 por mensaje en Venezuela). Si
+  escribe el cliente no hay plantilla: las respuestas son mensajes de servicio, 1.000 gratis al mes por
+  número y después ≈ $0,011 en Venezuela. Al publicar el botón, apagar la bienvenida con el secret
+  `CS_ENABLED_STEPS=none` (el aviso de catálogo incompleto sigue activo por separado).
 
 ### Fin de la prueba (2026-12-06)
 
