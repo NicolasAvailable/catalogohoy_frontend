@@ -1,4 +1,4 @@
-import { Check, X, PlusCircle, CreditCard, Smartphone, Gift } from "lucide-react";
+import { Check, X, PlusCircle, CreditCard, Smartphone, Gift, Landmark } from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { isVenezuela, useVisitorCountry } from "@/hooks/use-visitor-country";
@@ -374,7 +374,7 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
                   )}
 
                   {!plan.isFree && showBcv && (
-                    <p className="text-sm font-medium text-[#1e293b] mt-1">a tasa BCV</p>
+                    <p className="text-sm font-bold text-green-700 mt-1">Págalo en bolívares a tasa BCV</p>
                   )}
                 </div>
 
@@ -442,6 +442,10 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
                         <span className="inline-flex items-center gap-1 px-[0.7rem] py-1 rounded-full text-xs font-medium border bg-[#f0fdf4] text-[#15803d] border-[#bbf7d0]">
                           <Smartphone className="h-3.5 w-3.5 shrink-0" />
                           Pago móvil
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-[0.7rem] py-1 rounded-full text-xs font-medium border bg-[#f0fdf4] text-[#15803d] border-[#bbf7d0]">
+                          <Landmark className="h-3.5 w-3.5 shrink-0" />
+                          Transferencia en Bs.
                         </span>
                       </div>
                     )}

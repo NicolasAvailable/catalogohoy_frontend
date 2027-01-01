@@ -20,6 +20,11 @@ export const faqs: Faq[] = [
       "Sí, CatalogoHoy ofrece un plan gratuito para siempre que incluye hasta 10 productos y 1 catálogo. Puedes empezar sin tarjeta de crédito.",
   },
   {
+    question: "¿Puedo pagar mi plan en bolívares?",
+    answer:
+      "Sí. Si tu negocio está en Venezuela, puedes pagar cualquier plan en bolívares por pago móvil o transferencia, a la tasa BCV del día. No necesitas tarjeta internacional.",
+  },
+  {
     question: "¿Puedo compartir mi catálogo por WhatsApp?",
     answer:
       "Sí, cada catálogo tiene un enlace único que puedes compartir directamente por WhatsApp, redes sociales o cualquier medio digital. Tus clientes pueden ver tus productos sin necesidad de descargar ninguna app.",

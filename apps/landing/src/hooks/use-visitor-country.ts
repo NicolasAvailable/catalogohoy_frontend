@@ -10,7 +10,10 @@ import { useEffect, useState } from "react";
  * Estrategia:
  *  1. Caché en localStorage por 24h para no martillar la API en cada visita.
  *  2. API primaria: api.country.is (sin auth, free, sin rate-limit publicado).
- *  3. Fail-safe: si todo falla, devolvemos null → el caller debe ocultar el
+ *  3. Mientras responde, o si falla, usamos la zona horaria del equipo
+ *     (`America/Caracas` → "VE"): así el mensaje de bolívares sale de una y no
+ *     se pierde si la API está caída. Si la API responde, manda la API.
+ *  4. Si tampoco es Caracas, devolvemos null → el caller debe ocultar el
  *     contenido VE-only.
  */
 const STORAGE_KEY = "chy_visitor_country";
@@ -42,6 +45,16 @@ function writeCache(country: string | null): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
     /* localStorage puede estar deshabilitado (modo incógnito estricto) */
+  }
+}
+
+/** País según la zona horaria del equipo. Solo distingue Venezuela. */
+export function countryFromTimeZone(): string | null {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return tz === "America/Caracas" ? "VE" : null;
+  } catch {
+    return null;
   }
 }
 
@@ -87,7 +100,11 @@ export function useVisitorCountry(): {
     };
   }, [cached]);
 
-  return { country, isLoading };
+  // `cached` cubre el caso en que otro componente ya resolvió el país.
+  return {
+    country: country ?? cached ?? countryFromTimeZone(),
+    isLoading: isLoading && cached === undefined,
+  };
 }
 
 export function isVenezuela(country: string | null): boolean {
