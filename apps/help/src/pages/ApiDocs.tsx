@@ -30,7 +30,8 @@ const SCOPES: [string, string][] = [
   ["orders:read", "Ver órdenes, estados y métricas de ventas"],
   ["orders:write", "Crear, editar, cambiar estado y borrar órdenes; estados propios"],
   ["customers:read", "Ver clientes"],
-  ["chats:read", "Leer la bandeja de chats (solo lectura, no envía mensajes)"],
+  ["chats:read", "Leer la bandeja de chats"],
+  ["chats:write", "Responder chats de WhatsApp (envía mensajes reales al cliente)"],
   ["settings:read", "Ver la configuración de la tienda y la tasa de cambio"],
   ["settings:write", "Cambiar configuración, horario, pagos, envíos, WhatsApp y tasa de cambio"],
   ["expenses:read", "Ver gastos y facturas de proveedores"],
@@ -74,11 +75,12 @@ const TOOLS: { group: string; scope: string; items: [string, string][] }[] = [
     items: [["list_customers", "Busca clientes por nombre o teléfono, con sus compras."]],
   },
   {
-    group: "Chats (solo lectura)",
+    group: "Chats",
     scope: "chats",
     items: [
       ["list_chats", "Conversaciones de WhatsApp, Instagram, TikTok y Messenger; busca por nombre, @usuario o teléfono."],
       ["get_chat_messages", "Mensajes de una conversación en orden cronológico, con audios transcritos y susurros internos. Paginado."],
+      ["send_chat_message", "Responde un chat de WhatsApp como el botón Enviar (requiere chats:write; solo dentro de las 24 h)."],
     ],
   },
   {
