@@ -56,7 +56,7 @@ export const cuantoCuestaTiendaOnline2026: BlogArticle = {
     { type: "h3", text: "2. Plataforma o suscripción" },
     {
       type: "p",
-      html: "Es el alquiler de tu tienda. En las plataformas de tienda tradicionales la suscripción suele empezar en decenas de dólares al mes y sube a medida que necesitas más funciones. En CatalogoHoy el plan Gratis cuesta $0 para siempre (10 productos, 1 catálogo y 25 órdenes al mes) y los planes pagos van de $11.99 a $34.99 al mes, con 50% de descuento si pagas anual. Puedes ver el detalle en la <a href=\"/pricing\">página de precios</a>.",
+      html: "Es el alquiler de tu tienda. En las plataformas de tienda tradicionales la suscripción suele empezar en decenas de dólares al mes y sube a medida que necesitas más funciones. En CatalogoHoy el plan Gratis cuesta $0 para siempre (10 productos, 1 catálogo y 25 órdenes al mes) y los planes pagos van de $11.99 a $34.99 al mes, con 40% de descuento si pagas anual. Puedes ver el detalle en la <a href=\"/pricing\">página de precios</a>.",
     },
     { type: "h3", text: "3. Comisiones por venta y pasarela de pago" },
     {
@@ -99,11 +99,11 @@ export const cuantoCuestaTiendaOnline2026: BlogArticle = {
       headers: ["Concepto (12 meses)", "Tienda tradicional con pasarela", "Catálogo online + pago directo"],
       rows: [
         ["Arranque (tema, configuración)", "$150 a $500", "$0"],
-        ["Suscripción", "$300 a $500", "$72 (Básico anual: $11.99 con 50% de descuento)"],
+        ["Suscripción", "$300 a $500", "$86 (Básico anual: $11.99 al mes con 40% de descuento)"],
         ["Apps y extras", "$120 a $480", "$0 (variantes, stock y notificaciones incluidas según plan)"],
         ["Comisiones (3% a 5% de $18.000)", "$540 a $900", "$0 de comisión de la plataforma"],
         ["Dominio", "$10 a $20", "Opcional"],
-        ["Total aproximado primer año", "$1.100 a $2.400", "Alrededor de $72"],
+        ["Total aproximado primer año", "$1.100 a $2.400", "Alrededor de $86"],
       ],
     },
     {
@@ -209,7 +209,7 @@ export const cuantoCuestaTiendaOnline2026: BlogArticle = {
     },
     {
       q: "¿Cuándo debo pasar de un plan gratis a uno pago?",
-      a: "Cuando el plan gratis te quede corto de verdad: necesitas más de 10 productos, más de 25 órdenes al mes, analíticas o notificaciones por WhatsApp. En CatalogoHoy el plan Básico cuesta $11.99 al mes, con 50% de descuento si pagas anual.",
+      a: "Cuando el plan gratis te quede corto de verdad: necesitas más de 10 productos, más de 25 órdenes al mes, analíticas o notificaciones por WhatsApp. En CatalogoHoy el plan Básico cuesta $11.99 al mes, con 40% de descuento si pagas anual.",
     },
   ],
 };

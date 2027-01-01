@@ -156,7 +156,7 @@ export const catalogoGratisComercializadoras2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes. La comparación completa de funciones está en la <a href=\"/pricing\">página de precios</a>. Si estás evaluando otras herramientas, la guía de <a href=\"/blog/emprender/cuanto-cuesta-hacer-una-tienda-online-2026\">cuánto cuesta hacer una tienda online</a> compara costos reales.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes. La comparación completa de funciones está en la <a href=\"/pricing\">página de precios</a>. Si estás evaluando otras herramientas, la guía de <a href=\"/blog/emprender/cuanto-cuesta-hacer-una-tienda-online-2026\">cuánto cuesta hacer una tienda online</a> compara costos reales.",
     },
 
     { type: "h2", id: "errores", text: "5 errores al lanzar el catálogo de una comercializadora" },

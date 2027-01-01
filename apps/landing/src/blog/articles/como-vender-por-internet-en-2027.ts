@@ -230,7 +230,7 @@ export const comoVenderPorInternetEn2027: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Mira los detalles en la <a href=\"/pricing\">página de precios</a>. Para el plan completo del año, lee <a href=\"/blog/emprender/como-vender-en-2027\">cómo vender en 2027</a>.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Mira los detalles en la <a href=\"/pricing\">página de precios</a>. Para el plan completo del año, lee <a href=\"/blog/emprender/como-vender-en-2027\">cómo vender en 2027</a>.",
     },
 
     { type: "h2", id: "errores", text: "5 errores al empezar a vender por internet" },

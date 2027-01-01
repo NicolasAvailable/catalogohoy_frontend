@@ -228,7 +228,7 @@ export const comoPasarDeDetalAMayor2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Los detalles están en la <a href=\"/pricing\">página de precios</a>. Si todavía no tienes tu catálogo, empieza por la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a>.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Los detalles están en la <a href=\"/pricing\">página de precios</a>. Si todavía no tienes tu catálogo, empieza por la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a>.",
     },
 
     { type: "h2", id: "errores", text: "6 errores al pasar de vender al detal al mayor" },

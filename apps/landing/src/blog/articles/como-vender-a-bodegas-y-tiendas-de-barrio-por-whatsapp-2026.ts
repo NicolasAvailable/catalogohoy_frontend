@@ -216,7 +216,7 @@ export const comoVenderATiendasDeBarrioPorWhatsapp2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Todos los detalles están en la <a href=\"/pricing\">página de precios</a>. Si tus productos son de víveres, revisa también el <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026\">catálogo digital para distribuidoras de víveres y abarrotes</a>, y si son de limpieza, el de <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-productos-de-limpieza-2026\">distribuidoras de productos de limpieza</a>.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Todos los detalles están en la <a href=\"/pricing\">página de precios</a>. Si tus productos son de víveres, revisa también el <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-viveres-y-abarrotes-2026\">catálogo digital para distribuidoras de víveres y abarrotes</a>, y si son de limpieza, el de <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-productos-de-limpieza-2026\">distribuidoras de productos de limpieza</a>.",
     },
 
     { type: "h2", id: "errores", text: "7 errores al vender a tiendas de barrio por WhatsApp" },

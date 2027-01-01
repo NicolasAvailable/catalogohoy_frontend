@@ -182,7 +182,7 @@ export const listaDePreciosWhatsappDistribuidoras2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento. Detalles en la <a href=\"/pricing\">página de precios</a>. Si quieres ver cómo cambia la venta al mayor según el país, revisa la serie <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-venezuela-2026\">así venden las comercializadoras</a> en Venezuela, Ecuador, Colombia, México y más.",
+      html: "Pagando anual tienes 40% de descuento. Detalles en la <a href=\"/pricing\">página de precios</a>. Si quieres ver cómo cambia la venta al mayor según el país, revisa la serie <a href=\"/blog/por-pais/asi-venden-las-comercializadoras-y-distribuidoras-en-venezuela-2026\">así venden las comercializadoras</a> en Venezuela, Ecuador, Colombia, México y más.",
     },
     {
       type: "cta",
@@ -210,7 +210,7 @@ export const listaDePreciosWhatsappDistribuidoras2026: BlogArticle = {
     },
     {
       q: "¿Puedo tener la lista de precios gratis?",
-      a: "Sí, con hasta 10 productos en el plan Gratis, que no vence ni pide tarjeta. Para listas más largas están los planes Básico (100 productos, $11.99 al mes), Pro (500, $19.99) y Avanzado (ilimitados, $34.99), con 50% de descuento en pago anual.",
+      a: "Sí, con hasta 10 productos en el plan Gratis, que no vence ni pide tarjeta. Para listas más largas están los planes Básico (100 productos, $11.99 al mes), Pro (500, $19.99) y Avanzado (ilimitados, $34.99), con 40% de descuento en pago anual.",
     },
     {
       q: "¿Qué hago con los clientes que siguen pidiendo el PDF?",

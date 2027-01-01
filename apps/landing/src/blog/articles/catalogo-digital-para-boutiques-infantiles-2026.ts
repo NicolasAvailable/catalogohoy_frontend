@@ -169,7 +169,7 @@ export const catalogoParaBoutiquesInfantiles2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "En el plan anual todos los planes pagos tienen 50% de descuento. El Avanzado suma punto de venta (POS) para el local, CRM de chats de WhatsApp, Instagram y TikTok, y dominio propio. Puedes ver el detalle en la <a href=\"/pricing\">página de precios</a>. Lo recomendable es <strong>empezar gratis con tus prendas estrella</strong>, probar el enlace con tus clientas de siempre y subir de plan cuando necesites más tallas o más productos.",
+      html: "En el plan anual todos los planes pagos tienen 40% de descuento. El Avanzado suma punto de venta (POS) para el local, CRM de chats de WhatsApp, Instagram y TikTok, y dominio propio. Puedes ver el detalle en la <a href=\"/pricing\">página de precios</a>. Lo recomendable es <strong>empezar gratis con tus prendas estrella</strong>, probar el enlace con tus clientas de siempre y subir de plan cuando necesites más tallas o más productos.",
     },
     {
       type: "cta",
@@ -189,7 +189,7 @@ export const catalogoParaBoutiquesInfantiles2026: BlogArticle = {
     },
     {
       q: "¿Qué plan conviene para una tienda de ropa infantil?",
-      a: "Para probar, el plan Gratis permite 10 productos con una variante cada uno. Como la ropa infantil suele venir en cuatro a seis tallas por prenda, el plan Pro ($19.99/mes, 10 variantes y 500 productos) es el más cómodo para una boutique. Si además tienes local y quieres POS o dominio propio, el Avanzado cuesta $34.99/mes, y el plan anual tiene 50% de descuento.",
+      a: "Para probar, el plan Gratis permite 10 productos con una variante cada uno. Como la ropa infantil suele venir en cuatro a seis tallas por prenda, el plan Pro ($19.99/mes, 10 variantes y 500 productos) es el más cómodo para una boutique. Si además tienes local y quieres POS o dominio propio, el Avanzado cuesta $34.99/mes, y el plan anual tiene 40% de descuento.",
     },
     {
       q: "¿Cómo evito cambios y devoluciones por talla?",

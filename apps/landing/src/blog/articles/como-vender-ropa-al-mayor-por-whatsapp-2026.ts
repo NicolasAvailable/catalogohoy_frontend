@@ -228,7 +228,7 @@ export const comoVenderRopaAlMayorPorWhatsapp2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Todos los detalles están en la <a href=\"/pricing\">página de precios</a>. Si además tienes tienda al detal, la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-tiendas-de-ropa-2026\">catálogo digital para tiendas de ropa</a> cubre esa parte, y la de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a> profundiza en la venta al por mayor en general.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Todos los detalles están en la <a href=\"/pricing\">página de precios</a>. Si además tienes tienda al detal, la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-tiendas-de-ropa-2026\">catálogo digital para tiendas de ropa</a> cubre esa parte, y la de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a> profundiza en la venta al por mayor en general.",
     },
 
     { type: "h2", id: "errores", text: "7 errores al vender ropa al mayor por WhatsApp" },

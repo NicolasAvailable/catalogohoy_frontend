@@ -194,7 +194,7 @@ export const comoVenderACreditoClientesMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle está en la <a href=\"/pricing\">página de precios</a>. Si recién vas a pasar tu lista al catálogo, la guía de <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo importarla desde Excel o PDF con IA.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle está en la <a href=\"/pricing\">página de precios</a>. Si recién vas a pasar tu lista al catálogo, la guía de <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo importarla desde Excel o PDF con IA.",
     },
 
     { type: "h2", id: "errores", text: "7 errores al vender a crédito a clientes mayoristas" },

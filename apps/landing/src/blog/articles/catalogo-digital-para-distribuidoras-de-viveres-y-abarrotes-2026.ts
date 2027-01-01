@@ -225,7 +225,7 @@ export const catalogoParaDistribuidorasDeViveres2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle de cada plan está en la <a href=\"/pricing\">página de precios</a>. Si todavía no decides, empieza con el plan Gratis: el <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo probarlo con tus clientes reales.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle de cada plan está en la <a href=\"/pricing\">página de precios</a>. Si todavía no decides, empieza con el plan Gratis: el <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo probarlo con tus clientes reales.",
     },
 
     { type: "h2", id: "errores", text: "5 errores comunes al digitalizar una distribuidora de abarrotes" },
@@ -269,7 +269,7 @@ export const catalogoParaDistribuidorasDeViveres2026: BlogArticle = {
     },
     {
       q: "¿Qué plan necesita una distribuidora de víveres?",
-      a: "Depende de cuántas referencias manejes. El plan Gratis permite probar con 10 productos, el Básico cubre 100 por $11.99 al mes, el Pro 500 por $19.99 al mes y el Avanzado productos ilimitados por $34.99 al mes, con punto de venta y CRM de chats. Pagando anual tienes 50% de descuento.",
+      a: "Depende de cuántas referencias manejes. El plan Gratis permite probar con 10 productos, el Básico cubre 100 por $11.99 al mes, el Pro 500 por $19.99 al mes y el Avanzado productos ilimitados por $34.99 al mes, con punto de venta y CRM de chats. Pagando anual tienes 40% de descuento.",
     },
     {
       q: "¿El catálogo muestra precios en dólares y en bolívares?",

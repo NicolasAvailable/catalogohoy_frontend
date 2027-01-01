@@ -214,7 +214,7 @@ export const comoVenderEn2027: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Los detalles están en la <a href=\"/pricing\">página de precios</a>. Si estás comparando con una tienda online tradicional, revisa <a href=\"/blog/emprender/cuanto-cuesta-hacer-una-tienda-online-2026\">cuánto cuesta hacer una tienda online</a>.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Los detalles están en la <a href=\"/pricing\">página de precios</a>. Si estás comparando con una tienda online tradicional, revisa <a href=\"/blog/emprender/cuanto-cuesta-hacer-una-tienda-online-2026\">cuánto cuesta hacer una tienda online</a>.",
     },
 
     { type: "h2", id: "errores", text: "6 errores que te harán vender menos en 2027" },
@@ -259,7 +259,7 @@ export const comoVenderEn2027: BlogArticle = {
     },
     {
       q: "¿Cuánto cuesta empezar a vender en línea en 2027?",
-      a: "Puedes empezar gratis. Con WhatsApp Business y el plan Gratis de CatalogoHoy publicas hasta 10 productos y recibes hasta 25 órdenes al mes sin pagar. Cuando necesites más, el plan Básico cuesta $11.99 al mes con 100 productos y órdenes ilimitadas, y pagando anual tienes 50% de descuento.",
+      a: "Puedes empezar gratis. Con WhatsApp Business y el plan Gratis de CatalogoHoy publicas hasta 10 productos y recibes hasta 25 órdenes al mes sin pagar. Cuando necesites más, el plan Básico cuesta $11.99 al mes con 100 productos y órdenes ilimitadas, y pagando anual tienes 40% de descuento.",
     },
     {
       q: "¿Qué números debo revisar para saber si estoy vendiendo bien?",

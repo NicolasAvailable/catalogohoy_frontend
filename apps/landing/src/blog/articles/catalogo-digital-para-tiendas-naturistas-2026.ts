@@ -166,7 +166,7 @@ export const catalogoParaTiendasNaturistas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "En el plan anual todos los planes pagos tienen 50% de descuento. El Avanzado suma además punto de venta (POS) para el mostrador, el CRM de chats de WhatsApp, Instagram y TikTok, y dominio propio. Puedes ver el detalle en la <a href=\"/pricing\">página de precios</a>. Pero no te adelantes: <strong>empieza gratis con tus productos estrella</strong>, prueba el enlace con tus clientes de siempre y sube de plan cuando el inventario te lo pida.",
+      html: "En el plan anual todos los planes pagos tienen 40% de descuento. El Avanzado suma además punto de venta (POS) para el mostrador, el CRM de chats de WhatsApp, Instagram y TikTok, y dominio propio. Puedes ver el detalle en la <a href=\"/pricing\">página de precios</a>. Pero no te adelantes: <strong>empieza gratis con tus productos estrella</strong>, prueba el enlace con tus clientes de siempre y sube de plan cuando el inventario te lo pida.",
     },
     {
       type: "cta",
@@ -202,7 +202,7 @@ export const catalogoParaTiendasNaturistas2026: BlogArticle = {
     },
     {
       q: "¿Cuánto cuesta un catálogo digital para una tienda naturista?",
-      a: "El plan Gratis incluye 10 productos, 1 catálogo con enlace propio y pedidos por WhatsApp, para siempre y sin tarjeta. Los planes pagos amplían el inventario y las variantes: Básico $11.99/mes (100 productos), Pro $19.99/mes (500 productos) y Avanzado $34.99/mes (productos ilimitados, POS, CRM de chats y dominio propio, con 7 días de prueba). En el plan anual todos tienen 50% de descuento.",
+      a: "El plan Gratis incluye 10 productos, 1 catálogo con enlace propio y pedidos por WhatsApp, para siempre y sin tarjeta. Los planes pagos amplían el inventario y las variantes: Básico $11.99/mes (100 productos), Pro $19.99/mes (500 productos) y Avanzado $34.99/mes (productos ilimitados, POS, CRM de chats y dominio propio, con 7 días de prueba). En el plan anual todos tienen 40% de descuento.",
     },
   ],
 };

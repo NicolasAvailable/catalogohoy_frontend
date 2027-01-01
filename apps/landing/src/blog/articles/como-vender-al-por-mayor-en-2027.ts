@@ -215,7 +215,7 @@ export const comoVenderAlPorMayorEn2027: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Los detalles están en la <a href=\"/pricing\">página de precios</a>. Si estás empezando sin presupuesto, revisa el <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a>, y para el plan completo del año, <a href=\"/blog/emprender/como-vender-en-2027\">cómo vender en 2027</a>.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Los detalles están en la <a href=\"/pricing\">página de precios</a>. Si estás empezando sin presupuesto, revisa el <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a>, y para el plan completo del año, <a href=\"/blog/emprender/como-vender-en-2027\">cómo vender en 2027</a>.",
     },
 
     { type: "h2", id: "errores", text: "6 errores al empezar a vender al por mayor" },

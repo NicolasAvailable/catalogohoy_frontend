@@ -227,7 +227,7 @@ export const catalogoParaDistribuidorasDeDulces2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "El pago anual tiene 50% de descuento en todos los planes y el Avanzado incluye una prueba de 7 días. Como en este rubro los pedidos son muchos y pequeños, fíjate en el límite de 25 órdenes mensuales del plan Gratis: sirve para probar con unos pocos clientes, y los planes pagos tienen órdenes ilimitadas. El detalle está en la <a href=\"/pricing\">página de precios</a>.",
+      html: "El pago anual tiene 40% de descuento en todos los planes y el Avanzado incluye una prueba de 7 días. Como en este rubro los pedidos son muchos y pequeños, fíjate en el límite de 25 órdenes mensuales del plan Gratis: sirve para probar con unos pocos clientes, y los planes pagos tienen órdenes ilimitadas. El detalle está en la <a href=\"/pricing\">página de precios</a>.",
     },
 
     { type: "h2", id: "empezar", text: "Cómo empezar esta semana" },
@@ -279,7 +279,7 @@ export const catalogoParaDistribuidorasDeDulces2026: BlogArticle = {
     },
     {
       q: "¿Qué plan necesita una distribuidora de golosinas?",
-      a: "Depende de cuántas referencias y sabores manejes. El Básico cubre 100 productos con 3 variantes por $11.99 al mes, el Pro 500 productos con 10 variantes por $19.99 al mes y el Avanzado productos ilimitados con 15 variantes por $34.99 al mes. Los tres tienen órdenes ilimitadas y 50% de descuento en el pago anual.",
+      a: "Depende de cuántas referencias y sabores manejes. El Básico cubre 100 productos con 3 variantes por $11.99 al mes, el Pro 500 productos con 10 variantes por $19.99 al mes y el Avanzado productos ilimitados con 15 variantes por $34.99 al mes. Los tres tienen órdenes ilimitadas y 40% de descuento en el pago anual.",
     },
   ],
   sources: [

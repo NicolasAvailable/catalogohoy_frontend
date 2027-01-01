@@ -227,7 +227,7 @@ export const comoHacerCotizacionPorWhatsappMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle está en la <a href=\"/pricing\">página de precios</a>. Si tu lista está en Excel o PDF, la importas con IA y la revisas antes de publicar.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle está en la <a href=\"/pricing\">página de precios</a>. Si tu lista está en Excel o PDF, la importas con IA y la revisas antes de publicar.",
     },
 
     { type: "h2", id: "errores", text: "6 errores comunes al cotizar por WhatsApp" },

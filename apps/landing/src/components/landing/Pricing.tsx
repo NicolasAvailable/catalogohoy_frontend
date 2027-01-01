@@ -10,7 +10,7 @@ import PlanComparison from "@/components/landing/PlanComparison";
 type BillingPeriod = "monthly" | "quarterly" | "annual";
 
 // quarterly: 10% de descuento (retirado 2026-09, vuelve 2026-12).
-// annual: 50% de descuento (meses gratis por plan, ver ANNUAL_FREE_MONTHS).
+// annual: 40% de descuento desde 2027-01 (antes 50%) (meses gratis por plan, ver ANNUAL_FREE_MONTHS).
 const BILLING_CONFIG: Record<BillingPeriod, { months: number; discount: number }> = {
   monthly:   { months: 1,  discount: 0 },
   quarterly: { months: 3,  discount: 0.10 },
@@ -24,9 +24,9 @@ const PLAN_BASE_PRICES: Record<string, number> = {
   avanzado: 34.99,
 };
 
-// Anual: 50% de descuento — se paga la mitad del año (6 de 12 meses).
-const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 6, pro: 6, avanzado: 6 };
-const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 6;
+// Anual: 40% de descuento desde 2027-01 (antes 50%) — se pagan 7,2 de 12 meses.
+const ANNUAL_FREE_MONTHS: Record<string, number> = { basico: 4.8, pro: 4.8, avanzado: 4.8 };
+const annualFreeMonthsFor = (planId: string): number => ANNUAL_FREE_MONTHS[planId] ?? 4.8;
 
 // Trimestral con precio propio en Stripe: Avanzado quedó en $80.97 (creado cuando
 // costaba $29.99, se mantiene desde 2026-12-11). Igual al PRICE_MAP del checkout.
@@ -34,11 +34,11 @@ const QUARTERLY_PRICE_USD: Record<string, number> = { avanzado: 80.97 };
 
 const CATALOG_ADDON_PRICE = 4.99;
 
-// Mensual, trimestral (−10%) y anual (−50%). El ahorro se renderiza como badge flotante.
+// Mensual, trimestral (−10%) y anual (−40%). El ahorro se renderiza como badge flotante.
 const billingOptions: { key: BillingPeriod; label: string; savingsLabel?: string }[] = [
   { key: "monthly",   label: "Mensual" },
   { key: "quarterly", label: "Trimestral", savingsLabel: "-10%" },
-  { key: "annual",    label: "Anual", savingsLabel: "-50%" },
+  { key: "annual",    label: "Anual", savingsLabel: "-40%" },
 ];
 
 /* ═══════════════════════════════════════
@@ -368,7 +368,7 @@ const Pricing = ({ embedded = false }: { embedded?: boolean }) => {
                         <Gift className="h-3.5 w-3.5 shrink-0" />
                         {billingPeriod === "quarterly"
                           ? `${Math.round((1 - paidMonthsFor(plan.id, "quarterly") / 3) * 100)}% de descuento`
-                          : "50% de descuento"}
+                          : "40% de descuento"}
                       </p>
                     </div>
                   )}

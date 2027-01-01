@@ -207,7 +207,7 @@ export const comoPonerPedidoMinimoMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Todos los detalles están en la <a href=\"/pricing\">página de precios</a>. Si estás empezando a vender al mayor, la guía de <a href=\"/blog/emprender/como-vender-al-por-mayor-en-2027\">cómo vender al por mayor</a> cubre el resto del negocio, y la de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a> explica cómo armar el tuyo.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Todos los detalles están en la <a href=\"/pricing\">página de precios</a>. Si estás empezando a vender al mayor, la guía de <a href=\"/blog/emprender/como-vender-al-por-mayor-en-2027\">cómo vender al por mayor</a> cubre el resto del negocio, y la de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a> explica cómo armar el tuyo.",
     },
 
     { type: "h2", id: "errores", text: "5 errores al poner un pedido mínimo mayorista" },

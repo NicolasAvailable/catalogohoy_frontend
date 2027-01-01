@@ -181,7 +181,7 @@ export const catalogoParaTiendasDeMascotas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "El Básico suma analíticas, notificaciones por WhatsApp y diseño personalizado; el Pro, 2 miembros del equipo y 350 créditos de IA al mes; el Avanzado agrega punto de venta (POS) para el mostrador, CRM de chats de WhatsApp, Instagram y TikTok, y dominio propio. Todos los planes pagos tienen 50% de descuento en el pago anual. Mira el detalle en <a href=\"/pricing\">precios</a>. Para la atención y el cierre de cada venta, revisa la <a href=\"/blog/ventas-por-whatsapp/como-vender-por-whatsapp-guia-2026\">guía para vender por WhatsApp</a>; y si estás empezando desde cero, la guía de <a href=\"/blog/catalogo-digital/como-crear-un-catalogo-digital-gratis-2026\">cómo crear un catálogo digital gratis</a>.",
+      html: "El Básico suma analíticas, notificaciones por WhatsApp y diseño personalizado; el Pro, 2 miembros del equipo y 350 créditos de IA al mes; el Avanzado agrega punto de venta (POS) para el mostrador, CRM de chats de WhatsApp, Instagram y TikTok, y dominio propio. Todos los planes pagos tienen 40% de descuento en el pago anual. Mira el detalle en <a href=\"/pricing\">precios</a>. Para la atención y el cierre de cada venta, revisa la <a href=\"/blog/ventas-por-whatsapp/como-vender-por-whatsapp-guia-2026\">guía para vender por WhatsApp</a>; y si estás empezando desde cero, la guía de <a href=\"/blog/catalogo-digital/como-crear-un-catalogo-digital-gratis-2026\">cómo crear un catálogo digital gratis</a>.",
     },
     {
       type: "cta",
@@ -217,7 +217,7 @@ export const catalogoParaTiendasDeMascotas2026: BlogArticle = {
     },
     {
       q: "¿Cuánto cuesta el catálogo para una tienda de mascotas?",
-      a: "El plan Gratis incluye 10 productos, 1 catálogo con enlace propio y pedidos por WhatsApp, para siempre y sin tarjeta. Los planes pagos son Básico $11.99/mes (100 productos), Pro $19.99/mes (500 productos) y Avanzado $34.99/mes (productos ilimitados, POS, CRM de chats y dominio propio, con 7 días de prueba). El pago anual tiene 50% de descuento.",
+      a: "El plan Gratis incluye 10 productos, 1 catálogo con enlace propio y pedidos por WhatsApp, para siempre y sin tarjeta. Los planes pagos son Básico $11.99/mes (100 productos), Pro $19.99/mes (500 productos) y Avanzado $34.99/mes (productos ilimitados, POS, CRM de chats y dominio propio, con 7 días de prueba). El pago anual tiene 40% de descuento.",
     },
   ],
 };

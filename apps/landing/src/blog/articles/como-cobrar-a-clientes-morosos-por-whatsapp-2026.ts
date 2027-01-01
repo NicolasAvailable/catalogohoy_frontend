@@ -239,7 +239,7 @@ export const comoCobrarClientesMorososPorWhatsapp2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle está en la <a href=\"/pricing\">página de precios</a>.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle está en la <a href=\"/pricing\">página de precios</a>.",
     },
 
     { type: "h2", id: "prevenir", text: "Cómo evitar que se repita" },

@@ -205,7 +205,7 @@ export const catalogoLinkInstagram2026: BlogArticle = {
     },
     {
       q: "¿Cuánto cuesta tener un catálogo en el link de Instagram?",
-      a: "Puedes empezar gratis: el plan Gratis de CatalogoHoy incluye 10 productos, 1 catálogo y 25 órdenes al mes, para siempre. Los planes pagos van desde $11.99 al mes, con 50% de descuento si pagas anual.",
+      a: "Puedes empezar gratis: el plan Gratis de CatalogoHoy incluye 10 productos, 1 catálogo y 25 órdenes al mes, para siempre. Los planes pagos van desde $11.99 al mes, con 40% de descuento si pagas anual.",
     },
     {
       q: "¿Sirve el mismo enlace del catálogo para TikTok y WhatsApp?",

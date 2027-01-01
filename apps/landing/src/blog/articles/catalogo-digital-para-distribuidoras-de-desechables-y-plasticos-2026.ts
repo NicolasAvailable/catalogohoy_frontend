@@ -238,7 +238,7 @@ export const catalogoParaDistribuidorasDeDesechables2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle de cada plan está en la <a href=\"/pricing\">página de precios</a>. Si quieres probar con clientes reales antes de pagar, el <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo hacerlo.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle de cada plan está en la <a href=\"/pricing\">página de precios</a>. Si quieres probar con clientes reales antes de pagar, el <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo hacerlo.",
     },
 
     { type: "h2", id: "errores", text: "5 errores comunes al digitalizar una distribuidora de desechables" },
@@ -290,7 +290,7 @@ export const catalogoParaDistribuidorasDeDesechables2026: BlogArticle = {
     },
     {
       q: "¿Qué plan necesita una distribuidora de desechables y plásticos?",
-      a: "Depende de cuántas referencias y medidas manejes. El plan Gratis permite probar con 10 productos, el Básico cubre 100 productos con 3 variantes por $11.99 al mes, el Pro 500 productos con 10 variantes por $19.99 al mes y el Avanzado productos ilimitados por $34.99 al mes. Pagando anual tienes 50% de descuento en todos.",
+      a: "Depende de cuántas referencias y medidas manejes. El plan Gratis permite probar con 10 productos, el Básico cubre 100 productos con 3 variantes por $11.99 al mes, el Pro 500 productos con 10 variantes por $19.99 al mes y el Avanzado productos ilimitados por $34.99 al mes. Pagando anual tienes 40% de descuento en todos.",
     },
   ],
   sources: [
