@@ -190,7 +190,7 @@ async function processMessage(m) {
   const chat = await findOrCreateChat(account.tenantId, conversationId, customerUsername || customerOpenId || null, customerUsername || customer.display_name || null);
   if (!chat) return;
   const ts = m.timestamp ? new Date(Number(m.timestamp)).toISOString() : null;
-  await admin.from("chat_messages").insert({
+  const { data: inserted } = await admin.from("chat_messages").insert({
     chat_id: chat.id,
     content: text,
     is_mine: isEcho,
@@ -203,7 +203,20 @@ async function processMessage(m) {
     ...ts ? {
       created_at: ts
     } : {}
-  });
+  }).select("id").single();
+  // TikTok a veces entrega el mismo evento dos veces a la vez y ambas pasan el
+  // dedupe de arriba. Se queda la fila más antigua (id menor) y se borran las
+  // demás; si la nuestra no es la que queda, esta invocación no sigue.
+  // Solo mensajes del cliente: los ecos los deduplica quien envía (tiktok-send /
+  // inbox-agent se quedan con SU fila) y dos reglas distintas borrarían ambas.
+  if (!isEcho && msgId && inserted) {
+    const { data: same } = await admin.from("chat_messages").select("id").eq("chat_id", chat.id).eq("wa_message_id", msgId).order("id").limit(1);
+    const keepId = same?.[0]?.id;
+    if (keepId) {
+      await admin.from("chat_messages").delete().eq("chat_id", chat.id).eq("wa_message_id", msgId).neq("id", keepId);
+      if (keepId !== inserted.id) return;
+    }
+  }
   await admin.from("chats").update({
     last_message: text,
     last_message_at: ts ?? new Date().toISOString(),
