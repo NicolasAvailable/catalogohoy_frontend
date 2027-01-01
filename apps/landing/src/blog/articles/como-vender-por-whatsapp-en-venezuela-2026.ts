@@ -103,7 +103,7 @@ export const comoVenderPorWhatsappVenezuela2026: BlogArticle = {
       type: "ul",
       items: [
         "<strong>Stock por variante que se descuenta solo:</strong> si vendes la última talla M, deja de aparecer y no vendes lo que no tienes.",
-        "<strong>Precios al mayor por cantidad:</strong> ideal para quien le vende a bodegas o revendedores; el precio baja automáticamente al llegar a la cantidad mínima.",
+        "<strong>Precios al mayor por cantidad:</strong> ideal para quien le vende a bodegas o revendedores; el cliente ve los tramos en la ficha y elige el suyo al agregar el producto.",
         "<strong>Fecha de entrega en el checkout:</strong> el cliente elige cuándo lo quiere recibir y te evitas el ida y vuelta para coordinar.",
         "<strong>Enlace por producto:</strong> cada artículo tiene su propio enlace para usarlo en estados, grupos y respuestas.",
       ],

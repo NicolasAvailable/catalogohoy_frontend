@@ -20,7 +20,7 @@ export const catalogoParaJoyerias2026: BlogArticle = {
     "La ficha ganadora dice material, baño, medidas y cuidados: es lo que separa una pieza de $5 de una de $50 ante los ojos del cliente.",
     "Si vendes en Venezuela, el catálogo muestra el precio en dólares y el equivalente en bolívares a la tasa BCV del día, automáticamente.",
     "Los encargos personalizados llegan por WhatsApp con la pieza de referencia incluida — el catálogo abre la conversación, tú cierras el diseño.",
-    "Para mayoristas de bisutería, los precios por cantidad activan el precio al mayor solo cuando el pedido llega al mínimo.",
+    "Para mayoristas de bisutería, los precios por cantidad muestran en la misma ficha el precio por pieza y el precio al mayor.",
   ],
   blocks: [
     {
@@ -103,7 +103,7 @@ export const catalogoParaJoyerias2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Con los <strong>precios al por mayor por cantidad</strong>, el mismo catálogo atiende a ambas: defines el precio unitario y el precio que se activa desde cierta cantidad (por ejemplo, desde 6 o 12 piezas). La clienta final ve su precio normal; la revendedora arma su pedido grande y <strong>el precio mayorista se aplica solo</strong>, con el total calculado. Y si manejas piezas exclusivas para mayoristas, puedes mantenerlas ocultas del catálogo público y activarlas cuando toque — tu vitrina al detal no tiene por qué mostrar todo el inventario.",
+      html: "Con los <strong>precios al por mayor por cantidad</strong>, el mismo catálogo atiende a ambas: defines el precio por pieza y el precio desde cierta cantidad (por ejemplo, desde 6 o 12 piezas). <strong>Cada clienta elige su precio</strong> al agregar la pieza al carrito y el pedido te llega con el total calculado; tú confirmas que la cantidad corresponda. Se usa en productos sin tallas ni variantes. Y si manejas piezas exclusivas para mayoristas, puedes mantenerlas ocultas del catálogo público y activarlas cuando toque — tu vitrina al detal no tiene por qué mostrar todo el inventario.",
     },
     { type: "h2", id: "planes", text: "Qué plan le conviene a una joyería o tienda de accesorios" },
     {
@@ -162,7 +162,7 @@ export const catalogoParaJoyerias2026: BlogArticle = {
     },
     {
       q: "¿Cómo atiendo a las revendedoras que compran al mayor?",
-      a: "Con precios por cantidad en el mismo catálogo: defines el precio unitario y el precio mayorista que se activa desde cierta cantidad de piezas (por ejemplo, desde 12). La revendedora arma su pedido grande y el descuento se aplica automáticamente, sin listas paralelas ni cotizaciones a mano.",
+      a: "Con precios por cantidad en el mismo catálogo: defines el precio por pieza y el precio mayorista desde cierta cantidad (por ejemplo, desde 12). La revendedora elige el precio mayorista al agregar la pieza al carrito, sin listas paralelas ni cotizaciones a mano, y tú confirmas la cantidad al recibir el pedido.",
     },
     {
       q: "¿Puedo tener piezas que no se vean en el catálogo público?",

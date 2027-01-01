@@ -104,7 +104,7 @@ export const comoPasarDeDetalAMayor2026: BlogArticle = {
       type: "table",
       headers: ["Forma de organizar precios", "Cómo funciona", "Ventaja", "Desventaja"],
       rows: [
-        ["Precios por cantidad en el mismo catálogo", "1 a 5 unidades: $6.00 · 6 a 11: $5.00 · 12 o más: $4.30", "Un solo catálogo, el precio se aplica solo", "Cualquiera ve el precio de mayor"],
+        ["Precios por cantidad en el mismo catálogo", "1 a 5 unidades: $6.00 · 6 a 11: $5.00 · 12 o más: $4.30", "Un solo catálogo, el cliente elige su tramo", "Cualquiera ve el precio de mayor"],
         ["Dos catálogos separados", "Uno al detal para el público y otro al mayor para clientes registrados", "Tu público no ve los precios de mayor", "Dos listas que actualizar"],
         ["Lista de mayor por WhatsApp", "Envías la lista de precios solo a clientes mayoristas", "Control total de quién la recibe", "Se desactualiza rápido y las respuestas se pierden en el chat"],
       ],
@@ -116,7 +116,7 @@ export const comoPasarDeDetalAMayor2026: BlogArticle = {
     {
       type: "cta",
       title: "Detal y mayor en un solo catálogo",
-      text: "Publica tu precio normal y tus precios por cantidad: el catálogo aplica el precio de cada tramo y el pedido te llega por WhatsApp con el total calculado.",
+      text: "Publica tu precio normal y tus precios por cantidad: cada cliente elige su tramo y el pedido te llega por WhatsApp con el total calculado.",
       button: "Crear mi catálogo gratis",
     },
 
@@ -208,7 +208,7 @@ export const comoPasarDeDetalAMayor2026: BlogArticle = {
     {
       type: "ul",
       items: [
-        "<strong>Precios al por mayor por cantidad:</strong> configuras los tramos en cada producto y el catálogo aplica el precio correcto según las unidades.",
+        "<strong>Precios al por mayor por cantidad:</strong> configuras los tramos en cada producto y el cliente elige el suyo al agregar al carrito. Se usa en productos sin tallas ni variantes.",
         "<strong>Stock por variante que se descuenta solo:</strong> cuando una orden se completa, el inventario baja y ves a tiempo qué productos se están quedando cortos para el detal.",
         "<strong>Pedidos por WhatsApp ya escritos:</strong> el cliente arma su pedido y te llega con cantidades, precios y total.",
         "<strong>Ventas a crédito con recordatorios</strong> para los clientes mayoristas a los que decidas dar plazo.",

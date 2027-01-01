@@ -18,7 +18,7 @@ export const catalogoParaDistribuidorasDeViveres2026: BlogArticle = {
   coverImage: "/blog/equipo-computadora.jpg",
   keyPoints: [
     "Una distribuidora de víveres vende cientos de referencias con margen estrecho: el catálogo tiene que mostrar precio por presentación (unidad, display, bulto) y stock real.",
-    "Las presentaciones se cargan como variantes del producto y la escala por cantidad premia al tendero que compra más.",
+    "Las presentaciones se cargan como variantes del producto. En los que tienen una sola presentación, la escala por cantidad premia al tendero que compra más.",
     "La lista del proveedor se importa desde Excel o PDF con IA, y los cambios de precio se aplican en lote por categoría.",
     "El vendedor en ruta toma el pedido de preventa desde el mismo enlace, y el tendero puede reponer entre visitas sin esperar a nadie.",
     "El historial de pedidos por cliente muestra quién compra cada semana y quién dejó de pedir, la base para trabajar la recompra.",
@@ -41,7 +41,7 @@ export const catalogoParaDistribuidorasDeViveres2026: BlogArticle = {
         ["Cientos de referencias (granos, aceites, enlatados, limpieza, bebidas)", "Categorías claras y un buscador que encuentre el producto en segundos"],
         ["Margen estrecho por producto", "Precio exacto por presentación, sin redondeos que te coman la ganancia"],
         ["Precios del proveedor que cambian seguido", "Actualizar en lote, sin editar producto por producto"],
-        ["Pedidos semanales de muchas líneas", "Carrito que suma cantidades y aplica la escala por volumen solo"],
+        ["Pedidos semanales de muchas líneas", "Carrito que suma cantidades y calcula el total, con la escala por volumen a la vista"],
         ["Productos que se agotan rápido", "Stock que se descuenta con cada venta para no prometer lo que no hay"],
         ["Vendedores en ruta y preventa", "La misma lista en el teléfono de todo el equipo, siempre al día"],
       ],
@@ -54,7 +54,7 @@ export const catalogoParaDistribuidorasDeViveres2026: BlogArticle = {
     { type: "h2", id: "presentaciones", text: "Precios por unidad, display y bulto: cómo cargarlos" },
     {
       type: "p",
-      html: "El dolor de cabeza número uno de una distribuidora de abarrotes es la presentación. El mismo aceite se vende por botella, por caja de 12 o por bulto, y cada uno tiene su precio. Hay dos formas de mostrarlo en el catálogo y conviene combinarlas:",
+      html: "El dolor de cabeza número uno de una distribuidora de abarrotes es la presentación. El mismo aceite se vende por botella, por caja de 12 o por bulto, y cada uno tiene su precio. Hay dos formas de mostrarlo en el catálogo y en cada producto se usa una de las dos:",
     },
     {
       type: "h3",
@@ -83,7 +83,7 @@ export const catalogoParaDistribuidorasDeViveres2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Cuando el producto es el mismo y solo cambia cuántas unidades se llevan, usa los <strong>precios al por mayor por cantidad</strong>: defines rangos (de 1 a 11 unidades a un precio, desde 12 a otro, desde 48 a otro) y el carrito aplica el precio que corresponde según lo que el cliente pidió. El tendero ve la escala en la ficha y sabe exactamente cuánto ahorra si sube el pedido.",
+      html: "Cuando el producto es el mismo y solo cambia cuántas unidades se llevan, usa los <strong>precios al por mayor por cantidad</strong>: defines rangos (de 1 a 11 unidades a un precio, desde 12 a otro, desde 48 a otro) y el cliente elige el suyo al agregar el producto al carrito. El tendero ve la escala en la ficha y sabe exactamente cuánto ahorra si sube el pedido.",
     },
     {
       type: "p",
@@ -253,7 +253,7 @@ export const catalogoParaDistribuidorasDeViveres2026: BlogArticle = {
     },
     {
       q: "¿Puedo mostrar precios por unidad, caja y bulto del mismo producto?",
-      a: "Sí. Cada presentación se carga como una variante del producto con su propio precio y su propio stock, y el cliente elige cuál quiere al pedir. Además puedes configurar precios al por mayor por cantidad, para que el precio baje solo cuando el cliente pide más unidades.",
+      a: "Sí. Cada presentación se carga como una variante del producto con su propio precio y su propio stock, y el cliente elige cuál quiere al pedir. En los productos que no llevan variantes puedes configurar precios al por mayor por cantidad, con varios tramos que el cliente elige al agregar al carrito.",
     },
     {
       q: "¿Cómo actualizo los precios cuando sube la mercancía?",

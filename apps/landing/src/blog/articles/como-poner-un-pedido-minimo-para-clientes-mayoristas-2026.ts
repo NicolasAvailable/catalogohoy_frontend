@@ -178,7 +178,7 @@ export const comoPonerPedidoMinimoMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "En CatalogoHoy puedes escribir tu pedido mínimo y tus condiciones de entrega en la descripción de tu catálogo para que el cliente lo vea antes de empezar. El catálogo no bloquea un pedido por debajo del mínimo, así que la confirmación sigue siendo tuya: cuando entra un pedido pequeño, respondes con una de las alternativas de arriba. Además puedes configurar <strong>precios al por mayor por cantidad</strong> en cada producto, para que el catálogo aplique solo el precio de cada tramo y el cliente vea cuánto ahorra si sube unas unidades. Eso, en la práctica, empuja los pedidos hacia arriba sin que tengas que pedirlo.",
+      html: "En CatalogoHoy puedes escribir tu pedido mínimo y tus condiciones de entrega en la descripción de tu catálogo para que el cliente lo vea antes de empezar. El catálogo no bloquea un pedido por debajo del mínimo, así que la confirmación sigue siendo tuya: cuando entra un pedido pequeño, respondes con una de las alternativas de arriba. Además puedes configurar <strong>precios al por mayor por cantidad</strong> en cada producto, para que el cliente vea cuánto ahorra si sube unas unidades y elija su tramo al agregar el producto. Eso, en la práctica, empuja los pedidos hacia arriba sin que tengas que pedirlo.",
     },
     {
       type: "ul",

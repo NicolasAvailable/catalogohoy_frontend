@@ -102,7 +102,7 @@ export const catalogoParaLicorerias2026: BlogArticle = {
     { type: "h2", id: "por-caja", text: "Precio por caja y venta al por mayor" },
     {
       type: "p",
-      html: "Muchas licorerías también venden por bulto a bodegas, restaurantes, organizadores de eventos o clientes que compran para una boda. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas — por ejemplo, de 1 a 11 unidades a un precio, de 12 a 23 a otro más bajo y desde 24 a otro todavía menor — y el catálogo aplica el precio correcto según cuántas unidades pide el cliente. Atiendes al que compra un six pack y al que se lleva diez cajas para un evento con la misma página, sin cotizar a mano.",
+      html: "Muchas licorerías también venden por bulto a bodegas, restaurantes, organizadores de eventos o clientes que compran para una boda. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas — por ejemplo, de 1 a 11 unidades a un precio, de 12 a 23 a otro más bajo y desde 24 a otro todavía menor — y el cliente elige el suyo al agregar el producto al carrito. Es una opción para productos sin variantes. Atiendes al que compra un six pack y al que se lleva diez cajas para un evento con la misma página, sin cotizar a mano.",
     },
     {
       type: "p",
@@ -220,7 +220,7 @@ export const catalogoParaLicorerias2026: BlogArticle = {
     },
     {
       q: "¿Puedo dar un precio más bajo por caja?",
-      a: "Sí. Con los precios al por mayor por cantidad defines escalas, por ejemplo un precio de 1 a 11 unidades y otro más bajo desde 12 o desde 24, y el catálogo aplica el precio que corresponde según las unidades del pedido. Sirve para la venta por caja y para clientes mayoristas.",
+      a: "Sí. Con los precios al por mayor por cantidad defines escalas, por ejemplo un precio de 1 a 11 unidades y otro más bajo desde 12 o desde 24, y el cliente elige el suyo al agregar el producto al carrito. Sirve para la venta por caja y para clientes mayoristas.",
     },
     {
       q: "¿Puedo poner un horario que termine después de la medianoche?",

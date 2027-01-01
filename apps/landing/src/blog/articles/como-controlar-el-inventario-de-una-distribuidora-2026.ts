@@ -188,7 +188,7 @@ export const comoControlarInventarioDistribuidora2026: BlogArticle = {
         "<strong>Existencias por producto y por variante:</strong> cada presentación (unidad, paquete, caja) puede tener su propia existencia, que se descuenta sola con cada pedido del catálogo y con cada venta del punto de venta.",
         "<strong>Avisos de stock bajo y agotado:</strong> recibes un correo cuando un producto cruza el umbral que defines, para pedirle al proveedor a tiempo.",
         "<strong>Carrito validado:</strong> antes de confirmar, el catálogo revisa precios y existencias actuales, así el cliente no pide algo que ya se agotó.",
-        "<strong>Precios al por mayor por cantidad:</strong> el cliente ve el precio que le corresponde según cuánto pide, sin que tengas que enviar una lista distinta a cada uno.",
+        "<strong>Precios al por mayor por cantidad:</strong> el cliente ve en la ficha cuánto paga según la cantidad y elige su tramo, sin que tengas que enviar una lista distinta a cada uno.",
         "<strong>Importar desde Excel o PDF con IA y editar en grilla:</strong> subes tu lista actual y luego ajustas precios y existencias de muchos productos a la vez, como en una hoja de cálculo.",
         "<strong>Ajuste de precios por categoría y exportación:</strong> si sube el costo de una línea, actualizas toda la categoría en un paso; y puedes descargar tus productos en Excel o CSV para el conteo o el pedido al proveedor.",
       ],

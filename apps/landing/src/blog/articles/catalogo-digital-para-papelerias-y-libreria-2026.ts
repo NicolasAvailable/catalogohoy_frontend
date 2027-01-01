@@ -117,7 +117,7 @@ export const catalogoParaPapelerias2026: BlogArticle = {
     { type: "h2", id: "por-mayor", text: "Precio por docena para colegios, oficinas y revendedores" },
     {
       type: "p",
-      html: "Muchas papelerías también venden por volumen: oficinas que piden resmas y bolígrafos cada mes, colegios que compran material por caja, o revendedores que se llevan útiles por docena. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas — por ejemplo, de 1 a 11 lápices a un precio, desde 12 a otro más bajo y desde 144 a otro todavía menor — y el catálogo aplica el precio correcto según las unidades del pedido. Atiendes al estudiante que compra un lápiz y a la oficina que compra tres cajas con la misma página.",
+      html: "Muchas papelerías también venden por volumen: oficinas que piden resmas y bolígrafos cada mes, colegios que compran material por caja, o revendedores que se llevan útiles por docena. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas — por ejemplo, de 1 a 11 lápices a un precio, desde 12 a otro más bajo y desde 144 a otro todavía menor — y el cliente elige el suyo al agregar el producto al carrito. Es una opción para productos sin variantes. Atiendes al estudiante que compra un lápiz y a la oficina que compra tres cajas con la misma página.",
     },
     {
       type: "p",
@@ -230,7 +230,7 @@ export const catalogoParaPapelerias2026: BlogArticle = {
     },
     {
       q: "¿Puedo dar mejor precio a oficinas o colegios que compran por docena?",
-      a: "Sí. Con los precios al por mayor por cantidad defines escalas, por ejemplo un precio por unidad, otro más bajo desde 12 y otro desde 144, y el catálogo aplica el precio que corresponde según las unidades del pedido. Si les despachas a crédito, puedes registrar la venta con recordatorios de pago.",
+      a: "Sí. Con los precios al por mayor por cantidad defines escalas, por ejemplo un precio por unidad, otro más bajo desde 12 y otro desde 144, y el cliente elige el suyo al agregar el producto al carrito. Si les despachas a crédito, puedes registrar la venta con recordatorios de pago.",
     },
     {
       q: "¿Qué hago cuando mi distribuidor sube los precios?",

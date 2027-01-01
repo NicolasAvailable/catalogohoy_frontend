@@ -148,7 +148,7 @@ export const comoOrganizarRutasVendedoresDistribuidora2026: BlogArticle = {
     {
       type: "ul",
       items: [
-        "<strong>Precios al por mayor por cantidad:</strong> el carrito aplica el precio del tramo según las unidades que pide el cliente.",
+        "<strong>Precios al por mayor por cantidad:</strong> el cliente ve los tramos en cada producto y elige el suyo según las unidades que va a pedir.",
         "<strong>Variantes por presentación</strong> (unidad, caja, bulto) con <strong>stock por variante que se descuenta solo</strong>, para que nadie pida lo que ya no hay.",
         "<strong>Fecha de entrega en el checkout</strong>, con los días sin reparto bloqueados, para que el cliente elija un día que tu ruta de entrega cubre.",
         "<strong>Estados de orden propios</strong> (por ejemplo, Revisión, Empacado, Despachado) para que despacho y vendedores vean en qué va cada pedido.",

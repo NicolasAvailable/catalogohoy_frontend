@@ -101,7 +101,7 @@ export const catalogoParaTiendasDeMascotas2026: BlogArticle = {
     { type: "h2", id: "por-bulto", text: "Precio por bulto para criadores, refugios y veterinarias" },
     {
       type: "p",
-      html: "Muchos pet shops también venden por volumen: criadores, refugios, peluquerías caninas o veterinarias que revenden alimento. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas — por ejemplo, de 1 a 2 sacos a un precio, de 3 a 5 a otro más bajo y desde 6 a otro todavía menor — y el catálogo aplica el precio correcto según cuántas unidades pide el cliente. Atiendes al que compra un saco y al que se lleva diez con la misma página, sin cotizar a mano.",
+      html: "Muchos pet shops también venden por volumen: criadores, refugios, peluquerías caninas o veterinarias que revenden alimento. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas — por ejemplo, de 1 a 2 sacos a un precio, de 3 a 5 a otro más bajo y desde 6 a otro todavía menor — y el cliente elige el suyo al agregar el producto al carrito. Es una opción para productos sin variantes. Atiendes al que compra un saco y al que se lleva diez con la misma página, sin cotizar a mano.",
     },
     {
       type: "p",
@@ -205,7 +205,7 @@ export const catalogoParaTiendasDeMascotas2026: BlogArticle = {
     },
     {
       q: "¿Puedo dar un mejor precio a criadores o refugios que compran varios sacos?",
-      a: "Sí. Con los precios al por mayor por cantidad defines escalas, por ejemplo un precio de 1 a 2 sacos y otro más bajo desde 3 o desde 6, y el catálogo aplica el precio que corresponde según las unidades del pedido. Así atiendes al cliente de un saco y al comprador por volumen con la misma página.",
+      a: "Sí. Con los precios al por mayor por cantidad defines escalas, por ejemplo un precio de 1 a 2 sacos y otro más bajo desde 3 o desde 6, y el cliente elige el suyo al agregar el producto al carrito. Así atiendes al cliente de un saco y al comprador por volumen con la misma página.",
     },
     {
       q: "¿Cómo logro que mis clientes vuelvan a comprarme el alimento?",

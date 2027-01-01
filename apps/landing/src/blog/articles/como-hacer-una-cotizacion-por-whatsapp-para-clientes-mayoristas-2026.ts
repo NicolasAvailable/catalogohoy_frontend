@@ -195,7 +195,7 @@ export const comoHacerCotizacionPorWhatsappMayoristas2026: BlogArticle = {
     { type: "h2", id: "catalogo", text: "De la cotización al pedido con un catálogo en línea" },
     {
       type: "p",
-      html: "Buena parte de las cotizaciones de una distribuidora son preguntas repetidas: cuánto cuesta, cuántas trae la caja, si hay, cuánto sale con envío. Un <strong>catálogo en línea</strong> las responde sin que nadie escriba. En CatalogoHoy cada producto muestra su precio, su descripción y su stock, y con los <strong>precios al por mayor por cantidad</strong> el carrito aplica el tramo que corresponde. El cliente ve el total mientras arma su lista y te la envía por WhatsApp ya escrita.",
+      html: "Buena parte de las cotizaciones de una distribuidora son preguntas repetidas: cuánto cuesta, cuántas trae la caja, si hay, cuánto sale con envío. Un <strong>catálogo en línea</strong> las responde sin que nadie escriba. En CatalogoHoy cada producto muestra su precio, su descripción y su stock, y con los <strong>precios al por mayor por cantidad</strong> el cliente elige su tramo al agregar el producto. El cliente ve el total mientras arma su lista y te la envía por WhatsApp ya escrita.",
     },
     {
       type: "p",

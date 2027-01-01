@@ -60,7 +60,7 @@ export const comoVenderPorWhatsappGuatemala2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Si le vendes a tiendas o a revendedoras del interior, los <strong>precios al por mayor por cantidad</strong> de CatalogoHoy aplican el descuento solo en el carrito: defines que desde 12 unidades el precio baja y el cliente lo ve sin preguntarte. Cuando tu proveedor sube costos, el <strong>ajuste masivo de precios por categoría</strong> te permite subir, por ejemplo, un 8% a toda una línea en un paso, sin editar producto por producto.",
+      html: "Si le vendes a tiendas o a revendedoras del interior, los <strong>precios al por mayor por cantidad</strong> de CatalogoHoy te ahorran la negociación: defines que desde 12 unidades el precio baja, y el cliente lo ve y lo elige sin preguntarte. Cuando tu proveedor sube costos, el <strong>ajuste masivo de precios por categoría</strong> te permite subir, por ejemplo, un 8% a toda una línea en un paso, sin editar producto por producto.",
     },
     {
       type: "cta",
@@ -275,7 +275,7 @@ export const comoVenderPorWhatsappGuatemala2026: BlogArticle = {
     },
     {
       q: "¿Puedo vender al mayoreo a revendedoras y tiendas por WhatsApp?",
-      a: "Sí. Con un catálogo que maneje precios por cantidad, la revendedora ve su precio de mayoreo apenas llega a la cantidad mínima, sin negociar cada pedido. En CatalogoHoy configuras esas escalas por producto y, si das crédito, registras los abonos y envías recordatorios de pago.",
+      a: "Sí. Con un catálogo que maneje precios por cantidad, la revendedora ve en la ficha el precio de mayoreo y la cantidad mínima, y lo elige al agregar el producto, sin negociar cada pedido. En CatalogoHoy configuras esas escalas por producto y, si das crédito, registras los abonos y envías recordatorios de pago.",
     },
   ],
   sources: [

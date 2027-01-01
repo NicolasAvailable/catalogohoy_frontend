@@ -138,7 +138,7 @@ export const catalogoParaBoutiquesInfantiles2026: BlogArticle = {
     { type: "h2", id: "mayoristas", text: "Revendedoras y ventas al por mayor" },
     {
       type: "p",
-      html: "Muchas boutiques infantiles también surten a revendedoras que venden por catálogo entre sus conocidas. En vez de manejar dos listas de precios, usa los <strong>precios al por mayor por cantidad</strong>: defines escalas (por ejemplo, de 1 a 5 piezas a un precio y de 6 en adelante a otro) y el catálogo aplica el precio correcto según la cantidad del pedido. Para las clientas de confianza que pagan en partes, puedes registrar <strong>ventas a crédito con recordatorios de pago</strong> y saber siempre quién te debe y cuánto.",
+      html: "Muchas boutiques infantiles también surten a revendedoras que venden por catálogo entre sus conocidas. En vez de manejar dos listas de precios, usa los <strong>precios al por mayor por cantidad</strong>: defines escalas (por ejemplo, de 1 a 5 piezas a un precio y de 6 en adelante a otro) y la clienta elige el suyo al agregar la prenda al carrito. Esta opción no se combina con tallas ni variantes en un mismo producto, así que úsala en artículos de talla única o en paquetes, como un set surtido de 6 bodies con las tallas escritas en la descripción. Para las clientas de confianza que pagan en partes, puedes registrar <strong>ventas a crédito con recordatorios de pago</strong> y saber siempre quién te debe y cuánto.",
     },
     {
       type: "p",

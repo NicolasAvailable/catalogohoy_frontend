@@ -60,7 +60,7 @@ export const comoVenderPorWhatsappMexico2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Con los <strong>precios al por mayor por cantidad</strong> de CatalogoHoy defines, por ejemplo, que desde 12 piezas el precio baja, y el catálogo lo aplica solo en el carrito. Si vendes a distribuidores o surtes tienditas, revisa también la <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">guía de catálogo para mayoristas y distribuidoras</a>. Y cuando tu proveedor sube precios, el <strong>ajuste masivo de precios por categoría</strong> te deja subir un 5% a toda una línea en un paso, sin editar producto por producto.",
+      html: "Con los <strong>precios al por mayor por cantidad</strong> de CatalogoHoy defines, por ejemplo, que desde 12 piezas el precio baja, y el cliente elige ese precio al agregar el producto. Si vendes a distribuidores o surtes tienditas, revisa también la <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">guía de catálogo para mayoristas y distribuidoras</a>. Y cuando tu proveedor sube precios, el <strong>ajuste masivo de precios por categoría</strong> te deja subir un 5% a toda una línea en un paso, sin editar producto por producto.",
     },
     {
       type: "cta",
@@ -258,7 +258,7 @@ export const comoVenderPorWhatsappMexico2026: BlogArticle = {
     },
     {
       q: "¿Cómo manejo precios de mayoreo y menudeo en el mismo catálogo?",
-      a: "Publica el precio de menudeo en cada producto y agrega escalas por cantidad, por ejemplo un precio menor desde 6 o 12 piezas. Así el cliente final ve su precio y el revendedor ve el suyo en cuanto llega a la cantidad mínima. En CatalogoHoy estas escalas se configuran por producto y se aplican solas en el carrito.",
+      a: "Publica el precio de menudeo en cada producto y agrega escalas por cantidad, por ejemplo un precio menor desde 6 o 12 piezas. Así el cliente final y el revendedor ven cada uno su precio en la misma ficha. En CatalogoHoy estas escalas se configuran por producto, en los que no llevan tallas ni variantes, y el cliente elige la suya al agregar al carrito.",
     },
     {
       q: "¿Cómo evito fraudes con comprobantes falsos de transferencia?",

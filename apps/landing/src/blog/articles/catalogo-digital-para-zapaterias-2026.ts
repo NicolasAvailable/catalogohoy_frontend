@@ -18,7 +18,7 @@ export const catalogoParaZapaterias2026: BlogArticle = {
   keyPoints: [
     "El \"¿tienes 38?\" es el cuello de botella de vender zapatos por chat: la numeración como variantes con stock por talla lo responde solo.",
     "Cada modelo es un producto; cada número (y color) es una variante con su propia foto y su propio inventario, que se descuenta con cada venta.",
-    "Si vendes al detal y al por mayor, no necesitas dos listas: los precios por cantidad muestran el precio mayorista cuando el pedido llega al mínimo.",
+    "Si vendes al detal y al por mayor, no necesitas dos listas: puedes publicar el par suelto con sus números y la docena surtida como un producto aparte, en el mismo enlace.",
     "Las fotos se hacen con el celular: par completo en ángulo 3/4, suela y detalle de material, siempre sobre el mismo fondo.",
     "El pedido llega a tu WhatsApp con modelo, número, cantidad y total calculado — y queda registrado en tu panel de órdenes.",
   ],
@@ -63,7 +63,7 @@ export const catalogoParaZapaterias2026: BlogArticle = {
         ["Variantes por número", "35, 36, 37, 38, 39, 40", "El cliente elige su talla y ve solo lo disponible."],
         ["Stock por variante", "37: 3 pares, 38: 1 par", "El número agotado se marca solo; cero ventas fantasma."],
         ["Precio visible", "$28 al detal", "El \"precio por interno\" espanta a la mitad de los compradores."],
-        ["Precio por cantidad", "Desde 6 pares: $21 c/u", "El mayorista ve su precio sin pedir la \"otra lista\"."],
+        ["Precio al mayor", "Docena surtida: $252 ($21 c/u)", "El mayorista ve su precio sin pedir la \"otra lista\"."],
         ["Descripción útil", "Cuero genuino, suela antideslizante, horma normal", "La duda de horma (¿talla grande o chico?) genera más devoluciones que el color."],
       ],
     },
@@ -78,7 +78,7 @@ export const catalogoParaZapaterias2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Con los <strong>precios al por mayor por cantidad</strong> el catálogo resuelve ambos en un solo enlace: defines el precio unitario y el precio que se activa a partir de cierta cantidad (por ejemplo, desde 6 o 12 pares). El cliente final ve su precio de siempre; el mayorista arma su pedido grande y <strong>el descuento se aplica solo al llegar al mínimo</strong>, con el total calculado. Nadie pide \"la otra lista\" y tú no cotizas a mano pedido por pedido.",
+      html: "El catálogo resuelve ambos en un solo enlace con dos productos: el par suelto, con cada número como variante, y <strong>la docena surtida como producto aparte</strong>, con la distribución de números escrita en la descripción. En ese segundo producto puedes activar los <strong>precios al por mayor por cantidad</strong>, por ejemplo un precio por una docena y otro desde tres, y el cliente elige el suyo al agregarlo al carrito. Van separados porque los precios por cantidad no se combinan con tallas ni variantes en un mismo producto. Nadie pide \"la otra lista\" y tú no cotizas a mano pedido por pedido.",
     },
     {
       type: "cta",
@@ -130,7 +130,7 @@ export const catalogoParaZapaterias2026: BlogArticle = {
         "Crea tu cuenta gratis en <a href=\"https://auth.catalogohoy.com/signup\">auth.catalogohoy.com/signup</a> y reserva tu enlace (tuzapateria.catalogohoy.com).",
         "Sube tus 10 modelos de más rotación con sus variantes de número y el stock real de cada talla.",
         "Toma las tres fotos por modelo (3/4, detalle, suela) con luz natural y el mismo fondo.",
-        "Si vendes al mayor, configura los precios por cantidad con tu mínimo de pares.",
+        "Si vendes al mayor, crea la docena surtida como producto aparte y escribe qué números trae.",
         "Organiza las categorías: \"Damas\", \"Caballeros\", \"Niños\", \"Deportivos\", \"Ofertas\".",
         "Configura tu WhatsApp de ventas y comparte el enlace: cada \"¿tienes 38?\" se responde con el link del modelo.",
       ],
@@ -157,7 +157,7 @@ export const catalogoParaZapaterias2026: BlogArticle = {
     },
     {
       q: "Vendo al detal y al por mayor, ¿necesito dos catálogos?",
-      a: "No, uno solo. Con los precios por cantidad defines el precio unitario y el precio mayorista que se activa desde cierto número de pares (por ejemplo, desde 6 o 12). El cliente final ve su precio normal y el mayorista obtiene su descuento automáticamente al armar el pedido grande.",
+      a: "No, uno solo. Publica el par suelto con sus números como variantes y la docena surtida como un producto aparte, con su propio precio. En la docena puedes activar precios por cantidad, que el cliente elige al agregar al carrito. Así el cliente final y el mayorista compran desde el mismo enlace.",
     },
     {
       q: "¿El stock se descuenta cuando vendo?",
@@ -169,7 +169,7 @@ export const catalogoParaZapaterias2026: BlogArticle = {
     },
     {
       q: "¿Cómo me llega un pedido mayorista de varios modelos?",
-      a: "Como un solo mensaje de WhatsApp con el detalle completo: cada modelo con su número, color y cantidad de pares, el total calculado con el precio por cantidad ya aplicado, y los datos del cliente. El pedido queda también registrado en tu panel de órdenes.",
+      a: "Como un solo mensaje de WhatsApp con el detalle completo: cada modelo con su número, color y cantidad de pares, el total calculado, y los datos del cliente. El pedido queda también registrado en tu panel de órdenes.",
     },
     {
       q: "¿Cuánto cuesta un catálogo digital para zapatería?",

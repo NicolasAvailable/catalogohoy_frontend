@@ -107,7 +107,7 @@ export const catalogoParaDistribuidorasDeLimpieza2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "No necesitas dos catálogos. Con <strong>precios al por mayor por cantidad</strong> defines rangos (por ejemplo, de 1 a 5 unidades a un precio, desde 6 a otro y desde 24 a otro) y el carrito aplica el precio que corresponde según lo que el cliente pidió. El revendedor que compra la caja completa ve su precio, y el que compra suelto ve el suyo, sin que nadie tenga que preguntarte.",
+      html: "No necesitas dos catálogos. Con <strong>precios al por mayor por cantidad</strong> defines rangos (por ejemplo, de 1 a 5 unidades a un precio, desde 6 a otro y desde 24 a otro) y el cliente elige el suyo al agregar el producto al carrito. Es una opción para productos sin variantes: los que cargaste con varias presentaciones o fragancias ya tienen un precio por cada una. El revendedor que compra la caja completa ve su precio, y el que compra suelto ve el suyo, sin que nadie tenga que preguntarte.",
     },
     {
       type: "p",
@@ -279,7 +279,7 @@ export const catalogoParaDistribuidorasDeLimpieza2026: BlogArticle = {
     },
     {
       q: "¿Puedo dar precios distintos a revendedores y a clientes que compran poco?",
-      a: "Sí, con los precios al por mayor por cantidad. Defines rangos de unidades con su precio y el carrito aplica el que corresponde según lo que el cliente pidió. Así el revendedor que compra por caja ve su precio y el que compra suelto ve el suyo, desde el mismo catálogo.",
+      a: "Sí, con los precios al por mayor por cantidad. Defines rangos de unidades con su precio y el cliente elige el suyo al agregar el producto al carrito. Se usa en productos sin variantes. Así el revendedor que compra por caja ve su precio y el que compra suelto ve el suyo, desde el mismo catálogo.",
     },
     {
       q: "¿Cómo actualizo los precios cuando suben los envases o la materia prima?",

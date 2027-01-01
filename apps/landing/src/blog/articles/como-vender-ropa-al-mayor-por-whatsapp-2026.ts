@@ -19,7 +19,7 @@ export const comoVenderRopaAlMayorPorWhatsapp2026: BlogArticle = {
   keyPoints: [
     "Vender ropa al mayor por WhatsApp funciona cuando el cliente ve en un solo enlace los modelos, las tallas y colores disponibles y el precio según la cantidad que lleva.",
     "Define tu unidad de venta (pieza, docena, media docena o paquete surtido) y tu curva de tallas antes de publicar precios, para que nadie tenga que preguntar cómo vendes.",
-    "Los precios por cantidad (al detal, desde 6 y desde 12 piezas, por ejemplo) se publican una vez y se aplican solos: se acaba la negociación modelo por modelo.",
+    "Los precios por cantidad (al detal, desde 6 y desde 12 piezas, por ejemplo) se publican una vez y son iguales para todos: se acaba la negociación modelo por modelo.",
     "En ropa el stock se maneja por talla y color. Mostrar lo que queda de cada combinación evita el clásico \"de ese ya no hay en M\" después de confirmar el pedido.",
     "Las revendedoras y emprendedoras son tu mejor canal: dales un catálogo que puedan reenviar, pedido mínimo claro y condiciones de envío por escrito.",
   ],
@@ -44,7 +44,7 @@ export const comoVenderRopaAlMayorPorWhatsapp2026: BlogArticle = {
       rows: [
         ["Cómo ve los modelos el cliente", "Fotos sueltas, álbumes y estados que desaparecen", "Un enlace con todos los modelos ordenados por categoría"],
         ["Tallas y colores", "Hay que preguntar qué queda de cada uno", "Se eligen en el producto, con lo disponible a la vista"],
-        ["Precio al mayor", "Se negocia en cada chat", "Publicado por cantidad y aplicado solo"],
+        ["Precio al mayor", "Se negocia en cada chat", "Publicado por cantidad, igual para todos"],
         ["Cómo llega el pedido", "Notas de voz y capturas", "Escrito, con talla, color, cantidades y total"],
         ["Revendedoras", "Reenvían fotos viejas con precios desactualizados", "Comparten el mismo enlace, siempre al día"],
       ],
@@ -90,7 +90,7 @@ export const comoVenderRopaAlMayorPorWhatsapp2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "En CatalogoHoy puedes configurar <strong>precios al por mayor por cantidad</strong> en cada producto: el catálogo aplica el precio del tramo según las piezas que el cliente agrega al carrito, y el total del pedido ya sale con el precio correcto. Cuando cambia el costo de la tela o llega la nueva temporada, el <strong>ajuste masivo de precios por categoría</strong> te permite subir o bajar toda una línea de una vez, sin editar modelo por modelo.",
+      html: "En CatalogoHoy puedes configurar <strong>precios al por mayor por cantidad</strong> en un producto: el cliente ve los tramos, elige el suyo al agregarlo y el total sale con ese precio. Ten en cuenta que <strong>los tramos no se combinan con tallas ni variantes</strong> en un mismo producto. Por eso, en ropa conviene usarlos en la docena surtida o en la curva cerrada, cargada como un producto aparte con su distribución de tallas en la descripción. En los modelos que se eligen por talla y color, publica la escala en la descripción y ajusta el precio al confirmar el pedido. Cuando cambia el costo de la tela o llega la nueva temporada, el <strong>ajuste masivo de precios por categoría</strong> te permite subir o bajar toda una línea de una vez, sin editar modelo por modelo.",
     },
     {
       type: "cta",
@@ -172,9 +172,9 @@ export const comoVenderRopaAlMayorPorWhatsapp2026: BlogArticle = {
       type: "ol",
       items: [
         "<strong>La clienta escribe</strong> preguntando por precios al mayor y tu mensaje de bienvenida le responde con el enlace del catálogo y el pedido mínimo.",
-        "<strong>Arma su pedido</strong> eligiendo modelos, tallas, colores y cantidades; el catálogo aplica el precio por cantidad.",
+        "<strong>Arma su pedido</strong> eligiendo modelos, tallas, colores y cantidades, o la docena surtida con su precio de mayor.",
         "<strong>El pedido te llega por WhatsApp</strong> escrito, con cada prenda, su talla y color, y el total calculado.",
-        "<strong>Confirmas</strong> el total, la forma de pago y el envío, y pides el comprobante.",
+        "<strong>Confirmas</strong> el total, con la escala que corresponda a las piezas pedidas, la forma de pago y el envío, y pides el comprobante.",
         "<strong>Despachas</strong> y envías la guía o el número de seguimiento por el mismo chat.",
       ],
     },

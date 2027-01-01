@@ -84,7 +84,7 @@ export const comoHacerPreventaWhatsappDistribuidoras2026: BlogArticle = {
     {
       type: "ul",
       items: [
-        "<strong>Precios al por mayor por cantidad:</strong> si el cliente sube a 10 cajas, el carrito aplica el precio del tramo solo, sin que nadie recalcule.",
+        "<strong>Precios al por mayor por cantidad:</strong> el cliente ve cuánto paga si sube a 10 cajas y elige ese tramo al agregar. Se usa en productos sin variantes.",
         "<strong>Variantes por presentación:</strong> unidad, docena, caja o bulto, cada una con su precio y su stock.",
         "<strong>Stock por variante que se descuenta solo:</strong> si en el depósito no quedan cajas de cierto detergente, el cliente no la puede pedir y nadie se entera el día de la entrega.",
         "<strong>Búsqueda y categorías:</strong> con cientos de referencias, el tendero encuentra lo que busca en segundos.",

@@ -61,6 +61,12 @@ de un comerciante de LATAM y lo lleva a crear su catálogo gratis.
   precios por categoría, ventas a crédito con recordatorios, fecha de entrega
   en el checkout, QR descargable, multimoneda Bs/USD con tasa BCV, quita-fondo IA.
 
+- **Precios al mayor: cómo funcionan de verdad.** Cada tramo tiene nombre y precio
+  por unidad, y el CLIENTE elige el tramo al agregar al carrito. El carrito NO
+  cambia el precio solo según la cantidad ni valida el mínimo. Un producto con
+  tramos no puede tener variantes ni tallas. No escribir "se aplica solo".
+  (Corregido en todo el blog el 2027-01-01.)
+
 ## Criterio para generar temas nuevos (cuando la cola se vacía)
 
 Prioridad: (1) keyword con intención comercial que un comerciante REAL

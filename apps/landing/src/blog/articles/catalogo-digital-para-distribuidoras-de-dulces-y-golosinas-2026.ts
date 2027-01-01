@@ -73,7 +73,7 @@ export const catalogoParaDistribuidorasDeDulces2026: BlogArticle = {
     { type: "h3", text: "¿La bolsa y el bulto se cargan por separado?" },
     {
       type: "p",
-      html: "No hace falta. Vende por bolsa y usa los <strong>precios al por mayor por cantidad</strong>: defines, por ejemplo, un precio de 1 a 11 bolsas, otro desde 12 y otro desde el bulto completo, y el carrito aplica el que corresponde. El stock se cuenta siempre en bolsas y no tienes dos productos que cuadrar. Si todavía no tienes definida tu escala, la <a href=\"/blog/ventas-por-whatsapp/lista-de-precios-por-volumen-plantilla-para-mayoristas-2026\">plantilla de lista de precios por volumen</a> te da un punto de partida.",
+      html: "No hace falta. Vende por bolsa y usa los <strong>precios al por mayor por cantidad</strong>: defines, por ejemplo, un precio de 1 a 11 bolsas, otro desde 12 y otro desde el bulto completo, y el cliente elige el suyo al agregar al carrito. El stock se cuenta siempre en bolsas y no tienes dos productos que cuadrar. Esta opción es para productos sin variantes: si un dulce lleva sabores con stock propio, carga la bolsa y el bulto como productos aparte. Si todavía no tienes definida tu escala, la <a href=\"/blog/ventas-por-whatsapp/lista-de-precios-por-volumen-plantilla-para-mayoristas-2026\">plantilla de lista de precios por volumen</a> te da un punto de partida.",
     },
 
     { type: "h2", id: "sabores", text: "Sabores con stock propio y surtidos bien explicados" },
@@ -259,7 +259,7 @@ export const catalogoParaDistribuidorasDeDulces2026: BlogArticle = {
     },
     {
       q: "¿Cómo pongo precios distintos para kioscos y para compras grandes de golosinas?",
-      a: "Con los precios al por mayor por cantidad. Defines rangos, por ejemplo de 1 a 11 bolsas, desde 12 y desde el bulto completo, y el carrito aplica el precio que corresponde según lo que se pidió. El kiosco y la piñatería usan el mismo enlace y cada uno paga según su volumen.",
+      a: "Con los precios al por mayor por cantidad. Defines rangos, por ejemplo de 1 a 11 bolsas, desde 12 y desde el bulto completo, y el cliente elige el suyo al agregar el producto al carrito. Se usa en productos sin variantes de sabor. El kiosco y la piñatería usan el mismo enlace y cada uno paga según su volumen.",
     },
     {
       q: "¿Cómo manejo los sabores de un mismo dulce en el catálogo?",

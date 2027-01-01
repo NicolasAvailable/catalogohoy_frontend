@@ -76,7 +76,7 @@ export const catalogoParaDistribuidorasDeBebidas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Muchas distribuidoras venden la caja cerrada a bodegas y unidades sueltas a clientes pequeños. Tienes dos formas de hacerlo: cargar la unidad y la caja como variantes del mismo producto, cada una con su precio, o vender por unidad y usar los precios al por mayor por cantidad para que, al llegar a 24 unidades, el precio baje solo al de caja. La segunda opción es más sencilla de mantener cuando el stock se cuenta en unidades.",
+      html: "Muchas distribuidoras venden la caja cerrada a bodegas y unidades sueltas a clientes pequeños. Tienes dos formas de hacerlo: cargar la unidad y la caja como variantes del mismo producto, cada una con su precio, o vender por unidad y usar los precios al por mayor por cantidad, con un tramo \"desde 24 unidades\" que el cliente elige al agregar. La segunda opción es más sencilla de mantener cuando el stock se cuenta en unidades. Un mismo producto usa variantes o tramos, no las dos cosas, así que si además manejas sabores con stock propio, te conviene la primera.",
     },
 
     { type: "h2", id: "sabores", text: "Sabores, tamaños y stock por variante" },
@@ -118,7 +118,7 @@ export const catalogoParaDistribuidorasDeBebidas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "No necesitas un catálogo distinto para cada uno. Con <strong>precios al por mayor por cantidad</strong> defines rangos (por ejemplo, de 1 a 4 cajas a un precio, desde 5 a otro y desde 20 a otro) y el carrito aplica el precio que corresponde según lo que el cliente pidió. La licorería que se lleva 30 cajas ve su precio y la bodega que pide 3 ve el suyo, sin que tengas que negociar línea por línea. Si te preocupa perder margen con la escala, la guía de <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a> explica el método.",
+      html: "No necesitas un catálogo distinto para cada uno. Con <strong>precios al por mayor por cantidad</strong> defines rangos (por ejemplo, de 1 a 4 cajas a un precio, desde 5 a otro y desde 20 a otro) y el cliente elige el suyo al agregar el producto al carrito. Tú confirmas que la cantidad corresponda cuando recibes el pedido. La licorería que se lleva 30 cajas ve su precio y la bodega que pide 3 ve el suyo, sin que tengas que negociar línea por línea. Si te preocupa perder margen con la escala, la guía de <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a> explica el método.",
     },
     {
       type: "p",
@@ -276,7 +276,7 @@ export const catalogoParaDistribuidorasDeBebidas2026: BlogArticle = {
     },
     {
       q: "¿Puedo vender por caja y por unidad en el mismo catálogo?",
-      a: "Sí. Puedes cargar la unidad y la caja como variantes del mismo producto, cada una con su precio, o vender por unidad y configurar precios al por mayor por cantidad para que el precio baje solo al llegar a la cantidad de una caja. La segunda opción es más fácil de mantener cuando cuentas el stock en unidades.",
+      a: "Sí. Puedes cargar la unidad y la caja como variantes del mismo producto, cada una con su precio, o vender por unidad y configurar precios al por mayor por cantidad, con un tramo para la caja completa que el cliente elige al agregar. Un mismo producto usa una opción o la otra. La segunda es más fácil de mantener cuando cuentas el stock en unidades.",
     },
     {
       q: "¿Cómo manejo los sabores y tamaños de cada bebida?",
@@ -284,7 +284,7 @@ export const catalogoParaDistribuidorasDeBebidas2026: BlogArticle = {
     },
     {
       q: "¿Cómo doy mejor precio a quien compra más cajas?",
-      a: "Con los precios al por mayor por cantidad. Defines rangos de cantidad con su precio y el carrito aplica el que corresponde según lo que el cliente pidió. Así la licorería que compra 20 cajas y la bodega que compra 3 ven cada una su precio desde el mismo enlace.",
+      a: "Con los precios al por mayor por cantidad. Defines rangos de cantidad con su precio y el cliente elige el suyo al agregar el producto al carrito. Así la licorería que compra 20 cajas y la bodega que compra 3 ven cada una su precio desde el mismo enlace.",
     },
     {
       q: "¿Cómo actualizo los precios cuando el fabricante sube la lista?",

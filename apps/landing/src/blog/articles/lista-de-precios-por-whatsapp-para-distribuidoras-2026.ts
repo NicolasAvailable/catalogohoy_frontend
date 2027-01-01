@@ -130,7 +130,7 @@ export const listaDePreciosWhatsappDistribuidoras2026: BlogArticle = {
     { type: "h2", id: "de-lista-a-pedido", text: "De lista de precios a pedido: el paso que el PDF no da" },
     {
       type: "p",
-      html: "El PDF solo informa; el cliente igual tiene que escribirte el pedido a mano o mandarte audios. Con el catálogo, la lista tiene carrito: el cliente elige cantidades (con el precio por cantidad aplicado), y al confirmar te llega al WhatsApp <strong>un solo mensaje con productos, cantidades, total, método de pago y datos de entrega</strong>. El pedido queda guardado en tu panel y se puede exportar a Excel.",
+      html: "El PDF solo informa; el cliente igual tiene que escribirte el pedido a mano o mandarte audios. Con el catálogo, la lista tiene carrito: el cliente elige cantidades (con el precio del tramo que eligió), y al confirmar te llega al WhatsApp <strong>un solo mensaje con productos, cantidades, total, método de pago y datos de entrega</strong>. El pedido queda guardado en tu panel y se puede exportar a Excel.",
     },
     {
       type: "p",
@@ -206,7 +206,7 @@ export const listaDePreciosWhatsappDistribuidoras2026: BlogArticle = {
     },
     {
       q: "¿La lista puede mostrar precios por cantidad?",
-      a: "Sí. Cada producto puede tener precios por rangos de cantidad, por ejemplo por unidad, desde 6 y desde 12. La lista muestra la escala y el carrito aplica el precio correcto según la cantidad que elige el cliente.",
+      a: "Sí. Cada producto puede tener precios por rangos de cantidad, por ejemplo por unidad, desde 6 y desde 12. La lista muestra la escala y el cliente elige su tramo al agregar el producto al carrito. Se usa en productos sin variantes.",
     },
     {
       q: "¿Puedo tener la lista de precios gratis?",

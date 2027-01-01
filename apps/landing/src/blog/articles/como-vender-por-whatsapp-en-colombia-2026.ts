@@ -60,7 +60,7 @@ export const comoVenderPorWhatsappColombia2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Si le vendes a tiendas de barrio o revendedores, los <strong>precios al por mayor por cantidad</strong> de CatalogoHoy te ahorran la negociación: defines que desde 12 unidades el precio baja y el catálogo lo aplica solo en el carrito. Y cuando suben los costos de un proveedor, el <strong>ajuste masivo de precios por categoría</strong> te permite subir, por ejemplo, un 5% a toda una línea en un paso, sin editar producto por producto.",
+      html: "Si le vendes a tiendas de barrio o revendedores, los <strong>precios al por mayor por cantidad</strong> de CatalogoHoy te ahorran la negociación: defines que desde 12 unidades el precio baja y el cliente elige ese precio al agregar el producto. Y cuando suben los costos de un proveedor, el <strong>ajuste masivo de precios por categoría</strong> te permite subir, por ejemplo, un 5% a toda una línea en un paso, sin editar producto por producto.",
     },
     {
       type: "cta",
@@ -274,7 +274,7 @@ export const comoVenderPorWhatsappColombia2026: BlogArticle = {
     },
     {
       q: "¿Puedo vender al por mayor a tiendas de barrio por WhatsApp?",
-      a: "Sí. Con un catálogo que maneje precios por cantidad, el tendero ve su precio al por mayor apenas llega a la cantidad mínima, sin negociar cada pedido. En CatalogoHoy configuras esas escalas por producto y, si le vendes a crédito, registras los abonos y envías recordatorios de pago.",
+      a: "Sí. Con un catálogo que maneje precios por cantidad, el tendero ve en la ficha el precio al por mayor y la cantidad mínima, y lo elige al agregar el producto, sin negociar cada pedido. En CatalogoHoy configuras esas escalas por producto y, si le vendes a crédito, registras los abonos y envías recordatorios de pago.",
     },
   ],
   sources: [

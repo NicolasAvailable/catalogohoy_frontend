@@ -17,7 +17,7 @@ export const catalogoParaMayoristas2026: BlogArticle = {
   coverTagline: "Guía por rubro 2026",
   keyPoints: [
     "El mayorista no necesita una tienda online de retail: necesita precios escalonados por cantidad y pedidos grandes que lleguen ordenados.",
-    "Con precios al por mayor por cantidad, el catálogo muestra el precio correcto según cuántas piezas lleve el cliente — sin negociar cada vez.",
+    "Con precios al por mayor por cantidad, el catálogo muestra cuánto paga el cliente según las piezas que lleve — sin negociar cada vez.",
     "Un pedido de 40 líneas llega al WhatsApp como un mensaje estructurado con cantidades y total, no como una cadena de audios.",
     "El stock en tiempo real evita el peor momento de la venta mayorista: confirmar un pedido grande que no puedes despachar.",
     "La lista de precios vive en Excel: se importa masivamente con IA y se actualiza en lote cuando cambian los costos.",
@@ -58,7 +58,7 @@ export const catalogoParaMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "El efecto es doble. Primero, <strong>se acaba la negociación repetida</strong>: la escala está publicada y es igual para todos. Segundo — y esto lo saben bien los mayoristas — la escala visible <strong>empuja el ticket hacia arriba</strong>: el cliente que iba a llevar 5 piezas ve que a partir de 6 el precio baja de $22 a $18, y redondea para arriba. El descuento por volumen deja de ser un favor que pides y pasa a ser una oferta que vende sola.",
+      html: "El efecto es doble. Primero, <strong>se acaba la negociación repetida</strong>: la escala está publicada y es igual para todos. Segundo — y esto lo saben bien los mayoristas — la escala visible <strong>empuja el ticket hacia arriba</strong>: el cliente que iba a llevar 5 piezas ve que a partir de 6 el precio baja de $22 a $18, y redondea para arriba. El descuento por volumen deja de ser un favor que pides y pasa a ser una oferta que vende sola. Al pedir, el cliente elige su tramo y tú confirmas que la cantidad corresponda.",
     },
     { type: "h2", id: "pedidos-ordenados", text: "Pedidos grandes que llegan ordenados, no en audios" },
     {
@@ -111,7 +111,7 @@ export const catalogoParaMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "La comparación completa de funciones está en la <a href=\"/pricing\">página de precios</a>. Los planes El plan Avanzado tiene prueba gratis de 7 días — suficiente para importar tu lista, configurar la escala de mayoreo y recibir los primeros pedidos reales.",
+      html: "La comparación completa de funciones está en la <a href=\"/pricing\">página de precios</a>. El plan Avanzado tiene prueba gratis de 7 días — suficiente para importar tu lista, configurar la escala de mayoreo y recibir los primeros pedidos reales.",
     },
     { type: "h2", id: "empezar", text: "Puesta en marcha: de la lista al primer pedido" },
     {
@@ -139,7 +139,7 @@ export const catalogoParaMayoristas2026: BlogArticle = {
   faqs: [
     {
       q: "¿Puedo poner precios distintos según la cantidad que lleve el cliente?",
-      a: "Sí. CatalogoHoy permite configurar precios al por mayor por rangos de cantidad en cada producto — por ejemplo $22 por unidad, $18 a partir de 6 piezas y $12 a partir de 20. El catálogo muestra la escala completa y aplica el precio correcto automáticamente en el pedido.",
+      a: "Sí. CatalogoHoy permite configurar precios al por mayor por rangos de cantidad en cada producto — por ejemplo $22 por unidad, $18 a partir de 6 piezas y $12 a partir de 20. El catálogo muestra la escala completa y el cliente elige su tramo al agregar el producto al carrito. Se usa en productos sin tallas ni variantes.",
     },
     {
       q: "¿Cómo llega un pedido grande de muchas líneas a mi WhatsApp?",
