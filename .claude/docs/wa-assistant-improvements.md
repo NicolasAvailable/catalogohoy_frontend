@@ -48,7 +48,7 @@ Pasos (plantilla en `scripts/wa-bot-staging/`):
    `__COMMIT_SHA__` en `index.template.ts` y desplegar `patch.ts` + `index.ts` con
    `deploy_edge_function` (verify_jwt false). **No commitear el secreto.**
 3. Crear el vínculo de prueba:
-   `insert into wa_bot_links (tenant_id, user_id, auth_user_id, phone) select 1997, u.id, u.auth_user_id, '999000001997' from users_tenants ut join users u on u.id = ut.user_id where ut.tenant_id = 1997 and ut.role = 'owner';`
+   `insert into wa_bot_links (tenant_id, user_id, auth_user_id, phone) select 1997, u.id, u.auth_user_id, '999000001997' from users_tenants ut join users u on u.id = ut.user_id where ut.tenant_id = 1997 and ut.role = 'owner' and u.email = 'demo@catalogohoy.com';`
 4. Respaldar lo que la prueba vaya a cambiar en la tienda 1997 (posiciones, stock, diseño…).
 5. `WA_STAGING_SECRET=… scripts/wa-bot-staging/say.sh "mensaje" out.json` (multi-turno: la
    sesión queda en `wa_bot_sessions` del teléfono falso). Planillas: `doc.sh archivo.xlsx "texto" out.json`.
@@ -116,7 +116,8 @@ cambio no se veía y le echaba la culpa al caché. Ahora cambiar la moneda actua
 que la tienda lo tenga oculto (ahí avisa con `note`).
 
 `wholesale_tiers`: la descripción y el prompt explican que cada escala es una opción que el cliente
-elige, que tapa el precio normal y que no tiene cantidad mínima.
+elige, que en el catálogo (tarjeta y ventana del producto) tapa el precio normal y que no tiene cantidad
+mínima. Ojo: la página directa `/product/<id>` ignora las escalas y vende al precio normal.
 
 Solicitudes de ese día: #33 (símbolo € y quitar Bs) implementada; #34 y #35 (precio al mayor desde 3
 prendas, también mezclando productos) quedaron en `needs_review`: cambian carrito, checkout y totales.

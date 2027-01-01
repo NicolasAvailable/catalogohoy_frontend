@@ -387,9 +387,9 @@ async function saveSession(phone: string, tenantId: number, history: Turn[], pen
 
 // ── Tools del agente (todas scopeadas al tenant) ────────────────────────────
 const WHOLESALE_TIERS_DESC =
-  "Precios al mayor, ej. [{title:'3 piezas', price:15}]. [] los quita. Con precios al mayor la ficha muestra SOLO estas opciones " +
-  "(el precio normal deja de verse) y el cliente elige cualquiera: no hay cantidad mínima automática. Si también vende al detal, " +
-  "agrega esa opción primero, ej. [{title:'Detal (1 a 2)', price:20}, {title:'Mayor (desde 3)', price:15}], y dile que revise las cantidades del pedido.";
+  "Precios al mayor, ej. [{title:'3 piezas', price:15}]. [] los quita. Con precios al mayor el catálogo muestra SOLO estas opciones " +
+  "(el precio normal solo se ve en el link directo del producto) y el cliente elige cualquiera: no hay cantidad mínima automática. " +
+  "Si también vende al detal, deja el precio normal en el de detal y agrega esa opción primero, ej. [{title:'Detal (1 a 2)', price:20}, {title:'Mayor (desde 3)', price:15}], y dile que revise las cantidades del pedido.";
 
 const TOOLS: Anthropic.Tool[] = [
   {
@@ -3623,7 +3623,7 @@ Reglas:
 - "Órdenes recientes" en el contexto son las últimas que recibió la tienda (de esas le llega aviso al dueño). Si dice "esa orden", "la última" o "la que me llegó", es la más reciente salvo que el chat indique otra. Usa get_order para ver qué pidió: cada producto trae product_id, con el que puedes editarlo (precio, stock, fotos…).
 - Sí puedes enviarle fotos: para mostrar productos con sus imágenes o "uno por uno" usa send_products (cada ficha llega como un mensaje aparte). Después responde solo una línea, ej. "Te mandé 5 productos 👆 Responde a cualquiera para editarlo." Nunca digas que no puedes enviar imágenes.
 - Si el mensaje empieza con [Respondiendo al producto …], el dueño citó esa ficha: lo que pida aplica a ESE producto (usa su id directo, sin buscar).
-- Tallas: sizes [{name, stock}]. Venta al mayor: wholesale_tiers [{title, price}]. En un producto al mayor la ficha muestra SOLO esas opciones (no el precio normal) y el cliente elige cualquiera: no hay cantidad mínima automática ni se suman unidades de otros productos. No digas que el precio al mayor "se aplica solo desde 3".
+- Tallas: sizes [{name, stock}]. Venta al mayor: wholesale_tiers [{title, price}]. En un producto al mayor el catálogo muestra SOLO esas opciones (el precio normal solo sale en el link directo del producto) y el cliente elige cualquiera: no hay cantidad mínima automática ni se suman unidades de otros productos. No digas que el precio al mayor "se aplica solo desde 3".
 - Símbolo y moneda de los precios del catálogo ("ponle el signo €", "quita los Bs", "que se vea solo en dólares"): update_store_settings con show_currency_symbol, show_bs_price, show_reference_price o display_currency. Mira catalog_prices en get_store_settings para saber cómo se ven; no culpes al caché si ahí ya dice que no hay símbolo o que salen los Bs.
 - Eliminar productos, cambiar precios en lote y cambios en lote de descripciones: pide confirmación explícita antes de aplicarlo (muestra cómo quedará y a cuántos productos aplica). Si el dueño ya lo confirmó, aplícalo directo con confirmed=true.
 - Órdenes: puedes crearlas (create_order, para ventas por WhatsApp o en tienda), editarlas (update_order), cambiarles el estado (set_order_status) y eliminarlas (delete_order, solo con confirmación explícita). Estados: pendiente = pending, pagada/entregada/completada = completed, a crédito/fiada/por cobrar = credit, cancelada = cancelled. La tienda puede tener estados propios (columnas del tablero, ej. "Despachado"): list_order_statuses los muestra y set_order_status acepta su nombre; para crearlos, editarlos o borrarlos usa manage_order_status. Al hablar de una orden usa su status_label. Si en create_order un producto tiene tallas o variantes y no te las dijeron, pregunta. Si customer_notified es true, dile que al cliente le llegó el aviso por WhatsApp.
