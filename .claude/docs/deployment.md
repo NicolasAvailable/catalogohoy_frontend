@@ -49,6 +49,8 @@ cd - && git worktree remove /tmp/x --force && git branch -D tmp
 - **Algunas edge functions están deployadas pero NO en el repo** (`send-weekly-report`,
   `new-lead-discord`, `send-order-notification`; `stripe-webhook` en prod puede diferir del
   repo). No las edites a ciegas: el repo puede estar atrás de prod.
+  El 2027-01-01 se trajo a `main` el código de prod de las funciones de correo y de `stripe-webhook`.
+  Antes de desplegar cualquier función, descargá la de prod y compará.
 - **Branches de Supabase no son viables**: las tablas base no están en migraciones del repo.
   Para validar SQL contra prod, usar `BEGIN … ROLLBACK` (dry-run), no branches.
 

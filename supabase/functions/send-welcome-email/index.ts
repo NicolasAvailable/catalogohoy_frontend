@@ -12,7 +12,7 @@ import { AwsClient } from "npm:aws4fetch@1";
 // Vault (o env WELCOME_EMAIL_WEBHOOK_SECRET como override).
 // Body: { auth_user_id: string }.
 
-const FROM = "CatalogoHoy <noreply@catalogohoy.com>";
+const FROM = "CatalogoHoy <info@catalogohoy.com>";
 const LOGIN_URL = "https://auth.catalogohoy.com";
 
 function escape(input: unknown): string {
