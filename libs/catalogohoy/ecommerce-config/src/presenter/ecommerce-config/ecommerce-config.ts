@@ -84,6 +84,11 @@ import {
   DEFAULT_BUSINESS_HOURS_WEEK,
   DEFAULT_CURRENCY_CONFIG,
   DEFAULT_CREDIT_MIN_PURCHASES,
+  DEFAULT_PAYMENT_PROOF,
+  PaymentProofConfig,
+  PaymentProofMode,
+  paymentProofMode,
+  withPaymentProofMode,
   DEFAULT_CUSTOMER_FIELDS,
   DEFAULT_DELIVERY_BLOCKED_WEEKDAYS,
   DELIVERY_WEEKDAY_OPTIONS,
@@ -710,6 +715,10 @@ export class EcommerceConfigComponent implements OnInit {
   );
   /** Custom note under the credit option (null/'' = checkout default text). */
   public readonly draftCreditNote = signal<string | null>(null);
+  /** CAT-192: comprobante de pago en el checkout (Pagos tab). */
+  public readonly draftPaymentProof = signal<PaymentProofConfig>({
+    ...DEFAULT_PAYMENT_PROOF,
+  });
   /** Show units left ("Quedan N") in the public catalog (General tab). */
   public readonly draftShowStock = signal<boolean>(false);
   /** Hide products with no stock from the public catalog (General tab). */
@@ -773,6 +782,22 @@ export class EcommerceConfigComponent implements OnInit {
       .map((m) => ({ name: m.name, badge: this.adjustBadge(m) }))
       .filter((m): m is { name: string; badge: { label: string; kind: 'good' | 'warn' } } => !!m.badge)
   );
+
+  /** CAT-192: opciones de "Solicitar comprobante de pago" en cada método. */
+  public readonly proofModeOptions: { value: PaymentProofMode; label: string }[] = [
+    { value: 'off', label: 'No' },
+    { value: 'optional', label: 'Opcional' },
+    { value: 'required', label: 'Obligatorio' },
+  ];
+
+  public proofModeFor(methodName: string): PaymentProofMode {
+    return paymentProofMode(this.draftPaymentProof(), methodName);
+  }
+
+  public setProofMode(methodName: string, mode: PaymentProofMode): void {
+    const all = this.configStore.paymentMethodsList().map((m) => m.name);
+    this.draftPaymentProof.update((c) => withPaymentProofMode(c, methodName, mode, all));
+  }
 
   /** Sanea el input de compras mínimas: solo dígitos, piso 0. */
   setCreditMinPurchases(value: string): void {
@@ -1245,6 +1270,7 @@ export class EcommerceConfigComponent implements OnInit {
       syncField(this.draftCreditEnabled, prev?.creditEnabled ?? false, config.creditEnabled ?? false);
       syncField(this.draftCreditMinPurchases, prev?.creditMinPurchases ?? DEFAULT_CREDIT_MIN_PURCHASES, config.creditMinPurchases ?? DEFAULT_CREDIT_MIN_PURCHASES);
       syncField(this.draftCreditNote, prev?.creditNote ?? null, config.creditNote ?? null);
+      syncFieldJson(this.draftPaymentProof, prev?.paymentProof ?? DEFAULT_PAYMENT_PROOF, config.paymentProof ?? DEFAULT_PAYMENT_PROOF);
       syncField(this.draftShowStock, prev?.showStock ?? false, config.showStock ?? false);
       syncField(this.draftHideSoldOut, prev?.hideSoldOut ?? false, config.hideSoldOut ?? false);
       syncField(this.draftCustomerAccounts, prev?.customerAccounts ?? false, config.customerAccounts ?? false);
@@ -1306,6 +1332,7 @@ export class EcommerceConfigComponent implements OnInit {
       const showStock = this.draftShowStock();
       const customerAccounts = this.customerAccountsOn();
       const sortAlphabetically = this.draftSortAlphabetically();
+      const paymentProof = this.draftPaymentProof();
       // Métodos de pago activos (con sus datos) — para que la preview del
       // checkout refleje en vivo los datos al elegir un método, sin recargar.
       const paymentMethods = this.configStore
@@ -1347,6 +1374,7 @@ export class EcommerceConfigComponent implements OnInit {
           showStock,
           customerAccounts,
           sortAlphabetically,
+          paymentProof,
           // Solo overrideamos si hay métodos activos cargados; si la lista aún
           // no cargó (vacía), la preview usa los del catálogo real.
           ...(paymentMethods.length ? { paymentMethods } : {}),
@@ -1853,6 +1881,12 @@ export class EcommerceConfigComponent implements OnInit {
     if (creditNoteChanged) {
       changes.creditNote = this.draftCreditNote()?.trim() || null;
     }
+    const paymentProofChanged =
+      JSON.stringify(this.draftPaymentProof()) !==
+      JSON.stringify(config.paymentProof ?? DEFAULT_PAYMENT_PROOF);
+    if (paymentProofChanged) {
+      changes.paymentProof = this.draftPaymentProof();
+    }
     const showStockChanged =
       this.draftShowStock() !== (config.showStock ?? false);
     if (showStockChanged) {
@@ -1903,7 +1937,8 @@ export class EcommerceConfigComponent implements OnInit {
       emailVerificationChanged ||
       requireDocumentChanged ||
       requireAddressChanged ||
-      sortAlphabeticallyChanged
+      sortAlphabeticallyChanged ||
+      paymentProofChanged
     ) {
       changes.customerFields = this.draftCustomerFields();
     }

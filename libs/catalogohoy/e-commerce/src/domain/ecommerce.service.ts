@@ -2,6 +2,7 @@ import {
   CatalogTemplate,
   CustomerFieldsConfig,
   PaymentMethodEntity,
+  PaymentProofConfig,
   ShippingMethod,
   SocialLinks,
   TenantCurrencyConfig,
@@ -99,6 +100,16 @@ export interface CatalogInfo {
   /** Cédula / dirección obligatorias al registrarse en "Mi cuenta". Default false. */
   customerSignupRequireDocument: boolean;
   customerSignupRequireAddress: boolean;
+  /** CAT-192: pedir comprobante de pago después de "Realizar pedido". */
+  paymentProof: PaymentProofConfig;
+}
+
+/** CAT-192: comprobante de pago que subió el comprador en el checkout. */
+export interface CustomerPaymentProof {
+  url: string;
+  contentType: string;
+  fileName: string;
+  uploadedAt: string;
 }
 
 /** Snapshot of the payment adjustment applied to an order at checkout. Same
@@ -227,6 +238,15 @@ export interface BaseEcommerceService {
     } | null;
     shipping_address?: string | null;
     shipping_fee?: number;
+    payment_proof_token_hash?: string;
   }): Promise<E.Either<Error, { id: number }>>;
+  /** CAT-192: el comprador sube su comprobante de pago a la orden recién
+   *  creada (autoriza con el token cuyo hash se guardó al crearla). */
+  uploadPaymentProof(
+    orderId: number,
+    token: string,
+    file: Blob,
+    fileName: string
+  ): Promise<E.Either<Error, CustomerPaymentProof>>;
   getPublicOrder(id: number): Promise<E.Either<Error, PublicOrder>>;
 }

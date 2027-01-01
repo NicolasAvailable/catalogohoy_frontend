@@ -49,6 +49,23 @@
     `source='public'` y rol anon/authenticated) usa `public_cart_issues(tenant, items)` y
     rechaza con `cart_outdated`; el checkout lo captura, revalida y avisa. Si cambias cómo se
     calcula el precio de una línea, cambia AMBOS (front y función SQL).
+- **Comprobante de pago en el checkout** (CAT-192, pedido de Nicolas 2026-12-09): opt-in en
+  Editar catálogo → Pagos → en cada método, "Solicitar comprobante de pago: No / Opcional /
+  Obligatorio". Se guarda en `customer_fields.paymentProof.byMethod = { [nombreMétodo]:
+  'optional'|'required' }` (keyed por NOMBRE: renombrar el método pierde el modo) más el resumen
+  `{ enabled, required, methods[] }`. Configs viejas sin `byMethod` usan el resumen (methods vacío
+  = todos). `paymentProofMode()` / `withPaymentProofMode()` en ecommerce-config; a crédito nunca
+  se pide. Al subir: toast de espera + "Subiendo comprobante..." sobre la imagen. Tras "Realizar pedido"
+  el checkout pasa a la fase `proof` ("Subir comprobante de pago", zona punteada, imagen o PDF);
+  obligatorio = sin "Lo envío después". Al subirlo, el link va al final del mensaje de WhatsApp.
+  Seguridad: el checkout genera un token, la orden guarda su sha256; la edge `order-payment-proof`
+  firma la subida a S3 y escribe `orders.customer_payment_proof` (el trigger
+  `trg_orders_guard_customer_payment_proof` impide que anon/authenticated la escriban).
+  `crypto.subtle` solo existe en https: en http (dev sin localhost) el pedido sigue sin pedir
+  comprobante. Panel: chip "Con comprobante" en Órdenes, link en la vista rápida y card en
+  Editar orden (distinto de `payment_evidence`, que es el respaldo interno del comerciante).
+  E2E: `/mnt/project-files/comprobante-pago-checkout/e2e-comprobante.mjs` (Motorhub 891,
+  usa `https://motorhub.catalogohoy.com` ruteado a localhost para no caer en el tenant dev).
 - **Orden alfabético** (2026-11-02): toggle "Orden alfabético" en Editar catálogo → General,
   guardado en `tenant_ecommerce_config.customer_fields.sortAlphabetically` (sin migración, como
   `showStock`). El store pide `orderBy: 'name'` cuando está activo; si no, `position` (orden manual

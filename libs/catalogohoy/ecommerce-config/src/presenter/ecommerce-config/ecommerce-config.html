@@ -1371,6 +1371,37 @@
                 </div>
               </div>
 
+              <!-- CAT-192: pedir comprobante de pago al elegir este método -->
+              <div class="pm-proof" [attr.data-testid]="'payment-proof-method-' + method.name">
+                <div class="pm-proof__label">
+                  <ui-icon name="receipt" styleClass="size-4"></ui-icon>
+                  <span>{{ 'Solicitar comprobante de pago' | transloco }}</span>
+                </div>
+                <div class="pm-proof__modes" role="radiogroup">
+                  @for (opt of proofModeOptions; track opt.value) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="pm-proof__mode"
+                    [class.active]="proofModeFor(method.name) === opt.value"
+                    [class.required]="opt.value === 'required'"
+                    [attr.aria-checked]="proofModeFor(method.name) === opt.value"
+                    [attr.data-testid]="'payment-proof-' + opt.value"
+                    (click)="setProofMode(method.name, opt.value)"
+                  >{{ opt.label | transloco }}</button>
+                  }
+                </div>
+                @if (proofModeFor(method.name) !== 'off') {
+                <p class="pm-proof__hint">
+                  @if (proofModeFor(method.name) === 'required') {
+                  {{ 'Después de "Realizar pedido" tu cliente tiene que subir la captura del pago para seguir.' | transloco }}
+                  } @else {
+                  {{ 'Después de "Realizar pedido" tu cliente puede subir la captura del pago o enviarla después.' | transloco }}
+                  }
+                </p>
+                }
+              </div>
+
               <!-- Form de datos del método (banco, cuenta, etc.) -->
               @if (expandedMethodId() === method.id) {
               <div class="payment-method-details">
@@ -1655,6 +1686,7 @@
           }
         </div>
       </ui-card>
+
 
       <!-- Card: Impuesto en la factura (IVA) — CAT-84 -->
       <ui-card styleClass="config-card">

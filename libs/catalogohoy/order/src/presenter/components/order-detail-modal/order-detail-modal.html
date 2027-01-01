@@ -264,6 +264,30 @@
           <span class="text-grey-700">{{ getPaymentMethodLabel(order.paymentMethod) | transloco }}</span>
         </div>
         }
+        @if (order.customerPaymentProof; as proof) {
+        @if (proof.contentType !== 'application/pdf' && !proof.url.toLowerCase().endsWith('.pdf')) {
+        <a
+          [href]="proof.url"
+          target="_blank"
+          rel="noopener"
+          class="block w-28 aspect-[3/4] rounded-xl overflow-hidden border border-grey-100 bg-grey-50 cursor-zoom-in"
+          data-testid="order-detail-proof-thumb"
+        >
+          <img [src]="proof.url" [alt]="'Comprobante de pago del cliente' | transloco" class="w-full h-full object-cover" loading="lazy" />
+        </a>
+        }
+        <a
+          [href]="proof.url"
+          target="_blank"
+          rel="noopener"
+          class="flex items-center gap-2 text-sm text-green-700 font-semibold hover:underline w-fit"
+          data-testid="order-detail-proof"
+        >
+          <ui-icon name="receipt" styleClass="size-4" />
+          {{ 'Ver comprobante de pago del cliente' | transloco }}
+          <ui-icon name="external-link" styleClass="size-3.5" />
+        </a>
+        }
         @if (order.shippingMethod) {
         <div class="flex items-start gap-2 text-sm">
           <ui-icon name="truck" styleClass="size-4 text-grey-300 mt-0.5 shrink-0" />
