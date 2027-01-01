@@ -14,7 +14,7 @@ globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input instanceof Request ? input.url : input));
   if (url.hostname === "graph.facebook.com") {
     const body = JSON.parse(String(init?.body ?? "{}"));
-    g.__captured.push({ at: Date.now(), kind: body.status === "read" ? "typing" : "text", text: body.text?.body });
+    g.__captured.push({ at: Date.now(), kind: body.status === "read" ? "typing" : "text", text: body.text?.body, key: `${body.to ?? ""}${body.message_id ?? ""}` });
     return Promise.resolve(ok({ messages: [{ id: `wamid.staging.${crypto.randomUUID()}` }] }));
   }
   if (url.pathname.endsWith("/rest/v1/whatsapp_accounts")) return Promise.resolve(ok([{ access_token: "staging" }]));
