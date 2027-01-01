@@ -42,3 +42,13 @@ raw.githubusercontent.com fijado a un SHA de main. Para publicar cambios: merge 
 Los tokens no se editan: para sumar un scope nuevo (p. ej. `chats:read`) se crea otro token o se hace
 `update api_tokens set scopes = array_append(scopes,'chats:read') where id = …`. Los clientes MCP (claude.ai) cachean
 `tools/list`: tras agregar tools hay que desconectar/reconectar el conector para que aparezcan.
+
+## Otro servidor MCP: edge `mcp` (el de Otto)
+No confundir con `public-api`. La edge `mcp` (verify_jwt=false, código en `supabase/functions/mcp/index.ts`,
+versionada el 2026-12-14) es el MCP que usa **Otto en Slack** (OpenClaw) con la key `otto-crm` de la tabla
+`mcp_api_keys` (hash SHA-256, prefijo `chmcp_`, tenant 6). Tools: productos + CRM (`list_conversations`,
+`get_conversation`, `send_message` real por WhatsApp/IG/TikTok/Messenger, `mark_conversation_read`,
+`add_internal_note`). `send_message` responde por `chats.channel_account_id` (`pickWhatsappAccount` /
+`pickSocialAccount`): hasta la v25 usaba `.maybeSingle()` sobre "la" cuenta activa y desde que el tenant 6 tiene
+dos números de WhatsApp (2026-12-09) todo envío fallaba con "La tienda no tiene un número de WhatsApp conectado"
+(CAT-229/CAT-247). Deploy: stub que importa `index.ts` desde raw.githubusercontent fijado a un SHA, como `public-api`.
