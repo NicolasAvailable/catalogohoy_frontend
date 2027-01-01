@@ -353,7 +353,7 @@ async function deliverEmail(opts) {
     error: "no recipients"
   };
   const fromName = opts.fromName ?? "CatalogoHoy";
-  const fromEmail = opts.fromEmail ?? "noreply@catalogohoy.com";
+  const fromEmail = opts.fromEmail ?? "info@catalogohoy.com";
   if (Deno.env.get("AWS_SES_ACCESS_KEY_ID") && Deno.env.get("AWS_SES_SECRET_ACCESS_KEY")) {
     return await sendViaSes(to, fromName, fromEmail, opts.subject, opts.html, opts.text);
   }

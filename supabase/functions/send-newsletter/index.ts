@@ -30,8 +30,8 @@ import { uploadToS3 } from "../_shared/s3.ts";
 // panel validan el JWT del admin con _assert_internal_admin.
 // =============================================================================
 
-const FROM = "CatalogoHoy <novedades@catalogohoy.com>";
-const REPLY_TO = "nicolas@catalogohoy.com";
+const FROM = "CatalogoHoy <info@catalogohoy.com>";
+const REPLY_TO = "info@catalogohoy.com";
 const LOGIN_URL = "https://auth.catalogohoy.com";
 const PUBLIC_FN_URL = "https://api.catalogohoy.com/functions/v1/send-newsletter";
 const ADMIN_EMAIL = "nicolas@catalogohoy.com";
@@ -569,7 +569,7 @@ Deno.serve(async (req: Request) => {
         if (i.status !== "approved" && i.status !== "sending") {
           return json({ error: "Primero aprueba el número" }, 409);
         }
-        return json(await sendBatch(i, Math.min(Number(body.limit) || 150, 300)));
+        return json(await sendBatch(i, Math.min(Number(b.limit) || 150, 300)));
       }
       default:
         return json({ error: "Unknown action" }, 400);

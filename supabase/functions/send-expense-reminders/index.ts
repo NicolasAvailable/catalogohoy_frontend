@@ -32,7 +32,7 @@ async function getCronSecret(): Promise<string> {
   return cronSecret ?? "";
 }
 const FROM_NAME = "CatalogoHoy";
-const FROM_EMAIL = "noreply@catalogohoy.com";
+const FROM_EMAIL = "info@catalogohoy.com";
 /** Avisar cuando falten estos días (o menos) para el vencimiento. */
 const DUE_SOON_DAYS = 2;
 /** Tope de filas en el email (el resto se resume como "y N más"). */

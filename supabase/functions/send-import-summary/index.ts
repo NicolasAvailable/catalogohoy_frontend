@@ -10,7 +10,7 @@ import { AwsClient } from "npm:aws4fetch@1";
 // Tabla: product_import_jobs (migración 20261110_product_import_jobs.sql).
 
 const FROM_NAME = "CatalogoHoy";
-const FROM_EMAIL = "noreply@catalogohoy.com";
+const FROM_EMAIL = "info@catalogohoy.com";
 const MAX_ERRORS_IN_EMAIL = 25;
 
 const corsHeaders = {
