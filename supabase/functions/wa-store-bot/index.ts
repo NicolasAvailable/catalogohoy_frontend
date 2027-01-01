@@ -7,6 +7,7 @@ import { notifySupport } from "./support-feedback.ts";
 import { buildReport, createSheet, inventoryFields, renderReport } from "./reports.ts";
 import { INVOICE_ORDER_FIELDS, loadInvoiceStore, orderRate, renderInvoice } from "./invoice.ts";
 import { uploadToS3 } from "../_shared/s3.ts";
+import { NO_CURRENCY_SYMBOL } from "../_shared/currency.ts";
 
 // =============================================================================
 // wa-store-bot — Bot de WhatsApp para comerciantes (CAT-78, v1).
@@ -385,6 +386,11 @@ async function saveSession(phone: string, tenantId: number, history: Turn[], pen
 }
 
 // ── Tools del agente (todas scopeadas al tenant) ────────────────────────────
+const WHOLESALE_TIERS_DESC =
+  "Precios al mayor, ej. [{title:'3 piezas', price:15}]. [] los quita. Con precios al mayor la ficha muestra SOLO estas opciones " +
+  "(el precio normal deja de verse) y el cliente elige cualquiera: no hay cantidad mínima automática. Si también vende al detal, " +
+  "agrega esa opción primero, ej. [{title:'Detal (1 a 2)', price:20}, {title:'Mayor (desde 3)', price:15}], y dile que revise las cantidades del pedido.";
+
 const TOOLS: Anthropic.Tool[] = [
   {
     name: "suggest_assistant_improvement",
@@ -514,7 +520,7 @@ const TOOLS: Anthropic.Tool[] = [
         sizes: { type: "array", items: { type: "object", properties: { name: { type: "string" }, stock: { type: "number" } } } },
         wholesale_tiers: {
           type: "array",
-          description: "Precios al mayor, ej. [{title:'3 piezas', price:15}]. [] los quita.",
+          description: WHOLESALE_TIERS_DESC,
           items: { type: "object", properties: { title: { type: "string" }, price: { type: "number" } } },
         },
         use_pending_photos: { type: "boolean" },
@@ -559,7 +565,7 @@ const TOOLS: Anthropic.Tool[] = [
         is_sold_out: { type: "boolean" },
         wholesale_tiers: {
           type: "array",
-          description: "Precios al mayor, ej. [{title:'3 piezas', price:15}]. [] los quita.",
+          description: WHOLESALE_TIERS_DESC,
           items: { type: "object", properties: { title: { type: "string" }, price: { type: "number" } } },
         },
         add_pending_photos: { type: "boolean" },
@@ -974,7 +980,9 @@ const TOOLS: Anthropic.Tool[] = [
       "Cambia ajustes generales de la tienda. Manda solo los campos a cambiar. logo_from_photo / banner_from_photo usan la " +
       "primera foto pendiente del chat (o la de logo_photo_number / banner_photo_number). description es texto (se guarda como párrafos). theme_color en hex (#0f402c). " +
       "whatsapp_order_message admite {nombre} {telefono} {productos} {total} {totalBs} {envio} {direccion} {comentarios} {metodoPago} (máx. 1000). " +
-      "social_links: solo las redes a cambiar; url vacía la oculta. product_currency / display_currency: código ISO (USD, VES, COP, EUR…).",
+      "social_links: solo las redes a cambiar; url vacía la oculta. product_currency / display_currency: código ISO (USD, VES, COP, EUR…). " +
+      "En Venezuela los precios ya están en la moneda de referencia: para pasar de $ a € cambia display_currency (USD o EUR), no product_currency. " +
+      "Si cambias la moneda o cómo se ven los precios, la respuesta trae catalog_prices: así se ven de verdad en el catálogo.",
     input_schema: {
       type: "object",
       properties: {
@@ -1002,7 +1010,10 @@ const TOOLS: Anthropic.Tool[] = [
         tax_label: { type: "string" },
         product_currency: { type: "string" },
         display_currency: { type: "string" },
-        show_dual_currency: { type: "boolean" },
+        show_dual_currency: { type: "boolean", description: "Doble moneda en las órdenes y facturas del panel. NO controla la línea en Bs del catálogo: esa es show_bs_price" },
+        show_currency_symbol: { type: "boolean", description: "true = los precios del catálogo llevan el símbolo ($, €, S/…); false = números sin símbolo" },
+        show_bs_price: { type: "boolean", description: "Solo Venezuela: mostrar u ocultar el equivalente en Bs en el catálogo" },
+        show_reference_price: { type: "boolean", description: "Solo Venezuela: mostrar u ocultar el precio de referencia ($ o €) en el catálogo; false = solo Bs" },
         show_prices: { type: "boolean", description: "false = catálogo sin precios (oculta el precio en las tarjetas de productos); true lo vuelve a mostrar" },
         show_stock: { type: "boolean", description: "true = el catálogo muestra cuántas unidades quedan; false las oculta" },
         notify_weekly_report: { type: "boolean" },
@@ -1450,6 +1461,39 @@ async function moveStock(tenantId: number, items: any[], dir: "deduct" | "restor
     p_tenant_id: tenantId, p_items: payload,
   });
   if (error) console.error("[wa-store-bot] stock", dir, error.message);
+}
+
+// Símbolos de moneda del panel (SUPPORTED_CURRENCIES en ecommerce-config/country.model.ts).
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: "$", EUR: "€", VES: "Bs.", ARS: "$", BBD: "Bds$", BOB: "Bs", BRL: "R$", BSD: "B$", BZD: "BZ$", CAD: "CA$",
+  CLP: "$", COP: "$", CRC: "₡", CUP: "$", DOP: "RD$", GTQ: "Q", GYD: "G$", HNL: "L", HTG: "G", JMD: "J$",
+  MXN: "$", NIO: "C$", PEN: "S/", PYG: "₲", SRD: "Sr$", TTD: "TT$", UYU: "$U",
+};
+
+/**
+ * Cómo se ven los precios en el catálogo público (misma lógica que ecommerce.service.ts del front).
+ * En Venezuela el símbolo sale de tenant_ecommerce_config y la línea en Bs de show_local_currency_price;
+ * en el resto de países el símbolo sale de tenant_currency_config.
+ */
+// deno-lint-ignore no-explicit-any
+function catalogPriceView(cfg: any, cur: any, countryCode: string | null | undefined) {
+  const ve = countryCode === "VE";
+  const hidden = cur?.currency_symbol === NO_CURRENCY_SYMBOL || cfg?.currency_symbol === NO_CURRENCY_SYMBOL;
+  const symbol = hidden ? "" : ve
+    ? cfg?.currency_symbol ?? "$"
+    : cur?.currency_symbol?.trim() || cfg?.currency_symbol?.trim() || "$";
+  return {
+    show_currency_symbol: !hidden,
+    symbol: symbol || "sin símbolo",
+    ...(ve ? {
+      show_reference_price: cfg?.show_reference_price !== false,
+      show_bs_price: cfg?.show_local_currency_price !== false,
+    } : {}),
+    example: [
+      !ve || cfg?.show_reference_price !== false ? `${symbol}25` : null,
+      ve && cfg?.show_local_currency_price !== false ? "Bs. (25 × tasa)" : null,
+    ].filter(Boolean).join(" y debajo "),
+  };
 }
 
 /** Tasa activa del tenant si usa doble moneda (Venezuela); 0 si no aplica. */
@@ -3015,7 +3059,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         admin.from("tenant_business_hours").select("day_of_week, open_time, close_time, is_open").eq("tenant_id", tenantId).order("day_of_week"),
         admin.from("payment_methods").select("id, name, is_active, details").eq("tenant_id", tenantId).order("created_at"),
         admin.from("whatsapp_notification_settings").select("type, enabled, recipient_number, recipient_number_2").eq("tenant_id", tenantId),
-        admin.from("tenant_currency_config").select("product_currency, display_currency, show_dual_currency, exchange_rate_type, custom_rate")
+        admin.from("tenant_currency_config").select("product_currency, display_currency, show_dual_currency, exchange_rate_type, custom_rate, currency_symbol")
           .eq("tenant_id", tenantId).maybeSingle(),
       ]);
       const byType = new Map((notif ?? []).map((n) => [n.type, n]));
@@ -3052,7 +3096,8 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
           recipient_number_2: byType.get("order_received")?.recipient_number_2 ?? null,
           max_numbers: t?.whatsapp_notify_numbers_limit ?? 1,
         },
-        currency: cur ?? null,
+        currency: cur ? { ...cur, currency_symbol: undefined } : null,
+        catalog_prices: catalogPriceView(cfg, cur, t?.country_code),
         design_url: ctx.shopUrl ? `${ctx.shopUrl}/admin/ecommerce-config` : undefined,
       };
     }
@@ -3061,6 +3106,17 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
       // deno-lint-ignore no-explicit-any
       const patch: Record<string, any> = {};
       const changed: string[] = [];
+      if (typeof a.show_bs_price === "boolean" || typeof a.show_reference_price === "boolean") {
+        const [cfg, { data: t }] = await Promise.all([
+          ecommerceConfig(tenantId),
+          admin.from("tenants").select("country_code").eq("id", tenantId).maybeSingle(),
+        ]);
+        const country = typeof a.country_code === "string" && /^[a-z]{2}$/i.test(a.country_code) ? a.country_code.toUpperCase() : t?.country_code;
+        if (country !== "VE") return { error: "El precio doble (referencia y Bs) solo existe en tiendas de Venezuela." };
+        if (!(a.show_bs_price ?? cfg.show_local_currency_price ?? true) && !(a.show_reference_price ?? cfg.show_reference_price ?? true)) {
+          return { error: "No se pueden ocultar a la vez el precio de referencia y el de Bs: para un catálogo sin precios usa show_prices=false." };
+        }
+      }
       const wantsLogo = a.logo_from_photo || a.logo_photo_number !== undefined;
       const wantsBanner = a.banner_from_photo || a.banner_photo_number !== undefined;
       if ((wantsLogo || wantsBanner) && !ctx.pendingPhotos.length) {
@@ -3149,13 +3205,56 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         if (typeof a[k] === "string" && /^[a-z]{3}$/i.test(a[k])) { cPatch[k] = a[k].toUpperCase(); changed.push(k); }
       }
       if (typeof a.show_dual_currency === "boolean") { cPatch.show_dual_currency = a.show_dual_currency; changed.push("doble moneda"); }
+      // Cómo se ven los precios en el catálogo: el símbolo vive en las dos tablas (igual que en el panel)
+      // y la línea en Bs / de referencia en tenant_ecommerce_config.
+      const currencyChanged = !!(cPatch.product_currency || cPatch.display_currency || tPatch.country_code);
+      const touchesPriceView = currencyChanged || ["show_currency_symbol", "show_bs_price", "show_reference_price"].some((k) => typeof a[k] === "boolean");
+      // deno-lint-ignore no-explicit-any
+      let priceView: Record<string, any> | null = null;
+      if (touchesPriceView) {
+        const [cfg, { data: t }, { data: cur }] = await Promise.all([
+          ecommerceConfig(tenantId),
+          admin.from("tenants").select("country_code").eq("id", tenantId).maybeSingle(),
+          admin.from("tenant_currency_config").select("product_currency, display_currency, currency_symbol").eq("tenant_id", tenantId).maybeSingle(),
+        ]);
+        const ve = t?.country_code === "VE";
+        // deno-lint-ignore no-explicit-any
+        const ePatch: Record<string, any> = {};
+        if (ve) { // validado al inicio: no quedan ocultos los dos ni se usan fuera de Venezuela
+          if (typeof a.show_bs_price === "boolean") { ePatch.show_local_currency_price = a.show_bs_price; changed.push(a.show_bs_price ? "mostrar precio en Bs" : "ocultar precio en Bs"); }
+          if (typeof a.show_reference_price === "boolean") { ePatch.show_reference_price = a.show_reference_price; changed.push(a.show_reference_price ? "mostrar precio de referencia" : "ocultar precio de referencia"); }
+        }
+        const wasHidden = cur?.currency_symbol === NO_CURRENCY_SYMBOL || cfg.currency_symbol === NO_CURRENCY_SYMBOL;
+        const hide = typeof a.show_currency_symbol === "boolean" ? !a.show_currency_symbol : wasHidden;
+        if (typeof a.show_currency_symbol === "boolean") changed.push(hide ? "precios sin símbolo" : "precios con símbolo");
+        if (hide) {
+          ePatch.currency_symbol = NO_CURRENCY_SYMBOL;
+          cPatch.currency_symbol = NO_CURRENCY_SYMBOL;
+        } else if (currencyChanged || wasHidden) {
+          const product = cPatch.product_currency ?? cur?.product_currency ?? "USD";
+          const display = cPatch.display_currency ?? cur?.display_currency ?? "USD";
+          const local = CURRENCY_SYMBOLS[product] ?? product;
+          ePatch.currency_symbol = ve ? (display === "EUR" ? "€" : "$") : local;
+          cPatch.currency_symbol = local;
+        }
+        if (Object.keys(ePatch).length) {
+          const err = await patchEcommerceConfig(tenantId, ePatch);
+          if (err) return { error: err };
+        }
+        priceView = {
+          ...catalogPriceView({ ...cfg, ...ePatch }, { ...cur, ...cPatch }, t?.country_code),
+          ...(hide && currencyChanged && a.show_currency_symbol === undefined
+            ? { note: "La tienda tiene los precios sin símbolo de moneda: el cambio de moneda no se va a notar. Si quiere ver el símbolo, usa show_currency_symbol=true." }
+            : {}),
+        };
+      }
       if (Object.keys(cPatch).length) {
         const { error } = await admin.from("tenant_currency_config")
           .upsert({ tenant_id: tenantId, ...cPatch, updated_at: new Date().toISOString() }, { onConflict: "tenant_id" });
         if (error) return { error: error.message };
       }
       if (!changed.length) return { error: "No indicaste nada para cambiar." };
-      return { ok: true, changed, url: ctx.shopUrl };
+      return { ok: true, changed, url: ctx.shopUrl, ...(priceView ? { catalog_prices: priceView } : {}) };
     }
     case "set_business_hours": {
       if (!(await hasPerm(ctx.link.user_id, tenantId, "catalogo", "edit"))) return { error: "No tienes permiso para editar la configuración del catálogo." };
@@ -3524,7 +3623,8 @@ Reglas:
 - "Órdenes recientes" en el contexto son las últimas que recibió la tienda (de esas le llega aviso al dueño). Si dice "esa orden", "la última" o "la que me llegó", es la más reciente salvo que el chat indique otra. Usa get_order para ver qué pidió: cada producto trae product_id, con el que puedes editarlo (precio, stock, fotos…).
 - Sí puedes enviarle fotos: para mostrar productos con sus imágenes o "uno por uno" usa send_products (cada ficha llega como un mensaje aparte). Después responde solo una línea, ej. "Te mandé 5 productos 👆 Responde a cualquiera para editarlo." Nunca digas que no puedes enviar imágenes.
 - Si el mensaje empieza con [Respondiendo al producto …], el dueño citó esa ficha: lo que pida aplica a ESE producto (usa su id directo, sin buscar).
-- Tallas: sizes [{name, stock}]. Venta al mayor: wholesale_tiers [{title, price}].
+- Tallas: sizes [{name, stock}]. Venta al mayor: wholesale_tiers [{title, price}]. En un producto al mayor la ficha muestra SOLO esas opciones (no el precio normal) y el cliente elige cualquiera: no hay cantidad mínima automática ni se suman unidades de otros productos. No digas que el precio al mayor "se aplica solo desde 3".
+- Símbolo y moneda de los precios del catálogo ("ponle el signo €", "quita los Bs", "que se vea solo en dólares"): update_store_settings con show_currency_symbol, show_bs_price, show_reference_price o display_currency. Mira catalog_prices en get_store_settings para saber cómo se ven; no culpes al caché si ahí ya dice que no hay símbolo o que salen los Bs.
 - Eliminar productos, cambiar precios en lote y cambios en lote de descripciones: pide confirmación explícita antes de aplicarlo (muestra cómo quedará y a cuántos productos aplica). Si el dueño ya lo confirmó, aplícalo directo con confirmed=true.
 - Órdenes: puedes crearlas (create_order, para ventas por WhatsApp o en tienda), editarlas (update_order), cambiarles el estado (set_order_status) y eliminarlas (delete_order, solo con confirmación explícita). Estados: pendiente = pending, pagada/entregada/completada = completed, a crédito/fiada/por cobrar = credit, cancelada = cancelled. La tienda puede tener estados propios (columnas del tablero, ej. "Despachado"): list_order_statuses los muestra y set_order_status acepta su nombre; para crearlos, editarlos o borrarlos usa manage_order_status. Al hablar de una orden usa su status_label. Si en create_order un producto tiene tallas o variantes y no te las dijeron, pregunta. Si customer_notified es true, dile que al cliente le llegó el aviso por WhatsApp.
 - Al mostrar una orden, dala estructurada y breve: número, cliente y teléfono, estado, cada producto en una línea (cantidad × nombre, talla/variante, total), envío, total y método de pago.

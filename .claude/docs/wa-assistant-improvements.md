@@ -103,6 +103,24 @@ Solicitudes de ese día: #25 (ventas perfumes vs decants por categoría) y #26 (
 implementadas; #27 (catálogo a precio normal y descuento automático por unidad al facturar) quedó en
 `needs_review` porque cambia el checkout y los totales.
 
+## Herramientas agregadas el 2027-01-01
+
+`update_store_settings.show_currency_symbol` / `show_bs_price` / `show_reference_price` y
+`get_store_settings.catalog_prices` (cómo se ven de verdad los precios en el catálogo). Lo que hay que
+saber: "sin símbolo de moneda" es el centinela U+200B en `currency_symbol` de **las dos** tablas
+(`tenant_ecommerce_config` y `tenant_currency_config`); en Venezuela el símbolo del catálogo sale de
+`tenant_ecommerce_config.currency_symbol` ($ o € según `display_currency`) y la línea en Bs de
+`show_local_currency_price`, **no** de `show_dual_currency` (esa es la doble moneda de órdenes y
+facturas). Antes el bot cambiaba `product_currency`/`display_currency` sin tocar el símbolo, así que el
+cambio no se veía y le echaba la culpa al caché. Ahora cambiar la moneda actualiza el símbolo, salvo
+que la tienda lo tenga oculto (ahí avisa con `note`).
+
+`wholesale_tiers`: la descripción y el prompt explican que cada escala es una opción que el cliente
+elige, que tapa el precio normal y que no tiene cantidad mínima.
+
+Solicitudes de ese día: #33 (símbolo € y quitar Bs) implementada; #34 y #35 (precio al mayor desde 3
+prendas, también mezclando productos) quedaron en `needs_review`: cambian carrito, checkout y totales.
+
 ## Cómo está desplegado (desde v42, 2026-12-07; v43 = `b4902d38`, 2026-12-10)
 
 `wa-store-bot` en producción es un `index.ts` de una línea que importa el código del repo
