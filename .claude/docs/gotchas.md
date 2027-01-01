@@ -332,3 +332,16 @@ apertura (solo el signo de cierre), sin emojis, tono un poco más informal.
   sola cosa por mensaje". Lo que no pueda romper ese estilo va en un bloque DESPUÉS de
   `configSection` (`THREAD_RULES`, `ANSWER_ALL_RULES`).
 - Prueba sin WhatsApp: `scripts/otto-staging/` (función `wa-support-agent-staging`).
+
+## Miniaturas de la lista y costo de CloudFront (2027-01-01)
+
+- La lista del catálogo pide `cdn.catalogohoy.com/thumbs/<key>.webp` (`productThumbUrl`), no la foto
+  completa. Si la miniatura no existe, `ui-product-media` cae a la original con `fallbackUrl`; nunca
+  usar la miniatura sin ese respaldo, porque tarda hasta ~1 minuto en generarse.
+- Orden para activarlo: migración `20270101_product_thumbs.sql` → deploy de `product-thumbs` →
+  `select public.product_thumbs_seed();` (~47.000 portadas, ~18 h a 45 por minuto) → recién ahí el
+  frontend. Al revés, cada foto hace un pedido fallido de más.
+- Ver avance: `select status, count(*) from product_thumbs group by 1;`. Las que fallan 3 veces quedan
+  en `error` y siguen mostrando la original.
+- CloudFront cobra por GB servido pasado 1 TB al mes: cualquier vista con muchas fotos debería usar la
+  miniatura.

@@ -15,7 +15,8 @@
            sobre fondo blanco = la foto vertical se ve completa en el frame
            fijo (1:1 / 4:5) en vez de recortada por abajo. -->
       <ui-product-media
-        [url]="coverUrl()"
+        [url]="thumbUrl()"
+        [fallbackUrl]="coverUrl()"
         [alt]="product().name"
         [controls]="false"
         styleClass="w-full h-full object-contain bg-white"

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { isVideoUrl } from '@shared/domain';
 
 /** Renders either `<img>` or `<video>` based on the URL extension. Used
@@ -33,17 +33,21 @@ import { isVideoUrl } from '@shared/domain';
       ></video>
     } @else {
       <img
-        [src]="url()"
+        [src]="imgSrc()"
         [alt]="alt()"
         [loading]="lazy() ? 'lazy' : 'eager'"
         [class]="styleClass()"
         (load)="onImgLoad($event)"
+        (error)="onImgError()"
       />
     }
   `,
 })
 export class ProductMediaComponent {
   public readonly url = input.required<string>();
+  /** Imagen de respaldo si `url` no carga (p. ej. una miniatura que todavía
+   *  no se generó). */
+  public readonly fallbackUrl = input<string>('');
   public readonly alt = input<string>('');
   public readonly styleClass = input<string>('');
   public readonly controls = input<boolean>(true);
@@ -63,6 +67,13 @@ export class ProductMediaComponent {
   public readonly aspectChange = output<number>();
 
   public readonly isVideo = computed(() => isVideoUrl(this.url()));
+
+  /** La `url` que falló. Guardar cuál (y no un booleano) hace que un cambio de
+   *  `url` vuelva a intentar la nueva. */
+  private readonly failedUrl = signal<string | null>(null);
+  protected readonly imgSrc = computed(() =>
+    this.failedUrl() === this.url() && this.fallbackUrl() ? this.fallbackUrl() : this.url()
+  );
 
   protected onLoadedMetadata(event: Event): void {
     const video = event.target as HTMLVideoElement;
@@ -85,6 +96,10 @@ export class ProductMediaComponent {
       /* seek can throw on cross-origin / unsupported codecs — swallow,
        * the browser still falls back to the first frame. */
     }
+  }
+
+  protected onImgError(): void {
+    this.failedUrl.set(this.url());
   }
 
   protected onImgLoad(event: Event): void {

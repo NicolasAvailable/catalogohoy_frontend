@@ -39,3 +39,15 @@ export async function uploadToS3(
   const base = S3_CDN_BASE_URL || `https://${S3_BUCKET}.s3.${S3_REGION}.amazonaws.com`;
   return `${base}/${path}`;
 }
+
+/** Lee un objeto directo de S3 (sin pasar por el CDN, que cobra por GB). */
+export async function readFromS3(key: string): Promise<{ body: Uint8Array; contentType: string }> {
+  if (!S3_BUCKET || !S3_REGION) throw new Error("S3 no está configurado");
+  const path = key.split("/").map(encodeURIComponent).join("/");
+  const res = await aws.fetch(`https://${S3_BUCKET}.s3.${S3_REGION}.amazonaws.com/${path}`);
+  if (!res.ok) throw new Error(`S3 GET ${res.status}`);
+  return {
+    body: new Uint8Array(await res.arrayBuffer()),
+    contentType: res.headers.get("content-type") ?? "application/octet-stream",
+  };
+}
