@@ -21,7 +21,7 @@ export const comoCalcularPrecioAlPorMayor2026: BlogArticle = {
     "La fórmula correcta es Precio = Costo ÷ (1 − margen). Sumar un porcentaje al costo (markup) da un margen menor al que crees.",
     "Cada tramo de volumen lleva su propio margen: el descuento tiene que compensarse con más unidades vendidas, y eso se puede calcular antes de ofrecerlo.",
     "El crédito a clientes, la comisión del vendedor y la inflación son costos: si no entran en la fórmula, salen de tu ganancia.",
-    "Con la escala de precios por cantidad en el catálogo, el cliente ve cuánto ahorra si pide más y el carrito aplica el precio del tramo solo.",
+    "Con la escala de precios por cantidad en el catálogo, el cliente ve cuánto ahorra si pide más y elige su tramo al agregar el producto al carrito.",
   ],
   blocks: [
     {
@@ -129,7 +129,7 @@ export const comoCalcularPrecioAlPorMayor2026: BlogArticle = {
     {
       type: "cta",
       title: "Publica tu escala de precios al por mayor",
-      text: "Carga tus tramos por cantidad una vez y el carrito aplica el precio correcto en cada pedido. Crea tu catálogo gratis, sin tarjeta.",
+      text: "Carga tus tramos por cantidad una vez y tus clientes eligen el suyo en cada pedido. Crea tu catálogo gratis, sin tarjeta.",
       button: "Crear mi catálogo gratis",
     },
 
@@ -226,7 +226,7 @@ export const comoCalcularPrecioAlPorMayor2026: BlogArticle = {
       type: "img",
       src: "/blog/tablet-catalogo.jpg",
       alt: "Catálogo digital de una distribuidora en una tablet, con precios por cantidad y carrito de pedido",
-      caption: "Una vez calculados, los tramos se publican en el catálogo y el carrito aplica el precio que corresponde a la cantidad pedida.",
+      caption: "Una vez calculados, los tramos se publican en el catálogo y el cliente elige el que corresponde a la cantidad que va a pedir.",
     },
 
     { type: "h2", id: "publicar", text: "Cómo mostrar tus precios al por mayor a los clientes" },
@@ -238,7 +238,7 @@ export const comoCalcularPrecioAlPorMayor2026: BlogArticle = {
       type: "ul",
       items: [
         "<strong>Precios al por mayor por cantidad:</strong> defines los tramos en cada producto y el cliente ve en la ficha cuánto paga si sube el pedido.",
-        "<strong>Carrito que aplica el tramo:</strong> si el cliente pide 20 cajas, el total sale con el precio de 20 cajas, sin que tu vendedor recalcule.",
+        "<strong>Total con el precio del tramo:</strong> si el cliente elige el tramo de 20 cajas y marca 20, el total sale con ese precio. Tu vendedor solo confirma que la cantidad corresponda.",
         "<strong>Stock por variante que se descuenta solo:</strong> nadie pide lo que ya no tienes.",
         "<strong>Pedidos ordenados por WhatsApp:</strong> el pedido llega con productos, cantidades y totales, listo para despachar.",
       ],
@@ -308,7 +308,7 @@ export const comoCalcularPrecioAlPorMayor2026: BlogArticle = {
     },
     {
       q: "¿Cómo muestro mis precios al por mayor a los clientes?",
-      a: "Lo más práctico es un catálogo en línea con precios al por mayor por cantidad: el cliente ve los tramos en la ficha del producto y el carrito aplica el precio correcto según lo que pide. En CatalogoHoy puedes importar tu lista desde Excel o PDF con IA, ajustar precios en lote por categoría y recibir los pedidos ordenados por WhatsApp. El plan Gratis permite probarlo con 10 productos.",
+      a: "Lo más práctico es un catálogo en línea con precios al por mayor por cantidad: el cliente ve los tramos en la ficha del producto y elige el suyo al agregarlo al carrito. En CatalogoHoy puedes importar tu lista desde Excel o PDF con IA, ajustar precios en lote por categoría y recibir los pedidos ordenados por WhatsApp. El plan Gratis permite probarlo con 10 productos.",
     },
   ],
   sources: [

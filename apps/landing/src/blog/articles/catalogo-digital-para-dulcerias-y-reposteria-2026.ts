@@ -93,7 +93,7 @@ export const catalogoParaReposterias2026: BlogArticle = {
     { type: "h2", id: "dulces-por-mayor", text: "Dulces de fiesta y galletas: precios por cantidad" },
     {
       type: "p",
-      html: "Una dulcería no solo vende tortas: vende bombones, alfajores, besitos de coco, brigadeiros, galletas y dulces para mesas de fiesta, casi siempre por cantidad. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas (por ejemplo, de 1 a 49 unidades a un precio, de 50 en adelante a otro más bajo) y el catálogo aplica el precio que corresponde según cuántas unidades pide el cliente. Así puedes atender al cliente que quiere una docena de alfajores y al que encarga 200 dulces para un bautizo con la misma página. Si lo tuyo es revender golosinas empacadas al por mayor, mira la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-dulces-y-golosinas-2026\">catálogo para distribuidoras de dulces y golosinas</a>.",
+      html: "Una dulcería no solo vende tortas: vende bombones, alfajores, besitos de coco, brigadeiros, galletas y dulces para mesas de fiesta, casi siempre por cantidad. Para eso sirven los <strong>precios al por mayor por cantidad</strong>: defines escalas (por ejemplo, de 1 a 49 unidades a un precio, de 50 en adelante a otro más bajo) y el cliente elige el suyo al agregar el producto al carrito. Es una opción para productos sin variantes. Así puedes atender al cliente que quiere una docena de alfajores y al que encarga 200 dulces para un bautizo con la misma página. Si lo tuyo es revender golosinas empacadas al por mayor, mira la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-distribuidoras-de-dulces-y-golosinas-2026\">catálogo para distribuidoras de dulces y golosinas</a>.",
     },
     {
       type: "p",
@@ -228,7 +228,7 @@ export const catalogoParaReposterias2026: BlogArticle = {
     },
     {
       q: "¿Puedo vender dulces de fiesta por cantidad con precio de mayoreo?",
-      a: "Sí. Con los precios al por mayor por cantidad defines escalas, por ejemplo un precio de 1 a 49 unidades y otro más bajo desde 50, y el catálogo aplica el precio que corresponde según las unidades del pedido. Es útil para alfajores, bombones, galletas y mesas de dulces.",
+      a: "Sí. Con los precios al por mayor por cantidad defines escalas, por ejemplo un precio de 1 a 49 unidades y otro más bajo desde 50, y el cliente elige el suyo al agregar el producto al carrito. Es útil para alfajores, bombones, galletas y mesas de dulces.",
     },
     {
       q: "¿Cuánto cuesta el catálogo para una repostería?",

@@ -76,7 +76,7 @@ export const catalogoParaDistribuidorasDeDesechables2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Tienes dos formas de vender el mismo producto por paquete y por caja. La primera es cargar el paquete y la caja como variantes, cada una con su precio. La segunda es vender por paquete y usar los <strong>precios al por mayor por cantidad</strong> para que, al llegar a 20 paquetes, el precio baje solo al de caja. La segunda es más fácil de mantener y deja las variantes libres para las medidas.",
+      html: "Tienes dos formas de vender el mismo producto por paquete y por caja. La primera es cargar el paquete y la caja como variantes, cada una con su precio. La segunda es vender por paquete y usar los <strong>precios al por mayor por cantidad</strong> con un tramo \"desde 20 paquetes\" que el cliente elige al agregar. Un mismo producto usa variantes o tramos, no las dos cosas: si eliges la segunda, crea un producto por cada medida.",
     },
 
     { type: "h2", id: "medidas", text: "Medidas, materiales y stock por variante" },
@@ -122,7 +122,7 @@ export const catalogoParaDistribuidorasDeDesechables2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "No necesitas un catálogo distinto para cada uno. Con los <strong>precios al por mayor por cantidad</strong> defines rangos (por ejemplo, de 1 a 9 paquetes a un precio, desde 10 a otro y desde la caja completa a otro) y el carrito aplica el que corresponde. El restaurante que se lleva cinco cajas ve su precio y el puesto que pide tres paquetes ve el suyo, sin negociar línea por línea. Para no perder margen, revisa <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a>.",
+      html: "No necesitas un catálogo distinto para cada uno. Con los <strong>precios al por mayor por cantidad</strong> defines rangos (por ejemplo, de 1 a 9 paquetes a un precio, desde 10 a otro y desde la caja completa a otro) y el cliente elige el suyo al agregar el producto al carrito. Tú confirmas que la cantidad corresponda cuando recibes el pedido. El restaurante que se lleva cinco cajas ve su precio y el puesto que pide tres paquetes ve el suyo, sin negociar línea por línea. Para no perder margen, revisa <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a>.",
     },
 
     { type: "h2", id: "categorias", text: "Cómo organizar el catálogo de desechables y plásticos" },
@@ -270,7 +270,7 @@ export const catalogoParaDistribuidorasDeDesechables2026: BlogArticle = {
     },
     {
       q: "¿Puedo vender por paquete y por caja en el mismo catálogo?",
-      a: "Sí. Puedes cargar el paquete y la caja como variantes del mismo producto, cada una con su precio, o vender por paquete y configurar precios al por mayor por cantidad para que el precio baje solo al llegar a la cantidad de una caja. La segunda opción es más fácil de mantener porque el stock se cuenta en paquetes y las variantes quedan libres para las medidas.",
+      a: "Sí. Puedes cargar el paquete y la caja como variantes del mismo producto, cada una con su precio, o vender por paquete y configurar precios al por mayor por cantidad, con un tramo para la caja completa que el cliente elige al agregar. Un mismo producto usa una opción o la otra, así que con la segunda conviene crear un producto por cada medida. Su ventaja es que el stock se cuenta siempre en paquetes.",
     },
     {
       q: "¿Cómo manejo las medidas de vasos, envases y bolsas?",
@@ -278,7 +278,7 @@ export const catalogoParaDistribuidorasDeDesechables2026: BlogArticle = {
     },
     {
       q: "¿Cómo doy mejor precio a quien compra más cajas de desechables?",
-      a: "Con los precios al por mayor por cantidad. Defines rangos de cantidad con su precio y el carrito aplica el que corresponde según lo que el cliente pidió. Así el restaurante que compra cinco cajas y el puesto de comida que compra tres paquetes ven cada uno su precio desde el mismo enlace.",
+      a: "Con los precios al por mayor por cantidad. Defines rangos de cantidad con su precio y el cliente elige el suyo al agregar el producto al carrito. Así el restaurante que compra cinco cajas y el puesto de comida que compra tres paquetes ven cada uno su precio desde el mismo enlace.",
     },
     {
       q: "¿Cómo actualizo los precios cuando sube el plástico o el papel?",

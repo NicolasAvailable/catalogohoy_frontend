@@ -112,7 +112,7 @@ export const catalogoParaTiendasNaturistas2026: BlogArticle = {
     { type: "h2", id: "mayoristas", text: "Revendedoras y precios al por mayor sin dos catálogos" },
     {
       type: "p",
-      html: "Buena parte del negocio naturista en Latinoamérica pasa por <strong>revendedoras</strong>, gimnasios, consultorios y pequeñas tiendas que te compran por cantidad. Normalmente eso obliga a manejar dos listas de precios, una al detal y otra al mayor, y a mandar cada una por separado. Con los <strong>precios al por mayor por cantidad</strong> lo resuelves en un solo catálogo: defines escalas (por ejemplo, de 1 a 5 unidades a un precio y de 6 en adelante a otro más bajo) y el catálogo aplica el precio correcto según cuántas unidades pide el cliente.",
+      html: "Buena parte del negocio naturista en Latinoamérica pasa por <strong>revendedoras</strong>, gimnasios, consultorios y pequeñas tiendas que te compran por cantidad. Normalmente eso obliga a manejar dos listas de precios, una al detal y otra al mayor, y a mandar cada una por separado. Con los <strong>precios al por mayor por cantidad</strong> lo resuelves en un solo catálogo: defines escalas (por ejemplo, de 1 a 5 unidades a un precio y de 6 en adelante a otro más bajo) y el cliente elige el suyo al agregar el producto al carrito. Es una opción para productos sin variantes.",
     },
     {
       type: "p",
@@ -186,7 +186,7 @@ export const catalogoParaTiendasNaturistas2026: BlogArticle = {
     },
     {
       q: "¿Puedo vender al detal y al por mayor en el mismo catálogo?",
-      a: "Sí. Con los precios al por mayor por cantidad defines escalas de precio y el catálogo aplica el precio correcto según cuántas unidades pide el cliente. Así la clienta que compra un frasco paga el precio normal y la revendedora que compra por cantidad ve su descuento, sin que tengas que manejar dos listas.",
+      a: "Sí. Con los precios al por mayor por cantidad defines escalas de precio y el cliente elige el suyo al agregar el producto al carrito. Así la clienta que compra un frasco elige el precio por unidad y la revendedora que compra por cantidad elige el de mayor, sin que tengas que manejar dos listas.",
     },
     {
       q: "¿Qué debo poner en la descripción de un suplemento?",

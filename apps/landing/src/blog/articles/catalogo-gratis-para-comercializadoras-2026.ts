@@ -89,7 +89,7 @@ export const catalogoGratisComercializadoras2026: BlogArticle = {
     { type: "h3", text: "4. Configura la escala de precios por cantidad" },
     {
       type: "p",
-      html: "En cada producto puedes activar <strong>precios al por mayor por rangos de cantidad</strong>: por ejemplo, $2,50 por unidad, $2,20 desde 6 y $1,90 desde 12. El catálogo muestra la escala y el carrito aplica el precio correcto solo.",
+      html: "En cada producto puedes activar <strong>precios al por mayor por rangos de cantidad</strong>: por ejemplo, $2,50 por unidad, $2,20 desde 6 y $1,90 desde 12. El catálogo muestra la escala y el cliente elige su tramo al agregar el producto al carrito. Se usa en productos sin variantes.",
     },
     {
       type: "table",
@@ -126,7 +126,7 @@ export const catalogoGratisComercializadoras2026: BlogArticle = {
     { type: "h2", id: "como-llega-el-pedido", text: "Cómo llega un pedido al WhatsApp de la comercializadora" },
     {
       type: "p",
-      html: "Cuando el cliente confirma, te llega <strong>un solo mensaje estructurado</strong> con cada producto, su cantidad, el precio aplicado según la escala, el total, el método de pago elegido y los datos de entrega. Al mismo tiempo, el pedido queda guardado en tu panel de órdenes con el cliente y su historial. Tu equipo ya no transcribe: revisa, confirma y despacha.",
+      html: "Cuando el cliente confirma, te llega <strong>un solo mensaje estructurado</strong> con cada producto, su cantidad, el precio del tramo elegido, el total, el método de pago elegido y los datos de entrega. Al mismo tiempo, el pedido queda guardado en tu panel de órdenes con el cliente y su historial. Tu equipo ya no transcribe: revisa, confirma y despacha.",
     },
     {
       type: "p",
@@ -216,7 +216,7 @@ export const catalogoGratisComercializadoras2026: BlogArticle = {
     },
     {
       q: "¿El catálogo maneja precios al por mayor?",
-      a: "Sí. Cada producto puede tener precios por rangos de cantidad, por ejemplo un precio por unidad, otro desde 6 y otro desde 12. El catálogo muestra la escala completa y el carrito aplica el precio correcto según la cantidad que elige el cliente.",
+      a: "Sí. Cada producto puede tener precios por rangos de cantidad, por ejemplo un precio por unidad, otro desde 6 y otro desde 12. El catálogo muestra la escala completa y el cliente elige su tramo al agregar el producto al carrito. Tú confirmas la cantidad al recibir el pedido.",
     },
     {
       q: "¿Cómo recibo los pedidos de mis clientes?",

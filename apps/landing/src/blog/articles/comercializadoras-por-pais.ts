@@ -311,7 +311,7 @@ const COUNTRIES: DistribCountry[] = [
       "<strong>Agentes con precios distintos:</strong> cada vendedor maneja su lista y su descuento.",
     ],
     currencyNote:
-      "Los precios van en pesos mexicanos y la clave es publicar la escala completa: precio de menudeo, de medio mayoreo (por ejemplo, desde 6 piezas) y de mayoreo (desde 12 o desde una caja). Cuando la revendedora ve que con dos piezas más baja al siguiente escalón, redondea para arriba sola. En CatalogoHoy configuras esos rangos en cada producto y el carrito aplica el precio correcto según la cantidad.",
+      "Los precios van en pesos mexicanos y la clave es publicar la escala completa: precio de menudeo, de medio mayoreo (por ejemplo, desde 6 piezas) y de mayoreo (desde 12 o desde una caja). Cuando la revendedora ve que con dos piezas más baja al siguiente escalón, redondea para arriba sola. En CatalogoHoy configuras esos rangos en cada producto y el cliente elige el suyo al agregar el producto al carrito.",
     payments: [
       ["Transferencia SPEI", "Inmediata entre bancos, la más usada con clientes fijos y pedidos grandes."],
       ["Depósito en OXXO y tiendas de conveniencia", "Imprescindible para clientes sin cuenta bancaria o de otros estados."],
@@ -1019,7 +1019,7 @@ const COUNTRIES: DistribCountry[] = [
       "En Bolivia la facturación la regula el Servicio de Impuestos Nacionales (SIN): los contribuyentes del régimen general emiten sus facturas con NIT a través de las modalidades del Sistema de Facturación (en línea, electrónica o computarizada) que el SIN asigna, y el precio facturado incluye el IVA del 13 %. Las empresas, supermercados y negocios formales casi siempre piden factura con su NIT, mientras que muchos comerciantes pequeños están en regímenes especiales con otras reglas. Confirma con tu contador qué te corresponde. El catálogo digital ordena pedidos y cobros, pero <strong>no emite la factura</strong>: el flujo sano es recibir el pedido completo por el catálogo, con NIT o CI y razón social del cliente, confirmarlo y facturarlo en tu sistema.",
     tips: [
       "<strong>Cambia la foto de la lista por un enlace.</strong> Cuando sube el costo del proveedor, ajustas en lote por categoría y todas tus tiendas ven el precio nuevo sin que reenvíes nada.",
-      "<strong>Publica las presentaciones tal como compra tu cliente.</strong> Si vendes por arroba, quintal, caja o paquete, crea cada presentación como variante con su precio, y suma la escala por cantidad para el cliente que compra volumen.",
+      "<strong>Publica las presentaciones tal como compra tu cliente.</strong> Si vendes por arroba, quintal, caja o paquete, crea cada presentación como variante con su precio. En los productos de una sola presentación, usa la escala por cantidad para el cliente que compra volumen.",
       "<strong>Di en grande que aceptas QR.</strong> Pon tu QR y tus cuentas en los métodos de pago del catálogo, pide el comprobante en el pedido y verifica antes de despachar.",
       "<strong>Publica tus días de despacho por departamento.</strong> El cliente de Tarija, Sucre o Trinidad sabe cuándo sale su encomienda y arma su pedido para ese día.",
     ],
@@ -1361,7 +1361,7 @@ const SHARED_FAQS: BlogFaq[] = [
   },
   {
     q: "¿Puedo poner precios distintos según la cantidad que compra el cliente?",
-    a: "Sí. Cada producto puede tener precios al por mayor por rangos de cantidad, por ejemplo un precio por unidad, otro desde 6 y otro desde 12. El catálogo muestra la escala y el carrito aplica el precio correcto automáticamente según la cantidad.",
+    a: "Sí. Cada producto puede tener precios al por mayor por rangos de cantidad, por ejemplo un precio por unidad, otro desde 6 y otro desde 12. El catálogo muestra la escala y el cliente elige su tramo al agregar el producto al carrito. Se usa en productos sin variantes.",
   },
   {
     q: "¿Cómo cargo una lista de cientos de productos sin hacerlo uno por uno?",
@@ -1456,7 +1456,7 @@ const buildArticle = (c: DistribCountry): BlogArticle => ({
     {
       type: "ul",
       items: [
-        "<strong>Escala por cantidad publicada:</strong> cada producto muestra sus precios por rango y el carrito aplica el correcto. Se acaba la negociación repetida.",
+        "<strong>Escala por cantidad publicada:</strong> cada producto muestra sus precios por rango y el cliente elige el suyo al pedir. Se acaba la negociación repetida.",
         "<strong>Pedidos de 40 líneas en un solo mensaje:</strong> el cliente arma su pedido y te llega al WhatsApp con productos, cantidades, total y datos de entrega. Nada que transcribir.",
         "<strong>Stock que se descuenta solo:</strong> con cada venta (también por variante, si manejas tallas o colores), así no confirmas lo que no tienes.",
         "<strong>Tu lista de Excel se importa con IA</strong> y los aumentos se aplican en lote por categoría: el mismo enlace queda al día para todos.",

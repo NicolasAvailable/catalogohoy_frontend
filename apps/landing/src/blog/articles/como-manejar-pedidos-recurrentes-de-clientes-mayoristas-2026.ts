@@ -106,7 +106,7 @@ export const comoManejarPedidosRecurrentesMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Con un catálogo en línea, el cliente arma el pedido marcando cantidades en tu lista, con fotos, precios y existencias, y lo envía escrito a tu WhatsApp con el total calculado. Si tienes <strong>precios al por mayor por cantidad</strong>, el catálogo aplica el precio del tramo según las unidades que pida, así el cliente que sube su pedido ve el ahorro en el momento. Si todavía no tienes definidos esos tramos, la guía de <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a> te ayuda a armarlos.",
+      html: "Con un catálogo en línea, el cliente arma el pedido marcando cantidades en tu lista, con fotos, precios y existencias, y lo envía escrito a tu WhatsApp con el total calculado. Si tienes <strong>precios al por mayor por cantidad</strong>, el cliente ve los tramos en la ficha y elige el suyo, así sabe en el momento cuánto ahorra si sube su pedido. Si todavía no tienes definidos esos tramos, la guía de <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a> te ayuda a armarlos.",
     },
     {
       type: "cta",

@@ -81,7 +81,7 @@ export const comoVenderAlPorMayorEn2027: BlogArticle = {
     },
     {
       type: "p",
-      html: "En CatalogoHoy puedes configurar <strong>precios al por mayor por cantidad</strong> en cada producto, y el catálogo aplica el tramo correcto según las unidades que pida el cliente. Cuando sube el costo de tu proveedor, el <strong>ajuste masivo de precios por categoría</strong> te deja actualizar toda una línea de una vez.",
+      html: "En CatalogoHoy puedes configurar <strong>precios al por mayor por cantidad</strong> en cada producto, y el cliente elige su tramo al agregarlo al carrito. Se usa en productos sin tallas ni variantes. Cuando sube el costo de tu proveedor, el <strong>ajuste masivo de precios por categoría</strong> te deja actualizar toda una línea de una vez.",
     },
     {
       type: "cta",
@@ -183,7 +183,7 @@ export const comoVenderAlPorMayorEn2027: BlogArticle = {
     },
     {
       type: "p",
-      html: "Con un solo catálogo puedes atender a los dos tipos de cliente: el que lleva una unidad ve el precio al detal y el que lleva una caja ve el precio del tramo. Si además vendes en tu local, el plan Avanzado de CatalogoHoy incluye punto de venta para registrar las ventas de mostrador con el mismo inventario.",
+      html: "Con un solo catálogo puedes atender a los dos tipos de cliente: el que lleva una unidad elige el precio al detal y el que lleva una caja elige el precio de ese tramo. Si además vendes en tu local, el plan Avanzado de CatalogoHoy incluye punto de venta para registrar las ventas de mostrador con el mismo inventario.",
     },
 
     { type: "h2", id: "checklist", text: "Checklist para empezar a vender al por mayor en 2027" },

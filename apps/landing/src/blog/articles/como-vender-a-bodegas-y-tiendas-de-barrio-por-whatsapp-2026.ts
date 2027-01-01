@@ -107,7 +107,7 @@ export const comoVenderATiendasDeBarrioPorWhatsapp2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "En CatalogoHoy puedes cargar <strong>precios al por mayor por cantidad</strong> en cada producto, y el catálogo aplica el precio del tramo según las unidades que pida el cliente. El <strong>stock por variante se descuenta solo</strong> y puedes mostrar las existencias para que el tendero ajuste su pedido sin preguntar. Si tu lista ya está en Excel o PDF, puedes importarla con IA en lugar de cargar producto por producto. La guía de <a href=\"/blog/ventas-por-whatsapp/lista-de-precios-por-whatsapp-para-distribuidoras-2026\">lista de precios por WhatsApp para distribuidoras</a> tiene el paso a paso, y la de <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a> te ayuda a definir los tramos.",
+      html: "En CatalogoHoy puedes cargar <strong>precios al por mayor por cantidad</strong> en cada producto, y el tendero elige su tramo al agregar el producto al carrito. Los productos con varias presentaciones van con variantes en lugar de tramos. El <strong>stock se descuenta solo</strong> al completar cada orden y puedes mostrar las existencias para que el tendero ajuste su pedido sin preguntar. Si tu lista ya está en Excel o PDF, puedes importarla con IA en lugar de cargar producto por producto. La guía de <a href=\"/blog/ventas-por-whatsapp/lista-de-precios-por-whatsapp-para-distribuidoras-2026\">lista de precios por WhatsApp para distribuidoras</a> tiene el paso a paso, y la de <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a> te ayuda a definir los tramos.",
     },
     {
       type: "cta",
