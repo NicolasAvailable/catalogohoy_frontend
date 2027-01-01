@@ -65,7 +65,8 @@ const UNDELIVERABLE_EMAIL_DOMAINS = new Set([
   "privaterelay.appleid.com",
   "example.com", "example.org", "example.net",
   "gmail.comm", "gmail.co.com", "gmail.vom", "gmail.con", "gmail.cm", "gmailcom",
-  "gamil.com", "gmial.com", "hitmail.com", "hotmal.com", "hotmail.con"
+  "gamil.com", "gmial.com", "hitmail.com", "hotmal.com", "hotmail.con",
+  "gmail.ocm", "gmail.comj", "gmail.com.ni", "gmal.com", "gmaill.com", "gamail.com", "hormail.com", "hotmeil.com"
 ]);
 function isUndeliverableEmail(email: unknown): boolean {
   const e = String(email ?? "").trim().toLowerCase();
@@ -293,7 +294,12 @@ Deno.serve(async (req: Request) => {
     // Fallos de entrega → canal de Slack de errores (best-effort). Cubre a
     // TODOS los senders de email en un solo punto: si SES no pudo entregar
     // (Bounce/Reject) o el destinatario marcó spam (Complaint), avisamos.
-    if (["Bounce", "Complaint", "Reject"].includes(eventType)) {
+    // Los rebotes temporales (Transient: buzón lleno, respuesta automática,
+    // servidor caído) NO avisan: no requieren acción ni cuentan para la
+    // reputación de SES, y cada newsletter generaba ~200. Quedan igual en
+    // ses_email_events.
+    const isTransientBounce = eventType === "Bounce" && bounceType === "Transient";
+    if (["Bounce", "Complaint", "Reject"].includes(eventType) && !isTransientBounce) {
       try {
         let webhook = Deno.env.get("SLACK_IMPORT_EVENTS_WEBHOOK") ?? null;
         if (!webhook) {

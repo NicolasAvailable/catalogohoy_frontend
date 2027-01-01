@@ -23,6 +23,7 @@ import {
 } from '@ui';
 import { HomeStore } from '../../infrastructure/home.store';
 import { CatalogProgress } from '../components/catalog-progress/catalog-progress';
+import { AnnualPromoBanner } from '../components/annual-promo-banner/annual-promo-banner';
 import { WhatsappBotBanner } from '../components/whatsapp-bot-banner/whatsapp-bot-banner';
 
 type ChartTab = 'ventas' | 'pedidos';
@@ -43,6 +44,7 @@ type Currency = 'bs' | 'usd';
     TranslocoPipe,
     CatalogProgress,
     WhatsappBotBanner,
+    AnnualPromoBanner,
   ],
   templateUrl: './home.html',
   styleUrls: ['./home.css'],

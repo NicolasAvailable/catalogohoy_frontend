@@ -58,6 +58,7 @@ const UNDELIVERABLE_EMAIL_DOMAINS = new Set([
   "example.com", "example.org", "example.net",
   "gmail.comm", "gmail.co.com", "gmail.vom", "gmail.con", "gmail.cm", "gmailcom",
   "gamil.com", "gmial.com", "hitmail.com", "hotmal.com", "hotmail.con",
+  "gmail.ocm", "gmail.comj", "gmail.com.ni", "gmal.com", "gmaill.com", "gamail.com", "hormail.com", "hotmeil.com"
 ]);
 function isUndeliverableEmail(email: unknown): boolean {
   const e = String(email ?? "").trim().toLowerCase();
@@ -146,10 +147,13 @@ function maskEmail(email: string): string {
   return `${visible}${"•".repeat(Math.max(2, Math.min(6, user.length - visible.length)))}@${domain}`;
 }
 
-/** Tienda con "Cuentas de clientes" activo, o null. */
+/** Planes con registro de clientes. Misma lista que CUSTOMER_TOOLS_PLANS (libs/catalogohoy/plan). */
+const ACCOUNT_PLANS = ["pro", "avanzado", "enterprise"];
+
+/** Tienda con "Cuentas de clientes" activo y un plan que lo incluye, o null. */
 async function storeFor(admin: Admin, tenantId: number): Promise<{ name: string; logo: string | null; verifyEmail: boolean } | null> {
-  const { data: t } = await admin.from("tenants").select("id, name").eq("id", tenantId).maybeSingle();
-  if (!t?.id) return null;
+  const { data: t } = await admin.from("tenants").select("id, name, plan_id").eq("id", tenantId).maybeSingle();
+  if (!t?.id || !ACCOUNT_PLANS.includes(String(t.plan_id ?? ""))) return null;
   const { data: cfg } = await admin.from("tenant_ecommerce_config")
     .select("logo, customer_fields").eq("tenant_id", tenantId).maybeSingle();
   const fields = cfg?.customer_fields as { customerAccounts?: boolean; emailVerification?: boolean } | null;
