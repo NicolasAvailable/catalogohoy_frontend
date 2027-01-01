@@ -322,7 +322,8 @@ const UNDELIVERABLE_EMAIL_DOMAINS = new Set([
   "privaterelay.appleid.com",
   "example.com", "example.org", "example.net",
   "gmail.comm", "gmail.co.com", "gmail.vom", "gmail.con", "gmail.cm", "gmailcom",
-  "gamil.com", "gmial.com", "hitmail.com", "hotmal.com", "hotmail.con"
+  "gamil.com", "gmial.com", "hitmail.com", "hotmal.com", "hotmail.con",
+  "gmail.ocm", "gmail.comj", "gmail.com.ni", "gmal.com", "gmaill.com", "gamail.com", "hormail.com", "hotmeil.com"
 ]);
 function isUndeliverableEmail(email: unknown): boolean {
   const e = String(email ?? "").trim().toLowerCase();
