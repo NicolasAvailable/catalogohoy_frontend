@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "jsr:@supabase/functions-js/edge-runtime.d.ts": "./noop.ts",
+    "jsr:@supabase/supabase-js@2": "./fake-supabase.ts"
+  }
+}
