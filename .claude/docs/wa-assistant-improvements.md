@@ -48,7 +48,7 @@ Pasos (plantilla en `scripts/wa-bot-staging/`):
    `__COMMIT_SHA__` en `index.template.ts` y desplegar `patch.ts` + `index.ts` con
    `deploy_edge_function` (verify_jwt false). **No commitear el secreto.**
 3. Crear el vínculo de prueba:
-   `insert into wa_bot_links (tenant_id, user_id, auth_user_id, phone) select 1997, u.id, u.auth_user_id, '999000001997' from users_tenants ut join users u on u.id = ut.user_id where ut.tenant_id = 1997 and ut.role = 'owner';`
+   `insert into wa_bot_links (tenant_id, user_id, auth_user_id, phone) select 1997, u.id, u.auth_user_id, '999000001997' from users_tenants ut join users u on u.id = ut.user_id where ut.tenant_id = 1997 and ut.role = 'owner' and u.email = 'demo@catalogohoy.com';`
 4. Respaldar lo que la prueba vaya a cambiar en la tienda 1997 (posiciones, stock, diseño…).
 5. `WA_STAGING_SECRET=… scripts/wa-bot-staging/say.sh "mensaje" out.json` (multi-turno: la
    sesión queda en `wa_bot_sessions` del teléfono falso). Planillas: `doc.sh archivo.xlsx "texto" out.json`.
@@ -102,6 +102,25 @@ tachado) de las variantes, como el ajuste por categoría del panel.
 Solicitudes de ese día: #25 (ventas perfumes vs decants por categoría) y #26 (oferta en variantes)
 implementadas; #27 (catálogo a precio normal y descuento automático por unidad al facturar) quedó en
 `needs_review` porque cambia el checkout y los totales.
+
+## Herramientas agregadas el 2027-01-01
+
+`update_store_settings.show_currency_symbol` / `show_bs_price` / `show_reference_price` y
+`get_store_settings.catalog_prices` (cómo se ven de verdad los precios en el catálogo). Lo que hay que
+saber: "sin símbolo de moneda" es el centinela U+200B en `currency_symbol` de **las dos** tablas
+(`tenant_ecommerce_config` y `tenant_currency_config`); en Venezuela el símbolo del catálogo sale de
+`tenant_ecommerce_config.currency_symbol` ($ o € según `display_currency`) y la línea en Bs de
+`show_local_currency_price`, **no** de `show_dual_currency` (esa es la doble moneda de órdenes y
+facturas). Antes el bot cambiaba `product_currency`/`display_currency` sin tocar el símbolo, así que el
+cambio no se veía y le echaba la culpa al caché. Ahora cambiar la moneda actualiza el símbolo, salvo
+que la tienda lo tenga oculto (ahí avisa con `note`).
+
+`wholesale_tiers`: la descripción y el prompt explican que cada escala es una opción que el cliente
+elige, que en el catálogo (tarjeta y ventana del producto) tapa el precio normal y que no tiene cantidad
+mínima. Ojo: la página directa `/product/<id>` ignora las escalas y vende al precio normal.
+
+Solicitudes de ese día: #33 (símbolo € y quitar Bs) implementada; #34 y #35 (precio al mayor desde 3
+prendas, también mezclando productos) quedaron en `needs_review`: cambian carrito, checkout y totales.
 
 ## Cómo está desplegado (desde v42, 2026-12-07; v43 = `b4902d38`, 2026-12-10)
 
