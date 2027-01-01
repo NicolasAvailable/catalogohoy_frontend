@@ -3803,5 +3803,14 @@
   "Enviando la factura…": "Sending the invoice…",
   "Factura enviada": "Invoice sent",
   "Enviar factura por WhatsApp": "Send invoice by WhatsApp",
-  "Escribe el WhatsApp del cliente y le mandamos la factura en PDF.": "Enter the customer's WhatsApp number and we'll send them the invoice as a PDF."
+  "Escribe el WhatsApp del cliente y le mandamos la factura en PDF.": "Enter the customer's WhatsApp number and we'll send them the invoice as a PDF.",
+  "Inicia sesión para finalizar tu compra": "Sign in to finish your purchase",
+  "Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.": "Your details fill in automatically and you can see your orders. Your cart stays as it is.",
+  "Iniciar sesión": "Sign in",
+  "Continuar sin cuenta": "Continue without an account",
+  "Ir a pagar ({n})": "Go to checkout ({n})",
+  "Permitir comprar sin cuenta": "Allow buying without an account",
+  "Apagado, tu cliente tiene que entrar o crear su cuenta para hacer el pedido. Así todos quedan en Clientes.": "Off: your customer has to sign in or create an account to place the order. That way everyone ends up in Customers.",
+  "Encendido, al ir a pagar le ofrecemos entrar o crear su cuenta, pero también puede seguir sin cuenta.": "On: at checkout we offer to sign in or create an account, but they can also continue without one.",
+  "Para hacer tu pedido necesitas una cuenta. Tus datos se llenan solos y podrás ver tus pedidos. Tu carrito se queda como está.": "You need an account to place your order. Your details fill in automatically and you can see your orders. Your cart stays as it is."
 }

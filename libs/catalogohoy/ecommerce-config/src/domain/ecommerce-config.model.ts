@@ -481,6 +481,9 @@ export interface EcommerceConfig {
    *  (`customer_fields.signupRequireDocument` / `signupRequireAddress`, default false). */
   customerSignupRequireDocument: boolean;
   customerSignupRequireAddress: boolean;
+  /** Permitir comprar sin cuenta con el registro activo (`customer_fields.guestCheckout`,
+   *  default false = la cuenta es obligatoria para pedir). */
+  customerGuestCheckout: boolean;
   /** When true, the public catalog lists products A→Z by name instead of the
    *  manual (drag & drop) order. Persisted inside `customer_fields` jsonb.
    *  Default false. */

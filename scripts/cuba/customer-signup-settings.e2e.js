@@ -263,6 +263,23 @@ const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
     assert(w.customerAccounts === true && w.showStock === true && w.emailVerification !== false, 'perdió otras opciones');
   });
 
+  await step('Editor: "Permitir comprar sin cuenta" viene apagado (cuenta obligatoria); al prenderlo explica y se guarda', async () => {
+    const t = page.getByTestId('config-guest-checkout-toggle');
+    await t.waitFor({ timeout: 10000 });
+    assert(!(await t.locator('input').isChecked()), 'no viene apagado');
+    await t.locator('.p-toggleswitch').click();
+    await page.getByTestId('config-guest-checkout-on').waitFor({ timeout: 5000 });
+    await page.getByTestId('config-guest-checkout').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    await shot(page, '09d-editor-comprar-sin-cuenta');
+    const n = writes.length;
+    await page.getByRole('button', { name: /Guardar cambios/ }).filter({ visible: true }).first().click();
+    await page.waitForTimeout(2000);
+    const w = writes.slice(n).map((r) => r.customer_fields).filter(Boolean).at(-1) ?? {};
+    assert(w.guestCheckout === true, 'no guardó guestCheckout=true');
+    assert(w.customerAccounts === true && w.showStock === true, 'perdió otras opciones');
+  });
+
   await step('Editor: apagar muestra al instante la vista previa sin "Mi cuenta"', async () => {
     await page.getByTestId('config-customer-accounts-toggle').locator('.p-toggleswitch').click();
     await page.waitForTimeout(1500);

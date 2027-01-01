@@ -358,6 +358,15 @@ de "Borrar todos". Las órdenes no se tocan; un cliente borrado reaparece si vue
   falten va a "Completa tus datos" al abrir Mi cuenta (`accountComplete` en `account.ts`). Solo
   front: no hay chequeo en el servidor. Es independiente de lo que exige cada pedido (Envío →
   Datos del cliente → "Obligatorio").
+- **Aviso al ir a pagar** (como Dobelu, Nicolas 2026-12-26): con "Mi cuenta" activo y sin sesión,
+  "Ir a pagar" del carrito (`cart-drawer`) abre "Inicia sesión para finalizar tu compra"
+  (`cart-login-gate`): "Iniciar sesión" → `/cuenta?volver=checkout&modo=entrar`, "Crear mi cuenta"
+  → `modo=crear` (con verificación apagada abre el registro sin código). Al terminar vuelve al
+  checkout con el carrito. En Mi cuenta, si hay productos en el carrito, sale "Ir a pagar (n)".
+- **Cuenta obligatoria por defecto**: con el registro activo no se puede pedir sin cuenta; abrir
+  `/checkout` sin sesión (o "Salir" en el checkout) manda a `/cuenta?volver=checkout`. La tienda
+  puede permitirlo con "Permitir comprar sin cuenta" (`customer_fields.guestCheckout`, default
+  false): entonces el aviso trae "Continuar sin cuenta". Solo front (crear la orden no lo valida).
 - Esquema/RPCs: `database.md` → "Cuentas de compradores".
 
 ## Vendedores con comisión (`@catalogohoy/sellers`, ruta `/admin/sellers`) — CAT-87 (2026-11-15)

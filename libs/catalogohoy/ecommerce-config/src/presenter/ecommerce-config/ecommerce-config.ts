@@ -729,6 +729,8 @@ export class EcommerceConfigComponent implements OnInit {
   /** Registro de clientes: cédula / dirección obligatorias al crear la cuenta. */
   public readonly draftSignupRequireDocument = signal<boolean>(false);
   public readonly draftSignupRequireAddress = signal<boolean>(false);
+  /** Permitir comprar sin cuenta (por defecto la cuenta es obligatoria). */
+  public readonly draftGuestCheckout = signal<boolean>(false);
   private readonly signupTour = viewChild<CustomerSignupTourComponent>('signupTour');
   /** La primera vez que se abre la sección con el registro apagado sale el paso a paso. */
   private signupTourAutoShown = false;
@@ -1251,6 +1253,7 @@ export class EcommerceConfigComponent implements OnInit {
       syncField(this.draftCustomerEmailVerification, prev?.customerEmailVerification ?? true, config.customerEmailVerification ?? true);
       syncField(this.draftSignupRequireDocument, prev?.customerSignupRequireDocument ?? false, config.customerSignupRequireDocument ?? false);
       syncField(this.draftSignupRequireAddress, prev?.customerSignupRequireAddress ?? false, config.customerSignupRequireAddress ?? false);
+      syncField(this.draftGuestCheckout, prev?.customerGuestCheckout ?? false, config.customerGuestCheckout ?? false);
       syncField(this.draftSortAlphabetically, prev?.sortAlphabetically ?? false, config.sortAlphabetically ?? false);
       syncField(this.draftMetaPixelId, prev?.metaPixelId ?? null, config.metaPixelId ?? null);
       syncField(this.draftTaxRate, prev?.taxRate ?? null, config.taxRate ?? null);
@@ -1883,6 +1886,11 @@ export class EcommerceConfigComponent implements OnInit {
     if (requireAddressChanged) {
       changes.customerSignupRequireAddress = this.draftSignupRequireAddress();
     }
+    const guestCheckoutChanged =
+      this.draftGuestCheckout() !== (config.customerGuestCheckout ?? false);
+    if (guestCheckoutChanged) {
+      changes.customerGuestCheckout = this.draftGuestCheckout();
+    }
     const sortAlphabeticallyChanged =
       this.draftSortAlphabetically() !== (config.sortAlphabetically ?? false);
     if (sortAlphabeticallyChanged) {
@@ -1903,6 +1911,7 @@ export class EcommerceConfigComponent implements OnInit {
       emailVerificationChanged ||
       requireDocumentChanged ||
       requireAddressChanged ||
+      guestCheckoutChanged ||
       sortAlphabeticallyChanged
     ) {
       changes.customerFields = this.draftCustomerFields();

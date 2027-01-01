@@ -218,6 +218,12 @@
 
       @case ('home') {
       @let p = buyer.profile();
+      @if (cartStore.hasAvailable()) {
+      <button type="button" class="checkout__submit account__to-checkout" (click)="goToCheckout()" data-testid="buyer-go-checkout">
+        <ui-icon name="shopping-bag" size="18" />
+        {{ 'Ir a pagar ({n})' | transloco: { n: cartStore.totalItems() } }}
+      </button>
+      }
       <section class="checkout__card" data-testid="buyer-home">
         <div class="account__hello">
           <span class="account__avatar">{{ (buyer.firstName() || p?.email || '?').charAt(0).toUpperCase() }}</span>

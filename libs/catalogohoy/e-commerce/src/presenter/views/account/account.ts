@@ -20,7 +20,7 @@ import {
   isNitFeatureEnabled,
   splitBuyerPhone,
 } from '../../../domain';
-import { BuyerAccountStore, EcommerceStore } from '../../../infrastructure';
+import { BuyerAccountStore, CartStore, EcommerceStore } from '../../../infrastructure';
 import { TenantPricePipe } from '../../pipes/tenant-price.pipe';
 
 type Step = 'email' | 'code' | 'profile' | 'home';
@@ -55,6 +55,7 @@ const STATUS_LABEL: Record<string, string> = {
 export default class BuyerAccount {
   public readonly ecommerceStore = inject(EcommerceStore);
   public readonly buyer = inject(BuyerAccountStore);
+  public readonly cartStore = inject(CartStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -64,7 +65,12 @@ export default class BuyerAccount {
   /** La tienda apagó la verificación: el registro es sin código (CAT-239). */
   public readonly noVerify = computed(() => this.info()?.customerEmailVerification === false);
   /** Sin verificación: formulario de registro (true) o "ya tengo cuenta" con código (false). */
-  public readonly signupMode = signal(true);
+  public readonly signupMode = signal(
+    this.route.snapshot.queryParamMap.get('modo') !== 'entrar'
+  );
+  /** Viene del aviso del carrito / checkout: al terminar sigue a pagar. */
+  public readonly fromCheckout =
+    this.route.snapshot.queryParamMap.get('volver') === 'checkout';
   /** Aviso arriba del código ("ese correo ya tiene cuenta…"). */
   public readonly notice = signal<string | null>(null);
   private readonly returnToCheckout =
@@ -300,10 +306,18 @@ export default class BuyerAccount {
     }
   }
 
+  /** "Ir a pagar" desde Mi cuenta cuando hay productos en el carrito. */
+  goToCheckout() {
+    this.router.navigate(['/checkout'], {
+      queryParams: { volver: null, modo: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   private finishLogin() {
     if (this.returnToCheckout) {
       this.router.navigate(['/checkout'], {
-        queryParams: { volver: null },
+        queryParams: { volver: null, modo: null },
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });

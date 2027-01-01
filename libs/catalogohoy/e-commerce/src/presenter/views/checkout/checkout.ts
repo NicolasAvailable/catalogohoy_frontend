@@ -82,6 +82,11 @@ export default class Checkout {
   public readonly accountsEnabled = computed(
     () => this.info()?.customerAccounts === true && !this.isPreview
   );
+  /** Con el registro activo la cuenta es obligatoria para pedir, salvo que la
+   *  tienda permita comprar sin cuenta (Nicolas, 2026-12-26). */
+  public readonly accountRequired = computed(
+    () => this.accountsEnabled() && this.info()?.customerGuestCheckout !== true
+  );
   private buyerPrefilled = false;
   private readonly transloco = inject(TranslocoService);
 
@@ -472,6 +477,13 @@ export default class Checkout {
   private userPickedCountry = false;
 
   constructor() {
+    // Cuenta obligatoria: sin sesión, el checkout manda a entrar o crear la cuenta
+    // (vuelve aquí con el carrito al terminar). Cubre abrir /checkout directo y "Salir".
+    effect(() => {
+      if (!this.accountRequired() || !this.buyer.ready() || this.buyer.isLoggedIn()) return;
+      untracked(() => this.openAccount(true));
+    });
+
     // Cuenta del comprador (CAT-239): llenar los datos guardados una sola vez,
     // sin pisar lo que ya haya escrito.
     effect(() => {
@@ -637,11 +649,12 @@ export default class Checkout {
   }
 
   /** "Entrar a mi cuenta" desde el checkout: vuelve acá al terminar. */
-  openAccount() {
+  openAccount(replaceUrl = false) {
     if (this.isPreview) return;
     this.router.navigate(['/cuenta'], {
       queryParams: { volver: 'checkout' },
       queryParamsHandling: 'merge',
+      replaceUrl,
     });
   }
 
