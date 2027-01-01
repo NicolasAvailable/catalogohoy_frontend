@@ -442,6 +442,13 @@ const WA_GRAPH = `https://graph.facebook.com/${Deno.env.get("WHATSAPP_API_VERSIO
 // cliente encima de Nicolás (chat de Stendencia, 2026-12-14).
 const CS_TEMPLATE_RE = /^Hola, [^\n]{0,60}! (Soy Nicolás de CatalogoHoy y voy a ser tu asesor|Por aquí Nicolás de CatalogoHoy otra vez)/;
 const DEBOUNCE_MS = Number(Deno.env.get("INBOX_AGENT_DEBOUNCE_MS") ?? 7000);
+// WhatsApp de Customer Success: espera corta, igual que el número de soporte
+// (pedido de Nicolas 2027-01-01: tardaba ~18 s y ~12 eran pausas). Si el cliente
+// sigue escribiendo mientras Otto piensa, el re-chequeo antes de enviar descarta
+// esa respuesta y contesta la invocación del último mensaje.
+const CS_WA_DEBOUNCE_MS = Number(Deno.env.get("INBOX_AGENT_CS_WA_DEBOUNCE_MS") ?? 2500);
+/** Cuánto tardaría una persona en escribir el texto (tope 6 s). */
+const typingMs = (text: string) => Math.min(1500 + text.length * 25, 6000);
 const HOLD_MAX_WAIT_MS = 90_000;
 const MAX_LEN: Record<string, number> = { instagram: 1000, tiktok: 1000, whatsapp: 1500 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -663,11 +670,13 @@ async function handleInbound(chatId: number) {
 
   // Debounce: si el cliente manda varios mensajes seguidos, responde solo al último.
   const trigger = await lastCustomerMessageId(chatId);
-  await sleep(DEBOUNCE_MS);
+  await sleep(csWa ? CS_WA_DEBOUNCE_MS : DEBOUNCE_MS);
   const ready = await readyToReply(chatId, trigger);
   if (!ready.ok) return { skipped: ready.reason };
   if (!(await claimTrigger(chatId, trigger))) return { skipped: "otra invocación ya tomó este mensaje" };
-  if (csWa) await csReadTyping(chatId, trigger);
+  // "escribiendo…" desde que empieza a pensar: ese tiempo cuenta como tecleo.
+  const typingSince = Date.now();
+  if (csWa) EdgeRuntime.waitUntil(csReadTyping(chatId, trigger));
 
   const res = await fetch(`${SUPABASE_URL}/functions/v1/wa-support-agent`, {
     method: "POST",
@@ -681,11 +690,6 @@ async function handleInbound(chatId: number) {
   }
   if (out.skipped) return { skipped: `Otto: ${out.skipped}` };
 
-  // Re-chequeo justo antes de enviar (el equipo pudo tomar el chat mientras Otto pensaba).
-  const again = await readyToReply(chatId, trigger);
-  // Si Otto transfirió, él mismo apagó el agente: igual se manda su despedida.
-  if (!again.ok && !(out.handoff && again.reason === "agente apagado en el chat")) return { skipped: again.reason };
-
   const texts: string[] = [
     ...((out.sent ?? []) as { text?: string }[]).map((s) => String(s.text ?? "").trim()),
     String(out.reply ?? "").trim(),
@@ -695,12 +699,20 @@ async function handleInbound(chatId: number) {
     ? [texts.join("\n\n")]
     : texts.flatMap((t) => splitText(t, MAX_LEN[chat.channel]));
 
+  // Solo lo que falte para que no parezca instantáneo (casi siempre 0).
+  if (csWa && bubbles.length) await sleep(Math.max(0, typingMs(bubbles[0]) - (Date.now() - typingSince)));
+
+  // Re-chequeo justo antes de enviar (el equipo pudo tomar el chat mientras Otto pensaba).
+  const again = await readyToReply(chatId, trigger);
+  // Si Otto transfirió, él mismo apagó el agente: igual se manda su despedida.
+  if (!again.ok && !(out.handoff && again.reason === "agente apagado en el chat")) return { skipped: again.reason };
+
   const sentIds: string[] = [];
   for (const [i, text] of bubbles.entries()) {
-    if (csWa) {
-      // "escribiendo…" un momento antes de cada burbuja, como una persona.
+    if (csWa && i > 0) {
+      // "escribiendo…" un momento antes de las burbujas siguientes, como una persona.
       await csReadTyping(chatId, trigger);
-      await sleep(Math.min(1500 + text.length * 25, 6000));
+      await sleep(typingMs(text));
     }
     const r = await sendOnChannel(chat.channel, chatId, text);
     if (!r.ok) {
