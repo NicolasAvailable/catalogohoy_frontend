@@ -91,6 +91,12 @@ export default class Checkout {
   private readonly isPreview =
     new URLSearchParams(window.location.search).get('preview') === 'true';
 
+  /** Ventas pausadas por el dueño: aviso en vez del formulario. En el preview
+   *  del editor se muestra el formulario igual, para poder diseñarlo. */
+  public readonly ordersPaused = computed(
+    () => !this.isPreview && !this.ecommerceStore.isAcceptingOrders(),
+  );
+
   // --- Customer form ---
   public readonly name = signal('');
   public readonly phone = signal('');
@@ -778,6 +784,7 @@ export default class Checkout {
   // --- Submit ---
   async onSubmit(button?: { name: string; number: string } | null) {
     if (!this.isValid || this.isSubmitting()) return;
+    if (!this.ecommerceStore.isAcceptingOrders()) return;
     // The customer may pick which seller to send the order to; fall back to the
     // first configured one when no specific seller is passed.
     const seller = button ?? this.whatsappButton();

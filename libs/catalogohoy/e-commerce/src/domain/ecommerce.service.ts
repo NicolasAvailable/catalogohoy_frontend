@@ -31,6 +31,9 @@ export interface CatalogInfo {
   openTime: string;
   closeTime: string;
   isOpen: boolean;
+  /** Ventas activas ("Ir a pagar"). false = pausadas: se ve el catálogo pero no
+   *  se puede pagar. No depende del horario (eso es `isOpen`). */
+  isAcceptingOrders: boolean;
   businessHoursWeek: BusinessHoursDay[];
   themeColor: string;
   /** Idioma default del catálogo (es/en/fr/pt) configurado por el tenant. */

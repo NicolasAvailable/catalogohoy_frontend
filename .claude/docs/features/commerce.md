@@ -35,6 +35,11 @@
     (`totalStockOf()` suma tallas/variantes) y modal (stock de la selección − carrito), y
     "Stock: N" en el carrito. Los TOPES de stock aplican siempre, con o sin el toggle; el
     `maxStock` de cada línea se persiste en localStorage.
+  - **Ventas pausadas** (`is_accepting_orders=false`, toggle 'Botón "Ir a pagar"' del editor o el
+    asistente de WhatsApp; arreglado 2027-01-01, antes el catálogo lo ignoraba):
+    `EcommerceStore.isAcceptingOrders` cambia "Ir a pagar" por un aviso y cierra `/checkout`. No
+    depende del horario (`isOpen` es solo el letrero Abierto/Cerrado) y en el preview del editor
+    siempre es true. Solo front: el servidor no rechaza la orden de una página abierta antes de pausar.
   - **Revalidación del carrito** (pedido de un cliente, 2026-10-29): el carrito vive en
     localStorage y el comprador puede pagar días después. Al abrir el carrito, al pulsar "Ir a
     pagar", al entrar al checkout y justo antes de crear la orden, `CartStore.revalidate()` trae

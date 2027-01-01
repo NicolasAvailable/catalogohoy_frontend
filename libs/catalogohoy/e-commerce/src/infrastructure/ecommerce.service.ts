@@ -238,6 +238,7 @@ export class EcommerceService implements BaseEcommerceService {
       openTime,
       closeTime,
       isOpen,
+      isAcceptingOrders: config?.is_accepting_orders ?? true,
       businessHoursWeek,
       themeColor: config?.theme_color ?? '#10b981',
       look: (config?.design?.look ?? null) as CatalogInfo['look'],

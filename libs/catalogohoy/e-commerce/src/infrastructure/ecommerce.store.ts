@@ -108,6 +108,11 @@ export const EcommerceStore = signalStore(
       }
       return store.catalogInfo()?.showLocalCurrencyPrice ?? true;
     }),
+    /** false = el dueño pausó las ventas: sin "Ir a pagar" ni checkout. En el
+     *  preview del editor siempre true, para poder diseñar el checkout. */
+    isAcceptingOrders: computed(
+      () => store.isPreviewMode() || (store.catalogInfo()?.isAcceptingOrders ?? true),
+    ),
     /** "Mostrar stock" (Editar catálogo → General): muestra "Quedan N". */
     showStock: computed(() => {
       const overrides = store.previewOverrides();

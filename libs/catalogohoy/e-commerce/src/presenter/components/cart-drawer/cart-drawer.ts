@@ -62,6 +62,7 @@ export class CartDrawer {
   }
 
   async onProceedToCheckout() {
+    if (!this.ecommerceStore.isAcceptingOrders()) return;
     // Revalida otra vez (pudo pasar un rato desde que abrió el carrito): con
     // cambios, el cliente los ve aquí antes de pagar. Si no hay red se sigue;
     // el servidor vuelve a validar al crear la orden.

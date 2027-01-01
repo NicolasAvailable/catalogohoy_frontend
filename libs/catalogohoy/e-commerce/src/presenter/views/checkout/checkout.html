@@ -15,7 +15,12 @@
   <p class="checkout__business">{{ info()?.name }}</p>
   }
 
-  @if (phase() === 'form') {
+  @if (phase() === 'form' && ordersPaused()) {
+  <div class="checkout__post" data-testid="checkout-orders-paused">
+    <h2 class="checkout__post-title">{{ 'Esta tienda no está recibiendo pedidos por ahora.' | transloco }}</h2>
+    <button type="button" class="checkout__post-primary" (click)="backToStore()">{{ 'Volver a la tienda' | transloco }}</button>
+  </div>
+  } @else if (phase() === 'form') {
   <lib-cart-changes-notice />
   @if (accountsEnabled() && buyer.ready()) {
   <!-- Cuenta del comprador (CAT-239) -->
