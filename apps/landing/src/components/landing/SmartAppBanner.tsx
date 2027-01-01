@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { isVenezuela, useVisitorCountry } from "@/hooks/use-visitor-country";
 import logo from "@/assets/logo.svg";
 import {
   APP_STORE_URL,
@@ -30,9 +31,15 @@ function detectPlatform(): Platform | null {
  * Descartable (se recuerda en localStorage). Empuja el navbar + contenido 3.5rem
  * vía la clase `has-app-banner` en <html> (ver index.css). En desktop no se
  * renderiza → el layout no se toca.
+ *
+ * En Venezuela NO sale: en la app no se puede pagar en bolívares y en la web sí.
+ * Ahí la descarga queda en el hero del home (ver Hero.tsx). Se espera a saber el
+ * país para que el banner no aparezca y desaparezca.
  */
 const SmartAppBanner = () => {
-  const [platform, setPlatform] = useState<Platform | null>(null);
+  const [detected, setPlatform] = useState<Platform | null>(null);
+  const { country, isLoading } = useVisitorCountry();
+  const platform = isLoading || isVenezuela(country) ? null : detected;
 
   // Solo en cliente (evita mismatch con el HTML pre-renderizado).
   useEffect(() => {

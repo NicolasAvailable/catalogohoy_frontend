@@ -100,7 +100,11 @@ export function useVisitorCountry(): {
     };
   }, [cached]);
 
-  return { country: country ?? countryFromTimeZone(), isLoading };
+  // `cached` cubre el caso en que otro componente ya resolvió el país.
+  return {
+    country: country ?? cached ?? countryFromTimeZone(),
+    isLoading: isLoading && cached === undefined,
+  };
 }
 
 export function isVenezuela(country: string | null): boolean {

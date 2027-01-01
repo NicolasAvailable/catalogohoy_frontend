@@ -1,4 +1,6 @@
 import { ArrowRight, Play } from "lucide-react";
+import { StoreBadges } from "@/components/landing/StoreLinks";
+import { isVenezuela, useVisitorCountry } from "@/hooks/use-visitor-country";
 
 // Logo de Meta (infinito): path de Simple Icons, color oficial #0081FB.
 const MetaGlyph = ({ className = "h-6 w-6" }: { className?: string }) => (
@@ -26,6 +28,18 @@ function BusinessProof() {
   );
 }
 
+// En Venezuela no sale el banner de la app (SmartAppBanner): en el celular la
+// descarga queda aquí, en la página inicial.
+function VenezuelaAppDownload() {
+  const { country } = useVisitorCountry();
+  if (!isVenezuela(country)) return null;
+  return (
+    <div data-testid="ve-app-download" className="mt-5 md:hidden">
+      <StoreBadges className="justify-center" />
+    </div>
+  );
+}
+
 const Hero = () => (
   <section className="catalog-hero" aria-labelledby="hero-title">
     <div className="catalog-spread">
@@ -36,6 +50,7 @@ const Hero = () => (
           <a className="catalog-primary" href="https://auth.catalogohoy.com/signup">Comenzar gratis <ArrowRight size={18} /></a>
           <a className="catalog-secondary" href="#how-it-works"><Play size={15} /> Ver cómo funciona</a>
         </div>
+        <VenezuelaAppDownload />
       </div>
       <BusinessProof />
       <MetaBadge />
