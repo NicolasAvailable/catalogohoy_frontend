@@ -18,7 +18,7 @@ import { ImportExportHubComponent, ImportHubLauncher } from '@catalogohoy/produc
 // línea en base.html.
 // import { ActivationBanner } from '@catalogohoy/home';
 import { WhatsappSupportComponent } from '@ui';
-import { AiAnnouncement, Navbar, Sidebar, UpdateBanner } from '../../components';
+import { AiAnnouncement, Navbar, SectionTourComponent, Sidebar, UpdateBanner } from '../../components';
 
 @Component({
   selector: 'app-base',
@@ -30,6 +30,7 @@ import { AiAnnouncement, Navbar, Sidebar, UpdateBanner } from '../../components'
     ExpirationBannerComponent,
     // ActivationBanner, // bajado temporalmente (ver nota arriba)
     AiAnnouncement,
+    SectionTourComponent,
     UpdateBanner,
     TranslocoPipe,
     ImportExportHubComponent,
