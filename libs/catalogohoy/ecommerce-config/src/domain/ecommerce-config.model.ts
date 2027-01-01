@@ -95,6 +95,9 @@ export interface PaymentFieldDef {
   label: string;
   placeholder?: string;
   multiline?: boolean;
+  /** Obligatorio: si el comerciante carga datos del método, este campo no
+   *  puede quedar vacío (el panel bloquea el guardado y lo marca con *). */
+  required?: boolean;
 }
 
 /**
@@ -103,17 +106,23 @@ export interface PaymentFieldDef {
  * métodos que no matchean ningún tipo conocido usan 'otro' (texto libre).
  */
 export const PAYMENT_METHOD_FIELDS: Record<string, PaymentFieldDef[]> = {
+  // Set de Venezuela (el resto de países: TRANSFER_FIELDS_BY_COUNTRY).
   transferencia: [
     { key: 'banco', label: 'Banco', placeholder: 'Ej: Mercantil' },
-    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 0105-1234-56-7890123456' },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 0105-1234-56-7890123456', required: true },
     { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Corriente / Ahorro' },
-    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular' },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
     { key: 'documento', label: 'Cédula / RIF', placeholder: 'Ej: V-12.345.678' },
   ],
-  // Transferencia fuera de Venezuela: solo titular, cuenta e instrucciones.
+  // Transferencia en países sin set propio (ver TRANSFER_FIELDS_BY_COUNTRY):
+  // titular y cuenta obligatorios, el resto opcional.
   transferencia_intl: [
-    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular' },
-    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: IBAN / número de cuenta' },
+    { key: 'banco', label: 'Banco', placeholder: 'Nombre del banco' },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: IBAN / número de cuenta', required: true },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente' },
+    { key: 'documento', label: 'Documento del titular', placeholder: 'DNI / RUT / cédula' },
+    { key: 'email', label: 'Correo para el comprobante', placeholder: 'Ej: pagos@tienda.com' },
     { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
   ],
   pago_movil: [
@@ -201,18 +210,155 @@ export function detectPaymentMethodType(name: string): string {
 }
 
 /**
- * Campos configurables de un método según su nombre. Para transferencia, fuera
- * de Venezuela se usa un set reducido (titular, cuenta, instrucciones).
+ * Transferencia bancaria por país (CAT: campos según el país). Cada país pide
+ * datos distintos para transferir: en Ecuador hace falta cédula/RUC y correo
+ * para el comprobante, en México la CLABE, en EE.UU. el routing number, etc.
+ *
+ * Las claves se reusan entre países (banco, numeroCuenta, titular, documento…)
+ * para que los datos ya guardados sigan apareciendo si la tienda cambia de país
+ * o si el catálogo venía con el set genérico. Solo cambian etiqueta, ayuda y si
+ * es obligatorio. Países sin entrada usan `transferencia_intl`.
+ */
+export const TRANSFER_FIELDS_BY_COUNTRY: Record<string, PaymentFieldDef[]> = {
+  VE: PAYMENT_METHOD_FIELDS['transferencia'],
+  EC: [
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Banco Pichincha' },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente' },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 2201234567', required: true },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'documento', label: 'Cédula / RUC', placeholder: 'Ej: 1712345678' },
+    { key: 'email', label: 'Correo para el comprobante', placeholder: 'Ej: pagos@tienda.com' },
+    { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Ej: Envía el comprobante por WhatsApp', multiline: true },
+  ],
+  CO: [
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Bancolombia' },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Ahorros / Corriente' },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Ej: 123-456789-01', required: true },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'documento', label: 'Cédula / NIT', placeholder: 'Ej: 1.020.304.050' },
+    { key: 'llave', label: 'Llave Bre-B', placeholder: 'Celular, correo o @llave' },
+    { key: 'email', label: 'Correo para el comprobante', placeholder: 'Ej: pagos@tienda.com' },
+    { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
+  ],
+  MX: [
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: BBVA' },
+    { key: 'numeroCuenta', label: 'CLABE interbancaria', placeholder: '18 dígitos', required: true },
+    { key: 'titular', label: 'Beneficiario', placeholder: 'Nombre del beneficiario', required: true },
+    { key: 'numeroTarjeta', label: 'Número de tarjeta', placeholder: 'Para depósitos en OXXO / ventanilla' },
+    { key: 'documento', label: 'RFC', placeholder: 'Ej: XAXX010101000' },
+    { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Ej: Pon tu número de pedido en el concepto', multiline: true },
+  ],
+  US: [
+    { key: 'banco', label: 'Banco', placeholder: 'Ej: Bank of America' },
+    { key: 'titular', label: 'Titular', placeholder: 'Nombre del titular', required: true },
+    { key: 'numeroCuenta', label: 'Número de cuenta', placeholder: 'Account number', required: true },
+    { key: 'routing', label: 'Routing number (ABA)', placeholder: '9 dígitos' },
+    { key: 'tipoCuenta', label: 'Tipo de cuenta', placeholder: 'Checking / Savings' },
+    { key: 'instrucciones', label: 'Instrucciones', placeholder: 'Datos adicionales para la transferencia', multiline: true },
+  ],
+};
+
+/** País → código ISO normalizado. Acepta el booleano viejo (`isVenezuela`)
+ *  para no romper a quien todavía lo pase. */
+function normalizeCountry(country: string | boolean | null | undefined): string | null {
+  if (typeof country === 'boolean') return country ? 'VE' : null;
+  const cc = (country ?? '').trim().toUpperCase();
+  return cc || null;
+}
+
+/**
+ * Campos configurables de un método según su nombre y el país de la tienda.
+ * Transferencia cambia por país (ver TRANSFER_FIELDS_BY_COUNTRY); el resto de
+ * tipos usa el mismo set en todos lados. `country` es el código ISO
+ * (`countryCode` del catálogo); también acepta el booleano viejo isVenezuela.
  */
 export function paymentMethodFields(
   name: string,
-  isVenezuela = true
+  country: string | boolean | null = 'VE'
 ): PaymentFieldDef[] {
   const type = detectPaymentMethodType(name);
-  if (type === 'transferencia' && !isVenezuela) {
-    return PAYMENT_METHOD_FIELDS['transferencia_intl'];
+  if (type === 'transferencia') {
+    const cc = normalizeCountry(country);
+    return (
+      (cc ? TRANSFER_FIELDS_BY_COUNTRY[cc] : undefined) ??
+      PAYMENT_METHOD_FIELDS['transferencia_intl']
+    );
   }
   return PAYMENT_METHOD_FIELDS[type] ?? PAYMENT_METHOD_FIELDS['otro'];
+}
+
+/**
+ * Campos obligatorios sin completar. Solo aplica cuando el comerciante cargó
+ * algún dato del método: si deja todo vacío (método sin datos, p. ej. efectivo
+ * o "te paso los datos por WhatsApp") no se le exige nada.
+ */
+export function missingRequiredPaymentFields(
+  fields: PaymentFieldDef[],
+  details: Record<string, string> | null | undefined
+): PaymentFieldDef[] {
+  const d = details ?? {};
+  const filled = (k: string) => (d[k] ?? '').trim().length > 0;
+  if (!fields.some((f) => filled(f.key))) return [];
+  return fields.filter((f) => f.required && !filled(f.key));
+}
+
+/** Campo propio que el comerciante agrega a un método (p. ej. "Código SWIFT").
+ *  Se guarda dentro de `details` bajo la clave reservada `__custom` (JSON), así
+ *  que no hace falta migración. Las claves `__*` nunca se muestran como campo. */
+export interface CustomPaymentField {
+  label: string;
+  value: string;
+}
+
+export const CUSTOM_PAYMENT_FIELDS_KEY = '__custom';
+
+/** Lee los campos propios de un método (tolera JSON roto o ausente). */
+export function customPaymentFields(
+  details: Record<string, string> | null | undefined
+): CustomPaymentField[] {
+  const raw = details?.[CUSTOM_PAYMENT_FIELDS_KEY];
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((f) => f && typeof f === 'object')
+      .map((f) => ({ label: String(f.label ?? ''), value: String(f.value ?? '') }));
+  } catch {
+    return [];
+  }
+}
+
+/** Devuelve `details` con los campos propios serializados. Descarta filas sin
+ *  nombre ni valor; sin filas, quita la clave. */
+export function withCustomPaymentFields(
+  details: Record<string, string>,
+  fields: CustomPaymentField[]
+): Record<string, string> {
+  const clean = fields
+    .map((f) => ({ label: f.label.trim(), value: f.value.trim() }))
+    .filter((f) => f.label || f.value);
+  const next = { ...details };
+  if (clean.length) next[CUSTOM_PAYMENT_FIELDS_KEY] = JSON.stringify(clean);
+  else delete next[CUSTOM_PAYMENT_FIELDS_KEY];
+  return next;
+}
+
+/** Filas (etiqueta, valor) de un método para mostrar al comprador: los campos
+ *  del tipo/país con valor y, después, los campos propios con valor. */
+export function paymentInfoRows(
+  name: string,
+  details: Record<string, string> | null | undefined,
+  country: string | boolean | null
+): { label: string; value: string }[] {
+  const d = details ?? {};
+  const base = paymentMethodFields(name, country)
+    .map((f) => ({ label: f.label, value: (d[f.key] ?? '').trim() }))
+    .filter((f) => f.value.length > 0);
+  const custom = customPaymentFields(d)
+    .filter((f) => f.value.trim().length > 0)
+    .map((f) => ({ label: f.label.trim() || 'Dato', value: f.value.trim() }));
+  return [...base, ...custom];
 }
 
 export interface SocialLink {
