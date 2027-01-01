@@ -1,3 +1,4 @@
+import { isCustomerToolsLocked } from '@catalogohoy/plan';
 import { Injectable } from '@angular/core';
 import { SupabaseClientProvider } from '@catalogohoy/core';
 import {
@@ -316,6 +317,21 @@ export class EcommerceService implements BaseEcommerceService {
       sortAlphabetically:
         (config?.customer_fields as { sortAlphabetically?: boolean })
           ?.sortAlphabetically ?? false,
+      // "Cuentas de clientes" (CAT-239) — también dentro de `customer_fields`.
+      // Solo Pro/Avanzado/Enterprise: al bajar de plan se apaga sin borrar el ajuste.
+      customerAccounts:
+        (config?.customer_fields as { customerAccounts?: boolean })
+          ?.customerAccounts === true &&
+        !isCustomerToolsLocked(data.plan?.id),
+      customerEmailVerification:
+        (config?.customer_fields as { emailVerification?: boolean })
+          ?.emailVerification !== false,
+      customerSignupRequireDocument:
+        (config?.customer_fields as { signupRequireDocument?: boolean })
+          ?.signupRequireDocument === true,
+      customerSignupRequireAddress:
+        (config?.customer_fields as { signupRequireAddress?: boolean })
+          ?.signupRequireAddress === true,
     };
 
     // El RPC devuelve solo categorías visibles, EXCEPTO la fila "Ver todos"

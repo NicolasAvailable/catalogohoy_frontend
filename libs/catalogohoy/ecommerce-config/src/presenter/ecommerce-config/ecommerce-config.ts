@@ -19,7 +19,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePickerModule } from 'primeng/datepicker';
 import { APP_LANGUAGES, isDevMode } from '@catalogohoy/core';
 import { environment } from '@catalogohoy/env';
-import { PlanStore } from '@catalogohoy/plan';
+import { isCustomerToolsLocked, PlanStore } from '@catalogohoy/plan';
 import { DomainShopComponent } from '@catalogohoy/profile';
 import { TenantStore, getTenantSlugFromUrl, isCustomDomain } from '@catalogohoy/tenant';
 import { TeamPermissionsStore } from '@catalogohoy/teams';
@@ -117,10 +117,11 @@ import {
   TenantCurrencyStore,
 } from '../../infrastructure';
 import { PhoneMockupComponent, PHONE_MODELS } from '../components/phone-mockup/phone-mockup';
+import { CustomerSignupTourComponent } from '../components/customer-signup-tour/customer-signup-tour';
 import { TemplateSelectorComponent } from '../components/template-selector/template-selector';
 
-export type TabId = 'general' | 'location' | 'shipping' | 'payments' | 'social' | 'notifications';
-const VALID_TABS: TabId[] = ['general', 'location', 'shipping', 'payments', 'social', 'notifications'];
+export type TabId = 'general' | 'location' | 'shipping' | 'payments' | 'customers' | 'social' | 'notifications';
+const VALID_TABS: TabId[] = ['general', 'location', 'shipping', 'payments', 'customers', 'social', 'notifications'];
 
 /** Máximo de cambios de slug por ventana rodante de 30 días (lo aplica la
  *  RPC change_tenant_slug; acá solo se usa para la UI). */
@@ -171,6 +172,7 @@ function takeOpenDomainCardFlag(): boolean {
     SelectSelectedItemDirective,
     TextareaComponent,
     PhoneMockupComponent,
+    CustomerSignupTourComponent,
     TemplateSelectorComponent,
     DatePickerModule,
     TranslocoPipe,
@@ -221,6 +223,7 @@ export class EcommerceConfigComponent implements OnInit {
     { id: 'location', label: 'Ubicación y Horario', icon: 'map-pin' },
     { id: 'payments', label: 'Pagos', icon: 'credit-card' },
     { id: 'shipping', label: 'Envío', icon: 'truck', badge: 'Nuevo' },
+    { id: 'customers', label: 'Registro de clientes', icon: 'user-round', badge: 'Nuevo' },
     { id: 'social', label: 'Redes Sociales', icon: 'share2' },
     { id: 'notifications', label: 'Notificaciones', icon: 'mail' },
   ];
@@ -711,6 +714,46 @@ export class EcommerceConfigComponent implements OnInit {
   public readonly draftShowStock = signal<boolean>(false);
   /** Hide products with no stock from the public catalog (General tab). */
   public readonly draftHideSoldOut = signal<boolean>(false);
+  /** Registro de clientes en el catálogo público (sección "Registro de clientes"). */
+  public readonly draftCustomerAccounts = signal<boolean>(false);
+  /** El registro de clientes es de Pro y Avanzado. */
+  public readonly customerAccountsLocked = computed(() =>
+    isCustomerToolsLocked(this.planStore.currentPlan()?.id)
+  );
+  /** Lo que de verdad ve el catálogo: si bajó de plan, el ajuste queda guardado pero apagado. */
+  public readonly customerAccountsOn = computed(
+    () => this.draftCustomerAccounts() && !this.customerAccountsLocked()
+  );
+  /** Pedir código del correo al registrarse (por defecto sí). */
+  public readonly draftCustomerEmailVerification = signal<boolean>(true);
+  /** Registro de clientes: cédula / dirección obligatorias al crear la cuenta. */
+  public readonly draftSignupRequireDocument = signal<boolean>(false);
+  public readonly draftSignupRequireAddress = signal<boolean>(false);
+  private readonly signupTour = viewChild<CustomerSignupTourComponent>('signupTour');
+  /** La primera vez que se abre la sección con el registro apagado sale el paso a paso. */
+  private signupTourAutoShown = false;
+  private readonly signupTourWatcher = effect(() => {
+    if (this.signupTourAutoShown || !this.configStore.config()) return;
+    if (!this.isTabVisible('customers') || this.draftCustomerAccounts()) return;
+    // Sin plan cargado no se sabe si puede activarlo; bloqueado, no se ofrece solo.
+    if (!this.planStore.currentPlan() || this.customerAccountsLocked()) return;
+    const tour = this.signupTour();
+    if (!tour || CustomerSignupTourComponent.wasSeen()) return;
+    this.signupTourAutoShown = true;
+    untracked(() => tour.show());
+  });
+
+  /** "Activar registro" del paso a paso: prende el switch; se publica con Guardar. */
+  activateCustomerAccounts(tour: CustomerSignupTourComponent): void {
+    if (this.customerAccountsLocked()) {
+      tour.hide();
+      void this.router.navigate(['/admin/plans']);
+      return;
+    }
+    this.draftCustomerAccounts.set(true);
+    tour.hide();
+    toast.success('Registro activado. Guarda los cambios para publicarlo en tu catálogo.');
+  }
   /** List the public catalog A→Z instead of the manual order (General tab). */
   public readonly draftSortAlphabetically = signal<boolean>(false);
 
@@ -1204,6 +1247,10 @@ export class EcommerceConfigComponent implements OnInit {
       syncField(this.draftCreditNote, prev?.creditNote ?? null, config.creditNote ?? null);
       syncField(this.draftShowStock, prev?.showStock ?? false, config.showStock ?? false);
       syncField(this.draftHideSoldOut, prev?.hideSoldOut ?? false, config.hideSoldOut ?? false);
+      syncField(this.draftCustomerAccounts, prev?.customerAccounts ?? false, config.customerAccounts ?? false);
+      syncField(this.draftCustomerEmailVerification, prev?.customerEmailVerification ?? true, config.customerEmailVerification ?? true);
+      syncField(this.draftSignupRequireDocument, prev?.customerSignupRequireDocument ?? false, config.customerSignupRequireDocument ?? false);
+      syncField(this.draftSignupRequireAddress, prev?.customerSignupRequireAddress ?? false, config.customerSignupRequireAddress ?? false);
       syncField(this.draftSortAlphabetically, prev?.sortAlphabetically ?? false, config.sortAlphabetically ?? false);
       syncField(this.draftMetaPixelId, prev?.metaPixelId ?? null, config.metaPixelId ?? null);
       syncField(this.draftTaxRate, prev?.taxRate ?? null, config.taxRate ?? null);
@@ -1257,6 +1304,7 @@ export class EcommerceConfigComponent implements OnInit {
       const creditMinPurchases = this.draftCreditMinPurchases();
       const creditNote = this.draftCreditNote();
       const showStock = this.draftShowStock();
+      const customerAccounts = this.customerAccountsOn();
       const sortAlphabetically = this.draftSortAlphabetically();
       // Métodos de pago activos (con sus datos) — para que la preview del
       // checkout refleje en vivo los datos al elegir un método, sin recargar.
@@ -1297,6 +1345,7 @@ export class EcommerceConfigComponent implements OnInit {
           creditMinPurchases,
           creditNote,
           showStock,
+          customerAccounts,
           sortAlphabetically,
           // Solo overrideamos si hay métodos activos cargados; si la lista aún
           // no cargó (vacía), la preview usa los del catálogo real.
@@ -1814,6 +1863,26 @@ export class EcommerceConfigComponent implements OnInit {
     if (hideSoldOutChanged) {
       changes.hideSoldOut = this.draftHideSoldOut();
     }
+    const customerAccountsChanged =
+      this.draftCustomerAccounts() !== (config.customerAccounts ?? false);
+    if (customerAccountsChanged) {
+      changes.customerAccounts = this.draftCustomerAccounts();
+    }
+    const emailVerificationChanged =
+      this.draftCustomerEmailVerification() !== (config.customerEmailVerification ?? true);
+    if (emailVerificationChanged) {
+      changes.customerEmailVerification = this.draftCustomerEmailVerification();
+    }
+    const requireDocumentChanged =
+      this.draftSignupRequireDocument() !== (config.customerSignupRequireDocument ?? false);
+    if (requireDocumentChanged) {
+      changes.customerSignupRequireDocument = this.draftSignupRequireDocument();
+    }
+    const requireAddressChanged =
+      this.draftSignupRequireAddress() !== (config.customerSignupRequireAddress ?? false);
+    if (requireAddressChanged) {
+      changes.customerSignupRequireAddress = this.draftSignupRequireAddress();
+    }
     const sortAlphabeticallyChanged =
       this.draftSortAlphabetically() !== (config.sortAlphabetically ?? false);
     if (sortAlphabeticallyChanged) {
@@ -1830,6 +1899,10 @@ export class EcommerceConfigComponent implements OnInit {
       creditNoteChanged ||
       showStockChanged ||
       hideSoldOutChanged ||
+      customerAccountsChanged ||
+      emailVerificationChanged ||
+      requireDocumentChanged ||
+      requireAddressChanged ||
       sortAlphabeticallyChanged
     ) {
       changes.customerFields = this.draftCustomerFields();

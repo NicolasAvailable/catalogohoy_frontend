@@ -33,7 +33,7 @@ export const MODULE_LABELS: Record<PermissionModule, string> = {
   ordenes:    'Órdenes',
   clientes:   'Clientes',
   chats:      'Chats',
-  analiticas: 'Analíticas',
+  analiticas: 'Métricas',
   tasas:      'Tasas del día',
   productos:  'Productos',
   equipo:     'Equipo',

@@ -1,0 +1,89 @@
+<!-- Copias de seguridad -->
+<ui-dialog #backupsDialog headerTitle="Copias de seguridad" styleClass="w-[calc(100vw-1.5rem)] sm:w-full max-w-2xl">
+  <div class="flex flex-col gap-4 pt-1" data-testid="clients-backups-dialog">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm text-grey-500">
+        {{ 'Guardamos una copia antes de importar o de borrar todos tus clientes. Restaurar solo agrega los que falten: no cambia los que ya tienes.' | transloco }}
+      </p>
+      <ui-button
+        class="shrink-0"
+        label="Crear copia ahora"
+        icon="shield-check"
+        size="small"
+        [fluid]="false"
+        [disabled]="!total()"
+        [isLoading]="creating()"
+        data-testid="backup-create"
+        (click)="createNow()"
+      />
+    </div>
+    @if (loadFailed()) {
+    <p class="py-8 text-center text-sm text-red-600">{{ 'No se pudieron cargar las copias. Cierra esta ventana y vuelve a abrirla.' | transloco }}</p>
+    } @else if (loading() && !backups().length) {
+    <div class="flex justify-center py-10 text-grey-400">
+      <ui-icon name="loader-circle" styleClass="size-6 animate-spin" />
+    </div>
+    } @else if (!backups().length) {
+    <p class="py-8 text-center text-sm text-grey-500">{{ 'Todavía no hay copias.' | transloco }}</p>
+    } @else {
+    <ul class="max-h-96 overflow-auto border border-grey-100 rounded-xl divide-y divide-grey-100">
+      @for (b of backups(); track b.id) {
+      <li class="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="backup-row">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-grey-800">{{ b.createdAt | date: 'd MMM y, h:mm a' }}</p>
+          <p class="text-xs text-grey-500">
+            {{ '{n} clientes' | transloco: { n: b.customerCount } }} · {{ reasonLabel[b.reason] | transloco }}
+          </p>
+        </div>
+        @if (confirmingId() === b.id) {
+        <div class="flex items-center gap-2">
+          <ui-button label="Cancelar" variant="outlined" severity="contrast" size="small" [fluid]="false"
+            [disabled]="restoringId() !== null" (click)="confirmingId.set(null)" />
+          <ui-button label="Sí, restaurar" size="small" [fluid]="false" [isLoading]="restoringId() === b.id"
+            data-testid="backup-restore-confirm" (click)="restore(b)" />
+        </div>
+        } @else {
+        <div class="flex items-center gap-2">
+          <ui-button label="Descargar" icon="download" variant="outlined" severity="contrast" size="small" [fluid]="false"
+            data-testid="backup-download" (click)="download(b)" />
+          <ui-button label="Restaurar" icon="refresh-cw" size="small" [fluid]="false"
+            data-testid="backup-restore" (click)="confirmingId.set(b.id)" />
+        </div>
+        }
+      </li>
+      }
+    </ul>
+    }
+  </div>
+</ui-dialog>
+
+<!-- Borrar todos -->
+<ui-dialog #wipeDialog headerTitle="Borrar todos los clientes" styleClass="w-[calc(100vw-1.5rem)] sm:w-full max-w-lg">
+  <div class="flex flex-col gap-4 pt-1" data-testid="clients-wipe-dialog">
+    <p class="text-base text-grey-800">
+      {{ 'Vas a borrar los {n} clientes de tu lista.' | transloco: { n: total() } }}
+    </p>
+    <ul class="flex flex-col gap-2 text-sm text-grey-600">
+      <li class="flex gap-2"><ui-icon name="shield-check" styleClass="size-4 shrink-0 mt-0.5 text-emerald-600" />{{ 'Antes guardamos una copia. La puedes restaurar o descargar en Excel.' | transloco }}</li>
+      <li class="flex gap-2"><ui-icon name="shield-check" styleClass="size-4 shrink-0 mt-0.5 text-emerald-600" />{{ 'Tus órdenes no se borran.' | transloco }}</li>
+      <li class="flex gap-2"><ui-icon name="info" styleClass="size-4 shrink-0 mt-0.5 text-grey-400" />{{ 'Si un cliente vuelve a comprar, aparece de nuevo en la lista con los datos de esa orden.' | transloco }}</li>
+    </ul>
+    <label class="flex flex-col gap-1.5 text-sm text-grey-700">
+      {{ 'Para confirmar, escribe {word}' | transloco: { word: ('BORRAR' | transloco) } }}
+      <input
+        type="text"
+        autocomplete="off"
+        class="w-full rounded-lg border border-grey-200 px-3 py-2.5 text-base text-grey-800 outline-none focus:border-primary-500"
+        data-testid="wipe-input"
+        [ngModel]="typed()"
+        (ngModelChange)="typed.set($event)"
+        (keydown.enter)="wipe()"
+      />
+    </label>
+    <div class="flex justify-end gap-2 pt-1">
+      <ui-button label="Cancelar" variant="outlined" severity="contrast" [fluid]="false" [disabled]="wiping()" (click)="wipeDialog.hide()" />
+      <ui-button label="Borrar todos" icon="trash" severity="danger" [fluid]="false" [disabled]="!canWipe()"
+        [isLoading]="wiping()" data-testid="wipe-confirm" (click)="wipe()" />
+    </div>
+  </div>
+</ui-dialog>

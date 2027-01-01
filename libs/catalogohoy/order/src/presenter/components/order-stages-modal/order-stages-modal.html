@@ -233,6 +233,23 @@
     </div>
   </div>
 
+  <!-- Inventario al editar: aplica a toda la tienda, no a un estado. -->
+  <div class="flex items-start gap-3 px-5 py-3 border-t border-grey-100 shrink-0" data-testid="returns-stock-row">
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-medium text-grey-800 m-0">
+        {{ 'Devolver al inventario al editar o cancelar órdenes' | transloco }}
+      </p>
+      <p class="text-xs text-grey-500 m-0 mt-0.5">
+        @if (returnsStock()) {
+          {{ 'Si quitas productos, bajas cantidades, cancelas o borras una orden que ya descontó stock, esas unidades vuelven al inventario.' | transloco }}
+        } @else {
+          {{ 'Las órdenes solo descuentan: quitar productos, bajar cantidades, cancelar o borrar no devuelve nada. Lo que regrese físicamente lo sumas tú en el producto.' | transloco }}
+        }
+      </p>
+    </div>
+    <ui-toggle [ngModel]="returnsStock()" (ngModelChange)="returnsStock.set($event)"></ui-toggle>
+  </div>
+
   <!-- Footer -->
   <div class="flex justify-end gap-2 px-5 py-3 border-t border-grey-100 shrink-0">
     <ui-button [label]="'Cancelar'" variant="outlined" severity="secondary" size="small" [fluid]="false" (click)="close()" />

@@ -133,7 +133,13 @@
   cliente).
 - **Stores/serv**: `OrderStore` (list filtrable + `pendingCount` separado para el badge del
   sidebar), `OrderRealtimeService` / `OrderBadgeRealtimeService` (Supabase realtime),
-  `OrderPdfService` (PDF). El select de productos al crear orden tiene **buscador** (`[filter]`).
+  `OrderPdfService` (PDF).
+  **Datos del cliente en el PDF** (CAT-271/CAT-268, 2026-12-28): además de nombre, teléfono y
+  cédula/NIT (siempre que existan), salen dirección y correo solo si el catálogo los tiene
+  visibles en `customer_fields` (`orderCustomerExtras`). La dirección va a la izquierda, bajo el
+  nombre del negocio (así lo pidió Moto Fox), rotulada "Dirección del cliente". Vale para el
+  admin, la factura por WhatsApp y la factura pública. El servicio llama a
+  `configStore.loadConfig` porque `/orders` no lo hace. El select de productos al crear orden tiene **buscador** (`[filter]`).
   **Agotados no se pueden agregar** (crear y editar orden, 2026-12-09, caso Motofox): el select
   lista los productos agotados (misma regla que la tarjeta del catálogo: `isSoldOut` o
   `publicStockOf() ≤ 0`) con la etiqueta "Agotado" pero deshabilitados (`optionDisabled` de
@@ -175,9 +181,27 @@
   aplica también al EDITAR: disponible = stock actual + lo que la orden ya tiene descontado;
   solo se bloquea lo que se agrega por encima de lo que la orden traía. Cada línea muestra
   "Disponible: N".
+  **"Devolver al inventario al editar o cancelar órdenes" (Motofox, 2026-12-15, migración
+  `20261215160000_order_edit_returns_stock.sql`)**: switch de tienda en Órdenes → Estados
+  (`tenants.order_edit_returns_stock`, default true = comportamiento de arriba). En false el
+  trigger SOLO descuenta: `_order_stock_no_return_diff` compara por línea
+  (producto|variante|talla) lo aplicado antes vs lo pedido ahora; descuenta lo que subió
+  (con el mismo clamp) y no devuelve lo que bajó, ni al cancelar / pasar a pendiente / borrar.
+  `stock_applied` queda = mín(antes, ahora) + lo descontado, así una subida posterior solo
+  descuenta la diferencia. E2E UI: `scripts/cuba/order-returns-stock.e2e.js`.
+  **Modal "¿Devolver al inventario estos productos?" (2026-12-15, migración
+  `20261215170000_order_stock_return_header.sql`)**: con el switch encendido, Editar orden
+  (`OrderSave.askReturnStock`) calcula qué unidades descontadas (`stock_applied`) dejarían de
+  estar en la orden (fila quitada, cantidad menor, o estado que no descuenta, también en el
+  camino de orden completada → `saveStatusOnly`) y pregunta. "Sí, devolver" / "No devolver"
+  viajan como header `x-stock-return: yes|no` (`order.service` updateOrder/updateOrderStatus),
+  que `_stock_return_override()` lee en `orders_sync_stock` y pisa al switch del tenant.
+  Cerrar el modal (X/Esc) no guarda. Sin header (kanban, borrar, bot, POS) manda el switch.
+  Con el switch apagado no se pregunta (nunca se devuelve). E2E:
+  `scripts/cuba/order-return-stock-modal.e2e.js`.
 - **Órdenes completadas (CAT-220)**: en Editar orden una orden cargada como `completed` queda
   bloqueada (banner + cards `inert`); Guardar solo cambia el estado vía `updateOrderStatus`.
-- **Ventas por producto (CAT-219)**: Órdenes → Métricas, debajo del top 10: selector de
+- **Ventas por producto (CAT-219)**: Métricas › Productos (antes Órdenes → Métricas), debajo del top 10: selector de
   cualquier producto vendido en el periodo → unidades, ventas, clientes, tabla por cliente e
   historial por orden (mismo periodo y estados que la ganancia). Click en el top 10 lo abre.
 
@@ -200,6 +224,9 @@
   `orders.viewMode`): una columna por estado visible, CDK drag and drop → `updateOrderStatus`
   optimista (revierte si falla), 30 por columna con "Ver más".
 
+- **Dashboard de ventas** (2026-12-21): salió de Órdenes. Vive en `OrderMetricsComponent`
+  (`lib-order-metrics`, input `section: 'sales' | 'products'`) y el periodo elegido se comparte
+  entre pestañas con `OrderMetricsPeriodStore`. Lo monta la sección Métricas (supporting.md).
 - **Métricas → Ingresos por método de pago** (2026-10-21): la RPC `order_metrics` devuelve
   `byPaymentMethod` (solo órdenes `completed`; pagos divididos del POS suman cada parte de
   `payments[]` a su método; agrupa ignorando acentos/mayúsculas). La sección se oculta si la
@@ -241,6 +268,97 @@
 - **Reglas**: clientes se crean manual o se auto-backfillean desde órdenes (nombre/teléfono).
   Tags tenant-scoped para segmentar. Stats son agregados point-in-time (se actualizan al refetch).
   Realtime sobre `customers`.
+- **Importar / exportar Excel (CAT-239, 2026-12-09)**: botones en el header de Clientes.
+  Exportar = lo filtrado (`ClientExcelService.exportClients`, columnas `CLIENT_EXPORT_HEADERS`, sirve
+  de plantilla). Importar = `planClientImport()` (domain, puro y testeado): detecta columnas por
+  sinónimos en español, normaliza el teléfono al formato del checkout (`"+58 4121234567"`, usa el
+  país de la tienda; "0412…" → "+58 412…") y matchea contra los existentes por los últimos 10
+  dígitos. Muestra resumen (nuevos / ya estaban / omitidos) antes de aplicar. Nuevos → upsert
+  `ignoreDuplicates`; existentes → **solo llena campos vacíos** (nunca pisa datos del comerciante).
+- **"Con cuenta"**: insignia + filtro para los clientes que se registraron en el catálogo (ver
+  "Cuentas de compradores" abajo). Sale de `get_customer_accounts_by_tenant` (2º RPC en paralelo;
+  si falla, la lista sale igual).
+
+**Copias de seguridad y "Borrar todos"** (Exportar/Importar → Clientes, pedido de Moto Fox): tabla `customer_backups`
+(migración `20261228170000`; el navegador solo lee). `delete_all_customers` es **solo del dueño** y crea la copia y borra en la
+misma transacción. `restore_customer_backup` solo agrega los que faltan (mismo teléfono = ya está), con su id, etiquetas y
+cuenta del catálogo. Importar también crea copia antes; si la copia falla, no importa. Se guardan las 20 últimas + las 3 últimas
+de "Borrar todos". Las órdenes no se tocan; un cliente borrado reaparece si vuelve a comprar (`trg_sync_customer_from_order`).
+
+## Cuentas de compradores en el catálogo (CAT-239, 2026-12-09)
+
+- **Qué es**: el comprador entra al catálogo con un **código de 6 dígitos al correo** (sin
+  contraseña), guarda nombre/WhatsApp/dirección/cédula, el checkout se autocompleta y ve "Mis
+  pedidos" con estado. Opt-in por tienda, "Registro de clientes" (`customer_fields.customerAccounts`,
+  default false, sin migración), en DOS lugares que cambian el mismo ajuste (decisión de Nicolas,
+  2026-12-18, mirando Take App → Membresía, Tiendanube → Opciones del checkout, Shopify → Cuentas):
+  - **Clientes**: solo el aviso "Arma tu base de clientes" cuando está apagado (Nicolas no quiso
+    otro botón arriba, 2026-12-21: el encabezado queda con "Exportar/Importar" —un solo botón con
+    cuadro de dos opciones, igual que Productos— y "Añadir cliente"). "Activar registro" guarda con
+    `CustomerSignupSettingService` (lee `customer_fields` y cambia SOLO esa llave: ese jsonb guarda
+    muchas otras opciones del checkout; `updateConfig` con un parcial lo pisaría). Encendido, se
+    apaga desde Editar catálogo.
+  - **Editar catálogo → Checkout → "Registro de clientes"** (sección propia `clientes`, tab legacy
+    `customers`; antes estaba dentro de Envío). La vista previa muestra/oculta "Mi cuenta" en vivo
+    (`customerAccounts` va en el `PREVIEW_UPDATE`).
+  - **Paso a paso para activarlo** (decisión de Nicolas, 2026-12-18: "Paso a paso tipo onboarding"):
+    `CustomerSignupTourComponent` (`ecommerce-config/presenter/components/customer-signup-tour`,
+    exportado para que lo use Clientes) = 3 pantallas con clip (mismo estilo que los modales de
+    bienvenida por sección) que terminan en "Activar registro" / "Ahora no". Sale la primera vez
+    que el dueño va a activarlo (en Clientes al tocar "Activar registro" del aviso; en el
+    editor se abre solo al entrar a la sección apagada). Después queda solo el switch (en Clientes
+    el aviso activa directo), con "¿Cómo funciona?" para volver a verlo. "Visto" = `localStorage['chy_customer_signup_tour_seen']`
+    (cerrar también cuenta). En Clientes "Activar" guarda al instante; en el editor prende el draft
+    y se publica con Guardar. Clips: `public/tours/customer-signup/{1,2,3}.mp4`, se regraban con
+    `scripts/customer-signup-tour/record-clips.js` (catálogo demo Motorhub en solo lectura,
+    `buyer-auth` falso: no manda correos).
+- **"Mi cuenta" va a la derecha de todo** (después de WhatsApp en las plantillas no clásicas; después
+  del carrito en la clásica). Pedido de Nicolas, 2026-12-21.
+- **Checkout "Comprando como Ana" → "Salir"**: confirma con una hoja abajo ("¿Dejar de comprar como
+  Ana?" / Cerrar sesión / Seguir como Ana). Cerrar sesión borra del pedido solo los campos que se
+  llenaron desde la cuenta y deja el aviso para entrar con otra cuenta o crear una nueva.
+- **Íconos de arriba** (plantillas no clásicas): siempre 3. Con "Mi cuenta": compartir, WhatsApp y
+  cuenta; sin ella: corazón, compartir y WhatsApp (Nicolas, 2026-12-21). Mientras llega la config se
+  ven 3 círculos de carga, así ninguno aparece después que los demás.
+- **Solo Pro, Avanzado y Enterprise** (Nicolas, 2026-12-28), igual que **Importar clientes**.
+  `CUSTOMER_TOOLS_PLANS` / `isCustomerToolsLocked` (`plan/domain/customer-tools-access.ts`); la edge
+  `buyer-auth` repite la lista (cambiar las dos). En gratis/básico el aviso de Clientes, "Importar" y
+  el interruptor del editor dicen "Disponible en los planes Pro y Avanzado" y llevan a Planes. Si la
+  tienda baja de plan, el ajuste queda guardado pero el catálogo lo apaga (`get_public_catalog`
+  devuelve `plan.id`) y vuelve solo al subir. Exportar, copias y "Borrar todos" siguen en todos los
+  planes. El bloqueo de importar es solo del panel (el upsert va directo a `customers`).
+- **NO usa Supabase Auth** (auth.users es de los dueños y la vitrina comparte app con el panel):
+  edge `buyer-auth` manda/valida el código (SES, remitente con el nombre de la tienda) y emite un
+  token opaco de 180 días; en la base solo su sha256 (`customer_sessions`). El front lo guarda en
+  `localStorage['chy_buyer_<tenantId>']` (`BuyerAccountStore`, lo inicializa el shell `ECommerce`).
+- **Ruta** `/cuenta` (standalone como checkout/factura). Desde el checkout: banner "¿Ya compraste
+  aquí?" → `/cuenta?volver=checkout` → vuelve al checkout ya lleno. En dev, abrir `/cuenta` directo
+  redirige a la portada (como cualquier ruta del catálogo): se entra con el botón.
+- **Pedidos de la cuenta**: tabla aparte `customer_account_orders`; el checkout llama
+  `buyer_claim_order(token, orderId)` justo después de crear la orden (misma tienda, < 30 min, no
+  ligada a otra cuenta). No es columna en `orders` porque anon inserta órdenes y podría colgar un
+  pedido a otra cuenta.
+- **Clientes (CRM)**: al guardar datos con teléfono, `buyer_account_update` hace upsert en
+  `customers` por (tenant, phone) y liga `customer_accounts.customer_id`. Una cuenta nueva se
+  precarga con la ficha de Clientes que tenga ese correo.
+- **Verificar el correo** (`customer_fields.emailVerification`, default true; solo `false` explícito
+  lo apaga). Se configura en Editar catálogo → Registro de clientes, debajo de "Mi cuenta"
+  (`config-email-verification`). Apagado: el catálogo ofrece "Crear mi cuenta" con correo, nombre y
+  WhatsApp sin código (`buyer-auth` acción `register`, cuenta con `email_verified=false`). Si el
+  correo ya tiene cuenta → `needs_code` y se pide el código igual (no se puede entrar a una cuenta
+  ajena sin código); otro dispositivo también entra con código. `register` NO precarga desde
+  `customers` por correo (filtraría datos). Al entrar con código la cuenta pasa a
+  `email_verified=true`. Clientes muestra "Correo confirmado" / "Sin confirmar" y el Excel lo dice
+  en "Con cuenta" (Nicolas, 2026-12-21).
+- **Datos obligatorios al registrarse** (`customer_fields.signupRequireDocument` /
+  `signupRequireAddress`, default false; pedido de Saúl/Motofox 2026-12-26). Editar catálogo →
+  Registro de clientes (`config-signup-required`). Con la opción prendida, el registro sin código
+  pide cédula/dirección en el mismo formulario (se guardan con `buyer_account_update` justo después
+  de `register`), "Completa tus datos" no deja guardar sin ellas, y una cuenta vieja a la que le
+  falten va a "Completa tus datos" al abrir Mi cuenta (`accountComplete` en `account.ts`). Solo
+  front: no hay chequeo en el servidor. Es independiente de lo que exige cada pedido (Envío →
+  Datos del cliente → "Obligatorio").
+- Esquema/RPCs: `database.md` → "Cuentas de compradores".
 
 ## Vendedores con comisión (`@catalogohoy/sellers`, ruta `/admin/sellers`) — CAT-87 (2026-11-15)
 
@@ -280,11 +398,19 @@
 
 ## POS — Punto de Venta (`apps/catalogohoy/src/app/modules/pos/`, ruta `/pos`)
 
-- Full-screen fuera del layout admin; gate por plan (Avanzado/Enterprise, `posEnabledGuard`).
+- Full-screen fuera del layout admin; gate por plan (Pro/Avanzado/Enterprise desde
+  2026-12-28, `POS_ENABLED_PLANS` en `posEnabledGuard`).
   Settings en `pos-settings.store.ts` (localStorage por tenant): medios de pago, ticket
   (header/footer/logo), impresora térmica (WebUSB ESC/POS, 58/80 mm) y **tamaño del recibo
   imprimible** (`ticket.format`: 58 | 80 | media-carta | carta — los dos últimos con layout de
   factura; generadores `ticketReceiptHtml`/`sheetReceiptHtml` en `views/venta/venta.ts`).
+- **Tasa personalizada sin valor (2026-12-28)**: `exchange_rate_type='custom'` con `custom_rate` null
+  daba tasa 0 y bloqueaba todo cobro; ahora cobra con BCV USD y lo avisa en el pago (`customRateMissing`).
+- **Cliente al cobrar (2026-12-28)**: "Cobrar" pasa primero por un paso OPCIONAL de cliente
+  (`openCobrar` → modal `customerStep` pick/form → `openPayment`): buscar uno guardado, crearlo o
+  "Continuar sin cliente". Con cliente ya asignado va directo al pago, que permite cambiarlo. No hay
+  insert propio: el trigger `sync_customer_from_order` guarda/actualiza el cliente si la venta lleva
+  teléfono. Sin permiso `clientes:view` no se muestra la lista, solo el formulario.
 - **IVA (CAT-84)**: `buildTaxLine` (venta.ts) agrega el desglose informativo del impuesto del
   catálogo (`tenant_ecommerce_config.tax_rate/tax_label`) a los 3 formatos de recibo.
 - **Offline F1+F2 (CAT-85)** — `offline/pos-offline.store.ts`:

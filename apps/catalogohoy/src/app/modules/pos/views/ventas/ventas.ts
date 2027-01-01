@@ -18,6 +18,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Exception } from '@shared/domain';
 import { ToastService } from '@shared/infrastructure';
 import { IconComponent, ToddComponent } from '@ui';
+import { PosSendInvoice } from '../../components/send-invoice/send-invoice';
 import { PosService } from '../../pos.service';
 
 /** Ventas de un mismo día, con su neto (ventas − devoluciones). */
@@ -36,7 +37,7 @@ interface SalesDay {
 @Component({
   selector: 'pos-ventas',
   standalone: true,
-  imports: [ToddComponent, DatePipe, FormsModule, IconComponent, TranslocoPipe],
+  imports: [ToddComponent, DatePipe, FormsModule, IconComponent, PosSendInvoice, TranslocoPipe],
   templateUrl: './ventas.html',
   styleUrl: './ventas.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -130,6 +131,12 @@ export default class PosVentas implements OnInit {
 
   open(o: Order): void {
     this.selected.set(o);
+  }
+
+  /** Se guardó el teléfono al enviar la factura: refleja el cambio en la lista. */
+  onContact(order: Order): void {
+    this.selected.set(order);
+    this.orders.update((list) => list.map((o) => (o.id === order.id ? order : o)));
   }
 
   close(): void {

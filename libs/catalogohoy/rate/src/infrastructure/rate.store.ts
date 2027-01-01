@@ -9,7 +9,7 @@ import {
 import { E } from '@shared/domain';
 import { EcommerceConfigService } from '@catalogohoy/ecommerce-config';
 import { TenantStore } from '@catalogohoy/tenant';
-import { ExchangeRate, RateType } from '../domain/rate';
+import { BcvDailyChange, ExchangeRate, RateType } from '../domain/rate';
 import { RateService } from './rate.service';
 
 const RATE_CURRENCY_MAP: Record<RateType, { currency: string; currencySymbol: string }> = {
@@ -20,12 +20,15 @@ const RATE_CURRENCY_MAP: Record<RateType, { currency: string; currencySymbol: st
 
 type RateState = {
   rate: ExchangeRate | null;
+  /** Fecha de la última tasa BCV + tasas del día anterior (calculadora). */
+  bcvDaily: BcvDailyChange | null;
   isLoading: boolean;
   error: string | null;
 };
 
 const initialState: RateState = {
   rate: null,
+  bcvDaily: null,
   isLoading: false,
   error: null,
 };
@@ -73,6 +76,11 @@ export const RateStore = signalStore(
         result.fold(
           (error: Error) => patchState(store, { error: error.message }),
           (rate: ExchangeRate) => patchState(store, { rate })
+        );
+
+        // Variación diaria para la calculadora (no bloquea la vista).
+        rateService.getBcvDailyChange().then((daily) =>
+          daily.mapRight((bcvDaily) => patchState(store, { bcvDaily }))
         );
       },
 

@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DiscordWebhookService, SupabaseClientProvider } from '@catalogohoy/core';
 import {
   findCountryByCode,
@@ -157,7 +157,14 @@ export class Plans implements OnInit {
   private readonly discord = inject(DiscordWebhookService);
   private readonly supabase = SupabaseClientProvider.getInstance();
 
-  public readonly billingPeriod = signal<BillingPeriod>('monthly');
+  /** Arranca en mensual; `?period=annual` (banner de Inicio) lo abre en otro. */
+  public readonly billingPeriod = signal<BillingPeriod>(
+    this.periodFromUrl(inject(ActivatedRoute).snapshot.queryParamMap.get('period'))
+  );
+
+  private periodFromUrl(period: string | null): BillingPeriod {
+    return period === 'annual' || period === 'quarterly' ? period : 'monthly';
+  }
 
   /** Contenedor scrolleable de las cards, para las flechas del carousel en
    *  laptops chicas (768–1279 px). */
@@ -376,6 +383,12 @@ export class Plans implements OnInit {
   /** Es el período anual (para mostrar el gancho "N meses gratis" por card). */
   public isAnnual(): boolean {
     return this.billingPeriod() === 'annual';
+  }
+
+  /** En anual la card ya abre con el precio por mes (y el total del año debajo):
+   *  no se repite el equivalente mensual. */
+  public showsMonthlyFirst(plan: PlanDisplay): boolean {
+    return this.isAnnual() && !plan.isFree && !this.isGrandfathered(plan) && !this.isUpgradePlan(plan);
   }
 
   /** Gancho anual: 50% de descuento (equivale a 6 meses pagos de 12). */

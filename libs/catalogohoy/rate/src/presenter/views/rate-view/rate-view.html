@@ -270,6 +270,11 @@
     }
   </div>
 
+  <!-- Calculadora de divisas: usa las tasas de arriba, sin cambiar la config -->
+  @if (!isInitialLoading() && rateStore.rate()) {
+  <lib-rate-calculator />
+  }
+
   <!-- Info Footer -->
   <div class="info-footer">
     <ui-icon name="info" size="15" />

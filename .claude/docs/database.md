@@ -658,6 +658,23 @@ el stock neto, y omite las que quedan en cero. `get_tenant_audit_actors(p_tenant
 para el filtro "Persona". Desde Productos, menú ⋯ → "Ver historial" abre
 `/admin/teams?tab=bitacora&tipo=products&id=<id>&nombre=<nombre>`.
 
+### Cuentas de compradores (CAT-239, migración `20261209190000_customer_accounts.sql`)
+
+Cuatro tablas con **RLS ON sin políticas** (solo service role y RPCs SECURITY DEFINER):
+`customer_accounts` (tenant_id, email único por tienda en `lower(email)`, name/phone/address/document,
+`customer_id` → `customers`, last_login_at), `customer_login_codes` (código hasheado
+`sha256(id:code)`, 10 min, 5 intentos, máx. 6/hora y 1/min por correo — lo aplica la edge),
+`customer_sessions` (`token_hash` = sha256 hex del token, 180 días) y `customer_account_orders`
+(account_id, order_id único).
+RPCs anon: `buyer_account_me(p_token)` → `{account, orders[]}` (orders con `stageLabel` de
+`order_stages` si no está oculta), `buyer_account_update(p_token, name, phone, address, document)`
+(upsert en `customers`), `buyer_claim_order(p_token, p_order_id)`, `buyer_logout(p_token)`.
+Admin: `get_customer_accounts_by_tenant(p_tenant_id)` (`_is_service_or_member`; desde
+`20261221190000_customer_accounts_email_verified.sql` también devuelve `email_verified`).
+`customer_accounts.email_verified` (bool, default true): false si se registró sin código; pasa a
+true al entrar con código.
+Helper interno `_buyer_account_from_token` (sin grant). Hash con `extensions.digest` (pgcrypto).
+
 ## RLS Summary
 
 | Table | RLS | Public SELECT | Auth INSERT | Auth UPDATE | Auth DELETE | Notes |
@@ -751,6 +768,30 @@ Nuevas: `signup_conversion_daily_admin(p_days)` (registros por día de `users`
 y cuántos son dueños de un catálogo que paga o estuvo en `mrr_snapshots`; día
 en America/Caracas) y `churn_summary_admin()` (churn por catálogo desde
 `mrr_snapshots`: foto del día 1 vs pago vigente hoy + cierre del mes anterior).
+
+**Planes compartidos y adicionales (`20261221210000`)** — `_shared_plan_tenants()`
+(tenant_id, payer_id) dice qué catálogos cubre el plan de otro del mismo dueño; lo usan
+todos los RPC de MRR. `tenant_limits.extra_team_members / extra_reports / extras_mrr_usd`
+guardan los adicionales; `admin_get_tenant_plan_extras(p_tenant_id)` los lee y
+`admin_save_tenant_plan(p_tenant_id, p_mode 'paid'|'extras', …)` guarda plan + adicionales
+en una transacción (cantidades = total final; `p_add_credits` suma al saldo del dueño).
+`admin_extras_mrr_rows()` alimenta la edge `admin-revenue-metrics`: **aplicar la migración
+antes de desplegar la función**, si no responde 500.
+
+**Precio real por catálogo — `tenants.internal_mrr_usd` / `internal_mrr_note`**
+(2026-12-04, migración `20261204013000_internal_real_price.sql`): lo que de verdad
+paga ese catálogo por mes, para las métricas internas. `NULL` = como antes (último
+pago manual de `tenant_subscriptions`, o precio de lista); `0` = catálogo adicional
+que comparte el plan de otro del mismo dueño (no suma ni cuenta como pago); `> 0` =
+monto real (clientes antiguos con precio viejo: Básico $9.99, Avanzado $20, anuales
+negociados). Lo usan `admin_manual_paying_rows` (→ edge `admin-revenue-metrics`,
+que no cambió), `snapshot_mrr_monthly` y `business_metrics_admin`. Se edita en
+Catálogos → detalle ("Precio real para métricas") vía
+`set_tenant_internal_mrr_admin(p_tenant_id, p_amount, p_note)`; trigger
+`_guard_tenant_internal_mrr` impide que el dueño lo cambie. **No** es el badge
+"precio de cliente" (`locked_plan_price`, visible al dueño). Regla: al activar a
+mano un plan con precio distinto al de lista, o un catálogo extra que comparte plan,
+cargar acá el precio real.
 
 **Días hasta el primer pago + frecuencia (CAT-107/108, 2026-11-15)** — migración
 `20261115_time_to_pay_admin.sql`, RPC `time_to_pay_admin(p_days, p_stripe_first,

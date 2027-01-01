@@ -18,7 +18,7 @@ import {
   CardComponent,
   ConfirmDialogComponent,
   IconComponent,
-  SkeletonListComponent, ToddComponent } from '@ui';
+  SkeletonListComponent, ModuleEmptyComponent } from '@ui';
 import { presetLabel, Report, ReportTemplate } from '../../domain';
 import { ReportStore } from '../../infrastructure';
 
@@ -35,7 +35,7 @@ const REPORTS_LIMIT_BY_PLAN: Record<string, number> = {
 @Component({
   selector: 'lib-report-list',
   standalone: true,
-  imports: [ToddComponent,
+  imports: [ModuleEmptyComponent,
     CommonModule,
     DatePipe,
     ButtonComponent,
@@ -106,10 +106,13 @@ export default class ReportListComponent implements OnInit {
     () => this.store.generationsThisMonth()
   );
 
-  /** Max reports per month allowed by the current plan (fallback: gratis). */
+  /** Max reports per month: current plan (fallback: gratis) + paid extras. */
   public readonly monthlyLimit = computed(() => {
     const planId = this.planStore.currentPlan()?.id ?? 'gratis';
-    return REPORTS_LIMIT_BY_PLAN[planId] ?? REPORTS_LIMIT_BY_PLAN['gratis'];
+    return (
+      (REPORTS_LIMIT_BY_PLAN[planId] ?? REPORTS_LIMIT_BY_PLAN['gratis']) +
+      this.store.extraReports()
+    );
   });
 
   public readonly limitReached = computed(
