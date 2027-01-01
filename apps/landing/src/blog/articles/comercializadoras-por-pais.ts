@@ -1273,6 +1273,85 @@ const COUNTRIES: DistribCountry[] = [
       },
     ],
   },
+  // ───────────────────────────── Nicaragua ─────────────────────────────
+  {
+    name: "Nicaragua",
+    slug: "nicaragua",
+    demonymF: "nicaragüenses",
+    metaWord: "distribuidoras",
+    currency: "córdobas",
+    date: "2027-01-01",
+    coverImage: "/blog/emprendedora.jpg",
+    bodyImage: "/blog/catalogo-movil.jpg",
+    metaDescription:
+      "Cómo venden las distribuidoras en Nicaragua: pulperías y mercados, precios en córdobas, transferencias, crédito, rutas a los departamentos y facturación.",
+    excerpt:
+      "Pulperías, mercados, precios obligatorios en C$, crédito corto y rutas a los departamentos: así venden al mayor las distribuidoras en Nicaragua.",
+    keyPoints: [
+      "Las distribuidoras en Nicaragua venden sobre todo a pulperías, misceláneas y tramos de mercado: comercios pequeños, los más numerosos del país, que compran poco y seguido.",
+      "Desde el 1 de enero de 2025, todo el que ofrece bienes o servicios en el país debe indicar sus precios en córdobas con el símbolo C$, por resolución del Banco Central.",
+      "El tipo de cambio oficial sigue fijo en C$ 36.6243 por dólar durante 2027, así que convertir una lista con costos en dólares es más simple que en otros países.",
+      "Se cobra con efectivo en la ruta, transferencia entre bancos y cheque con clientes formales; el crédito a la pulpería conviene darlo de visita a visita.",
+      "La factura sale de talonarios de imprenta autorizada o de un sistema computarizado autorizado por la DGI: el catálogo ordena el pedido, no emite la factura.",
+    ],
+    intro: [
+      "Las <strong>distribuidoras en Nicaragua</strong> viven de un cliente que abre temprano, cierra tarde y casi nunca tiene bodega: la pulpería. El país suma más de 150 supermercados, según el informe del sector minorista que publicó el Departamento de Agricultura de Estados Unidos (USDA) a fines de 2025, pero el mismo documento señala que las tiendas de formato pequeño, pulperías incluidas, son el tipo de punto de venta más numeroso. Cada una necesita que alguien le lleve arroz, aceite, gaseosas, jabón o galletas en cantidades que pueda pagar hoy. Ese es el trabajo de las comercializadoras y distribuidoras nicaragüenses: comprar por volumen y vender por caja, por fardo, por quintal o por docena.",
+      "En esta guía vemos a quién le venden, por qué la lista de precios tiene que estar en córdobas, cómo cobran y dan crédito, cómo organizan el reparto desde Managua hacia León, Estelí, Matagalpa o la Costa Caribe, qué documento se entrega con la venta y qué cambia cuando la lista deja de ser una foto reenviada y pasa a ser un catálogo digital con pedidos ordenados por WhatsApp.",
+    ],
+    howTheySell: [
+      "El centro del comercio mayorista es Managua, y dentro de Managua, sus mercados. El Oriental es el más grande: en 2022 la alcaldía contaba 11,190 tramos fijos y más de 350 tiendas de dos o más pisos, donde se surten comerciantes de todo el país. El Mercado de Mayoreo, al este de la ciudad, sumaba otros 1,715 tramos fijos y es punto de salida hacia el norte y el centro. A eso se agregan las bodegas de importadoras y distribuidoras sobre la Carretera Norte, y los mayoristas de cabeceras como León, Chinandega, Estelí, Matagalpa o Juigalpa, que compran en la capital y reparten en su zona.",
+      "El día de trabajo se parece en casi todos los rubros. Un vendedor recorre su ruta y visita cada pulpería en un día fijo, con la lista en el teléfono o en una hoja; entre visitas, la dueña escribe por WhatsApp porque se le terminó el aceite; en la bodega alguien junta los pedidos de los dos canales, revisa existencias y arma la carga; y el camión sale al día siguiente. Lo que más tiempo se lleva es el medio: audios, fotos de cuaderno y mensajes sueltos que hay que pasar en limpio antes de preparar la mercadería.",
+      "La competencia también cambió. En los últimos años abrieron en todo el país tiendas que importan directo desde China, y la prensa nicaragüense recoge quejas de comerciantes locales que no logran igualar sus precios en bazar, ropa o artículos para el hogar. Una distribuidora difícilmente gana esa pelea solo con el precio. La gana con lo que el importador de mostrador no da: entrega en la puerta, surtido en cantidades pequeñas, crédito a quien paga bien y una respuesta rápida cuando la pulpería pregunta qué hay.",
+    ],
+    buyers: [
+      ["Pulperías y misceláneas", "Pedidos semanales o más seguidos, de muchas referencias en pocas unidades; valoran la entrega en la puerta, un mínimo accesible y el crédito corto."],
+      ["Tramos de mercado en los departamentos", "Compran por caja, fardo o quintal para revender al detalle y a otras pulperías; comparan precios con varios proveedores."],
+      ["Minisúper, farmacias y ferreterías", "Pedidos planificados y más grandes; piden factura con RUC y suelen negociar plazo."],
+      ["Comedores, fritangas y restaurantes", "Reposición frecuente de aceite, arroz, bebidas, carnes y desechables, con entrega a primera hora."],
+      ["Revendedores por WhatsApp y Facebook", "Compran por docena o surtido y necesitan fotos y precios que puedan reenviar a sus propios clientes."],
+    ],
+    pains: [
+      "<strong>La lista en dólares que ya no se puede usar:</strong> si tus precios siguen solo en US$, cada cliente saca su propia cuenta y además incumples la regla de mostrarlos en C$.",
+      "<strong>\"¿A cómo la caja y a cómo la unidad?\":</strong> cuando la lista no separa presentaciones, la misma pregunta llega veinte veces al día.",
+      "<strong>El pedido repartido en tres mensajes:</strong> un audio en la mañana, una foto al mediodía y un \"agrégale dos más\" en la noche. Alguien lo arma a mano y algo se pierde.",
+      "<strong>El cliente lejano que pide a ciegas:</strong> la pulpería de Jinotega, Nueva Guinea o Siuna se entera de que no había producto cuando el camión ya salió.",
+      "<strong>La libreta de fiado:</strong> saldos anotados en un cuaderno que solo entiende el vendedor, y que se complican el día que ese vendedor falta.",
+    ],
+    currencyNote:
+      "En Nicaragua el precio se publica en córdobas, y no es solo una costumbre. La resolución CD-BCN-LXX-1-24 del Banco Central obliga, desde el 1 de enero de 2025, a que todo el que ofrezca bienes o servicios en el país indique sus precios en córdobas con el símbolo <strong>C$</strong>. Si importas o compras en dólares, la cuenta es sencilla porque el tipo de cambio oficial está congelado: C$ 36.6243 por dólar, y el Banco Central ya anunció que seguirá igual durante 2027. Una caja que fijaste en US$ 10 equivale a C$ 366.24 al cambio oficial; redondéala a un número fácil de cobrar y publica ese. Ojo con una confusión típica: escribe siempre \"C$\" completo, nunca \"$\" a secas, que muchos leen como dólares. Con el IVA pasa algo parecido: la tasa general es del 15 % y varios alimentos básicos están exentos, así que aclara en la descripción del catálogo si tus precios ya lo incluyen. Por último, separa la unidad, la docena, el fardo y la caja, y publica cuánto baja el precio al subir la cantidad, como en este ejemplo.",
+    payments: [
+      ["Efectivo contra entrega", "Sigue siendo lo normal en la ruta, en el primer pedido y con la pulpería que paga con la venta del día. Lleva un recibo por cada cobro."],
+      ["Transferencia bancaria", "La más práctica para un pedido por WhatsApp. Es directa si los dos usan el mismo banco; entre bancos distintos se hace por ACH, con horarios y comisiones que dependen de cada entidad. Publica cuentas en más de un banco si puedes."],
+      ["Cheque", "Común con minisúper, farmacias y empresas. Acéptalo solo de clientes con historial y espera a que se acredite antes de soltar el siguiente pedido grande."],
+      ["Tarjeta y billetera digital", "Útiles en mostrador y con revendedores. Los cobros con tarjeta se liquidan en córdobas. Calcula la comisión antes de aplicarla sobre un precio mayorista."],
+    ],
+    credit:
+      "La pulpería le fía al vecino y espera que el proveedor también le dé un respiro, así que el crédito más sano es el de visita a visita: entregas hoy y cobras en la próxima ruta, a los siete o quince días. Con minisúper, farmacias y ferreterías formales el plazo suele llegar a 30 días. Las reglas que funcionan son simples: las primeras compras de contado, un límite por cliente que sube con el buen pago y ningún pedido nuevo a crédito si el anterior está vencido. Cobrar a distancia, además, es cada vez más fácil: según el Banco Central, en el cuarto trimestre de 2025 la banca móvil registró 22.7 millones de operaciones, 36 % más que un año antes. Recuérdale al cliente el saldo un día antes de la visita y muchos te pagarán desde el teléfono. La guía para <a href=\"/blog/emprender/como-vender-a-credito-a-clientes-mayoristas-2026\">vender a crédito a clientes mayoristas</a> desarrolla cada regla, y si ya tienes atrasos, revisa cómo <a href=\"/blog/ventas-por-whatsapp/como-cobrar-a-clientes-morosos-por-whatsapp-2026\">cobrar a clientes morosos por WhatsApp</a>.",
+    logistics:
+      "En Managua, Masaya y Granada lo habitual es repartir con camión o camioneta propia por zonas y días fijos (\"martes, Ciudad Sandino; jueves, Masaya y Masatepe\"). Hacia los departamentos mandan los ejes de carretera: al occidente, León y Chinandega; al norte, Sébaco, Estelí, Somoto y Ocotal, con el desvío a Matagalpa y Jinotega; al sur, Rivas; y al este, Boaco, Juigalpa y el camino a Nueva Guinea y Bluefields. Muchas distribuidoras hacen esas rutas una vez por semana o cada quince días y mandan los pedidos pequeños como encomienda en los buses que salen de los mercados de Managua. La Costa Caribe es un caso aparte: los viajes son largos y la lluvia los complica, así que cotiza cada envío y junta carga. Publica tus días por ciudad, el monto mínimo para entrega gratis y quién paga la encomienda. Pide también la ubicación por WhatsApp, porque una dirección como \"de donde fue el cine, dos cuadras al lago\" no le sirve a un chofer nuevo. Si estás armando los recorridos, usa la guía para <a href=\"/blog/emprender/como-organizar-las-rutas-de-vendedores-de-una-distribuidora-2026\">organizar las rutas de vendedores</a>.",
+    fiscal:
+      "A diferencia de otros países de la región, en Nicaragua <strong>la factura electrónica todavía no es obligatoria</strong>. Lo que se usa son dos formatos: facturas en talonario, hechas en una imprenta autorizada, o facturas de un <strong>sistema computarizado que la Dirección General de Ingresos (DGI) autoriza</strong> para cada negocio. En los dos casos la numeración es consecutiva y el documento lleva tu nombre y RUC, la fecha, el detalle de la venta y el IVA por separado cuando corresponde. Si tu cliente es una empresa, pídele el <strong>RUC y la razón social</strong> en el primer pedido. También cuenta el régimen: la cuota fija está pensada para negocios pequeños, con ingresos de hasta C$ 100,000 al mes, y sus comprobantes no desglosan el IVA. Una distribuidora que crece suele superar ese tope y pasar al régimen general, así que conviene preparar el cambio con tu contador antes de que llegue. El catálogo digital ordena pedidos y cobros, pero <strong>no emite la factura</strong>: recibes el pedido completo y haces el documento con tu talonario o tu sistema autorizado. Las reglas pueden cambiar; confirma tu caso con la DGI o con tu contador.",
+    tips: [
+      "<strong>Pasa toda tu lista a C$ de una sola vez.</strong> Multiplica tus precios en dólares por el tipo de cambio oficial en Excel, redondea e importa el archivo. Con el cambio congelado, solo tendrás que tocarla cuando cambien tus costos.",
+      "<strong>Manda el enlace el día antes de la ruta.</strong> Un mensaje corto (\"mañana pasamos por Masatepe, aquí puedes armar tu pedido\") hace que el camión salga con pedidos confirmados y no con suposiciones.",
+      "<strong>Arma un surtido para pulpería.</strong> Un paquete con varias referencias de alta rotación y un solo precio le sirve a la que no puede comprar una caja de cada cosa, y a ti te sube el pedido.",
+      "<strong>Adelanta diciembre.</strong> Las Purísimas y la Navidad juntan la demanda de dulces, bebidas y desechables en pocas semanas. Crea una categoría de temporada en noviembre, con stock real, y compártela antes de que todos pidan a la vez.",
+    ],
+    faqs: [
+      {
+        q: "¿Cómo venden las distribuidoras en Nicaragua a las pulperías?",
+        a: "Con vendedores que visitan cada pulpería por ruta en un día fijo, más pedidos de reposición por WhatsApp entre visitas. En Managua y alrededores entregan con camión o camioneta propia; a los departamentos llegan con rutas semanales o quincenales y con encomiendas en bus para pedidos pequeños. Con un catálogo digital, el pedido llega escrito, con presentaciones, cantidades, total y datos de entrega.",
+      },
+      {
+        q: "¿Los precios mayoristas en Nicaragua deben estar en córdobas o en dólares?",
+        a: "En córdobas. Desde el 1 de enero de 2025, una resolución del Banco Central de Nicaragua exige que quien ofrece bienes o servicios en el país indique sus precios en córdobas con el símbolo C$. Si tus costos son en dólares, puedes convertirlos al tipo de cambio oficial, que se mantiene en C$ 36.6243 por dólar durante 2027.",
+      },
+      {
+        q: "¿Es obligatoria la factura electrónica en Nicaragua?",
+        a: "No por ahora. Las ventas se documentan con facturas de talonario hechas en una imprenta autorizada o con un sistema computarizado que la DGI autoriza para cada negocio. Un catálogo digital no reemplaza ninguna de las dos: ordena el pedido para que lo factures con tu talonario o tu sistema. Confirma tu caso con la DGI o con tu contador.",
+      },
+    ],
+  },
 ];
 
 const SHARED_FAQS: BlogFaq[] = [
