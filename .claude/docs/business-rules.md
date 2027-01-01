@@ -108,7 +108,7 @@
 
 ## Aviso de vencimiento / renovación del plan
 
-Un **solo aviso** por renovación, **6 días antes** de `plan_expires_at`, por email (SES) y WhatsApp (template `plan_expiry_warning`). Lo manda el cron diario `send-plan-expiry-warnings-daily` → `send-plan-expiry-warning` (`THRESHOLDS = [6]`). Antes salían 4 (6/4/2/0 días) y los clientes se quejaban de recibir el mismo aviso repetido (cambiado 2026-10-27). No se avisa en free trial (`trialing`) ni si el dueño apagó `notify_plan_expiry`. El CHECK de `tenant_expiry_warnings.days_before` solo admite 0/2/4/6: para usar otro día hay que cambiar ese CHECK.
+Un **solo aviso** por renovación, **3 días antes** de `plan_expires_at`, por email (SES) y WhatsApp (template `plan_expiry_warning`). Lo manda el cron diario `send-plan-expiry-warnings-daily` → `send-plan-expiry-warning` (`THRESHOLDS = [3]`). Historia: 4 avisos (6/4/2/0 días) hasta 2026-10-27 porque los clientes se quejaban de la repetición; uno a 6 días hasta 2026-12-29; desde entonces uno a 3 días. Si la renovación ya tuvo un aviso no se manda otro. Prueba: body `{tenantId, dryRun}`. Los recordatorios de **pago fallido** son aparte (`stripe-webhook`) y no cambian. No se avisa en free trial (`trialing`) ni si el dueño apagó `notify_plan_expiry`. El CHECK de `tenant_expiry_warnings.days_before` solo admite 0/2/3/4/6: para usar otro día hay que cambiar ese CHECK.
 
 ## Free trials manuales (interno, 2026-12-01)
 
