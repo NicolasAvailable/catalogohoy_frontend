@@ -93,7 +93,7 @@ async function sendViaSes(to: string, subject: string, html: string, text: strin
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      FromEmailAddress: "CatalogoHoy <noreply@catalogohoy.com>",
+      FromEmailAddress: "CatalogoHoy <info@catalogohoy.com>",
       Destination: { ToAddresses: [to] },
       Content: { Simple: {
         Subject: { Data: subject, Charset: "UTF-8" },

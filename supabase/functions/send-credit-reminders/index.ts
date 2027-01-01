@@ -19,7 +19,7 @@ import { referenceSymbol } from "../_shared/currency.ts";
 
 const CRON_SECRET = "whsec_credit_5d1c9a7e3b8f2064ca97e1b4d6f08a23";
 const FROM_NAME = "CatalogoHoy";
-const FROM_EMAIL = "noreply@catalogohoy.com";
+const FROM_EMAIL = "info@catalogohoy.com";
 /** Días sin repetir el recordatorio de una misma orden. */
 const REMIND_COOLDOWN_DAYS = 7;
 /** Tope de filas en el email (el resto se resume como "y N más"). */
@@ -327,7 +327,7 @@ Deno.serve(async (req) => {
     });
     const text = `${headline} en ${owner.tenantName}:\n` +
       rows.map((r) => `- ${r.label}${r.value ? `: ${r.value}` : ""}`).join("\n") +
-      `\n\nRevisalas desde tu panel > Órdenes > A crédito. Ajustá o apagá estos avisos en Perfil > Notificaciones.`;
+      `\n\nRevísalas desde tu panel > Órdenes > A crédito. Ajusta o apaga estos avisos en Perfil > Notificaciones.`;
     const subject = overdue.length === 1
       ? `💰 Cobro pendiente: ${overdue[0].o.name || "una orden a crédito"}`
       : `💰 ${overdue.length} cobros pendientes en ${owner.tenantName}`;

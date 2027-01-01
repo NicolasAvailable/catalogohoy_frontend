@@ -221,7 +221,7 @@ async function deliverEmail(opts) {
   const to = (Array.isArray(opts.to) ? opts.to : [ opts.to ]).filter((e)=>e && e.includes("@"));
   if (to.length === 0) return { ok: false, id: null, status: 0, error: "no recipients" };
   const fromName = opts.fromName ?? "CatalogoHoy";
-  const fromEmail = opts.fromEmail ?? "noreply@catalogohoy.com";
+  const fromEmail = opts.fromEmail ?? "info@catalogohoy.com";
   if (Deno.env.get("AWS_SES_ACCESS_KEY_ID") && Deno.env.get("AWS_SES_SECRET_ACCESS_KEY")) {
     return await sendViaSes(to, fromName, fromEmail, opts.subject, opts.html, opts.text);
   }
@@ -342,7 +342,7 @@ Deno.serve(async (req)=>{
     recipient_emails: finalRecipients
   };
   const { subject, html, text } = renderEmail(order, ctx);
-  const emailRes = await deliverEmail({ to: finalRecipients, subject, html, text, fromName: "CatálogoHoy" });
+  const emailRes = await deliverEmail({ to: finalRecipients, subject, html, text, fromName: "CatalogoHoy" });
   if (!emailRes.ok) {
     await logDebug(admin, `Email ${emailRes.status} for order ${orderId}: ${emailRes.error ?? ""}`);
     return new Response(JSON.stringify({ error: `Email error: ${emailRes.status}`, details: emailRes.error }), { status: 502, headers: { ...CORS, "Content-Type": "application/json" } });
