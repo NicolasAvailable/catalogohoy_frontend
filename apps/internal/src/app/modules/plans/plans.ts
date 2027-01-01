@@ -49,7 +49,7 @@ const toDraft = (plan: Plan): Draft => ({
           <p class="text-sm text-grey-400">
             Editá nombre, descripción, precio mensual y límites de cada plan.
             El precio mensual es la base: trimestral aplica 10% OFF (Avanzado queda
-            fijo en $80.97) y anual 50% OFF automáticamente al asignar.
+            fijo en $80.97) y anual 40% OFF automáticamente al asignar.
           </p>
         </div>
         <button

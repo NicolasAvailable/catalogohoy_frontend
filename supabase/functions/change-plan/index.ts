@@ -64,17 +64,17 @@ const PRICE_MAP: Record<string, Record<string, string>> = {
   basico: {
     monthly:   "price_1UBcws85rys2QLXd2VNxshFD",
     quarterly: "price_1UBcwt85rys2QLXd9plZqrRK",
-    annual:    "price_1UBcwt85rys2QLXdstJ7waFV", // $71.94 (-50% anual)
+    annual:    "PENDIENTE_basico_anual_40", // $86.33 (-40% anual, 2027-01) — falta el price ID de Stripe
   },
   pro: {
     monthly:   "price_1UOJEz85rys2QLXdD2qy2sbm", // $19.99
     quarterly: "price_1TyBl585rys2QLXdKk3w7yGm",
-    annual:    "price_1UOJFA85rys2QLXd5NgVNHLY", // $119.94 (-50% anual)
+    annual:    "PENDIENTE_pro_anual_40", // $143.93 (-40% anual, 2027-01) — falta el price ID de Stripe
   },
   avanzado: {
     monthly:   "price_1UOJFK85rys2QLXdN1DNC5Uh", // $34.99
     quarterly: "price_1TyBl785rys2QLXdp7nbigVf",
-    annual:    "price_1UOJFV85rys2QLXdkcOdcw0T", // $209.94 (-50% anual)
+    annual:    "PENDIENTE_avanzado_anual_40", // $251.93 (-40% anual, 2027-01) — falta el price ID de Stripe
   },
 };
 
@@ -97,6 +97,10 @@ const PERIOD_RANK: Record<string, number> = { monthly: 1, quarterly: 2, annual: 
 // de los 3 productos en Stripe live (2026-10-08, incluye precios archivados):
 // pro prod_UvXD7BXlWjSsUN, avanzado prod_U4NQhPd3F2XD85, basico prod_U4NQdQmoKgPBfl.
 const LEGACY_PRICES: Record<string, { planId: string; period: string }> = {
+  // ── anual −50% (2026-10 → 2026-12), reemplazado por el −40% en 2027-01 ──
+  "price_1UBcwt85rys2QLXdstJ7waFV": { planId: "basico", period: "annual" },   // $71.94
+  "price_1UOJFA85rys2QLXd5NgVNHLY": { planId: "pro", period: "annual" },      // $119.94
+  "price_1UOJFV85rys2QLXdkcOdcw0T": { planId: "avanzado", period: "annual" }, // $209.94
   // ── pro ──
   "price_1UL59T85rys2QLXdkrWZiIh1": { planId: "pro", period: "monthly" },   // $20 (switch 2026-09)
   "price_1UL59g85rys2QLXdp7UiCjCQ": { planId: "pro", period: "annual" },    // $120 (switch 2026-09)

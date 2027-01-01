@@ -59,7 +59,9 @@
   créditos ($0.019 c/u, cobro único, no es MRR). En "Plan pagado" el monto ya los incluye; en
   "Adicionales" se cobran aparte (`tenant_limits.extras_mrr_usd`) sin renovar el plan. Si
   paga con Stripe, los catálogos extra solo se cambian desde su suscripción.
-- **Billing**: mensual / **trimestral (−10%)** / anual (−50%, "6 meses gratis"). El
+- **Billing**: mensual / **trimestral (−10%)** / **anual (−40% desde 2027-01;** antes −50%, "6 meses
+  gratis"). Anual = mensual × 7,2: Básico $86.33, Pro $143.93, Avanzado $251.93. Las subs anuales
+  a −50% quedan ancladas a sus precios viejos (LEGACY_PRICES de change-plan). El
   trimestral se retiró en 2026-09 y **volvió el 2026-12-11** (landing, app, checkout y Otto).
   Precios trimestrales vivos en Stripe (cuenta CatalogoHoy): Básico $32.37, Pro $53.97,
   Avanzado $80.97 (creado cuando el Avanzado costaba $29.99; Nicolas decidió mantenerlo

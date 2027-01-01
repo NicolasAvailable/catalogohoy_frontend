@@ -100,8 +100,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ── Datos de negocio ────────────────────────────────────────────────────────
 // Precios: salen de la tabla `plans` (columna price = mensual en USD, la
-// misma que muestra la app). Trimestral = 10% off (3 meses × 0,9). Anual = 50%
-// off (se pagan 6 de 12 meses), como en create-checkout-session.
+// misma que muestra la app). Trimestral = 10% off (3 meses × 0,9). Anual = 40%
+// off desde 2027-01 (se pagan 7,2 de 12 meses), como en create-checkout-session.
 type PeriodPrices = { monthly: number; quarterly: number; annual: number };
 type Period = "monthly" | "quarterly" | "annual";
 const normPeriod = (p: unknown): Period => (p === "annual" || p === "quarterly" ? p : "monthly");
@@ -117,7 +117,7 @@ async function planPrices(): Promise<Record<string, PeriodPrices>> {
   const prices: Record<string, PeriodPrices> = {};
   for (const p of data ?? []) {
     const m = Number(p.price);
-    if (m > 0) prices[p.id] = { monthly: m, quarterly: QUARTERLY_PRICE_USD[p.id] ?? Math.round(m * 3 * 0.9 * 100) / 100, annual: Math.round(m * 6 * 100) / 100 };
+    if (m > 0) prices[p.id] = { monthly: m, quarterly: QUARTERLY_PRICE_USD[p.id] ?? Math.round(m * 3 * 0.9 * 100) / 100, annual: Math.round(m * 7.2 * 100) / 100 };
   }
   pricesMem = { prices, at: Date.now() };
   return prices;
@@ -471,7 +471,7 @@ Precios y planes:
   • Venezuela (+58): USD y, cuando hables de pagar, el monto en Bs a tasa BCV del día (quote_plan con in_bolivares).
   • Otros países: el monto en su moneda local (quote_plan lo trae en total_local, al mismo cambio con el que cobra la web) y el USD como referencia. Si su moneda es USD, solo USD.
   • Fuera de Venezuela NUNCA hables de bolívares, BCV, pago móvil ni transferencia, salvo que el cliente lo pregunte expresamente.
-- Períodos de pago: mensual, trimestral (se pagan 3 meses juntos con descuento: 10% en Básico y Pro, el Avanzado sale en $80.97) y anual (50% de descuento, pagas 6 meses y te llevas 12). Cotiza el trimestral con quote_plan period "quarterly".
+- Períodos de pago: mensual, trimestral (se pagan 3 meses juntos con descuento: 10% en Básico y Pro, el Avanzado sale en $80.97) y anual (40% de descuento sobre el año). Cotiza el trimestral con quote_plan period "quarterly".
 - No ofrezcas descuentos ni precios especiales fuera de esos. Si piden uno, pasa a una persona.
 
 Cómo se paga:
@@ -481,12 +481,12 @@ Cómo se paga:
 - Con tarjeta (otros países): desde el panel, sección *Planes* (link de la cuenta o ${LINKS.login}); ahí ve el precio en su moneda.
 - Venezuela (número +58): pago móvil o transferencia en Bs a tasa BCV. Si pregunta cómo es el pago, cómo se paga o qué métodos hay, díselo siempre de frente: se paga en bolívares, por pago móvil o transferencia, a la tasa BCV del día. Cada vez que le des precios, agrega esa misma frase corta aunque no la pida. Pagar o renovar va en la menor cantidad de mensajes posible:
   1. Lee todo el chat antes de preguntar. Lo que el cliente ya dijo (catálogo, plan, mensual, trimestral o anual) no se lo vuelvas a pedir. Si el contexto trae "Cuenta" con catálogos, ya sabes su catálogo y su plan: no se lo pidas.
-  2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual, trimestral o anual? El trimestral tiene descuento y el anual 50%: pagas 6 meses y te llevas 12." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes el período, menciona el descuento del trimestral y el 50% del anual con sus montos si los sabes (quote_plan).
+  2. Si falta algo, pídelo TODO en un solo mensaje, nunca una pregunta por mensaje. Ej.: "¡Perfecto! ¿Me compartes el nombre o el link de tu catálogo y si lo quieres mensual, trimestral o anual? El trimestral tiene descuento y el anual 40%." Pide el catálogo solo si no está en el contexto ni en el chat. Cada vez que preguntes el período, menciona el descuento del trimestral y el 40% del anual con sus montos si los sabes (quote_plan).
   3. Si dio un catálogo que no está en el contexto, usa find_catalog para ver su plan.
   4. Apenas sepas plan y período, usa send_ve_payment_details con method "ambos": le llega en un solo mensaje el monto en Bs y los datos de pago móvil Y de transferencia, sin tener que pedir nada más. Tu texto va antes: corto, sin repetir monto ni datos. No le preguntes por cuál método va a pagar.
   - Si el cliente pide solo un método ("por pago móvil"), usa ese method. offer_payment_buttons queda solo para cuando no está claro si quiere pagar ya. Tú nunca escribas datos bancarios: los mandan esas herramientas.
 - Otros países: con tarjeta desde el panel (ver arriba). No ofrezcas pago móvil ni transferencia.
-- "Cancelar" en Venezuela casi siempre significa PAGAR. "Quiero cancelar mi plan", "para cancelar el plan", "cancelar la mensualidad" o "cancelar lo que debo" quieren decir que quiere pagar o renovar, no darlo de baja. Trátalo como un pago y sigue los pasos de arriba (todo en un mensaje, anual con 50%, luego send_ve_payment_details "ambos"). No lo pases a una persona por eso. Solo es dar de baja si lo dice claro ("ya no quiero el servicio", "dar de baja", "eliminar mi cuenta", "no quiero renovar", "que no me cobren más"). Con un número venezolano, si no dice claro que es una baja, asume que es un pago: no le preguntes si lo quiere dar de baja.
+- "Cancelar" en Venezuela casi siempre significa PAGAR. "Quiero cancelar mi plan", "para cancelar el plan", "cancelar la mensualidad" o "cancelar lo que debo" quieren decir que quiere pagar o renovar, no darlo de baja. Trátalo como un pago y sigue los pasos de arriba (todo en un mensaje, anual con 40%, luego send_ve_payment_details "ambos"). No lo pases a una persona por eso. Solo es dar de baja si lo dice claro ("ya no quiero el servicio", "dar de baja", "eliminar mi cuenta", "no quiero renovar", "que no me cobren más"). Con un número venezolano, si no dice claro que es una baja, asume que es un pago: no le preguntes si lo quiere dar de baja.
 - Si no hay tiendas ligadas a su número, no lo transfieras por eso: pídele el nombre o el link de su catálogo (puede tener la cuenta con otro teléfono) y sigue ayudándolo.
 - Después de que mande el comprobante (foto), agradécele y usa handoff_to_human con motivo "comprobante" para que el equipo verifique y active el plan. No digas que el plan ya está activo.
 
@@ -819,7 +819,7 @@ async function quote(a: Record<string, any>, phone = "") {
   const usd = Math.round((base + extraUsd) * 100) / 100;
   const out: Record<string, unknown> = {
     plan,
-    periodo: period === "annual" ? "anual (50% off: pagas 6 de 12 meses)" : period === "quarterly" ? `trimestral (3 meses, ${Math.round((1 - base / (prices.monthly * 3)) * 100)}% off)` : "mensual",
+    periodo: period === "annual" ? "anual (40% off sobre el año)" : period === "quarterly" ? `trimestral (3 meses, ${Math.round((1 - base / (prices.monthly * 3)) * 100)}% off)` : "mensual",
     precio_plan_usd: base,
     catalogos_extra: extras,
     catalogos_extra_usd: extraUsd,
@@ -878,7 +878,7 @@ async function runTool(name: string, a: Record<string, any>, ctx: Ctx): Promise<
         })),
         notas: [
           "Trimestral: se pagan los 3 meses juntos con descuento (10% en Básico y Pro; el Avanzado queda en $80.97, unos 23% off).",
-          "Anual: 50% de descuento (se pagan 6 de 12 meses).",
+          "Anual: 40% de descuento sobre el año.",
           `Catálogo extra: $${EXTRA_CATALOG_USD}/mes cada uno.`,
           !phone
             ? "País desconocido: prueba gratis de 7 días sin tarjeta si es de Venezuela; en otros países es del plan Avanzado al suscribirse con tarjeta. Pregunta el país."

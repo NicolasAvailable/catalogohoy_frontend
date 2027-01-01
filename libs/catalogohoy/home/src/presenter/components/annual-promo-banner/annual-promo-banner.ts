@@ -14,7 +14,7 @@ const LONGEST_NON_ANNUAL_DAYS = 100;
 const TOP_PLANS = ['avanzado', 'enterprise'];
 
 /**
- * Promo en Inicio de los planes anuales con 50% de descuento. Abre Planes en
+ * Promo en Inicio de los planes anuales con 40% de descuento. Abre Planes en
  * modo anual (`?period=annual`): Stripe en web, compra in-app en la app.
  * Solo para el dueño y solo si ahí tiene algo que comprar.
  */
@@ -41,10 +41,10 @@ const TOP_PLANS = ['avanzado', 'enterprise'];
         <div class="shrink-0 w-9 h-9 rounded-lg bg-[#eef2ff] flex items-center justify-center text-lg">🎁</div>
         <div class="flex-1 min-w-0">
           <p class="text-sm font-semibold text-slate-800 leading-tight">
-            {{ '¡Planes anuales con 50% de descuento!' | transloco }}
+            {{ '¡Planes anuales con 40% de descuento!' | transloco }}
           </p>
           <p class="text-xs text-slate-500 mt-0.5 leading-snug">
-            {{ 'Paga el año completo y ahorra la mitad.' | transloco }}
+            {{ 'Paga el año completo y ahorra 40%.' | transloco }}
           </p>
         </div>
       </div>
