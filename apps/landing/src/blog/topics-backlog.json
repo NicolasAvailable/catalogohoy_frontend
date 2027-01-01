@@ -1,8 +1,6 @@
 {
   "_doc": "Backlog de temas del blog para la rutina diaria de contenido. La rutina toma SIEMPRE el primer tema de 'queue', escribe el artículo siguiendo src/blog/PLAYBOOK.md, lo registra y lo mueve a 'published' con la fecha. Orden = prioridad (intención de lead primero).",
-  "queue": [
-    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-nicaragua-2026", "category": "por-pais", "keyword": "distribuidoras en Nicaragua" }
-  ],
+  "queue": [],
   "published": [
     { "slug": "catalogo-digital-para-tiendas-de-ropa-2026", "date": "2026-10-09" },
     { "slug": "catalogo-digital-para-zapaterias-2026", "date": "2026-10-09" },
@@ -75,6 +73,7 @@
     { "slug": "catalogo-digital-para-distribuidoras-de-cosmeticos-al-por-mayor-2026", "date": "2026-12-27" },
     { "slug": "como-cobrar-a-clientes-morosos-por-whatsapp-2026", "date": "2026-12-28" },
     { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-uruguay-2026", "date": "2026-12-29" },
-    { "slug": "catalogo-digital-para-distribuidoras-de-carnes-y-embutidos-2026", "date": "2026-12-30" }
+    { "slug": "catalogo-digital-para-distribuidoras-de-carnes-y-embutidos-2026", "date": "2026-12-30" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-nicaragua-2026", "date": "2027-01-01" }
   ]
 }
