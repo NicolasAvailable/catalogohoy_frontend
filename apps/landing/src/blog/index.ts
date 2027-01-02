@@ -72,6 +72,7 @@ import { catalogoParaDistribuidorasDeCarnes2026 } from "./articles/catalogo-digi
 import { catalogoParaDistribuidorasDeCosmeticos2026 } from "./articles/catalogo-digital-para-distribuidoras-de-cosmeticos-al-por-mayor-2026";
 import { comoPasarDeDetalAMayor2026 } from "./articles/como-pasar-de-vender-al-detal-a-vender-al-mayor-2026";
 import { comoVenderATiendasDeBarrioPorWhatsapp2026 } from "./articles/como-vender-a-bodegas-y-tiendas-de-barrio-por-whatsapp-2026";
+import { appParaTomarPedidosVendedores2027 } from "./articles/app-para-tomar-pedidos-de-vendedores-en-ruta-2027";
 
 export const CATEGORIES: BlogCategory[] = [
   {
@@ -127,6 +128,7 @@ const REGISTRY: BlogArticle[] = [
   queVenderEn2027,
   comoVenderAlPorMayorEn2027,
   // Rutina diaria: línea mayoristas/distribuidoras (2026-12)
+  appParaTomarPedidosVendedores2027,
   catalogoParaDistribuidorasDeCarnes2026,
   comoCobrarClientesMorososPorWhatsapp2026,
   catalogoParaDistribuidorasDeCosmeticos2026,

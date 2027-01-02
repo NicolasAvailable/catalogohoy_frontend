@@ -1,6 +1,16 @@
 {
   "_doc": "Backlog de temas del blog para la rutina diaria de contenido. La rutina toma SIEMPRE el primer tema de 'queue', escribe el artículo siguiendo src/blog/PLAYBOOK.md, lo registra y lo mueve a 'published' con la fecha. Orden = prioridad (intención de lead primero).",
-  "queue": [],
+  "queue": [
+    { "slug": "como-empezar-una-distribuidora-con-poco-capital-2027", "category": "emprender", "keyword": "cómo empezar una distribuidora" },
+    { "slug": "catalogo-digital-para-distribuidoras-de-material-electrico-y-ferreteria-2027", "category": "por-rubro", "keyword": "distribuidora de ferretería y material eléctrico" },
+    { "slug": "nota-de-entrega-para-distribuidoras-formato-y-ejemplo-2027", "category": "emprender", "keyword": "nota de entrega" },
+    { "slug": "como-recuperar-clientes-inactivos-de-una-distribuidora-por-whatsapp-2027", "category": "ventas-por-whatsapp", "keyword": "recuperar clientes inactivos" },
+    { "slug": "catalogo-digital-para-distribuidoras-de-accesorios-para-celulares-al-por-mayor-2027", "category": "por-rubro", "keyword": "accesorios para celulares al por mayor" },
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-puerto-rico-2027", "category": "por-pais", "keyword": "distribuidoras en Puerto Rico" },
+    { "slug": "como-manejar-devoluciones-y-mercancia-danada-en-una-distribuidora-2027", "category": "emprender", "keyword": "devoluciones de mercancía" },
+    { "slug": "catalogo-digital-para-distribuidoras-de-juguetes-al-por-mayor-2027", "category": "por-rubro", "keyword": "juguetes al por mayor" },
+    { "slug": "ficha-de-cliente-mayorista-datos-y-requisitos-para-abrir-una-cuenta-2027", "category": "emprender", "keyword": "ficha de cliente mayorista" }
+  ],
   "published": [
     { "slug": "catalogo-digital-para-tiendas-de-ropa-2026", "date": "2026-10-09" },
     { "slug": "catalogo-digital-para-zapaterias-2026", "date": "2026-10-09" },
@@ -74,6 +84,7 @@
     { "slug": "como-cobrar-a-clientes-morosos-por-whatsapp-2026", "date": "2026-12-28" },
     { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-uruguay-2026", "date": "2026-12-29" },
     { "slug": "catalogo-digital-para-distribuidoras-de-carnes-y-embutidos-2026", "date": "2026-12-30" },
-    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-nicaragua-2026", "date": "2027-01-01" }
+    { "slug": "asi-venden-las-comercializadoras-y-distribuidoras-en-nicaragua-2026", "date": "2027-01-01" },
+    { "slug": "app-para-tomar-pedidos-de-vendedores-en-ruta-2027", "date": "2027-01-02" }
   ]
 }
