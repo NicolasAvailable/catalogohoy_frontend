@@ -103,6 +103,64 @@
   mientras se editaba); los productos que fallan quedan marcados con su motivo y conservan el
   cambio. Dibuja solo las filas visibles (catálogos de 1000+ productos). Test:
   `scripts/cuba/bulk-edit.e2e.js`.
+- **Descuentos** (pedido de Gaby, 2026-12-14): `/admin/products/discounts` (menú Productos →
+  Descuentos y botón en el listado). Descuento masivo en % o monto a todo el catálogo o a unas
+  categorías + lista "Productos en oferta" (quitar uno / todos). NO es un modelo nuevo: escribe
+  las ofertas que ya existían (`price_promotional`; en variantes `price` = oferta y
+  `originalPrice` = precio normal), así checkout, POS, factura, revalidación del carrito y el
+  Asistente las entienden sin cambios. RPC `apply_product_offer(tenant, category_ids, mode
+  'percent'|'amount'|'clear', value, dry_run, product_ids)` (SECURITY DEFINER, dueño/admin o
+  permiso productos:edit), mismas reglas que `bulk_edit_products` del wa-store-bot: el % se
+  calcula SIEMPRE desde el precio normal (20% sobre uno que tenía 10% queda en 20%) y si la
+  oferta quedaría en 0 o no baja, ese producto se saltea. Campo calculado de PostgREST
+  `has_offer(products)` (oferta del producto o de alguna variante visible) → se filtra con
+  `.eq('has_offer', true)`. Migración `20261214160000_product_offers.sql`.
+  **Catálogo público**: pestaña sintética "Ofertas" (`OFFERS_CATEGORY_ID = '__offers__'`,
+  `withOffersTab`) justo después de "Ver todos", solo si hay productos visibles en oferta (y no
+  en plan gratis con tope de productos); etiqueta roja "-20%" en la tarjeta (`offerPercentOf`,
+  mayor % entre producto y variantes). Link directo: `?category=__offers__` (el deep link de
+  categoría que ya existía; `?ofertas=...` se lo come `App.captureQueryParametersToLocalStorage`).
+  Test: `scripts/cuba/discounts.e2e.js` (datos reales de la demo, nada se escribe en prod).
+  **Cupones** (pestaña Cupones de la misma pantalla, migración `20261214170000_store_coupons.sql`):
+  reusan la tabla `tenant_discounts` con `type = 'code'` (código en MAYÚSCULAS, único por tienda
+  sin distinguir mayúsculas por el índice `tenant_discounts_tenant_code_uniq`; `value_type`
+  'percent'|'fixed', `min_order`, `usage_limit`, `ends_at`, `is_active`). Front:
+  `StoreCouponService` + `store-coupon.ts` (`couponStatus`, `couponDiscountOf`). El descuento se
+  calcula sobre el subtotal de productos (sin envío) y nunca supera ese subtotal. **Checkout**: el
+  campo "¿Tienes un cupón?" sale solo si `store_has_coupons(tenant)` = true; valida con
+  `validate_discount_code(slug, code, subtotal)` (errores not_found/expired/not_started/
+  usage_limit/min_order), suma el cupón al snapshot `payment_adjustment` (así factura, PDF, admin y
+  mensaje de WhatsApp lo itemizan) y manda `discount_code/amount/label`. **POS**: pestaña "Cupón"
+  del modal de descuento (`PosCartStore.coupon`, aplica el % o monto como descuento global; cambiar
+  el descuento a mano lo quita) y la venta guarda los mismos campos. **Servidor**: trigger
+  `trg_orders_check_coupon` (BEFORE INSERT en orders) rechaza un cupón inválido (`coupon_invalid` /
+  `coupon_min_order`) y recorta `discount_amount` a lo que da el cupón; `trg_increment_discount_usage`
+  (ya existía) suma el uso. Las ofertas masivas y los cupones también están como tools del
+  Asistente de WhatsApp y del MCP (`apply_discount`, `list_offers`, `list_coupons`,
+  `create_coupon`, `update_coupon`, `delete_coupon`). Ojo: `team_members.team_id` apunta a
+  `teams` (que tiene el `tenant_id`), no al tenant: la primera versión de `apply_product_offer` lo
+  comparaba directo y dejaba fuera al equipo (lo corrige `_offer_caller_ok`).
+  (La pestaña Cupones de esta primera versión ya no existe: los cupones son un tipo más de la lista; su test es `discount-types.e2e.js`.)
+  **Descuentos estilo TakeApp (fase 1, migración `20261214190000_discount_types.sql`)**: la pestaña
+  "Descuentos" es una lista de todos los `tenant_discounts` con "Crear descuento" → modal de tipos
+  (`DISCOUNT_TYPES` en `store-discount.ts`; paquete y Compra X lleva Y salen "Próximamente") →
+  formulario `discounts/new?type=…` / `discounts/:id` (`discount-form.ts`, `StoreDiscountService`).
+  Tipos: `code` (cupón), `order_value` (automático en el checkout desde una compra mínima, gana el
+  mayor y no se suma a un cupón), `automatic` (pone en oferta todo o unos productos/categorías:
+  `sync_automatic_discount(id)` al guardar + cron `sync-automatic-discounts-10min` →
+  `sync_due_automatic_discounts()` para empezar/terminar por fecha; guarda `applied_product_ids`
+  para quitar justo esas ofertas, y borrar el descuento las quita con
+  `trg_tenant_discounts_before_delete`) y `free_shipping` (envío en 0 si se cumple el mínimo).
+  Columnas nuevas: `applies_to` (order|all|products|categories) + `target_ids`,
+  `usage_limit_per_customer` (cuenta órdenes no canceladas con los últimos 8 dígitos del teléfono),
+  `max_discount_total`. Cupones: `quote_discount_code(slug, code, items, phone)` (anon) y
+  `quote_discount_code_admin(tenant, …)` (POS) cotizan con el carrito; `orders_check_coupon` usa la
+  misma cotización (`_coupon_quote`) y además rechaza `coupon_customer_limit` /
+  `coupon_not_applicable`. El checkout lee `get_public_catalog → discounts` (ya existía),
+  re-cotiza el cupón al cambiar el carrito y muestra "Te faltan $X para …". Tools del asistente /
+  MCP: `list_discounts`, `create_discount`, `update_discount`, `delete_discount`, y los cupones
+  aceptan `applies_to` + `product_ids`/`category_ids`, `min_items`, `usage_limit_per_customer`,
+  `max_discount_total`. Test: `scripts/cuba/discount-types.e2e.js`.
 - **Reponer desoculta (CAT-217, migración `20261202150100_product_restock_unhide.sql`)**: trigger
   `trg_products_unhide_on_restock` — si el stock total (producto + tallas + variantes) pasa de 0 a
   >0, se quitan `is_hidden` e `is_sold_out`, salvo que ese mismo UPDATE los cambie a propósito.

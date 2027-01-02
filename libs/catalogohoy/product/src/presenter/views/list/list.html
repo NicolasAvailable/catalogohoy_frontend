@@ -82,6 +82,16 @@
         [fluid]="false"
         size="small"
       />
+      <ui-button
+        class="sm:hidden"
+        routerLink="/admin/products/discounts"
+        icon="percent"
+        variant="outlined"
+        severity="contrast"
+        [fluid]="false"
+        size="small"
+        [attr.aria-label]="'Descuentos' | transloco"
+      />
       @if (canCreateProduct()) {
       <ui-button
         class="sm:hidden"
@@ -114,6 +124,16 @@
         data-testid="open-bulk-edit"
       />
       }
+      <ui-button
+        class="hidden sm:block"
+        routerLink="/admin/products/discounts"
+        [label]="'Descuentos' | transloco"
+        icon="percent"
+        variant="outlined"
+        severity="contrast"
+        [fluid]="false"
+        data-testid="open-discounts"
+      />
       @if (canCreateProduct()) {
       <ui-button
         class="hidden sm:block"

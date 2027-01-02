@@ -8,4 +8,5 @@ export * from './cart-revalidation';
 export * from './catalog-look';
 export * from './catalog-look.state';
 export * from './seller-attribution';
+export * from './offers-tab';
 export * from './buyer-account';

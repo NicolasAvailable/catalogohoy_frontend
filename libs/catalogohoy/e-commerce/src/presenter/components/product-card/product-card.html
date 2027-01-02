@@ -30,8 +30,11 @@
         <ui-icon name="package" styleClass="size-10" />
       </div>
       }
-      @if (isWholesale() || isOutOfStock()) {
+      @if (isWholesale() || isOutOfStock() || offerPercent() > 0) {
       <div class="product-card__tags">
+        @if (offerPercent() > 0 && !isOutOfStock()) {
+        <span class="product-card__offer-tag" data-testid="offer-tag">-{{ offerPercent() }}%</span>
+        }
         @if (isWholesale()) {
         <span class="product-card__wholesale-tag">{{ 'Al mayor' | transloco }}</span>
         }

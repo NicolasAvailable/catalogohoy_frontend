@@ -15,9 +15,13 @@ import {
   mergeExcelAddons,
   mergeExcelSizes,
   mergeExcelVariants,
+  offerPercentOf,
   Product,
   ProductAddon,
   ProductList,
+  ProductOfferMode,
+  ProductOfferResult,
+  ProductOfferRow,
   ProductSize,
   ProductVariant,
   ReplaceCategoriesInput,
@@ -1112,5 +1116,130 @@ export class ProductService implements BaseProductService {
     });
     if (error) return E.left(new Error(error.message));
     return E.right(undefined);
+  }
+
+  /**
+   * Descuento masivo (pantalla Productos → Descuentos, pedido de Gaby
+   * 2026-12-14). Pone o quita ofertas con el precio normal tachado en todos los
+   * productos del catálogo o en los de unas categorías. RPC
+   * `apply_product_offer` (SECURITY DEFINER, valida dueño o permiso
+   * productos:edit). Mismas reglas que el Asistente de WhatsApp: el descuento
+   * se calcula desde el precio normal y también aplica a las variantes.
+   * `dryRun` no guarda nada: devuelve el conteo y ejemplos para confirmar.
+   */
+  public async applyOffer(params: {
+    categoryIds: (string | number)[] | null;
+    /** Limita a estos productos (ej. quitar la oferta de uno solo). */
+    productIds?: (string | number)[];
+    mode: ProductOfferMode;
+    value: number;
+    dryRun: boolean;
+  }): Promise<E.Either<Error, ProductOfferResult>> {
+    const tenantId = await this.tenantStore.getTenantIdAsync();
+    if (!tenantId) return E.left(new Error('No se encontró el catálogo.'));
+
+    const { data, error } = await this.client.rpc('apply_product_offer', {
+      p_tenant_id: Number(tenantId),
+      p_category_ids: params.categoryIds?.length
+        ? params.categoryIds.map(Number)
+        : null,
+      p_mode: params.mode,
+      p_value: params.mode === 'clear' ? 0 : params.value,
+      p_dry_run: params.dryRun,
+      p_product_ids: params.productIds?.length
+        ? params.productIds.map(Number)
+        : null,
+    });
+    if (error) return E.left(new Error(error.message));
+
+    const result: ProductOfferResult = {
+      total: Number(data?.total) || 0,
+      changed: Number(data?.changed) || 0,
+      skipped: Number(data?.skipped) || 0,
+      sample: Array.isArray(data?.sample)
+        ? data.sample.map((s: { name: string; price: number; offer: number }) => ({
+            name: String(s.name ?? ''),
+            price: Number(s.price) || 0,
+            offer: Number(s.offer) || 0,
+          }))
+        : [],
+    };
+
+    if (!params.dryRun && result.changed > 0) {
+      this.activityLog.log({
+        action: 'product.update',
+        entityType: 'product',
+        entityName:
+          params.mode === 'clear'
+            ? `Quitar descuentos (${result.changed} productos)`
+            : `Descuento ${params.mode === 'percent' ? `${params.value}%` : params.value} (${result.changed} productos)`,
+      });
+    }
+    return E.right(result);
+  }
+
+  /** Productos en oferta hoy (producto o variante), en el orden del
+   *  catálogo. Máx. 500: la lista es para revisar y quitar, no para paginar. */
+  public async listOffers(): Promise<E.Either<Error, ProductOfferRow[]>> {
+    const tenantId = await this.tenantStore.getTenantIdAsync();
+    if (!tenantId) return E.right([]);
+    const { data, error } = await this.client
+      .from('products')
+      .select('id, name, photos, price, price_promotional, variants')
+      .eq('tenant_id', tenantId)
+      .eq('has_offer', true)
+      .order('position', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(500);
+    if (error) return E.left(new Error(error.message));
+
+    const rows = (data ?? []).map((r) => {
+      const price = Number(r.price) || 0;
+      const promo = Number(r.price_promotional) || 0;
+      const variants = (Array.isArray(r.variants) ? r.variants : []) as {
+        price?: number;
+        originalPrice?: number;
+        isHidden?: boolean;
+      }[];
+      const onOffer = variants.filter(
+        (v) =>
+          !v.isHidden &&
+          (Number(v.price) || 0) > 0 &&
+          (Number(v.originalPrice) || 0) > (Number(v.price) || 0)
+      );
+      const productOffer = promo > 0 && promo < price;
+      const first = onOffer[0];
+      const shownPrice = productOffer ? price : Number(first?.originalPrice) || 0;
+      const shownOffer = productOffer ? promo : Number(first?.price) || 0;
+      const photos = Array.isArray(r.photos) ? (r.photos as string[]) : [];
+      return {
+        id: Number(r.id),
+        name: String(r.name ?? ''),
+        photo: photos[0] ?? null,
+        price: shownPrice,
+        offer: shownOffer,
+        percent: offerPercentOf({
+          price,
+          pricePromotional: promo,
+          variants: variants as never,
+        }),
+        variantsOnOffer: onOffer.length,
+      } satisfies ProductOfferRow;
+    });
+    return E.right(rows);
+  }
+
+  /** Cuántos productos del catálogo tienen hoy una oferta (producto o
+   *  variante). Usa el campo calculado `has_offer` de PostgREST. */
+  public async countOffers(): Promise<E.Either<Error, number>> {
+    const tenantId = await this.tenantStore.getTenantIdAsync();
+    if (!tenantId) return E.right(0);
+    const { count, error } = await this.client
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId)
+      .eq('has_offer', true);
+    if (error) return E.left(new Error(error.message));
+    return E.right(count ?? 0);
   }
 }

@@ -12,3 +12,6 @@ export * from './product.type';
 export * from './product-import-job.type';
 export * from './product-bulk-edit';
 export * from './product-excel-format';
+export * from './product-offer';
+export * from './store-coupon';
+export * from './store-discount';
