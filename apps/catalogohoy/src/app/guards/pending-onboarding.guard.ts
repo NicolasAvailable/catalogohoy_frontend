@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { SupabaseClientProvider } from '@catalogohoy/core';
-import { onboardingDoneKey } from '@catalogohoy/onboarding';
 
 /** Slug temporal que crea el trigger de signup (handle_new_user). */
 const TEMP_SLUG = /^(mi-)?tienda-/;
@@ -29,6 +28,9 @@ export const pendingOnboardingGuard: CanActivateFn = async () => {
 
     // El propio wizard redirige al admin si ve este flag: evitamos el bucle.
     try {
+      // Import dinámico: este guard va en el arranque de TODA la app (también
+      // del catálogo público) y no debe arrastrar el wizard.
+      const { onboardingDoneKey } = await import('@catalogohoy/onboarding');
       if (localStorage.getItem(onboardingDoneKey(tenant.id)) === '1') return true;
     } catch {
       /* ignore private-mode */

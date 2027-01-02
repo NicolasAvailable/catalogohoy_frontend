@@ -1,10 +1,13 @@
-import { jsPDF } from 'jspdf';
 import * as QRCode from 'qrcode';
 
 export const qr = {
   to: {
     pdf: async (url: string, filename: string, title = 'Mi Catálogo') => {
       try {
+        // jsPDF bajo demanda (~130 KB): `@shared/domain` va en la carga inicial
+        // de toda la app. `qrcode` se queda estático: es CommonJS y con
+        // `import()` el build de producción lo deja solo bajo `default`.
+        const { jsPDF } = await import('jspdf');
         // Alta resolución para que el QR quede nítido impreso a gran tamaño.
         const qrDataUrl = await QRCode.toDataURL(url, {
           width: 1024,

@@ -17,6 +17,38 @@
 - Prevención a nivel plataforma: **Vercel Skew Protection** (mantiene los assets de deploys
   viejos disponibles para clientes con la versión anterior) — evita que el error ocurra.
 
+## Catálogos "colgados" y apertura con datos frescos (2026-12-29)
+- **Un `fetch` no caduca solo.** Si la respuesta se perdía en el camino, la tienda quedaba en el logo
+  o en los recuadros grises para siempre; si fallaba la portada, salían los productos desde la
+  página 2 y en otra moneda. `resilientFetch` (`libs/catalogohoy/core/.../resilient-fetch.ts`) es el
+  `fetch` del cliente de Supabase: en la tienda pública repite SOLO lecturas (a los 8 s y a los 20 s,
+  se rinde a los 45 s). Escrituras, edge functions y `/admin` pasan tal cual. Una RPC de lectura
+  nueva del storefront se agrega a `READ_ONLY_RPCS`; nunca una que escriba.
+- **`index.html` pide los datos mientras baja la app** (`window.__chEarly`) y `resilientFetch` los usa
+  si método + URL + cuerpo coinciden EXACTO. Si cambias el `select`, los filtros, el orden o el tamaño
+  de página de `EcommerceService.getProducts` / `getPublicCatalog`, cambia también ese script: si no
+  coincide nada se rompe, pero se pide dos veces. Lo detecta `scripts/cuba/early-data.e2e.js`.
+- No es caché: cada apertura va al servidor. Nicolas descartó la portada pre-armada porque precios y
+  variantes tienen que verse al momento.
+- Medido 23–29 dic: en horas pico el servidor contesta la portada igual de rápido que en horas
+  tranquilas (p95 ~0,66 s visto por el visitante). Las ráfagas de más de 3 s eran ediciones masivas de
+  productos del panel (148 `PATCH /products` en un minuto), no compradores.
+
+## Peso de la carga inicial del catálogo (caso Evania, 2026-12-26)
+
+- Catálogo público y admin son la **misma app**. Si una ruta inicial importa un barrel
+  (`@catalogohoy/*`, `@ui`, `@shared/*`), esbuild arrastra a la carga inicial lo que ese barrel
+  reexporta y se usa en cualquier otra parte. Así el comprador bajaba xlsx, jsPDF y el wizard de
+  onboarding.
+- **`xlsx` y `jspdf` van siempre con `await import(...)` dentro del método que los usa**; para tipos,
+  `import type`. Por eso los servicios de Excel/PDF devuelven promesas.
+- **`qrcode` se queda estático**: es CommonJS y con `import()` en el build de producción solo
+  expone `default` (`toDataURL is not a function`). En dev no se nota: probar contra el build.
+- El script inline de `index.html` que recarga ante un `.js` caído solo mira archivos de **nuestro
+  origen**. Antes recargaba también si fallaba uno de terceros (PostHog, Facebook con bloqueador o
+  mala red) y el visitante esperaba la carga completa dos veces.
+- Verificación: `scripts/cuba/lazy-exports.e2e.js` contra el build de producción.
+
 ## Ruido de terceros en Sentry (`ignoreErrors`)
 
 - Errores que NO son de la app y se descartan en `Sentry.init.ignoreErrors`

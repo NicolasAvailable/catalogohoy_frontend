@@ -161,6 +161,10 @@ export default class Catalog implements OnInit, OnDestroy {
       window.removeEventListener('scroll', onScroll);
   }
 
+  reload() {
+    window.location.reload();
+  }
+
   onSearch(value: string) {
     this.searchValue.set(value);
     this.searchSubject.next(value);

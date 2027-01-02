@@ -5,7 +5,6 @@ import {
   TenantCurrencyStore,
 } from '@catalogohoy/ecommerce-config';
 import { TenantStore } from '@catalogohoy/tenant';
-import { jsPDF } from 'jspdf';
 import {
   buildInvoiceFilename,
   isVentaFeatureEnabled,
@@ -156,6 +155,9 @@ export class OrderPdfService {
     const showBsPerLine = !soloBs && showDualBs && rate > 0;
     const moneyBs = (amount: number): string => `Bs. ${fmtBs(amount * rate)}`;
 
+    // Bajo demanda: el catálogo público alcanza este servicio (recibo) y no
+    // debe descargar jsPDF (~130 KB) solo por mirar productos.
+    const { jsPDF } = await import('jspdf');
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const pageW = 210;
     const pageH = 297;

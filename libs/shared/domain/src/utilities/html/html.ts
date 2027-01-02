@@ -1,5 +1,3 @@
-import { jsPDF } from 'jspdf';
-
 export const html = {
   create: {
     videoElement: {
@@ -51,6 +49,7 @@ export const html = {
 
   to: {
     pdf: async (element: HTMLElement, name: string) => {
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF('p', 'mm', 'a4');
       const pageWidth = doc.internal.pageSize.getWidth();
       const margins = { top: 10, bottom: 10, left: 10, right: 10 };

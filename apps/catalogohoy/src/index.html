@@ -30,7 +30,10 @@
         }
         window.addEventListener('error', function (e) {
           var t = e && e.target;
-          if (t && t.tagName === 'SCRIPT' && t.src && /\.(?:m?js)(?:\?|$)/.test(t.src)) { reloadOnce(); return; }
+          // Solo archivos NUESTROS: si falla un script de terceros (PostHog,
+          // Facebook, bloqueador de anuncios, DNS) recargar no arregla nada y el
+          // visitante esperaba la carga completa dos veces.
+          if (t && t.tagName === 'SCRIPT' && t.src && t.src.indexOf(location.origin + '/') === 0 && /\.(?:m?js)(?:\?|$)/.test(t.src)) { reloadOnce(); return; }
           var m = e && (e.message || (e.error && e.error.message));
           if (m && RX.test(String(m))) reloadOnce();
         }, true);
@@ -39,6 +42,68 @@
           var m = r && (r.message || r);
           if (m && RX.test(String(m))) reloadOnce();
         });
+      })();
+    </script>
+
+    <!-- Datos de la tienda desde el primer segundo. Mientras baja la app se piden
+         YA la portada, los horarios y la primera página de productos (antes salían
+         uno tras otro, cuando la app terminaba de arrancar). No es una copia
+         guardada: cada apertura los pide al servidor, así que precios y variantes
+         son los de ese momento. `resilientFetch` (libs/catalogohoy/core) los toma
+         si la URL coincide EXACTA; si no coincide, la app pide los suyos y listo.
+         Verificado por scripts/cuba/early-data.e2e.js. -->
+    <script>
+      (function () {
+        try {
+          var host = location.hostname.split('.');
+          if (host.length !== 3 || host.slice(1).join('.') !== 'catalogohoy.com') return;
+          if (!/^\/(v\/[^/]+\/?|checkout\/?)?$/.test(location.pathname)) return;
+          if (/[?&]preview=true/.test(location.search)) return;
+          if (/^(www|internal|app|auth|admin)$/.test(host[0])) return;
+          // Con sesión iniciada la app manda otro permiso: que pida los suyos.
+          if (localStorage.getItem('sb-yvkurjivijnhliofmfmj-auth-token')) return;
+
+          var REST = 'https://yvkurjivijnhliofmfmj.supabase.co/rest/v1/';
+          var KEY = 'sb_publishable_yYkWS23HI8l698Fl-sK12w_FcqIggPs';
+          var early = (window.__chEarly = {});
+          function ask(method, path, body, extra) {
+            var headers = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+            for (var h in extra) headers[h] = extra[h];
+            var p = fetch(REST + path, { method: method, headers: headers, body: body });
+            p.catch(function () {});
+            early[method + ' ' + REST + path + ' ' + (body || '')] = { at: Date.now(), response: p };
+            return p;
+          }
+          var slug = JSON.stringify({ p_slug: host[0] });
+          var post = { 'Content-Type': 'application/json', 'Content-Profile': 'public' };
+          var get = { 'Accept-Profile': 'public' };
+          ask('POST', 'rpc/tenant_exists_by_slug', slug, post);
+          ask('POST', 'rpc/get_public_catalog', slug, post)
+            .then(function (r) { return r.ok ? r.clone().json() : null; })
+            .then(function (d) {
+              // Si la app ya tomó la portada, ella misma pide lo que sigue.
+              if (!d || !d.tenant || !early['POST ' + REST + 'rpc/get_public_catalog ' + slug]) return;
+              var id = 'eq.' + d.tenant.id;
+              ask('GET', 'tenant_business_hours?' + new URLSearchParams([
+                ['select', 'day_of_week,open_time,close_time,is_open'],
+                ['tenant_id', id], ['order', 'day_of_week.asc'],
+              ]), undefined, get);
+              // Plan gratis: la app calcula antes su tope de productos.
+              if (!d.plan || d.plan.is_free) return;
+              var f = (d.config && d.config.customer_fields) || {};
+              var q = [
+                ['select', '*,product_categories(categories(*))'],
+                ['tenant_id', id], ['is_hidden', 'eq.false'],
+              ];
+              if (f.hideSoldOut) q.push(['is_sold_out', 'eq.false'],
+                ['or', '(stock.is.null,stock.gt.0,and(is_variant.eq.true,sell_base.eq.false))']);
+              q.push(['order', (f.sortAlphabetically ? 'name' : 'position') + '.asc,id.asc'],
+                ['offset', '0'], ['limit', '20']);
+              ask('GET', 'products?' + new URLSearchParams(q), undefined,
+                { 'Accept-Profile': 'public', Prefer: 'count=exact' });
+            })
+            .catch(function () {});
+        } catch (e) {}
       })();
     </script>
 
