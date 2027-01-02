@@ -1,7 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { CategoryStore } from '@catalogohoy/category';
 import { E } from '@shared/domain';
-import * as XLSX from 'xlsx';
+// `xlsx` pesa ~140 KB comprimido y este servicio lo alcanza el catálogo público:
+// se importa dentro de cada método para que un comprador nunca lo descargue.
+import type { WorkSheet } from 'xlsx';
 import {
   CreateProductInput,
   formatExcelAddons,
@@ -54,8 +56,11 @@ export class ProductExcelService {
     }));
   }
 
-  public exportToExcel(products: Product[]): E.Either<Error, void> {
+  public async exportToExcel(
+    products: Product[]
+  ): Promise<E.Either<Error, void>> {
     try {
+      const XLSX = await import('xlsx');
       const rows = this.buildExportRows(products);
 
       const worksheet = XLSX.utils.json_to_sheet(rows);
@@ -90,8 +95,11 @@ export class ProductExcelService {
 
   /** Igual que exportToExcel pero en CSV plano (UTF-8 con BOM para que Excel
    *  y Google Sheets lean bien los acentos). Mismas columnas que el import. */
-  public exportToCsv(products: Product[]): E.Either<Error, void> {
+  public async exportToCsv(
+    products: Product[]
+  ): Promise<E.Either<Error, void>> {
     try {
+      const XLSX = await import('xlsx');
       const worksheet = XLSX.utils.json_to_sheet(this.buildExportRows(products));
       const csv = XLSX.utils.sheet_to_csv(worksheet);
       const blob = new Blob(['\ufeff' + csv], {
@@ -161,11 +169,12 @@ export class ProductExcelService {
   }
 
   /** Descarga un backup (snapshot) a Excel, mismo formato que exportToExcel. */
-  public exportSnapshotToExcel(
+  public async exportSnapshotToExcel(
     snapshot: ProductBackupSnapshotRow[],
     dateLabel: string
-  ): E.Either<Error, void> {
+  ): Promise<E.Either<Error, void>> {
     try {
+      const XLSX = await import('xlsx');
       const rows = snapshot.map((p) => ({
         nombre: p.name ?? '',
         descripcion: this.stripHtml(
@@ -217,8 +226,9 @@ export class ProductExcelService {
     return new Promise((resolve) => {
       const reader = new FileReader();
 
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
+          const XLSX = await import('xlsx');
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           // CSV: parsear en crudo — si no, SheetJS tipa los valores y corrompe
           // datos reales: SKU "00123" → 123 (rompe el upsert por SKU y duplica
@@ -299,12 +309,13 @@ export class ProductExcelService {
     return new Promise((resolve) => {
       const reader = new FileReader();
 
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
+          const XLSX = await import('xlsx');
           const data = new Uint8Array(e.target?.result as ArrayBuffer);
           const workbook = XLSX.read(data, { type: 'array' });
           const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const table = this.extractTable(sheet);
+          const table = this.extractTable(XLSX, sheet);
 
           if (table.rows.length === 0) {
             resolve(E.left(new Error('El archivo no contiene datos')));
@@ -331,7 +342,10 @@ export class ProductExcelService {
    *  se busca en las primeras filas el encabezado real: la fila con más
    *  celdas de texto (en las filas de datos, precio/cantidad son números).
    *  Con empate gana la primera. Filas vacías fuera. */
-  private extractTable(sheet: XLSX.WorkSheet): {
+  private extractTable(
+    XLSX: typeof import('xlsx'),
+    sheet: WorkSheet
+  ): {
     headers: string[];
     rows: Record<string, unknown>[];
   } {
@@ -536,7 +550,8 @@ export class ProductExcelService {
     });
   }
 
-  public downloadTemplate(): void {
+  public async downloadTemplate(): Promise<void> {
+    const XLSX = await import('xlsx');
     const rows = [
       {
         nombre: 'Producto Ejemplo',

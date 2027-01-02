@@ -56,6 +56,14 @@
       }
     </div>
   </div>
+  } @else if (ecommerceStore.loadFailed()) {
+  <div class="catalog__empty" data-testid="catalog-load-failed">
+    <h3 class="catalog__empty-title">{{ 'No pudimos cargar el catálogo' | transloco }}</h3>
+    <p class="catalog__empty-subtitle">{{ 'Revisa tu conexión y vuelve a intentarlo.' | transloco }}</p>
+    <button type="button" class="catalog__retry" (click)="reload()">
+      {{ 'Reintentar' | transloco }}
+    </button>
+  </div>
   } @else {
   @if (featuredProducts().length) {
   <!-- Destacados (CAT-103): carrusel con las mismas tarjetas del catálogo. -->

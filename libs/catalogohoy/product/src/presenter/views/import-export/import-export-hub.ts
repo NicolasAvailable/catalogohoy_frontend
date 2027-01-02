@@ -639,8 +639,8 @@ export class ImportExportHubComponent implements AfterViewInit {
       await minDelay;
       const result =
         format === 'csv'
-          ? this.excelService.exportToCsv(selected)
-          : this.excelService.exportToExcel(selected);
+          ? await this.excelService.exportToCsv(selected)
+          : await this.excelService.exportToExcel(selected);
       if (result.isLeft()) {
         toast.error('No se pudo generar el archivo. Intenta de nuevo.');
         return;
@@ -963,14 +963,13 @@ export class ImportExportHubComponent implements AfterViewInit {
       DB_ROW_TIMEOUT_MS,
       'El respaldo tardó demasiado en cargar. Intenta de nuevo.'
     );
-    result
-      .mapRight((snapshot) =>
-        this.excelService.exportSnapshotToExcel(
-          snapshot,
-          backup.createdAt.slice(0, 10)
-        )
+    const exported = await result.asyncChain((snapshot) =>
+      this.excelService.exportSnapshotToExcel(
+        snapshot,
+        backup.createdAt.slice(0, 10)
       )
-      .mapLeft((e) => toast.error(e.message));
+    );
+    exported.mapLeft((e) => toast.error(e.message));
   }
 
   /** Restaura un backup: re-aplica el snapshot por upsert (actualiza los
@@ -1020,8 +1019,12 @@ export class ImportExportHubComponent implements AfterViewInit {
     }
   }
 
-  public downloadTemplate(): void {
-    this.excelService.downloadTemplate();
+  public async downloadTemplate(): Promise<void> {
+    try {
+      await this.excelService.downloadTemplate();
+    } catch {
+      toast.error('No se pudo generar la plantilla. Intenta de nuevo.');
+    }
   }
 
   public close(): void {

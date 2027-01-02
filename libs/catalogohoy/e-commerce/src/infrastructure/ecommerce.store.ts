@@ -22,6 +22,10 @@ type EcommerceState = {
   viewAllHidden: boolean;
   isLoading: boolean;
   isLoadingMore: boolean;
+  /** La portada no se pudo traer (sin señal, servidor caído). Se avisa con un
+   *  botón de reintentar: seguir sin la config mostraba los precios en otra
+   *  moneda y saltaba la primera página de productos. */
+  loadFailed: boolean;
   searchTerm: string;
   selectedCategoryId: string | null;
   orderBy: 'name' | 'price_asc' | 'price_desc' | null;
@@ -48,6 +52,7 @@ const initialState: EcommerceState = {
   viewAllHidden: false,
   isLoading: true,
   isLoadingMore: false,
+  loadFailed: false,
   searchTerm: '',
   selectedCategoryId: null,
   orderBy: null,
@@ -154,14 +159,14 @@ export const EcommerceStore = signalStore(
 
   return {
     async loadCatalog(slug: string) {
-      patchState(store, () => ({ isLoading: true }));
+      patchState(store, () => ({ isLoading: true, loadFailed: false }));
 
       try {
         // 1. Single RPC: catalog info + categories + rate + plan status
         const catalogResult = await ecommerceService.getPublicCatalog(slug);
 
         if (catalogResult.isLeft()) {
-          patchState(store, () => ({ isLoading: false }));
+          patchState(store, () => ({ isLoading: false, loadFailed: true }));
           return catalogResult;
         }
 
@@ -205,10 +210,13 @@ export const EcommerceStore = signalStore(
           }))
         );
 
-        patchState(store, () => ({ isLoading: false }));
+        patchState(store, () => ({
+          isLoading: false,
+          loadFailed: productsResult.isLeft(),
+        }));
         return { planExpired, isFreePlan };
       } catch {
-        patchState(store, () => ({ isLoading: false }));
+        patchState(store, () => ({ isLoading: false, loadFailed: true }));
         return undefined;
       }
     },
@@ -237,7 +245,10 @@ export const EcommerceStore = signalStore(
     },
 
     async loadProducts(slug: string) {
-      patchState(store, () => ({ isLoading: true }));
+      // Sin la config de la tienda no se listan productos: saldrían en otra moneda.
+      if (store.loadFailed() && !store.catalogInfo()) return;
+
+      patchState(store, () => ({ isLoading: true, loadFailed: false }));
 
       try {
         const tenantId = store.catalogInfo()?.id
@@ -255,6 +266,7 @@ export const EcommerceStore = signalStore(
           store.catalogInfo()?.hideSoldOut ?? false
         );
 
+        if (result.isLeft()) patchState(store, () => ({ loadFailed: true }));
         result.mapRight(({ productList, totalCount, hasMore }) =>
           patchState(store, () => ({
             productList,
@@ -270,7 +282,7 @@ export const EcommerceStore = signalStore(
     },
 
     async loadMoreProducts(slug: string) {
-      if (store.isLoadingMore() || !store.hasMore()) return;
+      if (store.isLoadingMore() || !store.hasMore() || store.loadFailed()) return;
 
       patchState(store, () => ({ isLoadingMore: true }));
 
@@ -292,6 +304,7 @@ export const EcommerceStore = signalStore(
           store.catalogInfo()?.hideSoldOut ?? false
         );
 
+        if (result.isLeft()) patchState(store, () => ({ isLoadingMore: false }));
         result.mapRight(({ productList: newProducts, totalCount, hasMore }) => {
           const currentProducts = store.productList().products;
           const merged = ProductList.from([

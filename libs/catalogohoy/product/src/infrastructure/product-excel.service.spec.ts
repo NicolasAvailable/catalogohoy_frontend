@@ -57,7 +57,7 @@ describe('ProductExcelService.exportToCsv', () => {
   });
 
   async function exportedCsv(products: Product[]): Promise<string> {
-    const result = service.exportToCsv(products);
+    const result = await service.exportToCsv(products);
     expect(result.isRight()).toBe(true);
     expect(lastBlob).not.toBeNull();
     // jsdom no implementa Blob.text() → FileReader.
