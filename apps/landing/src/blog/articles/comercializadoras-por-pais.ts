@@ -1487,7 +1487,7 @@ const buildArticle = (c: DistribCountry): BlogArticle => ({
     },
     {
       type: "p",
-      html: "El pago anual tiene 50% de descuento en todos los planes. La comparación completa está en la <a href=\"/pricing\">página de precios</a>.",
+      html: "El pago anual tiene 40% de descuento en todos los planes. La comparación completa está en la <a href=\"/pricing\">página de precios</a>.",
     },
 
     { type: "h2", id: "empezar", text: "De la lista de precios al primer pedido ordenado" },

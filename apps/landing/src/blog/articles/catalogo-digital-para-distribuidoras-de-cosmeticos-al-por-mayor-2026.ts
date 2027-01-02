@@ -217,7 +217,7 @@ export const catalogoParaDistribuidorasDeCosmeticos2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "El pago anual tiene 50% de descuento en todos los planes y el Avanzado incluye una prueba de 7 días. Los tres planes pagos tienen órdenes ilimitadas. En este rubro, lo que suele definir el plan no es la cantidad de productos sino <strong>la cantidad de tonos</strong>: revisa cuál es tu producto con la carta más larga antes de elegir. El detalle está en la <a href=\"/pricing\">página de precios</a>.",
+      html: "El pago anual tiene 40% de descuento en todos los planes y el Avanzado incluye una prueba de 7 días. Los tres planes pagos tienen órdenes ilimitadas. En este rubro, lo que suele definir el plan no es la cantidad de productos sino <strong>la cantidad de tonos</strong>: revisa cuál es tu producto con la carta más larga antes de elegir. El detalle está en la <a href=\"/pricing\">página de precios</a>.",
     },
 
     { type: "h2", id: "empezar", text: "Cómo empezar esta semana" },
@@ -265,7 +265,7 @@ export const catalogoParaDistribuidorasDeCosmeticos2026: BlogArticle = {
     },
     {
       q: "¿Cuánto cuesta un catálogo digital para una distribuidora de cosméticos?",
-      a: "En CatalogoHoy puedes empezar con el plan Gratis, de $0 para siempre, con 10 productos y 25 órdenes al mes. El Básico cuesta $11.99 al mes con 100 productos, el Pro $19.99 con 500 y el Avanzado $34.99 con productos ilimitados. El pago anual tiene 50% de descuento.",
+      a: "En CatalogoHoy puedes empezar con el plan Gratis, de $0 para siempre, con 10 productos y 25 órdenes al mes. El Básico cuesta $11.99 al mes con 100 productos, el Pro $19.99 con 500 y el Avanzado $34.99 con productos ilimitados. El pago anual tiene 40% de descuento.",
     },
   ],
   sources: [

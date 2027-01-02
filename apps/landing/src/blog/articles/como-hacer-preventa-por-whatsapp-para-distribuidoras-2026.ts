@@ -216,7 +216,7 @@ export const comoHacerPreventaWhatsappDistribuidoras2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle está en la <a href=\"/pricing\">página de precios</a>. Si tu catálogo tiene muchas referencias, puedes importar tu lista desde Excel o PDF con IA en lugar de cargar producto por producto; la guía de <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo empezar.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. El detalle está en la <a href=\"/pricing\">página de precios</a>. Si tu catálogo tiene muchas referencias, puedes importar tu lista desde Excel o PDF con IA en lugar de cargar producto por producto; la guía de <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo empezar.",
     },
 
     { type: "h2", id: "errores", text: "6 errores comunes en la preventa por WhatsApp" },
@@ -265,7 +265,7 @@ export const comoHacerPreventaWhatsappDistribuidoras2026: BlogArticle = {
     },
     {
       q: "¿Cuánto cuesta organizar la preventa con un catálogo digital?",
-      a: "En CatalogoHoy puedes empezar con el plan Gratis ($0 para siempre, 10 productos y 25 órdenes al mes) para probar el ciclo con una zona. El plan Básico cuesta $11.99 al mes con 100 productos y órdenes ilimitadas, el Pro $19.99 con 500 productos y vendedores con enlace propio, y el Avanzado $34.99 con productos ilimitados. Pagando anual tienes 50% de descuento.",
+      a: "En CatalogoHoy puedes empezar con el plan Gratis ($0 para siempre, 10 productos y 25 órdenes al mes) para probar el ciclo con una zona. El plan Básico cuesta $11.99 al mes con 100 productos y órdenes ilimitadas, el Pro $19.99 con 500 productos y vendedores con enlace propio, y el Avanzado $34.99 con productos ilimitados. Pagando anual tienes 40% de descuento.",
     },
   ],
   sources: [

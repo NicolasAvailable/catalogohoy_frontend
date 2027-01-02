@@ -231,7 +231,7 @@ export const comoVenderPorWhatsappGuatemala2026: BlogArticle = {
     { type: "h2", id: "cuanto-cuesta", text: "Cuánto cuesta vender con catálogo en Guatemala" },
     {
       type: "p",
-      html: "Puedes empezar sin pagar nada. Estos son los planes de CatalogoHoy (cobrados en dólares; tus precios en el catálogo van en quetzales, y el pago anual tiene 50% de descuento):",
+      html: "Puedes empezar sin pagar nada. Estos son los planes de CatalogoHoy (cobrados en dólares; tus precios en el catálogo van en quetzales, y el pago anual tiene 40% de descuento):",
     },
     {
       type: "table",

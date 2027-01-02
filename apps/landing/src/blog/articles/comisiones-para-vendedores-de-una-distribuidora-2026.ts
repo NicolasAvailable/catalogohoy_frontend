@@ -224,7 +224,7 @@ export const comisionesVendedoresDistribuidora2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "La función está en el plan Pro ($19.99 al mes, hasta 3 vendedores y 500 productos) y en el Avanzado ($34.99 al mes, hasta 10 vendedores, productos ilimitados y 7 días de prueba). Con pago anual tienes 50 % de descuento. Puedes empezar en el plan Gratis con 10 productos para probar cómo llegan los pedidos y ver el detalle en <a href=\"/pricing\">precios</a>.",
+      html: "La función está en el plan Pro ($19.99 al mes, hasta 3 vendedores y 500 productos) y en el Avanzado ($34.99 al mes, hasta 10 vendedores, productos ilimitados y 7 días de prueba). Con pago anual tienes 40 % de descuento. Puedes empezar en el plan Gratis con 10 productos para probar cómo llegan los pedidos y ver el detalle en <a href=\"/pricing\">precios</a>.",
     },
 
     { type: "h2", id: "errores", text: "Errores comunes al pagar comisiones" },

@@ -212,7 +212,7 @@ export const listaDePreciosPorVolumenMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "El plan Gratis incluye 10 productos para que pruebes con tus más vendidos. Para un catálogo mayorista completo, el Pro cuesta $19.99 al mes con hasta 500 productos y el Avanzado $34.99 al mes con productos ilimitados, punto de venta y 7 días de prueba; en pago anual todos los planes tienen 50 % de descuento. Revisa el detalle en <a href=\"/pricing\">precios</a> o <a href=\"https://auth.catalogohoy.com/signup\">crea tu cuenta gratis</a>.",
+      html: "El plan Gratis incluye 10 productos para que pruebes con tus más vendidos. Para un catálogo mayorista completo, el Pro cuesta $19.99 al mes con hasta 500 productos y el Avanzado $34.99 al mes con productos ilimitados, punto de venta y 7 días de prueba; en pago anual todos los planes tienen 40 % de descuento. Revisa el detalle en <a href=\"/pricing\">precios</a> o <a href=\"https://auth.catalogohoy.com/signup\">crea tu cuenta gratis</a>.",
     },
 
     {

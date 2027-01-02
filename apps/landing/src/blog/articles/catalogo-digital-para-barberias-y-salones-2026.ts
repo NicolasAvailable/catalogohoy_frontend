@@ -157,7 +157,7 @@ export const catalogoParaBarberiasYSalones2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "En el plan anual todos los planes pagos tienen 50% de descuento. Para una barbería pequeña, el <strong>Básico</strong> suele alcanzar: 100 fichas y 3 variantes cubren cortes, combos y algunos productos. Un salón con color y tratamientos por largo de cabello estará más cómodo en el <strong>Pro</strong>. El Avanzado suma punto de venta (POS) para cobrar en el local, CRM de chats de WhatsApp, Instagram y TikTok, y dominio propio. Puedes ver el detalle en la <a href=\"/pricing\">página de precios</a>. Lo recomendable es <strong>empezar gratis con tus servicios estrella</strong>, probar el enlace con tus clientes de siempre y subir de plan cuando lo necesites.",
+      html: "En el plan anual todos los planes pagos tienen 40% de descuento. Para una barbería pequeña, el <strong>Básico</strong> suele alcanzar: 100 fichas y 3 variantes cubren cortes, combos y algunos productos. Un salón con color y tratamientos por largo de cabello estará más cómodo en el <strong>Pro</strong>. El Avanzado suma punto de venta (POS) para cobrar en el local, CRM de chats de WhatsApp, Instagram y TikTok, y dominio propio. Puedes ver el detalle en la <a href=\"/pricing\">página de precios</a>. Lo recomendable es <strong>empezar gratis con tus servicios estrella</strong>, probar el enlace con tus clientes de siempre y subir de plan cuando lo necesites.",
     },
     {
       type: "cta",
@@ -189,7 +189,7 @@ export const catalogoParaBarberiasYSalones2026: BlogArticle = {
     },
     {
       q: "¿Qué plan conviene para una barbería o un salón de belleza?",
-      a: "Para probar, el plan Gratis permite 10 fichas entre servicios y productos. Una barbería pequeña suele estar bien con el Básico ($11.99/mes, 100 fichas y 3 variantes), y un salón con color y tratamientos por largo de cabello estará más cómodo en el Pro ($19.99/mes, 10 variantes). El plan anual tiene 50% de descuento en todos los planes pagos.",
+      a: "Para probar, el plan Gratis permite 10 fichas entre servicios y productos. Una barbería pequeña suele estar bien con el Básico ($11.99/mes, 100 fichas y 3 variantes), y un salón con color y tratamientos por largo de cabello estará más cómodo en el Pro ($19.99/mes, 10 variantes). El plan anual tiene 40% de descuento en todos los planes pagos.",
     },
     {
       q: "¿Cómo actualizo los precios cuando suben mis costos?",

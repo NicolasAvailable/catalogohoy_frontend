@@ -222,7 +222,7 @@ export const comoOrganizarRutasVendedoresDistribuidora2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes. Una forma razonable de empezar es subir los productos que más rotan, probar el enlace con los clientes de una sola ruta durante dos o tres semanas y, si los pedidos llegan ordenados, extenderlo al resto. Si todavía no tienes tus tramos de precio definidos, revisa <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a> antes de publicar la lista.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes. Una forma razonable de empezar es subir los productos que más rotan, probar el enlace con los clientes de una sola ruta durante dos o tres semanas y, si los pedidos llegan ordenados, extenderlo al resto. Si todavía no tienes tus tramos de precio definidos, revisa <a href=\"/blog/emprender/como-calcular-el-precio-al-por-mayor-2026\">cómo calcular el precio al por mayor</a> antes de publicar la lista.",
     },
 
     { type: "h2", id: "errores", text: "6 errores comunes al organizar rutas de vendedores" },

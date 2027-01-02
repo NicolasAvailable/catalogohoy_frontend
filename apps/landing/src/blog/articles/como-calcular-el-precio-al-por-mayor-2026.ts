@@ -259,7 +259,7 @@ export const comoCalcularPrecioAlPorMayor2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes. El detalle está en la <a href=\"/pricing\">página de precios</a>, y si quieres probar sin pagar, el <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo empezar.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes. El detalle está en la <a href=\"/pricing\">página de precios</a>, y si quieres probar sin pagar, el <a href=\"/blog/catalogo-digital/catalogo-gratis-para-comercializadoras-2026\">catálogo gratis para comercializadoras</a> explica cómo empezar.",
     },
 
     { type: "h2", id: "errores", text: "6 errores comunes al poner precios al por mayor" },

@@ -206,7 +206,7 @@ export const comoCobrarConZelleVenezuela2026: BlogArticle = {
     { type: "h2", id: "cuanto-cuesta", text: "Cuánto cuesta tener un catálogo con varios métodos de pago" },
     {
       type: "p",
-      html: "Puedes configurar Zelle, Pago Móvil y efectivo en tu catálogo desde el plan gratuito. Estos son los planes de CatalogoHoy (precios en dólares; el pago anual tiene 50% de descuento):",
+      html: "Puedes configurar Zelle, Pago Móvil y efectivo en tu catálogo desde el plan gratuito. Estos son los planes de CatalogoHoy (precios en dólares; el pago anual tiene 40% de descuento):",
     },
     {
       type: "table",

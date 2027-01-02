@@ -185,7 +185,7 @@ export const comoVenderPorWhatsappGratis2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento. La comparación completa está en la <a href=\"/pricing\">página de precios</a>. Si estás comparando con otras herramientas, revisa las <a href=\"/blog/comparativas/alternativas-para-vender-por-whatsapp-2026\">alternativas para vender por WhatsApp</a>.",
+      html: "Pagando anual tienes 40% de descuento. La comparación completa está en la <a href=\"/pricing\">página de precios</a>. Si estás comparando con otras herramientas, revisa las <a href=\"/blog/comparativas/alternativas-para-vender-por-whatsapp-2026\">alternativas para vender por WhatsApp</a>.",
     },
 
     { type: "h2", id: "por-pais", text: "Guías para vender por WhatsApp en tu país" },
@@ -228,7 +228,7 @@ export const comoVenderPorWhatsappGratis2026: BlogArticle = {
     },
     {
       q: "¿Cuándo me conviene pasar a un plan pago?",
-      a: "Cuando tienes más de 10 productos, más de 25 pedidos al mes, necesitas notificaciones al instante, varias personas atendiendo o funciones de venta al mayor. El plan Básico cuesta $11.99 al mes y el pago anual tiene 50% de descuento.",
+      a: "Cuando tienes más de 10 productos, más de 25 pedidos al mes, necesitas notificaciones al instante, varias personas atendiendo o funciones de venta al mayor. El plan Básico cuesta $11.99 al mes y el pago anual tiene 40% de descuento.",
     },
   ],
   sources: [

@@ -75,7 +75,7 @@ CatalogoHoy (https://catalogohoy.com) reemplaza el catálogo en PDF y las ventas
 - **Pro** (US$19.99/mes): hasta 500 productos, 2 miembros de equipo, más variantes y adicionales, y 350 créditos de IA por mes
 - **Avanzado** (US$34.99/mes): productos ilimitados, hasta 2 catálogos, Punto de Venta (POS), CRM de chats (WhatsApp, Instagram y TikTok), catálogo de Meta (Instagram y Facebook), dominio propio, hasta 3 miembros de equipo, 500 créditos de IA por mes y soporte dedicado
 - **Enterprise** (a medida): para negocios con varias tiendas o equipos grandes, con 2000 créditos de IA por mes; se contrata hablando con ventas en https://catalogohoy.com/ventas
-- El plan **Avanzado** incluye **7 días de prueba gratis** en la primera suscripción (sin permanencia); Básico y Pro son de pago directo. El plan anual tiene 50% de descuento.
+- El plan **Avanzado** incluye **7 días de prueba gratis** en la primera suscripción (sin permanencia); Básico y Pro son de pago directo. El plan anual tiene 40% de descuento.
 
 La creación de la cuenta y el pago de planes se realizan en la web (https://auth.catalogohoy.com/signup).
 

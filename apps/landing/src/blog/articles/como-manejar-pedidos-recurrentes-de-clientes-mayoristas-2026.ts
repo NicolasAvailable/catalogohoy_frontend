@@ -211,7 +211,7 @@ export const comoManejarPedidosRecurrentesMayoristas2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Todos los detalles están en la <a href=\"/pricing\">página de precios</a>. Si tu lista está en Excel o PDF, puedes importarla con IA en lugar de cargar producto por producto; la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a> explica el paso a paso.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Todos los detalles están en la <a href=\"/pricing\">página de precios</a>. Si tu lista está en Excel o PDF, puedes importarla con IA en lugar de cargar producto por producto; la guía de <a href=\"/blog/por-rubro/catalogo-digital-para-mayoristas-y-distribuidoras-2026\">catálogo digital para mayoristas y distribuidoras</a> explica el paso a paso.",
     },
 
     { type: "h2", id: "errores", text: "6 errores al manejar pedidos recurrentes de clientes mayoristas" },

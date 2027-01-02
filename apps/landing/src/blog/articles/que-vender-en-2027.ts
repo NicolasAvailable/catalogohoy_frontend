@@ -228,7 +228,7 @@ export const queVenderEn2027: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Los detalles están en la <a href=\"/pricing\">página de precios</a>.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Los detalles están en la <a href=\"/pricing\">página de precios</a>.",
     },
 
     { type: "h2", id: "errores", text: "5 errores al decidir qué vender" },

@@ -232,7 +232,7 @@ export const comoVenderPorWhatsappEn2027: BlogArticle = {
     },
     {
       type: "p",
-      html: "Pagando anual tienes 50% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Mira los detalles en la <a href=\"/pricing\">página de precios</a>. Si quieres empezar sin gastar, la guía de <a href=\"/blog/ventas-por-whatsapp/como-vender-por-whatsapp-gratis-2026\">cómo vender por WhatsApp gratis</a> muestra todo lo que puedes hacer sin pagar, y la de <a href=\"/blog/emprender/como-vender-en-2027\">cómo vender en 2027</a> te ayuda con el plan completo del año.",
+      html: "Pagando anual tienes 40% de descuento en todos los planes, y el Avanzado tiene prueba de 7 días. Mira los detalles en la <a href=\"/pricing\">página de precios</a>. Si quieres empezar sin gastar, la guía de <a href=\"/blog/ventas-por-whatsapp/como-vender-por-whatsapp-gratis-2026\">cómo vender por WhatsApp gratis</a> muestra todo lo que puedes hacer sin pagar, y la de <a href=\"/blog/emprender/como-vender-en-2027\">cómo vender en 2027</a> te ayuda con el plan completo del año.",
     },
     {
       type: "cta",

@@ -209,7 +209,7 @@ export const catalogoCanvaVsOnline2026: BlogArticle = {
     },
     {
       type: "p",
-      html: "Los planes anuales de CatalogoHoy tienen 50% de descuento. Puedes ver todos los detalles en la página de <a href=\"/pricing\">precios</a>. Como ambas herramientas tienen plan gratuito, la prueba más sencilla es usar las dos una semana: Canva para tus publicaciones y el catálogo online para recibir los pedidos.",
+      html: "Los planes anuales de CatalogoHoy tienen 40% de descuento. Puedes ver todos los detalles en la página de <a href=\"/pricing\">precios</a>. Como ambas herramientas tienen plan gratuito, la prueba más sencilla es usar las dos una semana: Canva para tus publicaciones y el catálogo online para recibir los pedidos.",
     },
     {
       type: "cta",
@@ -246,7 +246,7 @@ export const catalogoCanvaVsOnline2026: BlogArticle = {
     },
     {
       q: "¿Cuánto cuesta un catálogo online con CatalogoHoy?",
-      a: "El plan Gratis cuesta $0 para siempre e incluye 10 productos, 1 catálogo y hasta 25 órdenes por mes. Los planes de pago van desde $11.99 al mes (Básico) hasta $34.99 al mes (Avanzado), con 50% de descuento si pagas anual.",
+      a: "El plan Gratis cuesta $0 para siempre e incluye 10 productos, 1 catálogo y hasta 25 órdenes por mes. Los planes de pago van desde $11.99 al mes (Básico) hasta $34.99 al mes (Avanzado), con 40% de descuento si pagas anual.",
     },
     {
       q: "¿Puedo seguir usando Canva si me paso a un catálogo online?",
